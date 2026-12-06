@@ -23,8 +23,6 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         return browser
     }
 
-    /// Paths that boot the room (`RoomHomePage`).
-    private static let roomPaths: Set<String> = ["/", "/about", "/projects", "/talks", "/golf"]
     /// Past this the page shows its own boot screen or fallback.
     private static let coverLimit: Duration = .seconds(10)
 
@@ -48,7 +46,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         // The content controller holds this handler strongly. Browsers live as
         // long as the app, so the cycle is never collected anyway.
         config.userContentController.add(self, name: "chappyRoom")
-        config.userContentController.add(self, name: "chappyHaptic")
+        config.userContentController.addUserScript(BooksHaptics.script)
+        config.userContentController.add(self, contentWorld: .defaultClient, name: BooksHaptics.handler)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -67,11 +66,12 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     /// Debug builds launched with `-ChappyHomeRoot <url>` (devicectl or the
     /// simulator) open Home on that URL, a local build served over the tailnet,
-    /// for timing the room boot inside the app.
+    /// for timing the room boot inside the app. Only the launch argument
+    /// counts: a saved value would leave the tab on a server that's gone.
     private static func testRoot(for tab: SiteTab) -> URL? {
         #if DEBUG
-        guard tab == .home,
-              let value = UserDefaults.standard.string(forKey: "ChappyHomeRoot") else { return nil }
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        guard tab == .home, let value = arguments["ChappyHomeRoot"] as? String else { return nil }
         return URL(string: value)
         #else
         return nil
@@ -85,6 +85,26 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         webView.load(URLRequest(url: url))
     }
 
+    /// Shows a link tapped in another tab. A link to the section itself keeps
+    /// the page this tab is already on, scroll position and all.
+    private func open(_ url: URL) {
+        if let current = webView.url {
+            if isRoom(url), isRoom(current) { return }
+            if current.host == url.host, current.path == url.path,
+               url.query == nil, url.fragment == nil { return }
+        }
+        load(url)
+    }
+
+    /// Switches to the tab a tapped link belongs to. False when the link stays
+    /// in this tab.
+    private func handOff(_ url: URL) -> Bool {
+        guard let destination = SiteTab.destination(url), destination != tab else { return false }
+        SiteBrowser.of(destination).open(url)
+        AppNavigation.shared.selection = .site(destination)
+        return true
+    }
+
     @objc private func pullToRefresh(_ sender: UIRefreshControl) {
         if let url = webView.url { coverIfRoom(url) }
         webView.reload()
@@ -93,7 +113,13 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     // MARK: Cover
 
     private func isRoom(_ url: URL) -> Bool {
-        tab == .home && Self.roomPaths.contains(url.path.isEmpty ? "/" : url.path)
+        guard tab == .home else { return false }
+        if SiteTab.isRoom(url) { return true }
+        // A test build's room, on its own host.
+        guard let root = Self.testRoot(for: tab), url.host == root.host,
+              var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
+        parts.host = tab.rootURL.host
+        return parts.url.map(SiteTab.isRoom) ?? false
     }
 
     private func coverIfRoom(_ url: URL) {
@@ -118,10 +144,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         _ controller: WKUserContentController,
         didReceive message: WKScriptMessage
     ) {
-        if message.name == "chappyHaptic" {
-            if let body = message.body as? [String: Any], let kind = body["kind"] as? String {
-                Haptics.play(kind)
-            }
+        if message.name == BooksHaptics.handler {
+            BooksHaptics.play()
             return
         }
         guard message.name == "chappyRoom",
@@ -183,6 +207,18 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             await UIApplication.shared.open(url)
             return .cancel
         }
+        // Not Back, Forward or a reload: those return to this tab's own pages.
+        if action.targetFrame?.isMainFrame != false,
+           action.navigationType != .backForward, action.navigationType != .reload,
+           handOff(url) {
+            // The page thinks it is leaving, and Next's router ignores another
+            // tap on the same link until it does. Tell it that it came back,
+            // as Safari does after Back.
+            try? await webView.evaluateJavaScript(
+                "window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); null"
+            )
+            return .cancel
+        }
         let isSite = url.host.map {
             SiteTab.isSiteHost($0.lowercased()) || $0 == Self.testRoot(for: tab)?.host
         } ?? true
@@ -191,7 +227,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         return .cancel
     }
 
-    /// target=_blank links arrive here; open them in this view or Safari.
+    /// target=_blank links arrive here; open them in their tab, this view or
+    /// Safari.
     func webView(
         _ webView: WKWebView,
         createWebViewWith configuration: WKWebViewConfiguration,
@@ -199,6 +236,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
         if let url = action.request.url {
+            if handOff(url) { return nil }
             if let host = url.host, SiteTab.isSiteHost(host.lowercased()) {
                 webView.load(URLRequest(url: url))
             } else {
@@ -337,26 +375,37 @@ enum RoomSnapshot {
     }
 }
 
-/// The site's haptics (`src/lib/nativeHaptic.ts`), which WKWebView can't play.
+/// One haptic for each tap on a control of the books site, whichever tab shows
+/// it. The app's own script listens for the taps, so the site needs no code for
+/// it, and it runs apart from the page's scripts, which can't call it.
 @MainActor
-enum Haptics {
-    private static let selection = UISelectionFeedbackGenerator()
-    private static let light = UIImpactFeedbackGenerator(style: .light)
-    private static let medium = UIImpactFeedbackGenerator(style: .medium)
+enum BooksHaptics {
+    static let handler = "chappyHaptic"
 
-    static func play(_ kind: String) {
-        switch kind {
-        case "selection":
-            selection.selectionChanged()
-            selection.prepare()
-        case "light":
-            light.impactOccurred()
-            light.prepare()
-        case "medium":
-            medium.impactOccurred()
-            medium.prepare()
-        default:
-            break
+    static let script = WKUserScript(
+        source: """
+        if (location.hostname === "books.chappyasel.com") {
+          const controls = "a[href], button, summary, select, input, [role=button], "
+            + "[role=checkbox], [role=switch], [role=option], [role=menuitem], [role=tab]";
+          window.addEventListener("click", (event) => {
+            if (!event.isTrusted || !(event.target instanceof Element)) return;
+            const control = event.target.closest(controls);
+            if (!control || control.matches(":disabled, [aria-disabled=true]")) return;
+            window.webkit.messageHandlers.chappyHaptic.postMessage(null);
+          }, { capture: true, passive: true });
         }
+        """,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .defaultClient
+    )
+
+    /// Kept for the app's run: a generator made and dropped in the same call
+    /// can let its tap go unplayed.
+    private static let generator = UIImpactFeedbackGenerator(style: .medium)
+
+    static func play() {
+        generator.impactOccurred()
+        generator.prepare()
     }
 }

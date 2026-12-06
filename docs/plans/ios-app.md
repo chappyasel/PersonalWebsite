@@ -79,6 +79,17 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   build 7) made every swipe crash: UIKit's gesture code inserted nil into its
   delayed touches. `ChappyUITests` swipes four ways after launch to catch it.
   A page whose web process iOS ends is reloaded under the cover.
+- A tapped link switches to the tab that owns it: the books host, musings,
+  Lifts, and the room itself (Home). Pages with no tab, such as the manual,
+  open where they were tapped. The app cancels the load in the tab that was
+  tapped, then sends that page a `pageshow` as if it came Back, because Next's
+  router ignores a second tap on a link whose load never finished.
+- Haptics play only on the books site (Owner, 2026-11-30: "just do it for the
+  books site"). The app injects the tap listener, so the site has no code for
+  it, and UIKit's medium impact plays (felt on the Owner's phone, 2026-12-06).
+  Core Haptics was tried and dropped. iOS plays no haptics for an app that
+  isn't on screen, so a test launched from the Mac proves nothing unless the
+  phone is unlocked and in hand.
 - three's loaders fetch `/models` and `/images/stacks` with `?v=<hash>`
   (`scene/roomAssetVersion.ts`, hash in `next.config.js`), served
   `max-age=31536000, immutable`, only for the build's own hash and only in
