@@ -856,7 +856,7 @@ function CoordinationSingularity({
   );
 }
 
-/** The approved sphere with coordination.sh's dust and blinker in place of its
+/** The approved sphere with coordination.inc's dust and blinker in place of its
  * network. The light inside outlives `visible`, so it stays mounted. */
 function CoordinationDustOrb({
   unitIndex,
@@ -1147,7 +1147,7 @@ export function CoordinationGlobe({
       restitution={0.1}
       maxThrowSpeed={2.2}
       projectedLocalBounds={projectedLocalBounds}
-      href="https://coordination.sh/"
+      href="https://coordination.inc/"
       onTap={crossingEnabled ? openCoordinationWithCrossing : undefined}
       portalLabel="Coordination Research"
       external

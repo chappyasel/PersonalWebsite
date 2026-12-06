@@ -1,4 +1,4 @@
-/** coordination.sh's dust (src/app/components/Dust.tsx), gathered into a ball
+/** coordination.inc's dust (src/app/components/Dust.tsx), gathered into a ball
  * around the blinker. It keeps the page's units: distances are the page's
  * pixels and `DUST_LOCAL_PER_PX` scales the whole cloud into the room, so the
  * page's forces read here unchanged. Free of Three so it can be tested alone. */

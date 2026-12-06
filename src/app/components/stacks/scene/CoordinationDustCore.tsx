@@ -78,7 +78,7 @@ const LIGHT_INTENSITY = { day: 1.1, night: 0.7 };
 const linear = ([r, g, b]: readonly [number, number, number]) =>
   new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
 
-/** Dust around coordination.sh's blinker, inside the orb's black sphere, and
+/** Dust around coordination.inc's blinker, inside the orb's black sphere, and
  * the blinker is a real light. The sphere has to stay: it is the page's dark
  * ground, and its depth keeps these pixels sharp, because anything without
  * depth of its own takes DoF's blur from the meadow behind it and vanishes.

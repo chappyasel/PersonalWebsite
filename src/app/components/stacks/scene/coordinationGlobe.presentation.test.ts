@@ -92,7 +92,7 @@ const eggSourceWithLighting = fs.readFileSync(
 
 describe("Coordination globe presentation contract", () => {
   it("registers the requested external Portal destination", () => {
-    expect(globeSource).toContain('href="https://coordination.sh/"');
+    expect(globeSource).toContain('href="https://coordination.inc/"');
     expect(globeSource).toContain('portalLabel="Coordination Research"');
     expect(globeSource).toContain("external");
   });

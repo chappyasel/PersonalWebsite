@@ -126,7 +126,7 @@ it("opens Coordination Research from its About orb in 2D", () => {
     screen.getByRole("button", { name: "Coordination Research" }),
   );
   expect(open).toHaveBeenCalledWith(
-    "https://coordination.sh/",
+    "https://coordination.inc/",
     "_blank",
     "noopener,noreferrer",
   );
