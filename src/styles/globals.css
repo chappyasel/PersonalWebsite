@@ -2078,7 +2078,7 @@ html[data-world="ready"][data-boot-stage] .stacks-boot-threshold {
   }
 }
 
-/* The dust orb's flat twin. Its blinker runs coordination.sh's own keyframes. */
+/* The dust orb's flat twin. Its blinker runs coordination.inc's own keyframes. */
 .stacks-boot-coordination-dust {
   transform-box: view-box;
   transform-origin: 0 0;

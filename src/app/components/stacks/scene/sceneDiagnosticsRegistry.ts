@@ -2367,7 +2367,7 @@ const descriptors: readonly MutableDescriptor[] = Object.freeze([
     panel: "render",
     group: "render.scene-effects",
     label: "Coordination crossing",
-    help: "Clicking the orb fades the grass and city, turns the props to wireframe, brings in coordination.sh's blinker with bloom, then breaks the room into its dot grid.",
+    help: "Clicking the orb fades the grass and city, turns the props to wireframe, brings in coordination.inc's blinker with bloom, then breaks the room into its dot grid.",
     defaultValue: CROSSING_DEFAULT_ON,
     experimental: false,
     productionCost: {
@@ -2389,7 +2389,7 @@ const descriptors: readonly MutableDescriptor[] = Object.freeze([
     panel: "render",
     group: "render.scene-effects",
     label: "Crossing leaves the room",
-    help: "Navigate to coordination.sh in this tab at the end. Off, the crossing returns to the room so it can be replayed.",
+    help: "Navigate to coordination.inc in this tab at the end. Off, the crossing returns to the room so it can be replayed.",
     defaultValue: CROSSING_DEFAULT_ON,
     experimental: false,
     productionCost: {
@@ -2410,7 +2410,7 @@ const descriptors: readonly MutableDescriptor[] = Object.freeze([
     panel: "render",
     group: "render.scene-effects",
     label: "Dust orb",
-    help: "Replace the network inside the orb's black sphere with coordination.sh's dust around its blinker, which is a real point light on the shelf.",
+    help: "Replace the network inside the orb's black sphere with coordination.inc's dust around its blinker, which is a real point light on the shelf.",
     defaultValue: CROSSING_DEFAULT_ON,
     experimental: false,
     productionCost: {

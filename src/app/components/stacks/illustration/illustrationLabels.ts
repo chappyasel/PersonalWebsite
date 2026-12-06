@@ -75,7 +75,7 @@ export function illustrationLabel(
         return {
           id,
           title: "Coordination Research",
-          href: "https://coordination.sh/",
+          href: "https://coordination.inc/",
           action: "View site",
           external: true,
         };

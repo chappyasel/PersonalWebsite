@@ -2,7 +2,7 @@ import { CROSSING_TIMELINE as T } from "./coordinationCrossing";
 
 const ms = (value: number) => value.toFixed(1);
 
-/** coordination.sh's .blinker::after, layer for layer: the room's orb and the
+/** coordination.inc's .blinker::after, layer for layer: the room's orb and the
  * crossing both draw this one. Needs uBlockMin, uBlockMax, and uEm declared, in
  * any one unit. */
 export const BLINKER_GLSL = /* glsl */ `

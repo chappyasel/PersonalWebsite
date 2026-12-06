@@ -138,7 +138,7 @@ What started as a weekly meetup with friends after ChatGPT launched grew into a 
 Title: Coordination Research
 Status: written
 Audience: internal
-Link: Coordination Research https://coordination.sh/
+Link: Coordination Research https://coordination.inc/
 
 An experiment in helping people and AI agents understand and strengthen the networks around them.
 

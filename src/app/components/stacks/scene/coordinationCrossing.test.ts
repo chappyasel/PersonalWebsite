@@ -87,7 +87,7 @@ describe("openCoordinationWithCrossing", () => {
     );
   });
 
-  it("stays dark on a light system, because coordination.sh does", () => {
+  it("stays dark on a light system, because coordination.inc does", () => {
     stubMatchMedia((query) => query.includes("prefers-color-scheme: light"));
     coordinationCrossing.setEnabled(true);
     openCoordinationWithCrossing();

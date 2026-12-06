@@ -4,8 +4,8 @@ import { lastPointerPosition } from "~/lib/originFlight";
  * timeline and session state, free of Three so the diagnostics registry and
  * the DOM overlay can read them. */
 
-export const COORDINATION_HREF = "https://coordination.sh/";
-/** coordination.sh ignores the fragment until it ships its arrival rule. */
+export const COORDINATION_HREF = "https://coordination.inc/";
+/** coordination.inc ignores the fragment until it ships its arrival rule. */
 export const COORDINATION_ARRIVAL_HREF = `${COORDINATION_HREF}#room`;
 export const CROSSING_BLOCK_ID = "coordination-crossing-block";
 /** The orb's blinker and grains, which the crossing takes over from the scene. */
@@ -52,7 +52,7 @@ const T = Object.freeze({
 
 export const CROSSING_TIMELINE = T;
 
-/** coordination.sh's `intro-grow` starts its mark here and eases to 1. The
+/** coordination.inc's `intro-grow` starts its mark here and eases to 1. The
  * blinker sits at the mark's left, so this is what puts it on the page's first
  * frame: smaller, and pulled in toward the middle. */
 export const CROSSING_MARK_SCALE = 0.85;
@@ -60,7 +60,7 @@ export const CROSSING_MARK_SCALE = 0.85;
 export type CrossingTheme = "light" | "dark";
 type Rgb = readonly [number, number, number];
 
-/** coordination.sh's page tokens, so the last frame is its first. `tone` is the
+/** coordination.inc's page tokens, so the last frame is its first. `tone` is the
  * stage's ink: the page's ink in light, a gray on its near-black ground. */
 export const CROSSING_TOKENS: Readonly<
   Record<
@@ -100,7 +100,7 @@ export const CROSSING_TOKENS: Readonly<
 
 type Keyframes = readonly (readonly [number, number])[];
 
-/** coordination.sh's `blink` and `bloom` keyframes. */
+/** coordination.inc's `blink` and `bloom` keyframes. */
 const BLINK_KEYFRAMES: Keyframes = [
   [0, 1],
   [0.36, 1],
@@ -138,7 +138,7 @@ const smooth = (edge0: number, edge1: number, value: number) => {
   return x * x * (3 - 2 * x);
 };
 
-/** coordination.sh's blinker on its own 1.1 s clock: `block` is its opacity
+/** coordination.inc's blinker on its own 1.1 s clock: `block` is its opacity
  * and `bloom` its glow's. */
 export function coordinationBlinker(time: number) {
   const phase = (time % T.blinkPeriod) / T.blinkPeriod;
@@ -204,7 +204,7 @@ export const crossingDustGain = (time: number) =>
  * within 3.5% of its cubic-bezier(0.25, 0.6, 0.2, 1). */
 const introGridEase = (progress: number) => 1 - (1 - progress) ** 3.4;
 
-/** coordination.sh's grid intro played in reverse. The page opens on a bare
+/** coordination.inc's grid intro played in reverse. The page opens on a bare
  * ground and fades its dots in at 3x, tightening them to 1x, so this leaves the
  * dots where its own will appear and the blinker alone for the cut. `scale` is
  * about the window's centre, and both halves of the page's keyframes hold: the
@@ -287,7 +287,7 @@ export function createCoordinationCrossingController() {
 /** Session memory only. A reload returns to the defaults above. */
 export const coordinationCrossing = createCoordinationCrossingController();
 
-/** The stage takes coordination.sh's theme rather than the room's or the
+/** The stage takes coordination.inc's theme rather than the room's or the
  * system's, so the last frame is its first. That page is dark for every visitor
  * (`SITE_THEME` in its src/brand.ts). The light tokens and plate stay for the day
  * that switch flips, and this one with it. */

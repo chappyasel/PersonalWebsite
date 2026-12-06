@@ -2,7 +2,7 @@
  * Each crossing theme's accent as a tiny looping 10-bit HEVC video in Rec. 2020
  * with the PQ transfer (public/hdr/accent-dark.mp4 and accent-light.mp4).
  * Safari shows HDR only in video, so this is what makes a mark brighter than
- * white there. Port of coordination.sh's brand/hdr-accent.py: the accents are
+ * white there. Port of coordination.inc's brand/hdr-accent.py: the accents are
  * the same, and so are the decoded frames.
  *
  * The colour's strongest channel sits at PEAK_NITS and the others keep their
