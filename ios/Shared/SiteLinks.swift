@@ -2,7 +2,10 @@ import Foundation
 
 /// The site sections the app shows as tabs, and how a URL maps onto one.
 enum SiteTab: String, CaseIterable, Identifiable, Sendable {
-    case home, books, lifts, musings
+    case home, books, lifts, systems, musings
+
+    /// The tab bar's site tabs, in order. Musings opens from More.
+    static let bottomTabs: [SiteTab] = [.home, .books, .lifts, .systems]
 
     var id: String { rawValue }
 
@@ -12,6 +15,7 @@ enum SiteTab: String, CaseIterable, Identifiable, Sendable {
         case .books: "Books"
         case .musings: "Musings"
         case .lifts: "Lifts"
+        case .systems: "Systems"
         }
     }
 
@@ -21,6 +25,7 @@ enum SiteTab: String, CaseIterable, Identifiable, Sendable {
         case .books: "books.vertical"
         case .musings: "text.book.closed"
         case .lifts: "dumbbell"
+        case .systems: "square.3.layers.3d"
         }
     }
 
@@ -30,6 +35,7 @@ enum SiteTab: String, CaseIterable, Identifiable, Sendable {
         case .books: URL(string: "https://books.chappyasel.com/")!
         case .musings: URL(string: "https://www.chappyasel.com/musings")!
         case .lifts: URL(string: "https://www.chappyasel.com/weightlifting")!
+        case .systems: URL(string: "https://www.chappyasel.com/systems")!
         }
     }
 
@@ -43,6 +49,7 @@ enum SiteTab: String, CaseIterable, Identifiable, Sendable {
         case "books": return .books
         case "musings": return .musings
         case "weightlifting": return .lifts
+        case "systems": return .systems
         default: return .home
         }
     }

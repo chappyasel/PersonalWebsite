@@ -17,7 +17,7 @@ struct ChappyApp: App {
     }
 }
 
-/// Which tab shows, settable from an App Intent.
+/// Which tab shows, and what More has open, settable from an App Intent.
 @MainActor
 @Observable
 final class AppNavigation {
@@ -25,12 +25,33 @@ final class AppNavigation {
 
     enum Destination: Hashable {
         case site(SiteTab)
+        case more
+    }
+
+    /// What More lists, each pushed on its stack.
+    enum MoreItem: Hashable {
+        case musings
         case weight
     }
 
     var selection: Destination = .site(.home)
+    var morePath: [MoreItem] = []
 
-    func showWeight() { selection = .weight }
+    func showWeight() { showMore(.weight) }
+
+    /// Shows a site tab, or Musings in More.
+    func show(_ tab: SiteTab) {
+        if tab == .musings {
+            showMore(.musings)
+        } else {
+            selection = .site(tab)
+        }
+    }
+
+    private func showMore(_ item: MoreItem) {
+        if morePath != [item] { morePath = [item] }
+        selection = .more
+    }
 }
 
 struct RootView: View {
@@ -40,7 +61,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: selection) {
-            ForEach(SiteTab.allCases) { tab in
+            ForEach(SiteTab.bottomTabs) { tab in
                 Tab(tab.title, systemImage: tab.symbol, value: AppNavigation.Destination.site(tab)) {
                     if tab == .books {
                         BooksView()
@@ -50,8 +71,8 @@ struct RootView: View {
                     }
                 }
             }
-            Tab("Weight", systemImage: "scalemass", value: AppNavigation.Destination.weight) {
-                WeightLogView()
+            Tab("More", systemImage: "ellipsis", value: AppNavigation.Destination.more) {
+                MoreView(musingsLink: binding(for: .musings))
             }
         }
         .task { SiteAppearance.start() }
@@ -70,7 +91,7 @@ struct RootView: View {
             } else {
                 pending[tab] = url
             }
-            navigation.selection = .site(tab)
+            navigation.show(tab)
         }
     }
 
@@ -80,7 +101,9 @@ struct RootView: View {
         Binding(
             get: { navigation.selection },
             set: { next in
-                if next == navigation.selection, case let .site(tab) = next {
+                if next == navigation.selection, next == .more {
+                    navigation.morePath = []
+                } else if next == navigation.selection, case let .site(tab) = next {
                     if tab == .books {
                         BooksNavigation.shared.returnToTop()
                     } else {

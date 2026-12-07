@@ -7,11 +7,9 @@ struct BooksView: View {
     @State private var navigation = BooksNavigation.shared
 
     init() {
-        // Large titles in the books site's serif. Only the Books tab uses a
-        // large title, so the app-wide proxy changes nothing else.
-        let font = UIFont(name: "Georgia-Bold", size: 34) ?? .boldSystemFont(ofSize: 34)
+        // Large titles in the site's serif (Books and More).
         UINavigationBar.appearance().largeTitleTextAttributes = [
-            .font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font),
+            .font: BooksInk.largeTitleFont,
             .foregroundColor: UIColor(BooksInk.foreground),
         ]
     }
@@ -40,8 +38,36 @@ enum BooksInk {
         })
     }
 
+    /// The bar's large title: Georgia Bold at the large title's size.
+    static var largeTitleFont: UIFont {
+        let font = UIFont(name: "Georgia-Bold", size: 34) ?? .boldSystemFont(ofSize: 34)
+        return UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font)
+    }
+
     static func serif(_ size: CGFloat, bold: Bool = false, relativeTo style: Font.TextStyle) -> Font {
         .custom(bold ? "Georgia-Bold" : "Georgia", size: size, relativeTo: style)
+    }
+}
+
+/// The shelf's search field, under the bar only while it's open: the bar's
+/// magnifying glass opens it, and closing it takes it away again, so the
+/// shelf rests with its title and covers and no field. The shelf scrolls
+/// back to the top as it opens and closes.
+private struct ShelfSearch: ViewModifier {
+    @Binding var active: Bool
+    @Binding var query: String
+
+    func body(content: Content) -> some View {
+        if active {
+            content.searchable(
+                text: $query,
+                isPresented: $active,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "Search titles, authors, and notes"
+            )
+        } else {
+            content
+        }
     }
 }
 
@@ -71,8 +97,19 @@ private struct ShelfView: View {
     @State private var noteAttempt = 0
     @State private var statsScope: StatsScope?
     @State private var isVisible = false
+    @State private var searching = false
+    /// Whether the large title has folded into the bar.
+    @State private var folded = false
     @Environment(\.scenePhase) private var scenePhase
     private static let top = "shelf-top"
+
+    /// The site's name for the shelf when the large title has room for it
+    /// (16pt margins), else its short form.
+    private static func title(width: CGFloat) -> String {
+        let full = "Chappy\u{2019}s Book Notes"
+        let needed = (full as NSString).size(withAttributes: [.font: BooksInk.largeTitleFont]).width
+        return needed <= width - 32 ? full : "Book Notes"
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -86,25 +123,44 @@ private struct ShelfView: View {
                 .onChange(of: navigation.scrollToTopRequests) {
                     withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
                 }
+                .onScrollGeometryChange(for: Bool.self) { scroll in
+                    scroll.contentOffset.y + scroll.contentInsets.top > 44
+                } action: { _, now in
+                    withAnimation(.easeInOut(duration: 0.2)) { folded = now }
+                }
             }
+            .navigationTitle(Self.title(width: geometry.size.width))
         }
+        .modifier(ShelfSearch(active: $searching, query: $store.query))
         .simultaneousGesture(pinch)
         .background(BooksInk.background.ignoresSafeArea())
-        .navigationTitle("Books")
         .navigationBarTitleDisplayMode(.large)
-        .searchable(
-            text: $store.query,
-            placement: .navigationBarDrawer(displayMode: .automatic),
-            prompt: "Search titles, authors, and notes"
-        )
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Reading Stats", systemImage: "chart.bar.xaxis") { statsScope = StatsScope(id: "all") }
             }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if !store.zoomOut { filtersMenu }
-                sortMenu
-                viewMenu
+            // The bar's own small title would be the system sans; this one
+            // stays in the large title's serif, with the short name when the
+            // full one doesn't fit between the buttons.
+            ToolbarItem(placement: .principal) {
+                ViewThatFits(in: .horizontal) {
+                    Text("Chappy\u{2019}s Book Notes")
+                    Text("Book Notes")
+                }
+                .font(BooksInk.serif(17, bold: true, relativeTo: .headline))
+                .foregroundStyle(BooksInk.foreground)
+                .lineLimit(1)
+                .opacity(folded ? 1 : 0)
+                .accessibilityHidden(!folded)
+            }
+            // One group, packed closer than the bar's default spacing.
+            ToolbarItem(placement: .topBarTrailing) {
+                HStack(spacing: 2) {
+                    Button("Search", systemImage: "magnifyingglass") { searching = true }
+                    if !store.zoomOut { filtersMenu }
+                    sortMenu
+                    viewMenu
+                }
             }
         }
         .sheet(item: $statsScope) { scope in

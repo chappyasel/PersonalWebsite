@@ -129,7 +129,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         } else {
             SiteBrowser.of(destination).open(url)
         }
-        AppNavigation.shared.selection = .site(destination)
+        AppNavigation.shared.show(destination)
         return true
     }
 

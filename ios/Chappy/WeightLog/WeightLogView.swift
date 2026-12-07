@@ -1,27 +1,26 @@
 import SwiftUI
 
-/// The Weight tab: today's weigh-in at the top, the Log Weight Shortcut's
-/// flow in place, then the Weeks table, edited like the web editor's.
+/// The Weight Log, opened from More: today's weigh-in at the top, the Log
+/// Weight Shortcut's flow in place, then the Weeks table, edited like the
+/// web editor's. It sits on More's navigation stack.
 struct WeightLogView: View {
     @State private var store = WeightLogStore.shared
     @State private var hasToken = OwnerToken.isSet
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if hasToken {
-                    WeightLogContent(store: store, onForget: {
-                        store.forgetToken()
-                        hasToken = false
-                    })
-                } else {
-                    TokenView { hasToken = true }
-                }
+        Group {
+            if hasToken {
+                WeightLogContent(store: store, onForget: {
+                    store.forgetToken()
+                    hasToken = false
+                })
+            } else {
+                TokenView { hasToken = true }
             }
-            .navigationTitle("Weight Log")
-            .navigationBarTitleDisplayMode(.inline)
         }
+        .navigationTitle("Weight Log")
+        .navigationBarTitleDisplayMode(.inline)
         .task(id: hasToken) { if hasToken { await store.refresh() } }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, hasToken { Task { await store.refresh() } }

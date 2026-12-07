@@ -13,7 +13,10 @@ site itself keeps updating without review.
 - `ios/`: XcodeGen project (`xcodegen generate` in `ios/`), bundle
   `com.chappyasel.site`, iOS 26, team Q82S7VERUD. The `.xcodeproj` is
   gitignored.
-  - App: native tab bar (Home, Books, Musings, Lifts), one WKWebView per tab,
+  - App: native tab bar Home, Books, Lifts, Systems, More, Search (Owner,
+    2026-12-07). More is a native list holding Musings and the Weight Log on
+    its own stack; links to /musings and the Weight intent open there. Search,
+    the site's Command palette made native, is in progress. One WKWebView per site section,
     pull to refresh, swipe back, off-site links in an in-app Safari sheet,
     user agent suffix `ChappyApp/1`.
   - Widgets: Currently Reading (small, medium) and Latest (medium). Taps open
@@ -41,7 +44,7 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   text, colors, editable cells, carried weigh-in). The app only renders it.
 - `weightLog.logWeighIn`: the Shortcut's save (`exists` / `replace`), plus
   the card's three weeks as app rows.
-- `ios/Chappy/WeightLog/`: Weight tab with a today card (carried value in
+- `ios/Chappy/WeightLog/`: Weight Log (in More) with a today card (carried value in
   grey, Save, Replace confirmation, outcome line, week line, 3-week card),
   the Weeks table (frozen Week column, workbook colors, today ring, struck
   excluded days, header hints), a cell editor above the keyboard (Done,
@@ -216,6 +219,13 @@ actual top bar"). The site tags the header `data-book-header` and its row
 `data-book-header-row` for this; the bar's edge effect is off on book pages
 and a band of the page color backs the status bar instead.
 Another reading pushes a screen where the site replaces the page.
+
+Books shelf bar: the large title is the site's name, "Chappy's Book Notes",
+when it fits in the width (else "Book Notes"), and the small title in the
+bar stays in the serif. Search is a magnifying glass in the bar's group of
+icons (search, filters, sort, view), packed closer than the bar's default;
+the search field shows under the bar only while it's open, so the shelf
+jumps to the top as it opens and closes.
 
 Theme is app-wide (`SiteAppearance` in `NativeFeel.swift`): the app reads
 the site's shared `theme` cookie, sets its windows to match (native screens
