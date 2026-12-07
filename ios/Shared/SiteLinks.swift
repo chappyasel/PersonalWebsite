@@ -2,7 +2,7 @@ import Foundation
 
 /// The site sections the app shows as tabs, and how a URL maps onto one.
 enum SiteTab: String, CaseIterable, Identifiable, Sendable {
-    case home, books, musings, lifts
+    case home, books, lifts, musings
 
     var id: String { rawValue }
 

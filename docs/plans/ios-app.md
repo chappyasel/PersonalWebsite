@@ -206,7 +206,9 @@ Copy Link, Audible, Notion) moves to one ellipsis menu at the navigation
 bar's right (other reads, Copy Link, Share, Listen on Audible, View in
 Notion, then Font and Theme pickers). `BookChrome` hides the row; it stays in
 the page so the native buttons click its links and the site's analytics
-events still fire. The bar draws no title: the page folds its own cover and
+events still fire. It also hides the crumb over the title ("Chappy's Book
+Notes · 337 books"), since Back goes to the shelf (Owner, 2026-12-07). The
+bar draws no title: the page folds its own cover and
 title into a header as it scrolls (the "nav title animation" the Owner kept),
 and once folded the header scrolls on up into the bar's line between Back
 and the menu and pins there (Owner, 2026-12-07: "needs to come up to the

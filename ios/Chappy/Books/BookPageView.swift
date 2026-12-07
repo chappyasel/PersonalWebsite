@@ -155,9 +155,10 @@ private enum BookLinks {
 }
 
 /// The navigation bar's back button closes a book here, so the page's own
-/// close button would be a second one; and the row of controls under the
-/// title moves to the bar's menu (`BookPageToolbar`). The row stays in the
-/// page, hidden, so its links still record the site's analytics events.
+/// close button would be a second one, and so would the crumb over the
+/// title (Chappy's Book Notes, back to the shelf). The row of controls
+/// under the title moves to the bar's menu (`BookPageToolbar`); it stays in
+/// the page, hidden, so its links still record the site's analytics events.
 private enum BookChrome {
     static let script = WKUserScript(
         source: """
@@ -165,6 +166,7 @@ private enum BookChrome {
           const sheet = new CSSStyleSheet();
           sheet.replaceSync(`
             button.sheet-control[aria-label="Close"],
+            [data-mobile-book-segment="identity"] > nav,
             [data-mobile-book-segment="actions"],
             div:has(> [role="group"][aria-label="Reading settings"]) { display: none !important; }
           `);
@@ -216,12 +218,14 @@ private enum BookChrome {
               root.style.removeProperty("--chappy-risen");
               return;
             }
-            // It rises once folded and once the title has passed under it,
-            // so the compact title is beside the cover; from under the bar
-            // until its center meets the buttons', which are 44pt tall at
-            // the top of the bar.
+            // It rises once folded and once the title is far enough under
+            // it that the compact title beside the cover is fully shown
+            // (BookDetailContent fades it in from 0.5 to 0.8 under). It
+            // rises until its center meets the buttons', which are 44pt
+            // tall at the top of the bar.
             const title = document.querySelector('[data-mobile-book-segment="identity"]');
-            const passed = title ? title.getBoundingClientRect().bottom + scrollY - bar - box.offsetHeight : 0;
+            const shown = title ? title.getBoundingClientRect() : null;
+            const passed = shown ? shown.top + 0.8 * shown.height + scrollY - bar - box.offsetHeight : 0;
             const start = Math.max(spacer.offsetHeight, passed);
             const distance = box.offsetHeight / 2 + bar - 22;
             const rise = Math.min(Math.max(scrollY - start, 0), distance);
