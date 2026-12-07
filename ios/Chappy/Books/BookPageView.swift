@@ -53,6 +53,23 @@ private enum BookLinks {
     )
 }
 
+/// The navigation bar's back button closes a book here, so the page's own
+/// close button would be a second one.
+private enum BookChrome {
+    static let script = WKUserScript(
+        source: """
+        (() => {
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync('button.sheet-control[aria-label="Close"] { display: none !important; }');
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+        })();
+        """,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .page
+    )
+}
+
 private struct BookWebView: UIViewRepresentable {
     let url: URL
 
@@ -92,6 +109,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         content.addUserScript(NativeLook.script)
         content.addUserScript(SiteHaptics.script)
         content.addUserScript(BookLinks.script)
+        content.addUserScript(BookChrome.script)
         content.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         content.add(self, contentWorld: .defaultClient, name: BookLinks.handler)
         webView.navigationDelegate = self
