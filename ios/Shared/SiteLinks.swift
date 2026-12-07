@@ -37,10 +37,30 @@ enum SiteTab: String, CaseIterable, Identifiable, Sendable {
     static func owning(_ url: URL) -> SiteTab? {
         guard let host = url.host?.lowercased(), isSiteHost(host) else { return nil }
         if host.hasPrefix("books.") { return .books }
-        let path = url.path.lowercased()
-        if path.hasPrefix("/musings") { return .musings }
-        if path.hasPrefix("/weightlifting") { return .lifts }
-        return .home
+        if host.hasPrefix("weightlifting.") { return .lifts }
+        // The whole first segment: /weightliftingapp isn't Lifts.
+        switch url.path.lowercased().split(separator: "/").first {
+        case "books": return .books
+        case "musings": return .musings
+        case "weightlifting": return .lifts
+        default: return .home
+        }
+    }
+
+    /// Paths that boot the room (`RoomHomePage`).
+    private static let roomPaths: Set<String> = ["", "/", "/about", "/projects", "/talks", "/golf"]
+
+    /// One of the room's pages, which the Home tab shows.
+    static func isRoom(_ url: URL) -> Bool {
+        (url.host == "www.chappyasel.com" || url.host == "chappyasel.com") && roomPaths.contains(url.path)
+    }
+
+    /// The tab a tapped link should switch to, or nil to open it where it was
+    /// tapped. A page with no tab of its own (the manual, the routine) stays
+    /// there, so it never takes the Home tab off the room.
+    static func destination(_ url: URL) -> SiteTab? {
+        guard let tab = owning(url) else { return nil }
+        return tab == .home && !isRoom(url) ? nil : tab
     }
 
     static func isSiteHost(_ host: String) -> Bool {
