@@ -3,7 +3,8 @@ import UIKit
 import WebKit
 
 /// One tab's browser, kept for the life of the app. It is created when SwiftUI
-/// first shows its tab, never earlier (see `ChappyApp.init`).
+/// first shows its tab or once the first tab's page is up (`loadOtherTabs`),
+/// never earlier (see `ChappyApp.init`).
 ///
 /// On a room page (Home and its shelf stops) a cover hides the web view until
 /// the room says it is on screen. The site skips its drawing handoff in this
@@ -138,6 +139,26 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         coverTimeout?.cancel()
         coverTimeout = nil
         view.hideCover()
+        loadOtherTabs()
+    }
+
+    private static var othersLoaded = false
+
+    /// Once the first tab's page is on screen (the room live, or another
+    /// tab's page loaded), loads every other tab's first page off screen, so
+    /// a tap on one usually finds it ready. Each gets this view's size first:
+    /// a page laid out at zero width would measure itself wrong.
+    private func loadOtherTabs() {
+        guard !Self.othersLoaded, view.window != nil, view.bounds.size != .zero else { return }
+        Self.othersLoaded = true
+        for other in SiteTab.allCases where other != tab {
+            let browser = SiteBrowser.of(other)
+            if browser.view.window == nil {
+                browser.view.frame = view.bounds
+                browser.view.layoutIfNeeded()
+            }
+            browser.start()
+        }
     }
 
     func userContentController(

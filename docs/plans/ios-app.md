@@ -110,6 +110,26 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   announcement, a phone that already holds a snapshot shows it, then drops
   back to the old drawing at load.
 
+## Speed plan (Owner, 2026-12-06)
+
+The Owner asked whether the app should ship the whole site to load instantly.
+Decision: keep pages live and make them feel instant. Bundling the site would
+make Books, Lifts and musings stale and turn most site fixes into app
+releases (29 site commits in the 30 days to 2026-12-06). The room's
+remaining 1.6 to 1.8 s is on-device scene work that bundling can't remove.
+
+1. Room boot (#171, merged 2026-12-06).
+2. Other tabs load off screen once the first tab's page is up
+   (`SiteBrowser.loadOtherTabs`). Each browser gets the visible tab's size
+   first so its page doesn't lay out at zero width. Lifts gains the most: its
+   page took 1.9 s to first byte (`no-store`) on 2026-12-06.
+3. Next, if still worth it: show each tab's saved copy at once and refresh
+   behind it, which also gives offline reading for App Review.
+4. Then: ship the room's models and images (about 15 MB) in the app for the
+   first launch after install (16.7 s in the test). WKWebView can't intercept
+   `https` loads, so this needs a custom scheme or a service worker; test that
+   first.
+
 ## Known gaps
 
 - App icon is the site's 512 px tile upscaled to 1024. Needs a real 1024 render.
