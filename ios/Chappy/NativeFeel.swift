@@ -189,3 +189,95 @@ enum OfflinePages {
         ].contains(error.code)
     }
 }
+
+/// The site's theme (System, Light or Dark) is the app's too. The site keeps
+/// it in a `theme` cookie its hosts share, written whenever a page's theme
+/// changes. The app reads that cookie, sets its windows to match, and tells
+/// every open page, so a choice made on any page or in a book's Aa menu
+/// reaches the whole app, native screens included.
+@MainActor
+enum SiteAppearance {
+    /// The site's order and labels (`THEME_ORDER`, `THEME_LABEL`).
+    static let choices: [(value: String, label: String, symbol: String)] = [
+        ("system", "System", "circle.lefthalf.filled"),
+        ("light", "Light", "sun.max"),
+        ("dark", "Dark", "moon"),
+    ]
+
+    private static let key = "siteTheme"
+    private static let pages = NSHashTable<WKWebView>.weakObjects()
+    private static let watcher = CookieWatcher()
+    private static var started = false
+
+    static var theme: String { UserDefaults.standard.string(forKey: key) ?? "system" }
+
+    static func track(_ webView: WKWebView) { pages.add(webView) }
+
+    static func start() {
+        guard !started else { return }
+        started = true
+        applyToWindows()
+        WKWebsiteDataStore.default().httpCookieStore.add(watcher)
+        refresh()
+    }
+
+    /// A choice from the app's own menu, made on the page in front: it sets
+    /// the cookie as the site's toggle would, then every page follows.
+    static func choose(_ choice: String, on webView: WKWebView) {
+        webView.evaluateJavaScript("""
+        (() => {
+          const domain = /(^|\\.)chappyasel\\.com$/.test(location.hostname) ? "; domain=.chappyasel.com" : "";
+          document.cookie = "theme=\(choice); path=/" + domain + "; max-age=31536000; SameSite=Lax";
+        })(); null
+        """)
+        adopt(choice)
+    }
+
+    fileprivate static func refresh() {
+        Task { @MainActor in
+            let cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies()
+            let site = cookies.filter { cookie in
+                cookie.name == "theme" && SiteTab.isSiteHost(
+                    cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain
+                )
+            }
+            // The site writes the shared `.chappyasel.com` cookie; a host's
+            // own is older.
+            let value = (site.first { $0.domain.hasPrefix(".") } ?? site.first)?.value
+            if let value, choices.contains(where: { $0.value == value }) { adopt(value) }
+        }
+    }
+
+    private static func adopt(_ choice: String) {
+        guard choice != theme else { return }
+        UserDefaults.standard.set(choice, forKey: key)
+        applyToWindows()
+        // next-themes listens for `storage` events, so each page re-themes
+        // as it would for a change in another browser tab.
+        for page in pages.allObjects {
+            page.evaluateJavaScript("""
+            (() => { try {
+              localStorage.setItem("theme", "\(choice)");
+              window.dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: "\(choice)" }));
+            } catch (_) {} })(); null
+            """)
+        }
+    }
+
+    private static func applyToWindows() {
+        let style: UIUserInterfaceStyle = switch theme {
+        case "dark": .dark
+        case "light": .light
+        default: .unspecified
+        }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.overrideUserInterfaceStyle = style }
+        }
+    }
+
+    private final class CookieWatcher: NSObject, WKHTTPCookieStoreObserver {
+        func cookiesDidChange(in cookieStore: WKHTTPCookieStore) {
+            Task { @MainActor in SiteAppearance.refresh() }
+        }
+    }
+}

@@ -171,9 +171,30 @@ The search field sits under the large title and shows on a pull down, as
 in Mail. Pinned open (`displayMode: .always`), it kept the large title
 collapsed on first show in the iOS 27 simulator.
 
-Known gaps: no cover size (S, M, L), zoom-out or reading stats; tag counts
-and section counts are left out; a launch that opens straight on Books
-doesn't preload the other tabs until one of them shows.
+Parity (Owner, 2026-12-07): the app keeps every function the site has, with
+the same words and design language, drawn natively; AGENTS.md "iOS app
+parity" has the rule. Cover size, zoom out, reading stats, tag and section
+counts, a shareable filtered shelf and the shelf's PostHog visit are being
+added to the native shelf, with parity vectors both sides test against.
+
+Book page controls: the row under a book's title (theme, font, other reads,
+Copy Link, Audible, Notion) moves to the navigation bar's right, as an Aa
+menu (Font, Theme) and an ellipsis menu (other reads, Copy Link, Share,
+Listen on Audible, View in Notion). `BookChrome` hides the row; it stays in
+the page so the native buttons click its links and the site's analytics
+events still fire. The bar draws no title: the page folds its own cover and
+title into a header as it scrolls (the "nav title animation" the Owner kept).
+Another reading pushes a screen where the site replaces the page.
+
+Theme is app-wide (`SiteAppearance` in `NativeFeel.swift`): the app reads
+the site's shared `theme` cookie, sets its windows to match (native screens
+and the tab bar included), and tells every open page through a `storage`
+event, which next-themes handles as a change from another tab. A theme
+picked on any page reaches the whole app.
+
+Known gaps: a launch that opens straight on Books doesn't preload the other
+tabs until one of them shows. The Audible and Notion items use SF Symbols,
+not the site's brand marks.
 
 A pushed book is blank for 3 to 5 s on the Max64 simulator before the page
 paints (frame timestamps, 2026-12-07), and its cover image lands about 3 s

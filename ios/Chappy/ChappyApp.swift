@@ -54,6 +54,7 @@ struct RootView: View {
                 WeightLogView()
             }
         }
+        .task { SiteAppearance.start() }
         .onOpenURL { url in
             if url.scheme == "chappy", url.host == "weight" {
                 navigation.showWeight()

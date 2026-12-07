@@ -1,3 +1,4 @@
+import Observation
 import SafariServices
 import SwiftUI
 import WebKit
@@ -8,13 +9,24 @@ import WebKit
 /// the site opens in a Safari sheet.
 struct BookPageView: View {
     let page: BooksPage
+    @State private var holder = BookPageHolder()
 
     var body: some View {
-        BookWebView(url: page.url)
+        let browser = holder.browser(for: page.url)
+        BookWebView(browser: browser)
             .ignoresSafeArea()
             .background(Color("LaunchBackground").ignoresSafeArea())
+            // The title names the screen in Back's history; the bar doesn't
+            // draw it, since the page folds its own title and cover into a
+            // header as it scrolls.
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    BookPageToolbar(browser: browser, state: browser.state)
+                }
+            }
     }
 
     private var title: String {
@@ -22,6 +34,99 @@ struct BookPageView: View {
         let id = page.url.path.split(separator: "/").first.map(String.init) ?? ""
         return BooksStore.shared.book(id: id)?.title ?? ""
     }
+}
+
+/// Makes the screen's browser once, however often SwiftUI rebuilds the view.
+@MainActor
+private final class BookPageHolder {
+    private var made: BookPageBrowser?
+
+    func browser(for url: URL) -> BookPageBrowser {
+        if let made { return made }
+        let browser = BookPageBrowser(url: url)
+        made = browser
+        return browser
+    }
+}
+
+/// The page's row of controls under its title, in the navigation bar: the
+/// reading settings (font, theme) under Aa, the book's links under the
+/// ellipsis, as the site groups them.
+private struct BookPageToolbar: View {
+    let browser: BookPageBrowser
+    let state: BookPageState
+
+    var body: some View {
+        Menu {
+            Section("Font") {
+                ForEach(BookPageState.fonts, id: \.value) { font in
+                    Toggle(font.label, isOn: Binding(
+                        get: { state.font == font.value },
+                        set: { if $0 { browser.setFont(font.value) } }
+                    ))
+                }
+            }
+            Section("Theme") {
+                ForEach(SiteAppearance.choices, id: \.value) { choice in
+                    Toggle(isOn: Binding(
+                        get: { state.theme == choice.value },
+                        set: { if $0 { browser.setTheme(choice.value) } }
+                    )) {
+                        Label(choice.label, systemImage: choice.symbol)
+                    }
+                }
+            }
+        } label: {
+            Label("Reading settings", systemImage: "textformat.size")
+        }
+        if state.loaded {
+            Menu {
+                if !state.reads.isEmpty {
+                    Section {
+                        ForEach(state.reads, id: \.url) { read in
+                            Button(read.label, systemImage: read.previous
+                                   ? "arrow.counterclockwise" : "arrow.clockwise") {
+                                browser.openRead(read.url)
+                            }
+                        }
+                    }
+                }
+                Section {
+                    Button("Copy Link", systemImage: "link") { browser.copyLink() }
+                    Button("Share…", systemImage: "square.and.arrow.up") { browser.sharePage() }
+                }
+                Section {
+                    if state.audible != nil {
+                        Button("Listen on Audible", systemImage: "headphones") { browser.openAudible() }
+                    }
+                    if state.notion != nil {
+                        Button("View in Notion", systemImage: "doc.text") { browser.openNotion() }
+                    }
+                }
+            } label: {
+                Label("Book actions", systemImage: "ellipsis")
+            }
+        }
+    }
+}
+
+/// What the page's own row shows, read from it after each load.
+@MainActor
+@Observable
+final class BookPageState {
+    struct Read { let label: String; let url: URL; let previous: Bool }
+
+    /// The site's order and labels (`font-toggle.tsx`).
+    static let fonts: [(value: String, label: String)] = [
+        ("georgia", "Georgia"), ("system", "System"), ("literata", "Literata"),
+    ]
+
+    var loaded = false
+    var font = "georgia"
+    var theme = SiteAppearance.theme
+    var audible: URL?
+    var notion: URL?
+    var reads: [Read] = []
 }
 
 /// Posts each tap on a link to the app, which opens it natively, so Next's
@@ -54,13 +159,19 @@ private enum BookLinks {
 }
 
 /// The navigation bar's back button closes a book here, so the page's own
-/// close button would be a second one.
+/// close button would be a second one; and the row of controls under the
+/// title moves to the bar's right (`BookPageToolbar`). The row stays in the
+/// page, hidden, so its links still record the site's analytics events.
 private enum BookChrome {
     static let script = WKUserScript(
         source: """
         (() => {
           const sheet = new CSSStyleSheet();
-          sheet.replaceSync('button.sheet-control[aria-label="Close"] { display: none !important; }');
+          sheet.replaceSync(`
+            button.sheet-control[aria-label="Close"],
+            [data-mobile-book-segment="actions"],
+            div:has(> [role="group"][aria-label="Reading settings"]) { display: none !important; }
+          `);
           document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
         })();
         """,
@@ -71,9 +182,9 @@ private enum BookChrome {
 }
 
 private struct BookWebView: UIViewRepresentable {
-    let url: URL
+    let browser: BookPageBrowser
 
-    func makeCoordinator() -> BookPageBrowser { BookPageBrowser(url: url) }
+    func makeCoordinator() -> BookPageBrowser { browser }
 
     func makeUIView(context: Context) -> WKWebView {
         context.coordinator.webView
@@ -92,6 +203,7 @@ private struct BookWebView: UIViewRepresentable {
 @MainActor
 final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     let webView: WKWebView
+    let state = BookPageState()
     private let url: URL
     /// Until the first page commits, its redirects load here.
     private var committed = false
@@ -116,6 +228,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.isInspectable = true
+        SiteAppearance.track(webView)
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
@@ -168,6 +281,111 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         } else {
             webView.reload()
         }
+    }
+
+    // MARK: Controls
+
+    /// Reads the page's hidden row into `state` for the toolbar.
+    private func readControls() {
+        webView.evaluateJavaScript("""
+        (() => {
+          const link = (label) => document.querySelector(`a[aria-label="${label}"]`)?.href ?? null;
+          const reads = [...document.querySelectorAll('nav[aria-label="Other reads"] a')].map((a) => ({
+            label: a.getAttribute("aria-label"), href: a.href,
+          }));
+          let font = null, theme = null;
+          try { font = localStorage.getItem("font-preference"); theme = localStorage.getItem("theme"); } catch (_) {}
+          return JSON.stringify({
+            audible: link("Listen on Audible"), notion: link("View in Notion"), reads,
+            font: font || document.documentElement.dataset.bookFont || "georgia",
+            theme: theme || "system",
+          });
+        })()
+        """) { [weak self] result, _ in
+            guard let self, let json = result as? String,
+                  let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+            else { return }
+            state.audible = (object["audible"] as? String).flatMap(URL.init(string:))
+            state.notion = (object["notion"] as? String).flatMap(URL.init(string:))
+            state.reads = (object["reads"] as? [[String: String]] ?? []).compactMap { read in
+                guard let label = read["label"], let href = read["href"], let url = URL(string: href)
+                else { return nil }
+                // "Previous read: 1st read" (ReadNavigation.tsx).
+                let previous = label.hasPrefix("Previous")
+                let title = label
+                return BookPageState.Read(label: title, url: url, previous: previous)
+            }
+            state.font = object["font"] as? String ?? "georgia"
+            state.theme = object["theme"] as? String ?? SiteAppearance.theme
+            state.loaded = true
+        }
+    }
+
+    /// Clicks the page's own hidden control, with its default action held
+    /// back: the site's handler runs (its analytics event), and the app does
+    /// the rest natively.
+    private func press(_ selector: String) {
+        let quoted = String(data: try! JSONSerialization.data(withJSONObject: [selector]), encoding: .utf8)!
+        webView.evaluateJavaScript("""
+        (() => {
+          const control = document.querySelector(\(quoted)[0]);
+          if (!control) return;
+          control.addEventListener("click", (event) => event.preventDefault(), { once: true });
+          control.click();
+        })(); null
+        """)
+    }
+
+    func setFont(_ font: String) {
+        state.font = font
+        // What the site's FontProvider does: the page's CSS reads the
+        // attribute, and the next page reads the stored choice.
+        webView.evaluateJavaScript("""
+        (() => { try {
+          document.documentElement.dataset.bookFont = "\(font)";
+          localStorage.setItem("font-preference", "\(font)");
+        } catch (_) {} })(); null
+        """)
+    }
+
+    func setTheme(_ theme: String) {
+        state.theme = theme
+        SiteAppearance.choose(theme, on: webView)
+    }
+
+    func copyLink() {
+        press(#"[aria-label="Copy link"], [aria-label="Link copied"]"#)
+        UIPasteboard.general.url = pageURL
+    }
+
+    func sharePage() {
+        share(pageURL)
+    }
+
+    func openAudible() {
+        press(#"a[aria-label="Listen on Audible"]"#)
+        if let link = state.audible { present(link) }
+    }
+
+    func openNotion() {
+        press(#"a[aria-label="View in Notion"]"#)
+        if let link = state.notion { present(link) }
+    }
+
+    /// Another reading of the book opens on its own screen; the site
+    /// replaces the page, the app keeps Back to this one.
+    func openRead(_ link: URL) {
+        follow(link)
+    }
+
+    /// The book's address without the passage a search opened it at.
+    private var pageURL: URL {
+        let current = offlineCopy ?? webView.url ?? url
+        guard var parts = URLComponents(url: current, resolvingAgainstBaseURL: false) else { return current }
+        let kept = (parts.queryItems ?? []).filter { $0.name != "hl" }
+        parts.queryItems = kept.isEmpty ? nil : kept
+        parts.fragment = nil
+        return parts.url ?? current
     }
 
     // MARK: Links
@@ -245,6 +463,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.scrollView.refreshControl?.endRefreshing()
         TextSize.update(webView)
+        readControls()
         if offlineCopy == nil, let current = webView.url, current.scheme == "https" {
             OfflinePages.save(webView, for: current)
         }

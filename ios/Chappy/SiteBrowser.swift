@@ -57,6 +57,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         webView.isInspectable = true
+        SiteAppearance.track(webView)
         // Clear until the page paints, so the site's background shows, never white.
         webView.isOpaque = false
         webView.backgroundColor = .clear
