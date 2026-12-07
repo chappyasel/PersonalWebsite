@@ -91,7 +91,10 @@ private struct ShelfView: View {
             }
         }
         .refreshable { await store.refresh() }
-        .task { await store.refreshIfStale() }
+        .task {
+            BookPageBrowser.prepareSpare()
+            await store.refreshIfStale()
+        }
         .task(id: NoteSearchKey(query: store.noteQuery, attempt: noteAttempt)) {
             await store.searchNotes(store.noteQuery)
         }
