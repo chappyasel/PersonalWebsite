@@ -49,6 +49,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         config.userContentController.add(self, name: "chappyRoom")
         config.userContentController.addUserScript(NativeLook.script)
         config.userContentController.addUserScript(SiteHaptics.script)
+        // The room sizes itself to the screen, so only the other tabs follow
+        // the phone's text size.
+        if tab != .home { config.userContentController.addUserScript(TextSize.script) }
         config.userContentController.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         webView.navigationDelegate = self
         webView.uiDelegate = self
@@ -58,7 +61,6 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
-        applyTextSize()
         NotificationCenter.default.addObserver(
             self, selector: #selector(textSizeChanged),
             name: UIContentSizeCategory.didChangeNotification, object: nil
@@ -154,15 +156,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     // MARK: Text size
 
-    /// The room sizes itself to the screen, so only the other tabs follow the
-    /// phone's text size.
-    private func applyTextSize() {
-        guard tab != .home else { return }
-        webView.pageZoom = TextSize.pageZoom
-    }
-
     @objc private func textSizeChanged() {
-        applyTextSize()
+        if tab != .home { TextSize.update(webView) }
     }
 
     // MARK: Offline
@@ -322,6 +317,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.scrollView.refreshControl?.endRefreshing()
+        if tab != .home { TextSize.update(webView) }
         // The room needs its scripts and the network, so a copy of it is no use.
         if offlineCopy == nil, tab != .home, let url = webView.url, url.scheme == "https" {
             OfflinePages.save(webView, for: url)

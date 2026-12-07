@@ -81,9 +81,38 @@ enum SiteHaptics {
     }
 }
 
-/// The phone's text size setting, as a page zoom. Large (the default) is 1.
+/// The phone's text size setting, applied to a page's text with
+/// `-webkit-text-size-adjust`. Page zoom scaled the whole layout without
+/// reflowing it, so large sizes ran past the screen's edge; this sets only
+/// the text larger and the page reflows around it.
+@MainActor
 enum TextSize {
-    static var pageZoom: CGFloat {
+    static var percent: Int { Int((setting * 100).rounded()) }
+
+    /// Sets the text size as the page starts. The size it carries is the one
+    /// when the browser was made, so `update` runs again after each load.
+    static var script: WKUserScript {
+        WKUserScript(
+            source: """
+            (() => {
+              const sheet = new CSSStyleSheet();
+              window.__chappyTextSize = (percent) => sheet.replaceSync(percent === 100 ? "" :
+                `html { -webkit-text-size-adjust: ${percent}% !important; text-size-adjust: ${percent}% !important; }`);
+              window.__chappyTextSize(\(percent));
+              document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+            })();
+            """,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true,
+            in: .page
+        )
+    }
+
+    static func update(_ webView: WKWebView) {
+        webView.evaluateJavaScript("window.__chappyTextSize?.(\(percent)); null")
+    }
+
+    private static var setting: CGFloat {
         switch UIApplication.shared.preferredContentSizeCategory {
         case .extraSmall: 0.82
         case .small: 0.88

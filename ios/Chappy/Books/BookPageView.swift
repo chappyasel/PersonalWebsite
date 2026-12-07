@@ -88,7 +88,7 @@ private struct BookWebView: UIViewRepresentable {
 
 /// One book screen's web view and its delegates. Built as SiteBrowser builds
 /// a tab's: the app's look and haptics scripts, clear until the page paints,
-/// the phone's text size as page zoom, and the last copy for offline.
+/// the phone's text size, and the last copy for offline.
 @MainActor
 final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     let webView: WKWebView
@@ -138,6 +138,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         content.addUserScript(SiteHaptics.script)
         content.addUserScript(BookLinks.script)
         content.addUserScript(BookChrome.script)
+        content.addUserScript(TextSize.script)
         content.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         content.add(self, contentWorld: .defaultClient, name: BookLinks.handler)
         webView.navigationDelegate = self
@@ -146,7 +147,6 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
-        webView.pageZoom = TextSize.pageZoom
         NotificationCenter.default.addObserver(
             self, selector: #selector(textSizeChanged),
             name: UIContentSizeCategory.didChangeNotification, object: nil
@@ -185,7 +185,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
     }
 
     @objc private func textSizeChanged() {
-        webView.pageZoom = TextSize.pageZoom
+        TextSize.update(webView)
     }
 
     @objc private func pullToRefresh() {
@@ -272,6 +272,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.scrollView.refreshControl?.endRefreshing()
+        TextSize.update(webView)
         if offlineCopy == nil, let current = webView.url, current.scheme == "https" {
             OfflinePages.save(webView, for: current)
         }
