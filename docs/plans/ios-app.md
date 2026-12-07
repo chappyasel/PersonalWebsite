@@ -175,6 +175,20 @@ Known gaps: no cover size (S, M, L), zoom-out or reading stats; tag counts
 and section counts are left out; a launch that opens straight on Books
 doesn't preload the other tabs until one of them shows.
 
+A pushed book is blank for 3 to 5 s on the Max64 simulator before the page
+paints (frame timestamps, 2026-12-07), and its cover image lands about 3 s
+later still. A spare web view started ahead of the push didn't change that,
+so it was removed: the wait is the page's own load, not WebKit's start.
+Next to try: draw the cover, title and author natively from the cached shelf
+at once, with the page loading under them. Measure on the phone first.
+Seek simulator recordings with timestamps (`ffprobe -show_entries
+packet=pts_time`): they are variable frame rate, and `-ss` frame grabs gave
+timings off by seconds.
+
+Text size uses `-webkit-text-size-adjust`. `pageZoom` scaled each page
+without reflowing it, so large sizes ran past the right edge. At the largest
+sizes the Lifts title truncates, since the site styles it as one line.
+
 ## Known gaps
 
 - App icon is the site's 512 px tile upscaled to 1024. Needs a real 1024 render.

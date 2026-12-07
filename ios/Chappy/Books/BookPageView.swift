@@ -73,7 +73,7 @@ private enum BookChrome {
 private struct BookWebView: UIViewRepresentable {
     let url: URL
 
-    func makeCoordinator() -> BookPageBrowser { BookPageBrowser.make(url: url) }
+    func makeCoordinator() -> BookPageBrowser { BookPageBrowser(url: url) }
 
     func makeUIView(context: Context) -> WKWebView {
         context.coordinator.webView
@@ -92,42 +92,14 @@ private struct BookWebView: UIViewRepresentable {
 @MainActor
 final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     let webView: WKWebView
-    /// Blank on the spare until it is given a book.
-    private var url = URL(string: "about:blank")!
+    private let url: URL
     /// Until the first page commits, its redirects load here.
     private var committed = false
     private var offlineCopy: URL?
     private var pendingCopy: URL?
 
-    /// A web view started ahead of the next book, so a pushed screen skips
-    /// starting WebKit's page process (the blank seconds after a push).
-    private static var spare: BookPageBrowser?
-
-    /// Starts the spare, once the shelf shows.
-    static func prepareSpare() {
-        guard spare == nil else { return }
-        let browser = BookPageBrowser()
-        browser.webView.load(URLRequest(url: browser.url))
-        spare = browser
-    }
-
-    /// The browser for a new book screen: the spare when there is one, and
-    /// a new spare is started behind it.
-    static func make(url: URL) -> BookPageBrowser {
-        let browser = spare ?? BookPageBrowser()
-        spare = nil
-        browser.start(url)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { prepareSpare() }
-        return browser
-    }
-
-    private func start(_ url: URL) {
+    init(url: URL) {
         self.url = url
-        committed = false
-        webView.load(URLRequest(url: url))
-    }
-
-    private override init() {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
         config.applicationNameForUserAgent = "ChappyApp/1"
@@ -157,6 +129,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         urlObservation = webView.observe(\.url, options: [.new]) { [weak self] _, _ in
             Task { @MainActor in self?.addressChanged() }
         }
+        webView.load(URLRequest(url: url))
     }
 
     private var urlObservation: NSKeyValueObservation?
@@ -266,8 +239,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-        // The spare's blank page isn't the book.
-        if webView.url?.scheme != "about" { committed = true }
+        committed = true
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
