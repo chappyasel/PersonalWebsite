@@ -21,10 +21,14 @@ enum BooksAPI {
 
     private struct Input<T: Encodable>: Encodable { let json: T }
 
+    private struct NoInput: Encodable {}
+
     private static func query<In: Encodable, Out: Decodable>(_ path: String, _ input: In) async throws -> Out {
-        let body = try JSONEncoder().encode(Input(json: input))
         var components = URLComponents(string: "\(base)/api/trpc/\(path)")!
-        components.queryItems = [URLQueryItem(name: "input", value: String(decoding: body, as: UTF8.self))]
+        if !(input is NoInput) {
+            let body = try JSONEncoder().encode(Input(json: input))
+            components.queryItems = [URLQueryItem(name: "input", value: String(decoding: body, as: UTF8.self))]
+        }
         var request = URLRequest(url: components.url!)
         request.timeoutInterval = 20
         let data: Data
@@ -56,5 +60,25 @@ enum BooksAPI {
 
     static func searchNotes(_ text: String) async throws -> [NoteMatch] {
         try await query("books.searchNotes", NotesInput(query: text))
+    }
+
+    private struct Stats: Decodable { let categoryBreakdown: [String: Int] }
+
+    /// The filter list's tags and counts, as the site's sidebar asks for
+    /// them (`books.getTags`, `books.getStats`).
+    static func tagStats() async throws -> ShelfTagStats {
+        async let tags: [String] = query("books.getTags", NoInput())
+        async let stats: Stats = query("books.getStats", NoInput())
+        return try await ShelfTagStats(tags: tags, counts: stats.categoryBreakdown)
+    }
+
+    static func readingAnalytics() async throws -> ReadingAnalytics {
+        try await query("books.getReadingAnalytics", NoInput())
+    }
+
+    private struct YearInput: Encodable { let year: Int }
+
+    static func dailyReading(year: Int) async throws -> [ReadingDay] {
+        try await query("books.getDailyReading", YearInput(year: year))
     }
 }

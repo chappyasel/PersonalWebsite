@@ -23,6 +23,23 @@ export const DEFAULT_SORT_ORDER: Record<SortField, SortOrder> = {
   color: "asc",
 };
 
+/** The sort menu's words for each field (`BookSort`). */
+export const SORT_LABELS: Record<SortField, string> = {
+  finished: "Read Date",
+  title: "Title",
+  rating: "Rating",
+  publicationYear: "Published",
+  runtime: "Runtime",
+  pageCount: "Pages",
+  color: "Color",
+};
+
+/** The order control's words, for the direction it shows. */
+export const SORT_ORDER_LABELS: Record<SortOrder, string> = {
+  asc: "Ascending",
+  desc: "Descending",
+};
+
 function isSortField(value: string): value is SortField {
   return (SORT_FIELDS as readonly string[]).includes(value);
 }

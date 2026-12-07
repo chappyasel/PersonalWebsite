@@ -8,23 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
-
-const MONTH_LABELS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+import { yearHeatmapGrid } from "~/components/ui/yearHeatmapGrid";
 
 const CELL_GAP_PX = 2;
 
@@ -46,35 +30,15 @@ export function YearHeatmap<D extends { date: string }>({
   renderTooltip,
 }: YearHeatmapProps<D>) {
   const grid = useMemo(() => {
-    const yearNum = Number(year);
-    const yearStart = Date.UTC(yearNum, 0, 1);
-    const daysInYear = Math.round(
-      (Date.UTC(yearNum + 1, 0, 1) - yearStart) / MS_PER_DAY,
-    );
-    const startOffset = (new Date(yearStart).getUTCDay() + 6) % 7; // Monday = 0
-    const totalCells = Math.ceil((startOffset + daysInYear) / 7) * 7;
-    const todayMs = Date.now();
-
+    const { cells, monthCols, weeks } = yearHeatmapGrid(year);
     const dayMap = new Map(days?.map((d) => [d.date, d]) ?? []);
-
-    const cells = Array.from({ length: totalCells }, (_, i) => {
-      const dayIndex = i - startOffset;
-      if (dayIndex < 0 || dayIndex >= daysInYear) return null; // pad cell
-      const dayMs = yearStart + dayIndex * MS_PER_DAY;
-      if (dayMs > todayMs) return null; // future day
-      const date = new Date(dayMs).toISOString().slice(0, 10);
-      return { date, entry: dayMap.get(date) };
-    });
-
-    // Column index of each month's first day, for the label row
-    const monthCols = MONTH_LABELS.map((label, m) => {
-      const firstDay = Math.round(
-        (Date.UTC(yearNum, m, 1) - yearStart) / MS_PER_DAY,
-      );
-      return { label, col: Math.floor((startOffset + firstDay) / 7) };
-    });
-
-    return { cells, monthCols, weeks: totalCells / 7 };
+    return {
+      cells: cells.map((date) =>
+        date === null ? null : { date, entry: dayMap.get(date) },
+      ),
+      monthCols,
+      weeks,
+    };
   }, [days, year]);
 
   return (

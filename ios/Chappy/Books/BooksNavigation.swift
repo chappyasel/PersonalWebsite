@@ -53,7 +53,18 @@ final class BooksNavigation {
     /// Bumped to scroll the shelf to its top (`ShelfView`).
     private(set) var scrollToTopRequests = 0
 
-    private init() {}
+    private init() {
+        #if DEBUG
+        // Debug builds launched with `-ChappyBooksURL <url>` open that Books
+        // address once the tab first shows, the way a widget tap or a link
+        // from another tab does. Simulator checks use it, since a simulator
+        // sends https links to Safari.
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        if let value = arguments["ChappyBooksURL"] as? String, let url = URL(string: value) {
+            DispatchQueue.main.async { self.open(url) }
+        }
+        #endif
+    }
 
     /// Shows a Books address: the shelf pops to the list (applying any
     /// filters the link carries), a book pushes its page. False when the
@@ -64,7 +75,7 @@ final class BooksNavigation {
         switch link {
         case .shelf(let parts):
             path = []
-            applyShelfQuery(parts.queryItems ?? [])
+            applyShelfQuery(parts.percentEncodedQuery)
         case .book(let url):
             push(url)
         }
@@ -85,32 +96,15 @@ final class BooksNavigation {
         scrollToTopRequests += 1
     }
 
-    /// The site's shelf parameters (`src/app/books/lib/searchParams.ts`). A
-    /// link without any keeps the shelf as it is, as a link to a tab's own
-    /// first page keeps that tab's page.
-    private func applyShelfQuery(_ items: [URLQueryItem]) {
-        let known: Set<String> = ["tags", "minRating", "hasNotes", "hasSummary", "isReread", "abandoned", "q", "sort", "order"]
-        guard items.contains(where: { known.contains($0.name) }) else { return }
-        let store = BooksStore.shared
-        func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
-        func flag(_ name: String) -> Bool { value(name) == "true" }
-        var filters = ShelfFilters()
-        filters.tags = Set((value("tags") ?? "").split(separator: ",").map(String.init).filter { !$0.isEmpty })
-        filters.minRating = value("minRating").flatMap(Int.init)
-        filters.hasNotes = flag("hasNotes")
-        filters.hasSummary = flag("hasSummary")
-        filters.rereads = flag("isReread")
-        filters.showAbandoned = flag("abandoned")
-        store.filters = filters
-        store.query = value("q") ?? ""
-        if let sort = value("sort") {
-            // Old links combine the two: `finished-desc`.
-            let parts = sort.split(separator: "-").map(String.init)
-            let field = ShelfSortField(rawValue: parts.first ?? "") ?? .finished
-            let order = value("order") ?? (parts.count > 1 ? parts[1] : nil)
-            store.sortField = field
-            store.ascending = order.map { $0 == "asc" } ?? field.defaultAscending
-        }
+    /// The site's shelf parameters (`src/app/books/lib/searchParams.ts`),
+    /// read as the site reads them (`ShelfURL`). A link without any keeps
+    /// the shelf as it is, as a link to a tab's own first page keeps that
+    /// tab's page.
+    private func applyShelfQuery(_ query: String?) {
+        guard ShelfURL.hasShelfParams(query) else { return }
+        let params = ShelfURL.params(fromQuery: query)
+        let hasSize = ShelfURL.searchParams(query ?? "").contains { $0.0 == "size" }
+        BooksStore.shared.apply(params, hasSize: hasSize)
         scrollToTopRequests += 1
     }
 }

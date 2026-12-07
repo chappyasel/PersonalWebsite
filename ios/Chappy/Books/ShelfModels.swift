@@ -48,7 +48,7 @@ struct NoteMatch: Decodable, Sendable {
 }
 
 /// The shelf's sort fields, labelled and ordered as the site's sort menu
-/// (`src/app/books/components/BookSort.tsx`).
+/// (`SORT_OPTIONS` in `src/app/books/components/BookSort.tsx`).
 enum ShelfSortField: String, CaseIterable, Identifiable, Sendable {
     case finished, title, rating, publicationYear, runtime, pageCount, color
 
@@ -80,24 +80,166 @@ enum ShelfSortField: String, CaseIterable, Identifiable, Sendable {
 
     /// The direction a field takes when it is picked (`DEFAULT_SORT_ORDER`).
     var defaultAscending: Bool { self == .title || self == .color }
+
+    /// The order control's words (`SORT_ORDER_LABELS`).
+    static func orderLabel(ascending: Bool) -> String { ascending ? "Ascending" : "Descending" }
 }
 
-/// The site's filter sidebar (`BookFilters.tsx`). Each switch narrows when
-/// on and does nothing when off, as on the site.
-struct ShelfFilters: Equatable, Sendable {
-    var tags: Set<String> = []
-    var minRating: Int?
-    var hasNotes = false
-    var hasSummary = false
-    var rereads = false
-    var showAbandoned = false
+/// Cover sizes, kept in `?size=` on the site and per device in the app.
+/// The site's widths (110, 170, 260 px) all give two columns on a phone, so
+/// the app gives each size its own column count instead.
+enum ShelfSize: String, CaseIterable, Identifiable, Sendable {
+    case S, M, L
 
+    static let `default`: ShelfSize = .M
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .S: "Small"
+        case .M: "Medium"
+        case .L: "Large"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .S: "square.grid.3x3"
+        case .M: "square.grid.2x2"
+        case .L: "rectangle.grid.1x2"
+        }
+    }
+
+    /// The narrowest a cover may get, so a phone shows three, two or one.
+    var minimumWidth: Double {
+        switch self {
+        case .S: 100
+        case .M: 150
+        case .L: 240
+        }
+    }
+}
+
+/// The site's filter switches (`FILTER_SWITCHES` in
+/// `src/app/books/lib/filters.ts`), in its order.
+enum ShelfSwitch: String, CaseIterable, Identifiable, Sendable {
+    case hasNotes, hasSummary, isReread, abandoned
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .hasNotes: "Has Notes"
+        case .hasSummary: "Is Summarized"
+        case .isReread: "Re-reads"
+        case .abandoned: "Show Abandoned"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .hasNotes: "note.text"
+        case .hasSummary: "text.alignleft"
+        case .isReread: "arrow.triangle.2.circlepath"
+        case .abandoned: "bookmark"
+        }
+    }
+
+    var keyPath: WritableKeyPath<ShelfFilters, Bool?> {
+        switch self {
+        case .hasNotes: \.hasNotes
+        case .hasSummary: \.hasSummary
+        case .isReread: \.isReread
+        case .abandoned: \.abandoned
+        }
+    }
+}
+
+/// The site's filter parameters (`searchParamsParsers`), with its meanings:
+/// a switch is nil when off and true when on, and a link may carry false
+/// (`?hasNotes=false` shows the books without notes, as on the site).
+struct ShelfFilters: Equatable, Sendable {
+    /// In the order they were picked, as the address keeps them.
+    var tags: [String] = []
+    var minRating: Int?
+    var hasNotes: Bool?
+    var hasSummary: Bool?
+    var isReread: Bool?
+    var abandoned: Bool?
+
+    /// Any filter set (`hasActiveFilters` in `BookFilters.tsx`).
     var isActive: Bool { self != ShelfFilters() }
+
+    mutating func toggle(_ tag: String) {
+        if let index = tags.firstIndex(of: tag) { tags.remove(at: index) } else { tags.append(tag) }
+    }
+
+    /// A switch as the site shows it: on only when true.
+    func isOn(_ toggle: ShelfSwitch) -> Bool { self[keyPath: toggle.keyPath] ?? false }
+
+    /// The site sets true or clears.
+    mutating func set(_ toggle: ShelfSwitch, _ on: Bool) { self[keyPath: toggle.keyPath] = on ? true : nil }
+}
+
+/// The Filters menu's words (`src/app/books/lib/filters.ts`).
+enum ShelfFilterWords {
+    static let title = "Filters"
+    static let clear = "Clear"
+    static let tags = "Tags"
+    static let minRating = "Min Rating"
+    static let minRatingStars = Array(1...5)
+}
+
+/// The filter list's tag orders (`TAG_SORT_MODES`).
+enum TagSortMode: String, CaseIterable, Identifiable, Sendable {
+    case `default`, count, alphabetical
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .default: "Natural"
+        case .count: "By Count"
+        case .alphabetical: "A-Z"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .default: "list.bullet"
+        case .count: "number"
+        case .alphabetical: "textformat.abc"
+        }
+    }
+}
+
+/// What `books.getTags` and `books.getStats` answer: the tags most used
+/// first, and how many reads (abandoned ones aside) carry each.
+struct ShelfTagStats: Codable, Equatable, Sendable {
+    var tags: [String]
+    var counts: [String: Int]
+
+    /// The same answer worked out from the shelf, for when the server
+    /// hasn't answered: every tag on a book that isn't abandoned, per read.
+    static func counted(_ books: [ShelfBook]) -> ShelfTagStats {
+        var counts: [String: Int] = [:]
+        for book in books where book.abandoned == nil {
+            for tag in book.tags { counts[tag, default: 0] += 1 }
+        }
+        let tags = counts.sorted { a, b in
+            a.value != b.value ? a.value > b.value : a.key.localizedCompare(b.key) == .orderedAscending
+        }.map(\.key)
+        return ShelfTagStats(tags: tags, counts: counts)
+    }
 }
 
 struct ShelfSection: Identifiable, Sendable {
     let id: String
     let books: [ShelfBook]
+
+    /// The count after the header, as the site prints it.
+    var countLabel: String { ShelfLayout.sectionCountLabel(books.count) }
 }
 
 struct NoteRow: Identifiable, Sendable {
@@ -107,20 +249,32 @@ struct NoteRow: Identifiable, Sendable {
     var id: String { book.id }
 }
 
-/// The shelf's narrowing, sorting and sections, ported from `BooksGrid.tsx`
-/// so the app lays books out as books.chappyasel.com does.
+/// The shelf's narrowing, sorting and sections, ported from
+/// `src/app/books/lib/shelf.ts` so the app lays books out as
+/// books.chappyasel.com does. `ios/ChappyTests` checks it against the
+/// site's answers in `src/lib/books/parity/vectors.json`.
 enum ShelfLayout {
-    /// The shelf under every filter except the text query.
-    static func shelf(_ books: [ShelfBook], filters: ShelfFilters) -> [ShelfBook] {
+    /// The shelf under every filter except the text query. Zoomed out it is
+    /// every book, abandoned ones still hidden unless shown (`narrowShelf`).
+    static func shelf(_ books: [ShelfBook], filters: ShelfFilters, zoomOut: Bool = false) -> [ShelfBook] {
         books.filter { book in
-            if !filters.showAbandoned, book.abandoned != nil { return false }
-            if !filters.tags.isEmpty, !book.tags.contains(where: filters.tags.contains) { return false }
-            if let min = filters.minRating, (book.rating ?? 0) < min { return false }
-            if filters.hasNotes, !book.hasNotes { return false }
-            if filters.hasSummary, !book.hasSummary { return false }
-            if filters.rereads, book.readNumber <= 1 { return false }
+            if !(filters.abandoned ?? false), book.abandoned != nil { return false }
+            if zoomOut { return true }
+            if !filters.tags.isEmpty, !filters.tags.contains(where: book.tags.contains) { return false }
+            if let min = filters.minRating, min != 0 {
+                guard let rating = book.rating, rating != 0, rating >= min else { return false }
+            }
+            if let hasNotes = filters.hasNotes, book.hasNotes != hasNotes { return false }
+            if let hasSummary = filters.hasSummary, book.hasSummary != hasSummary { return false }
+            if filters.isReread != nil, book.readNumber <= 1 { return false }
             return true
         }
+    }
+
+    /// The covers' half of the search (`searchShelf`).
+    static func search(_ books: [ShelfBook], query: String, zoomOut: Bool = false) -> [ShelfBook] {
+        if zoomOut || query.isEmpty { return books }
+        return books.filter { matches($0, query: query) }
     }
 
     static func matches(_ book: ShelfBook, query: String) -> Bool {
@@ -129,9 +283,20 @@ enum ShelfLayout {
         return book.title.lowercased().contains(needle) || book.author.lowercased().contains(needle)
     }
 
-    static func sorted(_ books: [ShelfBook], by field: ShelfSortField, ascending: Bool) -> [ShelfBook] {
+    /// `localeCompare` in the reader's locale, as the site's sort uses.
+    static func localeCompare(_ a: String, _ b: String, locale: Locale = .current) -> ComparisonResult {
+        a.compare(b, options: [], range: nil, locale: locale)
+    }
+
+    static func sorted(
+        _ books: [ShelfBook],
+        by field: ShelfSortField,
+        ascending: Bool,
+        now: Date = Date(),
+        locale: Locale = .current
+    ) -> [ShelfBook] {
         if field == .color { return CoverColor.order(books, ascending: ascending) }
-        let today = isoNow()
+        let today = isoString(now)
         // Missing years and lengths go last in either direction.
         let missing = ascending ? Double.infinity : -Double.infinity
         func key(_ book: ShelfBook) -> Key {
@@ -148,7 +313,7 @@ enum ShelfLayout {
         return books.enumerated()
             .map { (offset: $0.offset, book: $0.element, key: key($0.element)) }
             .sorted { a, b in
-                let order = a.key.compare(b.key)
+                let order = a.key.compare(b.key, locale: locale)
                 if order == .orderedSame { return a.offset < b.offset }
                 return ascending ? order == .orderedAscending : order == .orderedDescending
             }
@@ -158,10 +323,10 @@ enum ShelfLayout {
     private enum Key {
         case text(String), title(String), number(Double)
 
-        func compare(_ other: Key) -> ComparisonResult {
+        func compare(_ other: Key, locale: Locale) -> ComparisonResult {
             switch (self, other) {
             case let (.text(a), .text(b)): a == b ? .orderedSame : (a < b ? .orderedAscending : .orderedDescending)
-            case let (.title(a), .title(b)): a.localizedCompare(b)
+            case let (.title(a), .title(b)): ShelfLayout.localeCompare(a, b, locale: locale)
             case let (.number(a), .number(b)): a == b ? .orderedSame : (a < b ? .orderedAscending : .orderedDescending)
             default: .orderedSame
             }
@@ -169,22 +334,33 @@ enum ShelfLayout {
     }
 
     /// Splits sorted books into the site's section headers, in its order.
-    static func sections(_ books: [ShelfBook], by field: ShelfSortField, ascending: Bool) -> [ShelfSection] {
+    static func sections(
+        _ books: [ShelfBook],
+        by field: ShelfSortField,
+        ascending: Bool,
+        now: Date = Date(),
+        calendar: Calendar = .current,
+        locale: Locale = .current
+    ) -> [ShelfSection] {
         var groups: [String: [ShelfBook]] = [:]
         for book in books {
-            groups[groupKey(book, field), default: []].append(book)
+            groups[groupKey(book, field, now: now, calendar: calendar), default: []].append(book)
         }
-        let keys = groups.keys.sorted { a, b in keyPrecedes(a, b, field: field, ascending: ascending) }
+        let keys = groups.keys.sorted { a, b in
+            keyPrecedes(a, b, field: field, ascending: ascending, locale: locale)
+        }
         return keys.map { ShelfSection(id: $0, books: groups[$0]!) }
     }
 
-    private static func groupKey(_ book: ShelfBook, _ field: ShelfSortField) -> String {
+    static func sectionCountLabel(_ count: Int) -> String { "(\(count))" }
+
+    static func groupKey(_ book: ShelfBook, _ field: ShelfSortField, now: Date = Date(), calendar: Calendar = .current) -> String {
         switch field {
         case .finished:
-            let date = (book.finished ?? book.abandoned).flatMap(parseISO) ?? Date()
-            return String(Calendar.current.component(.year, from: date))
+            let date = (book.finished ?? book.abandoned).flatMap(parseISO) ?? now
+            return String(calendar.component(.year, from: date))
         case .rating:
-            guard let rating = book.rating, rating > 0 else { return "Other" }
+            guard let rating = book.rating, rating != 0 else { return "Other" }
             return "\(rating) \(rating == 1 ? "star" : "stars")"
         case .publicationYear:
             return book.publicationYear.map(String.init) ?? "Unknown"
@@ -193,9 +369,9 @@ enum ShelfLayout {
         case .pageCount:
             return pageBucket(book.pageCount)
         case .title:
-            guard let first = book.title.first.map({ String($0).uppercased() }),
-                  first.count == 1, ("A"..."Z").contains(first) else { return "#" }
-            return first
+            guard let first = book.title.unicodeScalars.first,
+                  ("a"..."z").contains(first) || ("A"..."Z").contains(first) else { return "#" }
+            return String(first).uppercased()
         case .color:
             return CoverColor.label(book.coverColor)
         }
@@ -222,11 +398,11 @@ enum ShelfLayout {
         return pageBuckets[3]
     }
 
-    private static func keyPrecedes(_ a: String, _ b: String, field: ShelfSortField, ascending: Bool) -> Bool {
+    private static func keyPrecedes(_ a: String, _ b: String, field: ShelfSortField, ascending: Bool, locale: Locale) -> Bool {
         func byIndex(_ labels: [String]) -> Bool {
             if a == "Unknown" { return false }
             if b == "Unknown" { return true }
-            let diff = (labels.firstIndex(of: a) ?? 0) - (labels.firstIndex(of: b) ?? 0)
+            let diff = (labels.firstIndex(of: a) ?? -1) - (labels.firstIndex(of: b) ?? -1)
             return ascending ? diff < 0 : diff > 0
         }
         func byNumber(last: String) -> Bool {
@@ -246,9 +422,33 @@ enum ShelfLayout {
         case .title:
             if a == "#" { return true }
             if b == "#" { return false }
-            return ascending ? a < b : a > b
+            let order = localeCompare(a, b, locale: locale)
+            return ascending ? order == .orderedAscending : order == .orderedDescending
         }
     }
+
+    /// The tags the filter list offers, in the chosen order
+    /// (`sortFilterTags`). `tags` is the server's list, most used first.
+    static func filterTags(_ tags: [String], mode: TagSortMode, counts: [String: Int]) -> [String] {
+        switch mode {
+        case .default:
+            return tagOrder.filter(tags.contains)
+        case .count:
+            // Stable, as Array.prototype.sort is: ties keep the server's order.
+            return tags.filter(tagOrder.contains).enumerated()
+                .sorted { a, b in
+                    let x = counts[a.element] ?? 0, y = counts[b.element] ?? 0
+                    return x != y ? x > y : a.offset < b.offset
+                }
+                .map(\.element)
+        case .alphabetical:
+            // The default sort compares UTF-16 code units.
+            return tags.filter(tagOrder.contains).sorted { $0.utf16.lexicographicallyPrecedes($1.utf16) }
+        }
+    }
+
+    /// The count after a tag, "(12)", or nil when it has none (`tagCountLabel`).
+    static func tagCountLabel(_ count: Int) -> String? { count > 0 ? "(\(count))" : nil }
 
     /// The text the notes search sends, or nil when there is too little to
     /// search for (`noteSearchQuery` in `src/lib/books/notesSearch.ts`).
@@ -260,13 +460,8 @@ enum ShelfLayout {
         return String(cleaned.prefix(80))
     }
 
-    /// The tags the filter offers: those on the default shelf, in the site's
-    /// curated order (`defaultTagOrder` in `src/lib/books/tagColors.ts`).
-    static func tags(in books: [ShelfBook]) -> [String] {
-        let present = Set(books.filter { $0.abandoned == nil }.flatMap(\.tags))
-        return tagOrder.filter(present.contains)
-    }
-
+    /// The site's curated tag order (`defaultTagOrder` in
+    /// `src/lib/books/tagColors.ts`).
     static let tagOrder = [
         "Business Strategy", "Business Operations", "Entrepreneurship", "Innovation", "Leadership",
         "Management", "Information Technology", "Emerging Technology", "AI", "Futurism",
@@ -278,12 +473,36 @@ enum ShelfLayout {
         "Science Fiction",
     ]
 
-    private static func isoNow() -> String {
-        Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(Date())
+    static func isoString(_ date: Date) -> String {
+        Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(date)
     }
 
     static func parseISO(_ value: String) -> Date? {
         (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(value))
             ?? (try? Date.ISO8601FormatStyle().parse(value))
+    }
+}
+
+/// The full view: every book on one screen when it fits, as the site's
+/// `ZoomOutButton` works it out for the window.
+enum ShelfZoom {
+    static let gap = 4.0
+    /// Covers never go below this, so a long shelf scrolls instead.
+    static let minimumWidth = 18.0
+    /// Nor above this, the site's largest zoomed-out cover.
+    static let maximumWidth = 100.0
+
+    /// The widest cover at which `count` books, 2:3 and `gap` apart, fit in
+    /// `width` by `height`.
+    static func coverWidth(count: Int, width: Double, height: Double) -> Double {
+        guard count > 0, width > 0, height > 0 else { return maximumWidth }
+        var cover = maximumWidth
+        while cover > minimumWidth {
+            let perRow = max(1, Int((width + gap) / (cover + gap)))
+            let rows = (count + perRow - 1) / perRow
+            if Double(rows) * (cover * 1.5 + gap) - gap <= height { return cover }
+            cover -= 1
+        }
+        return minimumWidth
     }
 }

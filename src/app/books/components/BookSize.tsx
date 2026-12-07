@@ -1,5 +1,6 @@
 "use client";
 
+import { BOOK_SIZES, DEFAULT_BOOK_SIZE } from "../lib/size";
 import { useQueryState } from "nuqs";
 
 import {
@@ -9,11 +10,11 @@ import {
   TooltipTrigger,
 } from "~/components/ui/tooltip";
 
-const sizes = ["S", "M", "L"] as const;
+const sizes = BOOK_SIZES;
 
 export function BookSize() {
   const [sizeParam, setSize] = useQueryState("size");
-  const size = sizeParam ?? "M";
+  const size = sizeParam ?? DEFAULT_BOOK_SIZE;
 
   const cycleSize = () => {
     const currentIndex = sizes.indexOf(size as (typeof sizes)[number]);

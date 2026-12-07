@@ -173,9 +173,33 @@ collapsed on first show in the iOS 27 simulator.
 
 Parity (Owner, 2026-12-07): the app keeps every function the site has, with
 the same words and design language, drawn natively; AGENTS.md "iOS app
-parity" has the rule. Cover size, zoom out, reading stats, tag and section
-counts, a shareable filtered shelf and the shelf's PostHog visit are being
-added to the native shelf, with parity vectors both sides test against.
+parity" has the rule. The native shelf now has the site's cover size (S, M,
+L as 3, 2 and 1 columns: the site's widths all come out as 2 columns on a
+phone), zoom out (View Entire Bookshelf, or pinch, with One Seamless Grid),
+Reading Stats (a sheet from the chart button, on the site's own
+`getReadingAnalytics` and `getDailyReading`), tag and section counts, Share
+Shelf and Copy Shelf Link with the URL nuqs writes, links that apply every
+shelf parameter, and the shelf's PostHog event.
+
+- Parity harness: the site's shelf logic lives in pure modules
+  (`src/app/books/lib/shelf.ts`, `filters.ts`, `size.ts`, `readingStats.ts`,
+  `shelfUrl.ts`, `src/components/ui/yearHeatmapGrid.ts`) that the components
+  render from. `src/lib/books/parity/` holds a synthetic fixture and the
+  generated `manifest.json` and `vectors.json`; `parity.test.ts` fails
+  `pnpm verify` when they're stale (`pnpm generate:books-parity`), and
+  `ios/ChappyTests` checks the Swift against the same files. Vectors don't
+  cover zoom-out sizing, column counts, chart drawing or PostHog delivery.
+- Analytics: the site sends no `$pageview` (`capture_pageview` is false); a
+  /books visit is `deep_page_entered {page: "books"}`. The app sends that once
+  per return to the front, plus `book_link_copied`, to PostHog's capture API
+  with the site's public key and the web views' posthog-js distinct id (the
+  `ph_<key>_posthog` cookie), else a per-install id. Not yet seen arriving in
+  PostHog; simulator runs send nothing unless `CHAPPY_ANALYTICS=1`.
+- Debug builds take `-ChappyBooksURL <url>` to open a Books link at launch,
+  since the simulator hands https links to Safari.
+- Small differences left: projected stats bars have no dashed outline; the
+  Min Rating row doesn't show the chosen value; picking a tag returns to the
+  parent menu.
 
 Book page controls: the row under a book's title (theme, font, other reads,
 Copy Link, Audible, Notion) moves to the navigation bar's right, as an Aa

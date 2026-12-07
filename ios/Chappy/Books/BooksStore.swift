@@ -19,12 +19,26 @@ final class BooksStore {
     var sortField: ShelfSortField = .finished { didSet { if sortField != oldValue { rebuild() } } }
     var ascending = false { didSet { if ascending != oldValue { rebuild() } } }
     var filters = ShelfFilters() { didSet { if filters != oldValue { rebuild() } } }
+    /// Cover size, kept per device (the site keeps it in `?size=`).
+    var size: ShelfSize = ShelfSize(rawValue: UserDefaults.standard.string(forKey: BooksStore.sizeKey) ?? "") ?? .default {
+        didSet { UserDefaults.standard.set(size.rawValue, forKey: Self.sizeKey) }
+    }
+    /// The full view: every book at once, whatever the filters and search
+    /// say, abandoned ones aside (the site's `ZoomOutButton`).
+    var zoomOut = false { didSet { if zoomOut != oldValue { rebuild() } } }
+    /// One seamless grid while zoomed out (`SectionHeadersToggle`). It
+    /// survives leaving and re-entering the full view.
+    var hideHeaders = false { didSet { if hideHeaders != oldValue { rebuild() } } }
+    var tagSortMode = TagSortMode.default
 
     /// Title and author matches, in sections.
     private(set) var sections: [ShelfSection] = []
     /// Books whose notes mention the search and that the covers don't show.
     private(set) var noteRows: [NoteRow] = []
-    private(set) var tags: [String] = []
+    /// The server's tags and counts for the filter list, or the shelf's own
+    /// count of them until it answers.
+    private(set) var tagStats = ShelfTagStats(tags: [], counts: [:])
+    private var serverTagStats: ShelfTagStats?
 
     /// The notes search answer for `noteAnswerQuery`, kept while the next
     /// query loads so the rows dim instead of vanishing.
@@ -40,8 +54,14 @@ final class BooksStore {
            let cached = try? JSONDecoder().decode([ShelfBook].self, from: data) {
             books = cached
         }
+        if let data = try? Data(contentsOf: Self.tagsFile),
+           let cached = try? JSONDecoder().decode(ShelfTagStats.self, from: data) {
+            serverTagStats = cached
+        }
         rebuild()
     }
+
+    private static let sizeKey = "books-shelf-size"
 
     // MARK: Loading
 
@@ -50,10 +70,16 @@ final class BooksStore {
             .appending(path: "books-shelf.json")
     }
 
+    private static var tagsFile: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appending(path: "books-tags.json")
+    }
+
     func refresh() async {
         guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
+        async let tags = try? BooksAPI.tagStats()
         do {
             let fresh = try await BooksAPI.shelf()
             loadFailed = false
@@ -68,6 +94,13 @@ final class BooksStore {
         } catch {
             loadFailed = true
         }
+        if let fresh = await tags, fresh != serverTagStats {
+            serverTagStats = fresh
+            rebuild()
+            if let data = try? JSONEncoder().encode(fresh) {
+                try? data.write(to: Self.tagsFile, options: .atomic)
+            }
+        }
     }
 
     /// Fetches again when the last answer is over five minutes old, the
@@ -81,7 +114,7 @@ final class BooksStore {
 
     /// What the notes search sends for the current text, or nil when the box
     /// holds too little.
-    var noteQuery: String? { ShelfLayout.noteQuery(query) }
+    var noteQuery: String? { zoomOut ? nil : ShelfLayout.noteQuery(query) }
 
     /// The server hasn't answered for the current text yet.
     var isSearchingNotes: Bool {
@@ -135,14 +168,45 @@ final class BooksStore {
         ascending = field.defaultAscending
     }
 
+    /// The filter list's tags in the picked order, each with its count label.
+    var filterTags: [(tag: String, count: String?)] {
+        ShelfLayout.filterTags(tagStats.tags, mode: tagSortMode, counts: tagStats.counts)
+            .map { ($0, ShelfLayout.tagCountLabel(tagStats.counts[$0] ?? 0)) }
+    }
+
+    /// The shelf's address parameters as the site would write them.
+    var params: ShelfParams {
+        ShelfParams(filters: filters, query: query, sortField: sortField, ascending: ascending, size: size)
+    }
+
+    /// A link that opens this shelf, on the web or in the app.
+    var shareURL: URL { ShelfURL.url(params) }
+
+    /// Shows the shelf a link describes: every parameter it carries, the
+    /// rest back to the site's defaults. The size stays when the link has none.
+    func apply(_ params: ShelfParams, hasSize: Bool) {
+        filters = params.filters
+        query = params.q
+        let sort = params.resolvedSort
+        sortField = sort.field
+        ascending = sort.ascending
+        if hasSize { size = ShelfSize(rawValue: params.size) ?? .default }
+        zoomOut = false
+    }
+
     func book(id: String) -> ShelfBook? { books.first { $0.id == id } }
 
     private func rebuild() {
-        shelf = ShelfLayout.shelf(books, filters: filters)
-        let shown = shelf.filter { ShelfLayout.matches($0, query: query) }
-        let sorted = ShelfLayout.sorted(shown, by: sortField, ascending: ascending)
-        sections = ShelfLayout.sections(sorted, by: sortField, ascending: ascending)
-        tags = ShelfLayout.tags(in: books)
+        let now = Date()
+        shelf = ShelfLayout.shelf(books, filters: filters, zoomOut: zoomOut)
+        let shown = ShelfLayout.search(shelf, query: query, zoomOut: zoomOut)
+        let sorted = ShelfLayout.sorted(shown, by: sortField, ascending: ascending, now: now)
+        if zoomOut && hideHeaders {
+            sections = sorted.isEmpty ? [] : [ShelfSection(id: "all", books: sorted)]
+        } else {
+            sections = ShelfLayout.sections(sorted, by: sortField, ascending: ascending, now: now)
+        }
+        tagStats = serverTagStats ?? ShelfTagStats.counted(books)
 
         // A book the covers already show isn't repeated as a row, and the
         // filters narrow the notes matches too.
