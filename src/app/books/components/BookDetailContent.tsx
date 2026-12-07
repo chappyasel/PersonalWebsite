@@ -1520,6 +1520,7 @@ export function BookDetailContent({
           resting silhouette overflows it, onto the spacer below. */}
       <motion.div
         ref={headerRef}
+        data-book-header
         className="sticky top-0 z-20"
         style={{
           paddingTop: headerPadding,
@@ -1570,6 +1571,7 @@ export function BookDetailContent({
 
           {/* Main Row: Cover + Title/Author (Compact) */}
           <motion.div
+            data-book-header-row
             className="flex w-full flex-row items-start px-6 xs:px-14"
             style={{ gap: headerGap }}
           >

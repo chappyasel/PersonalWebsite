@@ -202,12 +202,17 @@ shelf parameter, and the shelf's PostHog event.
   parent menu.
 
 Book page controls: the row under a book's title (theme, font, other reads,
-Copy Link, Audible, Notion) moves to the navigation bar's right, as an Aa
-menu (Font, Theme) and an ellipsis menu (other reads, Copy Link, Share,
-Listen on Audible, View in Notion). `BookChrome` hides the row; it stays in
+Copy Link, Audible, Notion) moves to one ellipsis menu at the navigation
+bar's right (other reads, Copy Link, Share, Listen on Audible, View in
+Notion, then Font and Theme pickers). `BookChrome` hides the row; it stays in
 the page so the native buttons click its links and the site's analytics
 events still fire. The bar draws no title: the page folds its own cover and
-title into a header as it scrolls (the "nav title animation" the Owner kept).
+title into a header as it scrolls (the "nav title animation" the Owner kept),
+and once folded the header scrolls on up into the bar's line between Back
+and the menu and pins there (Owner, 2026-12-07: "needs to come up to the
+actual top bar"). The site tags the header `data-book-header` and its row
+`data-book-header-row` for this; the bar's edge effect is off on book pages
+and a band of the page color backs the status bar instead.
 Another reading pushes a screen where the site replaces the page.
 
 Theme is app-wide (`SiteAppearance` in `NativeFeel.swift`): the app reads

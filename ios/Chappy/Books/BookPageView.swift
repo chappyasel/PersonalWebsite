@@ -49,38 +49,16 @@ private final class BookPageHolder {
     }
 }
 
-/// The page's row of controls under its title, in the navigation bar: the
-/// reading settings (font, theme) under Aa, the book's links under the
-/// ellipsis, as the site groups them.
+/// The page's row of controls under its title, as one menu at the bar's
+/// right, so the folded header has the bar's width: the book's other reads
+/// and links first, then the reading settings (font, theme).
 private struct BookPageToolbar: View {
     let browser: BookPageBrowser
     let state: BookPageState
 
     var body: some View {
         Menu {
-            Section("Font") {
-                ForEach(BookPageState.fonts, id: \.value) { font in
-                    Toggle(font.label, isOn: Binding(
-                        get: { state.font == font.value },
-                        set: { if $0 { browser.setFont(font.value) } }
-                    ))
-                }
-            }
-            Section("Theme") {
-                ForEach(SiteAppearance.choices, id: \.value) { choice in
-                    Toggle(isOn: Binding(
-                        get: { state.theme == choice.value },
-                        set: { if $0 { browser.setTheme(choice.value) } }
-                    )) {
-                        Label(choice.label, systemImage: choice.symbol)
-                    }
-                }
-            }
-        } label: {
-            Label("Reading settings", systemImage: "textformat.size")
-        }
-        if state.loaded {
-            Menu {
+            if state.loaded {
                 if !state.reads.isEmpty {
                     Section {
                         ForEach(state.reads, id: \.url) { read in
@@ -103,9 +81,27 @@ private struct BookPageToolbar: View {
                         Button("View in Notion", systemImage: "doc.text") { browser.openNotion() }
                     }
                 }
-            } label: {
-                Label("Book actions", systemImage: "ellipsis")
             }
+            Section {
+                Picker(selection: Binding(get: { state.font }, set: { browser.setFont($0) })) {
+                    ForEach(BookPageState.fonts, id: \.value) { font in
+                        Text(font.label).tag(font.value)
+                    }
+                } label: {
+                    Label("Font", systemImage: "textformat")
+                }
+                .pickerStyle(.menu)
+                Picker(selection: Binding(get: { state.theme }, set: { browser.setTheme($0) })) {
+                    ForEach(SiteAppearance.choices, id: \.value) { choice in
+                        Label(choice.label, systemImage: choice.symbol).tag(choice.value)
+                    }
+                } label: {
+                    Label("Theme", systemImage: "circle.lefthalf.filled")
+                }
+                .pickerStyle(.menu)
+            }
+        } label: {
+            Label("Book actions", systemImage: "ellipsis")
         }
     }
 }
@@ -160,7 +156,7 @@ private enum BookLinks {
 
 /// The navigation bar's back button closes a book here, so the page's own
 /// close button would be a second one; and the row of controls under the
-/// title moves to the bar's right (`BookPageToolbar`). The row stays in the
+/// title moves to the bar's menu (`BookPageToolbar`). The row stays in the
 /// page, hidden, so its links still record the site's analytics events.
 private enum BookChrome {
     static let script = WKUserScript(
@@ -179,6 +175,132 @@ private enum BookChrome {
         forMainFrameOnly: true,
         in: .page
     )
+
+    /// A book's page reaches up under the bar (`BookPageContainer`), padded
+    /// by the bar's height so it rests below it. Its header pins under the
+    /// bar while it folds and its title passes under; then it keeps
+    /// scrolling up with the notes until it sits in the bar's line between
+    /// Back and the menu, and pins there, its sides drawing in as it rises
+    /// to clear the two buttons. The
+    /// site's close button reserves room beside the title; with that button
+    /// hidden, the room goes back to the title.
+    static let rise = WKUserScript(
+        source: """
+        (() => {
+          // The site's tags, or the same nodes by shape on a deploy without them.
+          const header = "[data-book-header], [data-book-font-scope] > div.sticky";
+          const row = "[data-book-header-row], [data-book-font-scope] > div.sticky > div.relative > div.flex-row";
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(`
+            body { padding-top: calc(var(--chappy-bar, 54) * 1px) !important; }
+            :is(${header}) { top: calc((var(--chappy-bar, 54) - var(--chappy-rise, 0)) * 1px) !important; }
+            @media (max-width: 499px) {
+              :is(${row}) {
+                padding-left: calc(24px + var(--chappy-risen, 0) * 44px) !important;
+                padding-right: calc(24px + var(--chappy-risen, 0) * 44px) !important;
+              }
+              :is(${row}) > :last-child { padding-right: 0 !important; }
+            }
+          `);
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+
+          let bar = 54;
+          const narrow = matchMedia("(max-width: 499px)");
+          const place = () => {
+            const root = document.documentElement;
+            root.style.setProperty("--chappy-bar", String(bar));
+            const box = document.querySelector(header);
+            const spacer = document.querySelector("[data-book-header-spacer]");
+            if (!box || !spacer || !narrow.matches) {
+              root.style.removeProperty("--chappy-rise");
+              root.style.removeProperty("--chappy-risen");
+              return;
+            }
+            // It rises once folded and once the title has passed under it,
+            // so the compact title is beside the cover; from under the bar
+            // until its center meets the buttons', which are 44pt tall at
+            // the top of the bar.
+            const title = document.querySelector('[data-mobile-book-segment="identity"]');
+            const passed = title ? title.getBoundingClientRect().bottom + scrollY - bar - box.offsetHeight : 0;
+            const start = Math.max(spacer.offsetHeight, passed);
+            const distance = box.offsetHeight / 2 + bar - 22;
+            const rise = Math.min(Math.max(scrollY - start, 0), distance);
+            root.style.setProperty("--chappy-rise", rise.toFixed(2));
+            root.style.setProperty("--chappy-risen", (rise / distance).toFixed(4));
+          };
+          window.chappyBookBar = (height) => { bar = height; place(); };
+          addEventListener("scroll", place, { passive: true });
+          addEventListener("resize", place);
+          addEventListener("load", place);
+        })();
+        """,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .page
+    )
+
+    /// Tells the page how tall the bar is.
+    static func setBar(_ height: CGFloat, on webView: WKWebView) {
+        webView.evaluateJavaScript(
+            "window.chappyBookBar?.(\(height)); null", in: nil, in: .page, completionHandler: nil
+        )
+    }
+}
+
+/// A book's web view, reaching up under the bar. Only the status bar counts
+/// as covered (its inset), so the page's header can pin in the bar's line;
+/// the page pads itself by the bar's height to rest below it. A band of the
+/// page's own color backs the clock, so the notes that pass the header go on
+/// under it unseen. Other site pages keep the usual insets.
+final class BookPageContainer: UIView {
+    let webView: WKWebView
+    private let band = UIView()
+    private let banded: Bool
+    private var bar: CGFloat = -1
+    var barChanged: ((CGFloat) -> Void)?
+
+    init(webView: WKWebView, banded: Bool) {
+        self.webView = webView
+        self.banded = banded
+        super.init(frame: .zero)
+        addSubview(webView)
+        band.backgroundColor = UIColor(named: "LaunchBackground")
+        band.isUserInteractionEnabled = false
+        band.isHidden = !banded
+        addSubview(band)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        webView.frame = bounds
+        guard banded else { return }
+        let top = window?.safeAreaInsets.top ?? 0
+        band.frame = CGRect(x: 0, y: 0, width: bounds.width, height: top)
+        let insets = webView.safeAreaInsets
+        let scroll = webView.scrollView
+        let content = UIEdgeInsets(top: top, left: 0, bottom: insets.bottom, right: 0)
+        if scroll.contentInset != content {
+            let atTop = scroll.contentOffset.y <= -scroll.contentInset.top + 1
+            scroll.contentInset = content
+            webView.obscuredContentInsets = content
+            scroll.verticalScrollIndicatorInsets = UIEdgeInsets(
+                top: insets.top, left: 0, bottom: insets.bottom, right: 0
+            )
+            if atTop { scroll.contentOffset.y = -top }
+        }
+        let height = insets.top - top
+        if height > 0, height != bar {
+            bar = height
+            barChanged?(height)
+        }
+    }
 }
 
 private struct BookWebView: UIViewRepresentable {
@@ -186,13 +308,16 @@ private struct BookWebView: UIViewRepresentable {
 
     func makeCoordinator() -> BookPageBrowser { browser }
 
-    func makeUIView(context: Context) -> WKWebView {
-        context.coordinator.webView
+    func makeUIView(context: Context) -> BookPageContainer {
+        let browser = context.coordinator
+        let container = BookPageContainer(webView: browser.webView, banded: browser.isBook)
+        container.barChanged = { [weak browser] height in browser?.barChanged(height) }
+        return container
     }
 
-    func updateUIView(_ webView: WKWebView, context: Context) {}
+    func updateUIView(_ container: BookPageContainer, context: Context) {}
 
-    static func dismantleUIView(_ webView: WKWebView, coordinator: BookPageBrowser) {
+    static func dismantleUIView(_ container: BookPageContainer, coordinator: BookPageBrowser) {
         coordinator.close()
     }
 }
@@ -210,6 +335,13 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
     private var offlineCopy: URL?
     private var pendingCopy: URL?
 
+    /// A book's page, whose header rises into the bar; other site pages
+    /// opened from one keep the bar's usual edge.
+    var isBook: Bool {
+        if case .book = BooksLink(url) { return true }
+        return false
+    }
+
     init(url: URL) {
         self.url = url
         let config = WKWebViewConfiguration()
@@ -222,6 +354,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         content.addUserScript(SiteHaptics.script)
         content.addUserScript(BookLinks.script)
         content.addUserScript(BookChrome.script)
+        if isBook { content.addUserScript(BookChrome.rise) }
         content.addUserScript(TextSize.script)
         content.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         content.add(self, contentWorld: .defaultClient, name: BookLinks.handler)
@@ -232,12 +365,13 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
-        // The page pins its folded header under the bar, so a hard edge
-        // backs the bar instead of letting the notes fade through above it.
-        webView.scrollView.topEdgeEffect.style = .hard
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(appearanceChanged), name: SiteAppearance.changed, object: nil
-        )
+        // A book's folded header pins in the bar's line, so nothing may
+        // fade or blur it there; the container's band backs the clock and
+        // sets the insets itself.
+        if isBook {
+            webView.scrollView.topEdgeEffect.isHidden = true
+            webView.scrollView.contentInsetAdjustmentBehavior = .never
+        }
         NotificationCenter.default.addObserver(
             self, selector: #selector(textSizeChanged),
             name: UIContentSizeCategory.didChangeNotification, object: nil
@@ -276,16 +410,11 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         }
     }
 
-    /// The hard edge samples the page under the bar and keeps the colors
-    /// it last saw, so after the page re-themes it is set again to look anew.
-    @objc private func appearanceChanged() {
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(400))
-            let edge = webView.scrollView.topEdgeEffect
-            edge.style = .soft
-            try? await Task.sleep(for: .milliseconds(50))
-            edge.style = .hard
-        }
+    private var bar: CGFloat?
+
+    func barChanged(_ height: CGFloat) {
+        bar = height
+        BookChrome.setBar(height, on: webView)
     }
 
     @objc private func textSizeChanged() {
@@ -481,6 +610,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.scrollView.refreshControl?.endRefreshing()
         TextSize.update(webView)
+        if let bar { BookChrome.setBar(bar, on: webView) }
         readControls()
         if offlineCopy == nil, let current = webView.url, current.scheme == "https" {
             OfflinePages.save(webView, for: current)
