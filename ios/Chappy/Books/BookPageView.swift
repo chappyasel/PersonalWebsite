@@ -226,7 +226,9 @@ private enum BookChrome {
             const distance = box.offsetHeight / 2 + bar - 22;
             const rise = Math.min(Math.max(scrollY - start, 0), distance);
             root.style.setProperty("--chappy-rise", rise.toFixed(2));
-            root.style.setProperty("--chappy-risen", (rise / distance).toFixed(4));
+            // The sides are in by halfway, so the cover clears Back before
+            // it reaches the button's height.
+            root.style.setProperty("--chappy-risen", Math.min(2 * rise / distance, 1).toFixed(4));
           };
           window.chappyBookBar = (height) => { bar = height; place(); };
           addEventListener("scroll", place, { passive: true });
