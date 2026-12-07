@@ -42,8 +42,12 @@ struct RootView: View {
         TabView(selection: selection) {
             ForEach(SiteTab.allCases) { tab in
                 Tab(tab.title, systemImage: tab.symbol, value: AppNavigation.Destination.site(tab)) {
-                    SiteWebView(tab: tab, pending: binding(for: tab))
-                        .ignoresSafeArea()
+                    if tab == .books {
+                        BooksView()
+                    } else {
+                        SiteWebView(tab: tab, pending: binding(for: tab))
+                            .ignoresSafeArea()
+                    }
                 }
             }
             Tab("Weight", systemImage: "scalemass", value: AppNavigation.Destination.weight) {
@@ -60,7 +64,11 @@ struct RootView: View {
                 return
             }
             guard let tab = SiteTab.owning(url) else { return }
-            pending[tab] = url
+            if tab == .books {
+                BooksNavigation.shared.open(url)
+            } else {
+                pending[tab] = url
+            }
             navigation.selection = .site(tab)
         }
     }
@@ -72,7 +80,11 @@ struct RootView: View {
             get: { navigation.selection },
             set: { next in
                 if next == navigation.selection, case let .site(tab) = next {
-                    SiteBrowser.of(tab).returnToTop()
+                    if tab == .books {
+                        BooksNavigation.shared.returnToTop()
+                    } else {
+                        SiteBrowser.of(tab).returnToTop()
+                    }
                 }
                 navigation.selection = next
             }

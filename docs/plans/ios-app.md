@@ -130,6 +130,51 @@ remaining 1.6 to 1.8 s is on-device scene work that bundling can't remove.
    `https` loads, so this needs a custom scheme or a service worker; test that
    first.
 
+## Native Books tab (Owner, 2026-12-06)
+
+The Books list, search, sort and filters are SwiftUI (`ios/Chappy/Books/`).
+Each book's page stays the live web page, pushed on the tab's stack.
+
+- The shelf fetches `books.getAll` once, as the site does, and narrows,
+  sorts and groups it on the phone with the logic ported from `BooksGrid.tsx`.
+  The color sort is a port of `src/lib/books/coverColor.ts`, and the badge
+  tint a port of `cardPalette.ts`. Change those files and the Swift together.
+- The last list is saved to `Caches/books-shelf.json`, so the shelf draws at
+  launch and offline. Covers come through the site's `/_next/image` at the
+  width the shelf asks for on a phone, cached on disk under `book-covers`.
+- Covers show as on a phone: the jacket with the site's status badges
+  (Reading, Abandoned, re-read, No Notes). The title overlay is a hover
+  effect on the site, so it isn't drawn.
+- Search filters titles and authors at once and asks `books.searchNotes`
+  after 300 ms, listing matches under "Mentioned in Notes". A row opens the
+  book at the passage with `?hl=` and its anchor, as on the site.
+- Sort and Filters are toolbar menus with the site's options: Read Date,
+  Title, Rating, Published, Runtime, Pages, Color, each with its own default
+  direction; tags, Has Notes, Is Summarized, Re-reads, Show Abandoned, Min
+  Rating.
+- A book screen's web view has the tabs' scripts, text size and offline
+  copy. A script posts each link tap to the app so Next's router never moves
+  the view: a book pushes a screen, the shelf (with any `?tags=`) pops to the
+  list, another section switches tabs (`SiteBrowser.show`), a page with no
+  tab pushes here, and anything else opens in a Safari sheet. The page's
+  close button moves Next's router without a link, so the screen also
+  watches its address: the shelf pops to the list, another book goes back
+  and pushes natively.
+- A long press on a cover or a notes row gives Open, Share and Copy Link over
+  the cover. Covers are buttons on the web shelf, so the web tabs' link menu
+  never reached them.
+- Widget taps, other tabs' links and `onOpenURL` go through
+  `BooksNavigation.open`. Tapping the tab pops to the list, then scrolls to
+  the top.
+
+The search field sits under the large title and shows on a pull down, as
+in Mail. Pinned open (`displayMode: .always`), it kept the large title
+collapsed on first show in the iOS 27 simulator.
+
+Known gaps: no cover size (S, M, L), zoom-out or reading stats; tag counts
+and section counts are left out; a launch that opens straight on Books
+doesn't preload the other tabs until one of them shows.
+
 ## Known gaps
 
 - App icon is the site's 512 px tile upscaled to 1024. Needs a real 1024 render.

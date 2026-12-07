@@ -112,7 +112,20 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// in this tab.
     private func handOff(_ url: URL) -> Bool {
         guard let destination = SiteTab.destination(url), destination != tab else { return false }
-        SiteBrowser.of(destination).open(url)
+        return Self.show(url)
+    }
+
+    /// Switches to the tab a link belongs to and shows it there. Books is
+    /// native: its list or a pushed book page (`BooksNavigation`). False when
+    /// the link has no tab of its own.
+    @discardableResult
+    static func show(_ url: URL) -> Bool {
+        guard let destination = SiteTab.destination(url) else { return false }
+        if destination == .books {
+            BooksNavigation.shared.open(url)
+        } else {
+            SiteBrowser.of(destination).open(url)
+        }
         AppNavigation.shared.selection = .site(destination)
         return true
     }
@@ -268,11 +281,13 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// Once the first tab's page is on screen (the room live, or another
     /// tab's page loaded), loads every other tab's first page off screen, so
     /// a tap on one usually finds it ready. Each gets this view's size first:
-    /// a page laid out at zero width would measure itself wrong.
+    /// a page laid out at zero width would measure itself wrong. Books is
+    /// native, so it fetches its list instead.
     private func loadOtherTabs() {
         guard !Self.othersLoaded, view.window != nil, view.bounds.size != .zero else { return }
         Self.othersLoaded = true
-        for other in SiteTab.allCases where other != tab {
+        Task { await BooksStore.shared.refreshIfStale() }
+        for other in SiteTab.allCases where other != tab && other != .books {
             let browser = SiteBrowser.of(other)
             if browser.view.window == nil {
                 browser.view.frame = view.bounds
