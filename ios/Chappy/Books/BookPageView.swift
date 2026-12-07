@@ -232,6 +232,12 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
+        // The page pins its folded header under the bar, so a hard edge
+        // backs the bar instead of letting the notes fade through above it.
+        webView.scrollView.topEdgeEffect.style = .hard
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(appearanceChanged), name: SiteAppearance.changed, object: nil
+        )
         NotificationCenter.default.addObserver(
             self, selector: #selector(textSizeChanged),
             name: UIContentSizeCategory.didChangeNotification, object: nil
@@ -267,6 +273,18 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         case .book(let book):
             if webView.canGoBack { webView.goBack() }
             BooksNavigation.shared.push(book)
+        }
+    }
+
+    /// The hard edge samples the page under the bar and keeps the colors
+    /// it last saw, so after the page re-themes it is set again to look anew.
+    @objc private func appearanceChanged() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            let edge = webView.scrollView.topEdgeEffect
+            edge.style = .soft
+            try? await Task.sleep(for: .milliseconds(50))
+            edge.style = .hard
         }
     }
 

@@ -248,10 +248,14 @@ enum SiteAppearance {
         }
     }
 
+    /// Posted once the windows and pages have switched.
+    static let changed = Notification.Name("SiteAppearanceChanged")
+
     private static func adopt(_ choice: String) {
         guard choice != theme else { return }
         UserDefaults.standard.set(choice, forKey: key)
         applyToWindows()
+        NotificationCenter.default.post(name: changed, object: nil)
         // next-themes listens for `storage` events, so each page re-themes
         // as it would for a change in another browser tab.
         for page in pages.allObjects {
@@ -271,7 +275,18 @@ enum SiteAppearance {
         default: .unspecified
         }
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            for window in scene.windows { window.overrideUserInterfaceStyle = style }
+            for window in scene.windows where window.overrideUserInterfaceStyle != style {
+                // A plain switch left the screen on show with its old status
+                // bar and bar buttons until it went away; a crossfade redraws
+                // everything at once.
+                UIView.transition(with: window, duration: 0.25, options: .transitionCrossDissolve) {
+                    window.overrideUserInterfaceStyle = style
+                }
+                var top = window.rootViewController
+                while let next = top?.presentedViewController { top = next }
+                top?.setNeedsStatusBarAppearanceUpdate()
+                window.rootViewController?.setNeedsStatusBarAppearanceUpdate()
+            }
         }
     }
 
