@@ -39,7 +39,7 @@ struct RootView: View {
     @State private var pending: [SiteTab: URL] = [:]
 
     var body: some View {
-        TabView(selection: $navigation.selection) {
+        TabView(selection: selection) {
             ForEach(SiteTab.allCases) { tab in
                 Tab(tab.title, systemImage: tab.symbol, value: AppNavigation.Destination.site(tab)) {
                     SiteWebView(tab: tab, pending: binding(for: tab))
@@ -63,6 +63,20 @@ struct RootView: View {
             pending[tab] = url
             navigation.selection = .site(tab)
         }
+    }
+
+    /// Tapping the tab that shows sets the same value again: that takes the
+    /// tab back to its first page, then to the top.
+    private var selection: Binding<AppNavigation.Destination> {
+        Binding(
+            get: { navigation.selection },
+            set: { next in
+                if next == navigation.selection, case let .site(tab) = next {
+                    SiteBrowser.of(tab).returnToTop()
+                }
+                navigation.selection = next
+            }
+        )
     }
 
     private func binding(for tab: SiteTab) -> Binding<URL?> {

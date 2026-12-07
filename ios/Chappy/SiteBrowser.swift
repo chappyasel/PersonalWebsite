@@ -47,12 +47,22 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         // The content controller holds this handler strongly. Browsers live as
         // long as the app, so the cycle is never collected anyway.
         config.userContentController.add(self, name: "chappyRoom")
-        config.userContentController.addUserScript(BooksHaptics.script)
-        config.userContentController.add(self, contentWorld: .defaultClient, name: BooksHaptics.handler)
+        config.userContentController.addUserScript(NativeLook.script)
+        config.userContentController.addUserScript(SiteHaptics.script)
+        config.userContentController.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         webView.isInspectable = true
+        // Clear until the page paints, so the site's background shows, never white.
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
+        applyTextSize()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(textSizeChanged),
+            name: UIContentSizeCategory.didChangeNotification, object: nil
+        )
         let refresh = UIRefreshControl()
         refresh.addTarget(self, action: #selector(pullToRefresh(_:)), for: .valueChanged)
         webView.scrollView.refreshControl = refresh
@@ -81,7 +91,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     func load(_ url: URL) {
         started = true
-        if webView.url == url { return }
+        if webView.url == url, offlineCopy == nil { return }
+        offlineCopy = nil
         coverIfRoom(url)
         webView.load(URLRequest(url: url))
     }
@@ -107,8 +118,118 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     }
 
     @objc private func pullToRefresh(_ sender: UIRefreshControl) {
+        if let copy = offlineCopy {
+            load(copy)
+            return
+        }
         if let url = webView.url { coverIfRoom(url) }
         webView.reload()
+    }
+
+    // MARK: Tab bar
+
+    /// The tab's button tapped while it shows: back to the tab's first page,
+    /// then to the top, as iOS apps do.
+    func returnToTop() {
+        if let first = webView.backForwardList.backList.first {
+            webView.go(to: first)
+            return
+        }
+        let scroll = webView.scrollView
+        scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top), animated: true)
+    }
+
+    // MARK: Text size
+
+    /// The room sizes itself to the screen, so only the other tabs follow the
+    /// phone's text size.
+    private func applyTextSize() {
+        guard tab != .home else { return }
+        webView.pageZoom = TextSize.pageZoom
+    }
+
+    @objc private func textSizeChanged() {
+        applyTextSize()
+    }
+
+    // MARK: Offline
+
+    /// The page showing is a saved copy of this URL, loaded without a connection.
+    private var offlineCopy: URL?
+    /// A saved copy about to load, which opens with its scripts off.
+    private var pendingCopy: URL?
+
+    /// Shows the saved copy of a page that failed to load for want of a
+    /// network. True when there was one.
+    private func showOfflineCopy(after error: Error) -> Bool {
+        guard OfflinePages.isOffline(error),
+              let url = (error as NSError).userInfo[NSURLErrorFailingURLErrorKey] as? URL,
+              let data = OfflinePages.copy(of: url) else { return false }
+        pendingCopy = url
+        offlineCopy = url
+        webView.load(data, mimeType: "application/x-webarchive", characterEncodingName: "utf-8", baseURL: url)
+        return true
+    }
+
+    // MARK: Links
+
+    /// Opens a link as a tap on it would.
+    private func follow(_ url: URL) {
+        if handOff(url) { return }
+        if let host = url.host, SiteTab.isSiteHost(host.lowercased()) {
+            load(url)
+        } else {
+            present(url)
+        }
+    }
+
+    private func share(_ url: URL) {
+        guard let presenter = topController() else { return }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = webView
+        presenter.present(sheet, animated: true)
+    }
+
+    private func topController() -> UIViewController? {
+        guard var top = webView.window?.rootViewController else { return nil }
+        while let next = top.presentedViewController { top = next }
+        return top
+    }
+
+    /// A long press on a link: the link lifts, with Open, Share and Copy Link,
+    /// in place of WebKit's preview of the page under its URL.
+    func webView(
+        _ webView: WKWebView,
+        contextMenuConfigurationForElement elementInfo: WKContextMenuElementInfo,
+        completionHandler: @escaping (UIContextMenuConfiguration?) -> Void
+    ) {
+        guard let url = elementInfo.linkURL, url.scheme == "https" || url.scheme == "http" else {
+            completionHandler(nil)
+            return
+        }
+        let configuration = UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+            UIMenu(children: [
+                UIAction(title: "Open", image: UIImage(systemName: "arrow.up.forward.app")) { [weak self] _ in
+                    self?.follow(url)
+                },
+                UIAction(title: "Share…", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
+                    self?.share(url)
+                },
+                UIAction(title: "Copy Link", image: UIImage(systemName: "link")) { _ in
+                    UIPasteboard.general.url = url
+                },
+            ])
+        }
+        completionHandler(configuration)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        contextMenuForElement elementInfo: WKContextMenuElementInfo,
+        willCommitWithAnimator animator: UIContextMenuInteractionCommitAnimating
+    ) {
+        guard let url = elementInfo.linkURL else { return }
+        animator.addCompletion { [weak self] in self?.follow(url) }
     }
 
     // MARK: Cover
@@ -165,8 +286,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         _ controller: WKUserContentController,
         didReceive message: WKScriptMessage
     ) {
-        if message.name == BooksHaptics.handler {
-            BooksHaptics.play()
+        if message.name == SiteHaptics.handler {
+            SiteHaptics.play()
             return
         }
         guard message.name == "chappyRoom",
@@ -186,6 +307,10 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.scrollView.refreshControl?.endRefreshing()
+        // The room needs its scripts and the network, so a copy of it is no use.
+        if offlineCopy == nil, tab != .home, let url = webView.url, url.scheme == "https" {
+            OfflinePages.save(webView, for: url)
+        }
         // A room page announces itself while it parses, long before load. A
         // page that didn't (no room, or a deploy from before the announcement)
         // will never report, so it shows now.
@@ -203,6 +328,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         withError error: Error
     ) {
         webView.scrollView.refreshControl?.endRefreshing()
+        if tab != .home, showOfflineCopy(after: error) { return }
         liftCover()
     }
 
@@ -220,8 +346,22 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     func webView(
         _ webView: WKWebView,
-        decidePolicyFor action: WKNavigationAction
-    ) async -> WKNavigationActionPolicy {
+        decidePolicyFor action: WKNavigationAction,
+        preferences: WKWebpagePreferences
+    ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
+        if action.targetFrame?.isMainFrame != false {
+            if pendingCopy != nil {
+                pendingCopy = nil
+                preferences.allowsContentJavaScript = false
+                return (.allow, preferences)
+            }
+            // Leaving a saved copy: the next page loads live.
+            offlineCopy = nil
+        }
+        return (await policy(for: action), preferences)
+    }
+
+    private func policy(for action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = action.request.url else { return .cancel }
         let scheme = url.scheme?.lowercased()
         if scheme == "mailto" || scheme == "tel" || scheme == "sms" {
@@ -270,10 +410,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     // MARK: Safari sheet
 
     private func present(_ url: URL) {
-        guard url.scheme == "https" || url.scheme == "http",
-              let presenter = webView.window?.rootViewController else { return }
-        var top = presenter
-        while let next = top.presentedViewController { top = next }
+        guard url.scheme == "https" || url.scheme == "http", let top = topController() else { return }
         let safari = SFSafariViewController(url: url)
         safari.delegate = self
         top.present(safari, animated: true)
@@ -393,40 +530,5 @@ enum RoomSnapshot {
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try? data.write(to: target, options: .atomic)
         }
-    }
-}
-
-/// One haptic for each tap on a control of the books site, whichever tab shows
-/// it. The app's own script listens for the taps, so the site needs no code for
-/// it, and it runs apart from the page's scripts, which can't call it.
-@MainActor
-enum BooksHaptics {
-    static let handler = "chappyHaptic"
-
-    static let script = WKUserScript(
-        source: """
-        if (location.hostname === "books.chappyasel.com") {
-          const controls = "a[href], button, summary, select, input, [role=button], "
-            + "[role=checkbox], [role=switch], [role=option], [role=menuitem], [role=tab]";
-          window.addEventListener("click", (event) => {
-            if (!event.isTrusted || !(event.target instanceof Element)) return;
-            const control = event.target.closest(controls);
-            if (!control || control.matches(":disabled, [aria-disabled=true]")) return;
-            window.webkit.messageHandlers.chappyHaptic.postMessage(null);
-          }, { capture: true, passive: true });
-        }
-        """,
-        injectionTime: .atDocumentStart,
-        forMainFrameOnly: true,
-        in: .defaultClient
-    )
-
-    /// Kept for the app's run: a generator made and dropped in the same call
-    /// can let its tap go unplayed.
-    private static let generator = UIImpactFeedbackGenerator(style: .medium)
-
-    static func play() {
-        generator.impactOccurred()
-        generator.prepare()
     }
 }

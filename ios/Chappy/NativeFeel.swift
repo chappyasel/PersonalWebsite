@@ -1,0 +1,160 @@
+import CryptoKit
+import UIKit
+import WebKit
+
+/// Styles every site page so it reads as part of the app, not a web page: no
+/// grey flash on a tap, no text selection or callout on controls, no zoom, and
+/// no focus ring from a tap. Prose and its links stay selectable, so a quote
+/// can be copied; a long press on a link opens the app's menu (`SiteBrowser`).
+/// The sheet is adopted rather than inserted, so React never sees a node it
+/// didn't render.
+enum NativeLook {
+    static let script = WKUserScript(
+        source: """
+        (() => {
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(`
+            html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+            button, summary, label, select, img, svg, [role=button], [role=tab],
+            [role=switch], [role=checkbox], [role=option], [role=menuitem] {
+              -webkit-user-select: none; user-select: none;
+            }
+            button, summary, img, svg, [role=button] { -webkit-touch-callout: none; }
+            :focus:not(:focus-visible) { outline: none !important; }
+          `);
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+          // Pinch zoom off. Next can replace the viewport tag on a client
+          // navigation, so it is patched each time one appears.
+          const patch = () => {
+            for (const meta of document.querySelectorAll('meta[name="viewport"]')) {
+              if (!/maximum-scale/.test(meta.content)) {
+                meta.content += ", maximum-scale=1, user-scalable=no";
+              }
+            }
+          };
+          document.addEventListener("DOMContentLoaded", () => {
+            patch();
+            new MutationObserver(patch).observe(document.head, { childList: true });
+          });
+        })();
+        """,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .page
+    )
+}
+
+/// One haptic for each tap on a control, on every page of the site. The app's
+/// own script listens for the taps, so the site needs no code for it, and it
+/// runs apart from the page's scripts, which can't call it.
+@MainActor
+enum SiteHaptics {
+    static let handler = "chappyHaptic"
+
+    static let script = WKUserScript(
+        source: """
+        if (/(^|\\.)chappyasel\\.com$/.test(location.hostname) || location.hostname.endsWith(".ts.net")) {
+          const controls = "a[href], button, summary, select, input, [role=button], "
+            + "[role=checkbox], [role=switch], [role=option], [role=menuitem], [role=tab]";
+          window.addEventListener("click", (event) => {
+            if (!event.isTrusted || !(event.target instanceof Element)) return;
+            const control = event.target.closest(controls);
+            if (!control || control.matches(":disabled, [aria-disabled=true]")) return;
+            window.webkit.messageHandlers.chappyHaptic.postMessage(null);
+          }, { capture: true, passive: true });
+        }
+        """,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .defaultClient
+    )
+
+    /// Kept for the app's run: a generator made and dropped in the same call
+    /// can let its tap go unplayed.
+    private static let generator = UIImpactFeedbackGenerator(style: .medium)
+
+    static func play() {
+        generator.impactOccurred()
+        generator.prepare()
+    }
+}
+
+/// The phone's text size setting, as a page zoom. Large (the default) is 1.
+enum TextSize {
+    static var pageZoom: CGFloat {
+        switch UIApplication.shared.preferredContentSizeCategory {
+        case .extraSmall: 0.82
+        case .small: 0.88
+        case .medium: 0.94
+        case .extraLarge: 1.12
+        case .extraExtraLarge: 1.24
+        case .extraExtraExtraLarge: 1.36
+        case .accessibilityMedium: 1.5
+        case .accessibilityLarge: 1.65
+        case .accessibilityExtraLarge: 1.8
+        case .accessibilityExtraExtraLarge: 1.95
+        case .accessibilityExtraExtraExtraLarge: 2.1
+        default: 1
+        }
+    }
+}
+
+/// The last copy of each page seen, for reading without a connection. A copy
+/// opens with its scripts off: it is the page as it looked, not a working app.
+@MainActor
+enum OfflinePages {
+    private static let limit = 80
+
+    private static var directory: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appending(path: "offline-pages", directoryHint: .isDirectory)
+    }
+
+    private static func file(for url: URL) -> URL {
+        var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        parts?.fragment = nil
+        let key = parts?.string ?? url.absoluteString
+        let digest = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
+        return directory.appending(path: "\(digest.prefix(32)).webarchive")
+    }
+
+    static func save(_ webView: WKWebView, for url: URL) {
+        let target = file(for: url)
+        webView.createWebArchiveData { result in
+            guard case let .success(data) = result else { return }
+            let fm = FileManager.default
+            try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
+            try? data.write(to: target, options: .atomic)
+            prune()
+        }
+    }
+
+    static func copy(of url: URL) -> Data? {
+        try? Data(contentsOf: file(for: url))
+    }
+
+    /// Keeps the most recent pages.
+    private static func prune() {
+        let fm = FileManager.default
+        guard let files = try? fm.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: [.contentModificationDateKey]
+        ), files.count > limit else { return }
+        let dated = files.map { file in
+            (file, (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast)
+        }
+        for (file, _) in dated.sorted(by: { $0.1 > $1.1 }).dropFirst(limit) {
+            try? fm.removeItem(at: file)
+        }
+    }
+
+    /// Errors that mean the network, not the page, failed.
+    static func isOffline(_ error: Error) -> Bool {
+        let error = error as NSError
+        guard error.domain == NSURLErrorDomain else { return false }
+        return [
+            NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorTimedOut,
+            NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost, NSURLErrorDNSLookupFailed,
+            NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff,
+        ].contains(error.code)
+    }
+}
