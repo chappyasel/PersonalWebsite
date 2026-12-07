@@ -19,7 +19,9 @@ enum NativeLook {
             [role=switch], [role=checkbox], [role=option], [role=menuitem] {
               -webkit-user-select: none; user-select: none;
             }
-            button, summary, img, svg, [role=button] { -webkit-touch-callout: none; }
+            button, summary, [role=button], img:not(a img), svg:not(a svg) {
+              -webkit-touch-callout: none;
+            }
             :focus:not(:focus-visible) { outline: none !important; }
           `);
           document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
