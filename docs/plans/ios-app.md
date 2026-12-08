@@ -360,6 +360,25 @@ decisions and the gaps. Parity: `src/lib/systems/parity/` (systems-
 prefixed fixture, manifest and vectors, `pnpm generate:systems-parity`) and
 `ios/ChappyTests/SystemsParityTests.swift`; the app reads the manifest at
 run time, so the site's labels, glyphs and colours reach it with each build.
+## Tilt to Look (2026-12-08, build 30, PR #178)
+
+The phone's gyroscope moves the page the way a mouse does on a desktop, an
+app-only feature for Guideline 4.2.
+
+- `ios/Chappy/DeviceTilt.swift` integrates the gyroscope's rotation rate,
+  leaks it back to rest over 2.5 s, holds it at a 12° leash, and calls
+  `window.__chappyTilt(x, y)` on each visible web view at 60 Hz. It runs only
+  while a tracked page is on screen, the app is active, Reduce Motion is off,
+  and Settings' Tilt to Look is on.
+- `src/lib/ios/deviceTilt.ts` receives it; a reading older than 400 ms is
+  rest. `CameraRig` reads it in place of the pointer on a coarse pointer in
+  the app, with a smaller aim swing and an orbit on the narrow lens
+  (`DEVICE_TILT_*` in `pointerCameraTilt.ts`). The meadow check poses that
+  envelope; pitch orbits toward the top only, since a lower eye found the
+  front line at 0.7 to 0.75 aspect.
+- `HeroParallax` slides the daylight hero's stars, birds and cloud tile by
+  depth (`--dl-tiltx`, `--dl-tilty`).
+- Not yet felt on a phone by an agent: headless captures inject the calls.
 
 ## Known gaps
 
