@@ -55,10 +55,14 @@ import {
   meadowHeight,
 } from "../src/app/components/stacks/scene/meadowField";
 import {
+  DEVICE_TILT_AIM_SWING,
+  DEVICE_TILT_ORBIT_PITCH_DEGREES,
+  DEVICE_TILT_ORBIT_YAW_DEGREES,
   POINTER_CAMERA_TILT_MAX_DEGREES,
   POINTER_CAMERA_YAW_MAX_DEGREES,
   eyeXZForYawAroundTarget,
   eyeYForTiltAroundTarget,
+  pointerCameraTiltDegrees,
 } from "../src/app/components/stacks/scene/pointerCameraTilt";
 import { SEAT_POSE } from "../src/app/components/stacks/scene/seated";
 import {
@@ -119,33 +123,60 @@ const POINTER_CORNERS: ReadonlyArray<readonly [number, number]> = [
   [-1, 1],
   [1, 1],
 ];
+type PointerOrbit = Readonly<{
+  swing: number;
+  /** Pitch with the pointer at the top, where the eye rises and looks down,
+   * and at the bottom (pointerCameraTiltDegrees). */
+  pitchDegrees: number;
+  pitchUpDegrees: number;
+  yawDegrees: number;
+}>;
+const MOUSE_ORBIT: PointerOrbit = {
+  swing: 1,
+  pitchDegrees: POINTER_CAMERA_TILT_MAX_DEGREES,
+  pitchUpDegrees: POINTER_CAMERA_TILT_MAX_DEGREES,
+  yawDegrees: POINTER_CAMERA_YAW_MAX_DEGREES,
+};
+const NO_ORBIT: PointerOrbit = {
+  swing: 1,
+  pitchDegrees: 0,
+  pitchUpDegrees: 0,
+  yawDegrees: 0,
+};
+/** The phone's tilt in the iOS app (deviceTilt): a smaller aim swing and a
+ * wider orbit, on the narrow lens the mouse never orbits. */
+const DEVICE_TILT_ORBIT: PointerOrbit = {
+  swing: DEVICE_TILT_AIM_SWING,
+  pitchDegrees: DEVICE_TILT_ORBIT_PITCH_DEGREES,
+  pitchUpDegrees: 0,
+  yawDegrees: DEVICE_TILT_ORBIT_YAW_DEGREES,
+};
 function pointerEye(
   eyeX: number,
   eyeY: number,
   eyeZ: number,
   lookX: number,
   [px, py]: readonly [number, number],
-  orbit: boolean,
+  orbit: PointerOrbit,
 ): { eye: Vec3; forward: Vec3 } {
   const lookY = -0.08 + py * 0.12;
   const lookZ = -0.2;
-  const aimX = lookX + px * PARALLAX_SWING;
+  const aimX = lookX + px * PARALLAX_SWING * orbit.swing;
   const y = eyeYForTiltAroundTarget({
     eyeY: eyeY + py * 0.08,
     lookY,
     horizontalDistance: Math.hypot(aimX - eyeX, lookZ - eyeZ),
-    tiltRadians: orbit
-      ? (py * POINTER_CAMERA_TILT_MAX_DEGREES * Math.PI) / 180
-      : 0,
+    tiltRadians:
+      (pointerCameraTiltDegrees(py, orbit.pitchDegrees, orbit.pitchUpDegrees) *
+        Math.PI) /
+      180,
   });
   const { x, z } = eyeXZForYawAroundTarget({
     eyeX,
     eyeZ,
     lookX: aimX,
     lookZ,
-    yawRadians: orbit
-      ? (px * POINTER_CAMERA_YAW_MAX_DEGREES * Math.PI) / 180
-      : 0,
+    yawRadians: (px * orbit.yawDegrees * Math.PI) / 180,
   });
   return {
     eye: [x, y, z],
@@ -230,31 +261,41 @@ for (const offset of OFFSETS) {
       const y = cam.y + bob;
       // CameraRig's look target: (x, −0.08, −0.2), then the pointer's
       // truck, sway and orbit around it at each corner of the viewport.
-      // The narrow lens keeps the pointer's truck and sway but no orbit.
-      const orbit = pointerOrbitEnabledForAspect(aspect);
-      for (const corner of POINTER_CORNERS) {
-        const { eye, forward } = pointerEye(
-          eyeX,
-          y,
-          cam.z,
-          eyeX,
-          corner,
-          orbit,
-        );
-        poses.push({
-          name:
-            `traverse o${offset} a${aspect} y${y.toFixed(2)} ` +
-            `p${corner[0]},${corner[1]}`,
-          eye,
-          forward,
-          hHalf,
-          vHalf,
-          pan: progress * PAN_SPAN - PAN_BIAS,
-          hMargin: H_MARGIN,
-          mode: "traverse",
-          pointer: corner[0] !== 0 || corner[1] !== 0,
-        });
-      }
+      // The narrow lens keeps the mouse's truck and sway but no orbit; the
+      // phone's tilt in the app orbits it (DEVICE_TILT_ORBIT).
+      const desktopLens = pointerOrbitEnabledForAspect(aspect);
+      const envelopes: ReadonlyArray<readonly [string, PointerOrbit]> =
+        desktopLens
+          ? [["p", MOUSE_ORBIT]]
+          : [
+              ["p", NO_ORBIT],
+              ["t", DEVICE_TILT_ORBIT],
+            ];
+      for (const [tag, orbit] of envelopes)
+        for (const corner of POINTER_CORNERS) {
+          if (tag === "t" && corner[0] === 0 && corner[1] === 0) continue;
+          const { eye, forward } = pointerEye(
+            eyeX,
+            y,
+            cam.z,
+            eyeX,
+            corner,
+            orbit,
+          );
+          poses.push({
+            name:
+              `traverse o${offset} a${aspect} y${y.toFixed(2)} ` +
+              `${tag}${corner[0]},${corner[1]}`,
+            eye,
+            forward,
+            hHalf,
+            vHalf,
+            pan: progress * PAN_SPAN - PAN_BIAS,
+            hMargin: H_MARGIN,
+            mode: "traverse",
+            pointer: corner[0] !== 0 || corner[1] !== 0,
+          });
+        }
       // CameraRig damps the look target behind the camera during a fast
       // fling. Both signs are checked because either scroll direction can
       // occur at an arbitrary offset. This transient participates in the
@@ -278,10 +319,11 @@ for (const offset of OFFSETS) {
       ]) {
         for (const fraction of [1, 0.5]) {
           const lag = lagCap * fraction;
-          const orbit = pointerOrbitEnabledForAspect(aspect)
-            ? POINTER_CAMERA_YAW_MAX_DEGREES *
-              (1 - Math.abs(lag) / CAMERA_LOOK_X_MAX_LAG)
-            : 0;
+          const orbit =
+            (pointerOrbitEnabledForAspect(aspect)
+              ? POINTER_CAMERA_YAW_MAX_DEGREES
+              : DEVICE_TILT_ORBIT_YAW_DEGREES) *
+            (1 - Math.abs(lag) / CAMERA_LOOK_X_MAX_LAG);
           for (const px of orbit > 0 ? [-1, 1] : [0]) {
             const { x, z } = eyeXZForYawAroundTarget({
               eyeX,

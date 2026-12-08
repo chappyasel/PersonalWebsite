@@ -234,9 +234,7 @@ describe("golf suspense wiring", () => {
     const proximityAt = cameraRig.indexOf(
       "if (golfVisibilityRelevantForScenePosition(scenePosition))",
     );
-    const referenceAt = cameraRig.indexOf(
-      "reference.width !== size.width",
-    );
+    const referenceAt = cameraRig.indexOf("reference.width !== size.width");
     const measuredAt = cameraRig.indexOf("golfCoverage = golfModeCoverage(");
     const pivotAt = cameraRig.indexOf("golfYawRig({");
     const headAt = cameraRig.indexOf("aimForHeadTurn({");
@@ -248,25 +246,41 @@ describe("golf suspense wiring", () => {
       "authoredLookX + (pointerSwingFull.current - pointerSwing.current)",
     );
     // The in-golf pose is the pivot's own base for the pivot's own run.
-    expect(cameraRig).toContain("inGolf.look[0] = look.current.x - pointerSwing.current;");
-    expect(cameraRig).toMatch(/run: golfRun\.current,\s*\},\s*golfTuning,\s*\);/);
+    expect(cameraRig).toContain(
+      "inGolf.look[0] = look.current.x - pointerSwing.current;",
+    );
+    expect(cameraRig).toMatch(
+      /run: golfRun\.current,\s*\},\s*golfTuning,\s*\);/,
+    );
     expect(cameraRig).toContain(
       "golfModeTarget.current = golfModeWeight(golfCoverage, golfTuning);",
     );
-    expect(cameraRig).toContain("useStacks.getState().setGolfFocused(golfMode.engaged);");
+    expect(cameraRig).toContain(
+      "useStacks.getState().setGolfFocused(golfMode.engaged);",
+    );
     // The punch-in and the mobile look offset ride the mode's eased weight
     // with the rack and the pivot (the owner's call); the measurement adds
     // back the share of the dolly not yet in so it never reads itself. The
     // stop window keeps only the URL.
-    expect(cameraRig).toContain("const golfDolly = golfDollyForViewport(size.width, true);");
-    expect(cameraRig).toContain("const golfZoom = golfDolly * golfPivotWeight;");
-    expect(cameraRig).toContain("golfLookYOffsetForViewport(size.width, true) * golfPivotWeight");
-    expect(cameraRig).toContain("const dollyNotYetIn = golfDolly * (1 - golfPivotWeight);");
+    expect(cameraRig).toContain(
+      "const golfDolly = golfDollyForViewport(size.width, true);",
+    );
+    expect(cameraRig).toContain(
+      "const golfZoom = golfDolly * golfPivotWeight;",
+    );
+    expect(cameraRig).toContain(
+      "golfLookYOffsetForViewport(size.width, true) * golfPivotWeight",
+    );
+    expect(cameraRig).toContain(
+      "const dollyNotYetIn = golfDolly * (1 - golfPivotWeight);",
+    );
     expect(cameraRig).toContain("pose.eye[2] = authoredEyeZ - dollyNotYetIn;");
     expect(cameraRig).toContain("inGolf.eye[2] = baseZ - dollyNotYetIn;");
     expect(cameraRig).toContain("useStacks.getState().setGolfStop(golfStop);");
     expect(cameraRig).not.toContain("state.golfFocused");
-    expect(roomNavigation).toContain("golfFocused: useStacks.getState().golfStop,");
+    expect(roomNavigation).toContain(
+      "golfFocused: useStacks.getState().golfStop,",
+    );
     expect(roomNavigation).toContain("state.golfStop === mirrored.golfFocused");
     // A jump seeds the mode from the window so a deep link shows the tee.
     expect(cameraRig).toMatch(
@@ -313,22 +327,29 @@ describe("pointer arrival wiring", () => {
     // (0, 0) for "has the mouse been heard from". It steps on the real
     // frame, never the hidden settle step.
     expect(cameraRig).toMatch(
-      /advancePointerArrival\(pointerArrival\.current, \{\s*revealed: bootView\.revealed && !illustrationOwnsPose,\s*pointerSeen: pointer\.x !== 0 \|\| pointer\.y !== 0,\s*frameSeconds: frame,\s*\}\)/,
+      /advancePointerArrival\(pointerArrival\.current, \{\s*revealed: bootView\.revealed && !illustrationOwnsPose,\s*pointerSeen: tilt\s*\?\s*deviceTilt\.heard\(\)\s*:\s*pointer\.x !== 0 \|\| pointer\.y !== 0,\s*frameSeconds: frame,\s*\}\)/,
+    );
+    // In the iOS app the phone's tilt stands in for the pointer, from the
+    // same rest, so it rides the same ramp (src/lib/ios/deviceTilt.ts).
+    expect(cameraRig).toMatch(
+      /const lookPointer = tilt\s*\?\s*tiltPointer\.current\.set\(composition\.parallaxCentre \+ tilt\.x, tilt\.y\)\s*:\s*pointer;/,
     );
     // The rest is the composition's parallax centre for the run and the
     // screen centre for the rise, and it is applied where the pointer is
     // read, once, so every reader of pointerX/pointerY (parallax, truck,
     // orbit, head turn, cup pivot, seated sway) rides the same weight.
-    expect(cameraRig).toContain(
-      "pointerFromRest(pointer.x, composition.parallaxCentre, pointerWeight)",
+    expect(cameraRig).toMatch(
+      /pointerFromRest\(\s*lookPointer\.x,\s*composition\.parallaxCentre,\s*pointerWeight,?\s*\)/,
     );
-    expect(cameraRig).toContain("pointerFromRest(pointer.y, 0, pointerWeight)");
+    expect(cameraRig).toContain(
+      "pointerFromRest(lookPointer.y, 0, pointerWeight)",
+    );
     // No other code line reads the raw pointer: the seen check and the two
     // eased reads are the whole contract (comments may mention it).
     const rawPointerReads = cameraRig
       .split("\n")
       .filter((line) => !line.trimStart().startsWith("//"))
-      .filter((line) => /\bpointer\.[xy]\b/.test(line));
+      .filter((line) => /\b(pointer|lookPointer)\.[xy]\b/.test(line));
     expect(rawPointerReads).toHaveLength(3);
     // Screenshot mode, the layout gizmo and an OG capture still read the
     // centred pointer they always did.

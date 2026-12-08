@@ -1493,15 +1493,36 @@
    silently, so the driver is a ten-line rAF loop instead. The gradient and
    its ember stay put on purpose: the glow is anchored to the bridge's end of
    the sky and must not detach. */
+/* In the iOS app the phone's tilt joins in: HeroParallax writes --dl-tiltx
+   and --dl-tilty (-1 to 1, positive with the right edge turned away and the
+   top tipped toward the viewer). The hero reads as a window, so the farther
+   a layer stands behind the skyline the farther it slides, against the turn:
+   stars most, the birds less, the cloud band least and only sideways, since
+   lifting it would bare its cut edge between the buildings. The skyline is
+   the glass and holds still. */
 @media (prefers-reduced-motion: no-preference) {
-  .dl-hero .dl-stars,
+  .dl-hero .dl-stars {
+    translate: calc(var(--dl-tiltx, 0) * -14px)
+      calc(var(--dl-plxy, 0px) * 0.45 + var(--dl-tilty, 0) * -10px);
+  }
   .dl-hero .dl-stars-b {
-    translate: 0 calc(var(--dl-plxy, 0px) * 0.45);
+    translate: calc(var(--dl-tiltx, 0) * -11px)
+      calc(var(--dl-plxy, 0px) * 0.45 + var(--dl-tilty, 0) * -8px);
   }
   /* Translating the containers leaves the drift/crossing loops untouched. */
-  .dl-hero .dl-clouds,
-  .dl-hero .dl-birds {
+  .dl-hero .dl-clouds {
     translate: 0 calc(var(--dl-plxy, 0px) * 0.24);
+  }
+  .dl-hero .dl-birds {
+    translate: calc(var(--dl-tiltx, 0) * -8px)
+      calc(var(--dl-plxy, 0px) * 0.24 + var(--dl-tilty, 0) * -5px);
+  }
+  /* The tile, inside the band's clip: it is cut 12px wider each side for
+     the slide, and repeats every 100vw, so the drift still loops clean. */
+  .dl-hero .dl-clouds::before {
+    left: -12px;
+    width: calc(100% + 100vw + 24px);
+    translate: calc(var(--dl-tiltx, 0) * -6px) 0;
   }
   /* px on an SVG group is user units (viewBox 1440x214). */
   .dl-hero .dl-night-back {

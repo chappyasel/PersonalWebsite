@@ -62,6 +62,8 @@ const CONTROLS = [
   // The Systems page: a dropdown title's arrow, a "Read more" link, the
   // Sections menu (NotionToggle, RichTextRenderer, DaylightTOC).
   "ArrowRight", "ArrowBendRightDown", "ListBullets",
+  // Settings' Tilt to Look (DeviceTilt).
+  "DeviceRotate",
 ];
 const CONTROL_SIZE = 18;
 
