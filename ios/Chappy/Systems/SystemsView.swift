@@ -15,7 +15,9 @@ struct SystemsView: View {
                 .navigationDestination(for: SystemsPage.self) { page in
                     switch page {
                     case .systems:
-                        SystemsPageView()
+                        DaylightPageView(doc: .systems)
+                    case .manual:
+                        DaylightPageView(doc: .manual)
                     case .site(let url):
                         // The manual's link to the routine stays on this stack.
                         BookPageView(page: BooksPage(url: url, stack: .systems))
@@ -25,24 +27,35 @@ struct SystemsView: View {
     }
 }
 
-struct SystemsPageView: View {
-    @State private var store = SystemsStore.shared
+/// A Daylight document drawn natively: Personal Systems or the manual.
+struct DaylightPageView: View {
+    let doc: DaylightDoc
+    @State private var systemsStore = SystemsStore.shared
+    @State private var manualStore = DocumentStores.manual
     @State private var navigation = SystemsNavigation.shared
     /// The status bar and nav bar's height over the page, which the sky
     /// reaches up behind.
     @State private var topInset: CGFloat = 0
     @State private var isVisible = false
     @Environment(\.scenePhase) private var scenePhase
-    private static let top = "systems-top"
+    private static let top = "daylight-top"
 
-    private var manifest: SystemsManifest { .shared }
+    private var folds: DaylightFolds { navigation.folds(doc) }
+
+    /// Read through the stores, so a refresh redraws the page.
+    private var data: SystemsData? {
+        switch doc {
+        case .systems: systemsStore.data
+        case .manual: manualStore.data?.asDocument
+        }
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                if let data = store.data {
+                if let data {
                     VStack(spacing: 0) {
-                        Hero(data: data, topInset: topInset).id(Self.top)
+                        Hero(doc: doc, data: data, topInset: topInset).id(Self.top)
                         VStack(alignment: .leading, spacing: 56) {
                             ForEach(data.sections) { SectionView(section: $0) }
                         }
@@ -52,7 +65,7 @@ struct SystemsPageView: View {
                     }
                 } else {
                     ContentUnavailableView {
-                        Label("Can't Load Personal Systems", systemImage: "wifi.slash")
+                        Label("Can't Load \(doc.shortTitle)", systemImage: "wifi.slash")
                     } description: {
                         Text("Pull down to try again.")
                     }
@@ -67,51 +80,52 @@ struct SystemsPageView: View {
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, now in
                 topInset = now
             }
-            .onChange(of: navigation.scrollRequests, initial: true) {
-                guard let target = navigation.takeScrollTarget() else { return }
+            .onChange(of: folds.scrollRequests, initial: true) {
+                guard let target = folds.takeScrollTarget() else { return }
                 // After the folds around it have opened (240 ms).
                 Task {
                     try? await Task.sleep(for: .milliseconds(300))
                     withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(target, anchor: .top) }
                 }
             }
-            .onChange(of: navigation.scrollToTopRequests) {
+            .onChange(of: folds.scrollToTopRequests) {
                 withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
             }
         }
         .background(GroundWash().ignoresSafeArea())
-        .refreshable { await store.refresh() }
-        .environment(\.openURL, OpenURLAction { SystemsLinks.open($0) })
+        .refreshable { await doc.refresh() }
+        .environment(\.daylightDoc, doc)
+        .environment(\.openURL, OpenURLAction { SystemsLinks.open($0, in: doc) })
         .tint(DaylightInk.foreground)
         // The title names the screen in Back's history. The bar never shows
         // it: the hero names the page and the tab bar says where you are
         // (Owner, 2026-12-08).
-        .navigationTitle(manifest.page.shortTitle)
+        .navigationTitle(doc.shortTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
             ToolbarItem(placement: .topBarTrailing) {
-                SectionsMenu(items: store.data.map(SystemsRules.toc) ?? [])
+                SectionsMenu(doc: doc, items: data.map(SystemsRules.toc) ?? [])
             }
         }
         .task {
-            await store.refreshIfStale()
+            await doc.refreshIfStale()
             // Inline book links draw their covers from the shelf's list.
             await BooksStore.shared.refreshIfStale()
         }
-        .onChange(of: store.data?.lastUpdated, initial: true) {
-            if let data = store.data { navigation.adopt(data) }
+        .onChange(of: data?.lastUpdated, initial: true) {
+            if let data { folds.adopt(data) }
         }
         .onAppear {
             isVisible = true
-            SystemsAnalytics.pageShown()
+            SystemsAnalytics.pageShown(doc)
         }
         .onDisappear { isVisible = false }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { SystemsAnalytics.visitEnded() }
             if phase == .active, isVisible {
-                SystemsAnalytics.pageShown()
-                Task { await store.refreshIfStale() }
+                SystemsAnalytics.pageShown(doc)
+                Task { await doc.refreshIfStale() }
             }
         }
     }
@@ -124,22 +138,22 @@ struct SystemsPageView: View {
 /// link and theme toggle aren't drawn (the tab bar and Settings do their
 /// jobs), as `data-app-chrome` hides them in the web tabs.
 private struct Hero: View {
+    let doc: DaylightDoc
     let data: SystemsData
     let topInset: CGFloat
 
     @ScaledMetric(relativeTo: .title) private var glyph: CGFloat = 28
-    private var manifest: SystemsManifest { .shared }
 
     var body: some View {
         let ink = DaylightInk.skyInk
         VStack(alignment: .leading, spacing: 12) {
             // The gear grows with the title and stays on its first line.
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Image("ph.\(manifest.page.heroGlyph).duotone")
+                Image("ph.\(doc.heroGlyph).duotone")
                     .resizable()
                     .frame(width: glyph, height: glyph)
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] * 0.85 }
-                Text(manifest.page.shortTitle)
+                Text(doc.heroTitle)
                     .font(DaylightInk.serif(.title, bold: true))
                     .accessibilityAddTraits(.isHeader)
             }
@@ -199,8 +213,10 @@ private struct Horizon: View {
 private struct SectionView: View {
     let section: SystemsSection
     @State private var navigation = SystemsNavigation.shared
+    @Environment(\.daylightDoc) private var doc
 
-    private var isOpen: Bool { navigation.openSections.contains(section.id) }
+    private var folds: DaylightFolds { navigation.folds(doc) }
+    private var isOpen: Bool { folds.openSections.contains(section.id) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -241,7 +257,7 @@ private struct SectionView: View {
 
     private func flip() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { navigation.toggleSection(section.id) }
+        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { folds.toggleSection(section.id) }
     }
 }
 
@@ -250,11 +266,14 @@ private struct SectionView: View {
 private struct LayersView: View {
     let layers: [SystemsLayer]
     @State private var navigation = SystemsNavigation.shared
+    @Environment(\.daylightDoc) private var doc
+
+    private var folds: DaylightFolds { navigation.folds(doc) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             ForEach(layers) { layer in
-                let open = navigation.openLayer == layer.id
+                let open = folds.openLayer == layer.id
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 10) {
                         HStack(spacing: 6) {
@@ -278,7 +297,7 @@ private struct LayersView: View {
                     .contentShape(Rectangle())
                     .onTapGesture {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { navigation.toggleLayer(layer.id) }
+                        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { folds.toggleLayer(layer.id) }
                     }
                     .contextMenu { SectionLinkMenu(id: layer.id) }
                     .accessibilityElement(children: .combine)
@@ -327,8 +346,8 @@ struct SectionGlyph: View {
 /// layers under it, in the rail's words), which opens and scrolls to the
 /// one picked, then Share and Copy Link for the page.
 private struct SectionsMenu: View {
+    let doc: DaylightDoc
     let items: [SystemsTOCItem]
-    @State private var navigation = SystemsNavigation.shared
 
     var body: some View {
         Menu {
@@ -338,10 +357,8 @@ private struct SectionsMenu: View {
                 Section(index == 0 ? "Sections" : "") {
                     ForEach(group) { item in
                         Button {
-                            if let data = SystemsStore.shared.data {
-                                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) {
-                                    navigation.reveal(item.id, in: data)
-                                }
+                            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) {
+                                doc.folds.reveal(item.id, in: doc.data)
                             }
                         } label: {
                             Label {
@@ -356,10 +373,10 @@ private struct SectionsMenu: View {
                 }
             }
             Section {
-                ShareLink(item: SystemsRules.pageURL) {
+                ShareLink(item: doc.pageURL) {
                     Label { Text("Share") } icon: { Image(Icon.bold("Export")) }
                 }
-                Button { UIPasteboard.general.url = SystemsRules.pageURL } label: {
+                Button { UIPasteboard.general.url = doc.pageURL } label: {
                     Label { Text("Copy Link") } icon: { Image(Icon.bold("Link")) }
                 }
             }

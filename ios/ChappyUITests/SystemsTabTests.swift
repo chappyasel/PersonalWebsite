@@ -56,8 +56,15 @@ final class SystemsTabTests: XCTestCase {
         keep("0-cards-routine")
         app.swipeDown(velocity: .fast)
         manual.tap()
-        let lead = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'I wrote this for anyone'")).firstMatch
+        let lead = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'I wrote this for anyone'")).firstMatch
         XCTAssertTrue(lead.waitForExistence(timeout: 12), "the Manual card didn't open the manual")
+        // The manual is native: its sections fold, TL;DR first.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'TL;DR'")).firstMatch.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-manual-top")
+        app.swipeUp(velocity: .slow)
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-manual-body")
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(manual.waitForExistence(timeout: 5), "Back didn't return to the cards")
     }
@@ -96,7 +103,7 @@ final class SystemsTabTests: XCTestCase {
         XCTAssertTrue(manual.waitForExistence(timeout: 10), "no manual link on the routine page")
         manual.tap()
         // The manual's own opening line, which the routine page doesn't have.
-        let manualLead = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'I wrote this for anyone'")).firstMatch
+        let manualLead = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'I wrote this for anyone'")).firstMatch
         XCTAssertTrue(manualLead.waitForExistence(timeout: 12), "the manual never showed on the Systems stack")
         XCTAssertTrue(app.tabBars.buttons["Systems"].isSelected)
         keep("4b-manual-pushed")

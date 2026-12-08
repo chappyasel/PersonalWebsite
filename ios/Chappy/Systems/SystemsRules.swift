@@ -59,6 +59,14 @@ struct SystemsManifest: Decodable, Sendable {
     let colors: Colors
     let print: Print
     let cards: Cards
+    let manual: Manual
+
+    struct Manual: Decodable, Sendable {
+        let title, phoneTitle, shortTitle, path, data, heroGlyph: String
+        let sectionShortTitles: [String: String]
+        let sectionsFolded: [String]
+        let visit: Event
+    }
 
     static let shared: SystemsManifest = {
         guard let url = Bundle.main.url(forResource: "systems-manifest", withExtension: "json"),

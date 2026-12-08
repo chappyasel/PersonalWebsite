@@ -68,7 +68,7 @@ enum SystemsCards {
     }
 
     /// A manual section's row label: the card's shorter name, or the title.
-    static func manualLabel(_ section: ManualCardData.Section) -> String {
+    static func manualLabel(_ section: ManualData.Section) -> String {
         manifest.manualLabels[section.id] ?? section.title
     }
 }
@@ -79,13 +79,6 @@ struct RoutineBeat: Equatable, Sendable {
 }
 
 // MARK: - The two other documents' data
-
-/// What the manual's card shows from manual.json.
-struct ManualCardData: Decodable, Sendable, DatedDocument {
-    struct Section: Decodable, Sendable { let id, title, icon: String }
-    let lastUpdated: String
-    let sections: [Section]
-}
 
 /// What the routine's card shows from routine.json.
 struct RoutineCardData: Decodable, Sendable, DatedDocument {
@@ -157,7 +150,7 @@ final class DocumentStore<Document: Decodable & Sendable & DatedDocument> {
 
 @MainActor
 enum DocumentStores {
-    static let manual = DocumentStore<ManualCardData>(.manual)
+    static let manual = DocumentStore<ManualData>(.manual)
     static let routine = DocumentStore<RoutineCardData>(.routine)
 }
 

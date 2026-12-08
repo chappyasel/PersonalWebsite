@@ -256,4 +256,41 @@ struct SystemsParityTests {
         if let personality { #expect(SystemsCards.manualLabel(personality) == "Personality & Strengths") }
         #expect(CardSky.color("#ffd08ae6") != CardSky.color("#ffd08a00"))
     }
+
+    /// The manual drawn by the shared Daylight page, as the site lays it
+    /// out: its lead in the sky, the first hero panel opening the body with
+    /// the rest as subheadings in it, then the Notion sections under their
+    /// phone titles. Every block is one the renderer knows, and a link to a
+    /// panel or a dropdown opens the folds around it.
+    @MainActor @Test func manualReadsAsTheSite() throws {
+        let manual = try #require(DocumentStores.manual.data)
+        let doc = manual.asDocument
+        #expect(!doc.intro.isEmpty)
+        let opener = try #require(manual.hero.panels.first)
+        #expect(doc.sections.first?.id == opener.id)
+        #expect(doc.sections.count == manual.sections.count + 1)
+        for panel in manual.hero.panels.dropFirst() {
+            #expect(SystemsRules.revealPath(doc, id: panel.id) == [opener.id], "\(panel.id)")
+        }
+        let short = SystemsManifest.shared.manual.sectionShortTitles
+        for (section, drawn) in zip(manual.sections, doc.sections.dropFirst()) {
+            #expect(drawn.title == (short[section.id] ?? section.title))
+        }
+        func unknown(_ blocks: [NotionBlock]) -> [String] {
+            blocks.flatMap { block -> [String] in
+                switch block {
+                case .unknown(let type): [type]
+                case .toggle(let toggle): unknown(toggle.children)
+                case .callout(_, _, let content): unknown(content)
+                case .bulletedList(let items), .numberedList(_, let items): items.flatMap(unknown)
+                default: []
+                }
+            }
+        }
+        #expect(unknown(doc.intro + doc.sections.flatMap { $0.blocks ?? [] }).isEmpty)
+        #expect(DaylightDoc.manual.shareURL("feedback").absoluteString == "https://www.chappyasel.com/manual?section=feedback#feedback")
+        #expect(DaylightDoc.manual.visit.properties["page"] == "manual")
+        #expect(SystemsNavigation.page(for: URL(string: "https://manual.chappyasel.com/")!) == .manual)
+        #expect(SystemsNavigation.page(for: URL(string: "https://www.chappyasel.com/routine")!) == .site(URL(string: "https://www.chappyasel.com/routine")!))
+    }
 }

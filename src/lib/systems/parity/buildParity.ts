@@ -46,6 +46,8 @@ import { notionColorMap } from "~/components/notion/RichTextRenderer";
 import { SYSTEM_STATUS_DOT } from "~/components/notion/StatusDot";
 import { PRINT_MAX_HEIGHT, printWidth } from "~/components/notion/printSize";
 import { NIGHT } from "~/lib/og/daylight";
+import { MANUAL_PHONE_TITLE } from "~/app/manual/heroTitle";
+import { shortTitleById } from "~/components/daylight/sectionTitles";
 import { classifyRun } from "~/components/notion/runs";
 import {
   SYSTEM_STATUSES,
@@ -239,6 +241,23 @@ export function buildManifest() {
       layersFolded: [...LAYERS_FOLDED_BY_DEFAULT],
       /** Below 640px the layers are an accordion, all folded at first. */
       phoneLayers: "accordion",
+    },
+    /** The manual, drawn by the same Daylight page as Systems. */
+    manual: {
+      title: SITE_PAGES.manual.title,
+      phoneTitle: MANUAL_PHONE_TITLE,
+      shortTitle: SITE_PAGES.manual.label,
+      path: SITE_PAGES.manual.path,
+      data: "/data/manual.json",
+      heroGlyph: glyphName(SITE_PAGE_GLYPH.manual.Icon),
+      /** Sections whose title wraps at phone width show this instead. */
+      sectionShortTitles: shortTitleById,
+      /** Every section opens unless the page says otherwise; none does. */
+      sectionsFolded: [] as string[],
+      visit: {
+        event: "deep_page_entered",
+        properties: { page: deepPageForLocation("/manual", "www.chappyasel.com") },
+      },
     },
     /** The homepage's Personal Systems section, which the tab opens on. */
     cards: {

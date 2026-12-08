@@ -24,6 +24,24 @@
     ],
     "phoneLayers": "accordion"
   },
+  "manual": {
+    "title": "Chappy's Personal Operating Manual",
+    "phoneTitle": "Chappy's POM",
+    "shortTitle": "Personal Operating Manual",
+    "path": "/manual",
+    "data": "/data/manual.json",
+    "heroGlyph": "BookOpenText",
+    "sectionShortTitles": {
+      "personality-strengths-blind-spots": "Personality & Strengths"
+    },
+    "sectionsFolded": [],
+    "visit": {
+      "event": "deep_page_entered",
+      "properties": {
+        "page": "manual"
+      }
+    }
+  },
   "cards": {
     "title": "Personal Systems",
     "glyph": "Gear",
