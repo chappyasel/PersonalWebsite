@@ -4819,7 +4819,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/meadowField.ts",
-      "sha256": "5002cf137b87e646c94b42867069fac7692b0ac9957ab4ad6085de08d2d69a2a",
+      "sha256": "7a9fcbcd1f994cf978c8ceb712a4354894a90f8a0650049a56b19153ad2a0d16",
       "archivedSha256": "fff202380d55bf07b94add5363503d02c08422e531f4d009804552aa67cee3d0"
     },
     {
@@ -4939,7 +4939,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/quality.ts",
-      "sha256": "845c605b1670542acbf442ac26c1b025ef5b41a63177fdf4de63d0849e0ea0ff",
+      "sha256": "21ebd17c769e65ea7390b3ab703c657ab30328edbf8cc072bd2b14855ff24dd3",
       "archivedSha256": "ee44f3b9043882ccb95cb7753c4e38423e51430edb3d298cb88bb5a6d85e8a5a"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "4b57d895a0c285c9751281968d81eb6a00e6ce328fc82d40ec6054daf35a8348",
+  "sourceFingerprint": "0d913c5b322c56d436481574e8fa99ae738ff7f9f14691be7d867b1934269132",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -5891,6 +5891,23 @@
           "path": "src/app/components/stacks/scene/meadowField.ts",
           "previousSha256": "15335e045cbba23a6da77ab015cd542c5e4f8fd871b1cd5a21c0d2e52bc332d9",
           "sha256": "5002cf137b87e646c94b42867069fac7692b0ac9957ab4ad6085de08d2d69a2a"
+        }
+      ]
+    },
+    {
+      "reason": "Meadow survival keeps grass at rung 0 instead of unmounting it; lower rung boundaries moved to 0.4/0.65/0.85. Rung 3 and every forced profile draw the same tufts, so the full-quality room and its drawings are unchanged",
+      "previousFingerprint": "4b57d895a0c285c9751281968d81eb6a00e6ce328fc82d40ec6054daf35a8348",
+      "sourceFingerprint": "0d913c5b322c56d436481574e8fa99ae738ff7f9f14691be7d867b1934269132",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/meadowField.ts",
+          "previousSha256": "5002cf137b87e646c94b42867069fac7692b0ac9957ab4ad6085de08d2d69a2a",
+          "sha256": "7a9fcbcd1f994cf978c8ceb712a4354894a90f8a0650049a56b19153ad2a0d16"
+        },
+        {
+          "path": "src/app/components/stacks/scene/quality.ts",
+          "previousSha256": "845c605b1670542acbf442ac26c1b025ef5b41a63177fdf4de63d0849e0ea0ff",
+          "sha256": "21ebd17c769e65ea7390b3ab703c657ab30328edbf8cc072bd2b14855ff24dd3"
         }
       ]
     }
