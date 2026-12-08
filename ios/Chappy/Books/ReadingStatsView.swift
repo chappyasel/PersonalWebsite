@@ -32,7 +32,7 @@ struct ReadingStatsSheet: View {
                             Text("Reading stats failed to load.")
                             Button("Try Again") { attempt += 1 }
                         }
-                        .font(BooksInk.serif(15, relativeTo: .body))
+                        .font(BooksInk.serif(.body))
                         .foregroundStyle(BooksInk.muted)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 40)
@@ -102,11 +102,11 @@ private struct StatsBody: View {
                     let headline = ReadingStats.headline(summary, metric: item, mode: mode)
                     VStack(spacing: 2) {
                         Text(headline.value)
-                            .font(BooksInk.serif(26, bold: true, relativeTo: .title))
+                            .font(BooksInk.serif(.title, bold: true))
                             .foregroundStyle(BooksInk.foreground)
                             .contentTransition(.numericText())
                         Text(headline.label)
-                            .font(BooksInk.serif(13, relativeTo: .footnote))
+                            .font(BooksInk.serif(.footnote))
                             .foregroundStyle(BooksInk.muted)
                     }
                     .frame(maxWidth: .infinity)
@@ -114,7 +114,7 @@ private struct StatsBody: View {
             }
             if let pace = ReadingStats.paceParts(summary) {
                 Text("\(pace.0) · \(pace.1)")
-                    .font(BooksInk.serif(13, relativeTo: .footnote))
+                    .font(BooksInk.serif(.footnote))
                     .foregroundStyle(BooksInk.muted)
             }
             HStack {
@@ -152,7 +152,7 @@ private struct StatsBody: View {
                 }
                     .disabled(back == nil)
                 Text(ReadingStats.scopeTitle(scope))
-                    .font(BooksInk.serif(17, bold: true, relativeTo: .headline))
+                    .font(BooksInk.serif(.headline, bold: true))
                     .foregroundStyle(BooksInk.foreground)
                     .frame(minWidth: 72)
                     .contentTransition(.numericText())
@@ -166,7 +166,7 @@ private struct StatsBody: View {
             Spacer()
             if let delta = summary.delta, let text = ReadingStats.deltaText(summary) {
                 Button(text) { scope = delta.prevYear }
-                    .font(BooksInk.serif(13, bold: true, relativeTo: .footnote))
+                    .font(BooksInk.serif(.footnote, bold: true))
                     .foregroundStyle(delta.pct >= 0 ? Color.green : Color.red)
                     .buttonStyle(.plain)
                     .accessibilityLabel("View \(delta.prevYear)")
@@ -211,7 +211,7 @@ private struct StatsChart: View {
                 AxisValueLabel {
                     if let label = value.as(String.self) {
                         Text(ReadingStats.axisLabel(scope: scope, label: label))
-                            .font(BooksInk.serif(10, relativeTo: .caption2))
+                            .font(BooksInk.serif(.caption2))
                     }
                 }
             }
@@ -220,7 +220,7 @@ private struct StatsChart: View {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
                 AxisValueLabel {
                     if let number = value.as(Double.self) {
-                        Text(ReadingStats.axisTick(number)).font(BooksInk.serif(10, relativeTo: .caption2))
+                        Text(ReadingStats.axisTick(number)).font(BooksInk.serif(.caption2))
                     }
                 }
             }
@@ -235,7 +235,7 @@ private struct StatsChart: View {
                     .foregroundStyle(BooksInk.muted)
             }
         }
-        .font(BooksInk.serif(12, relativeTo: .caption))
+        .font(BooksInk.serif(.caption))
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
@@ -259,7 +259,7 @@ private struct YearHeatmapView: View {
         VStack(alignment: .leading, spacing: 6) {
             if failed {
                 Text("Daily reading failed to load.")
-                    .font(BooksInk.serif(13, relativeTo: .footnote))
+                    .font(BooksInk.serif(.footnote))
                     .foregroundStyle(BooksInk.muted)
             } else {
                 GeometryReader { geometry in
@@ -268,7 +268,7 @@ private struct YearHeatmapView: View {
                     ZStack(alignment: .topLeading) {
                         ForEach(grid.monthCols, id: \.label) { month in
                             Text(month.label)
-                                .font(BooksInk.serif(8, relativeTo: .caption2))
+                                .font(BooksInk.serif(.caption2))
                                 .foregroundStyle(BooksInk.muted)
                                 .offset(x: Double(month.col) / Double(grid.weeks) * geometry.size.width)
                         }
@@ -300,7 +300,7 @@ private struct YearHeatmapView: View {
                 }
                 .frame(height: 14 + 7 * 7)
                 Text(pickedText ?? " ")
-                    .font(BooksInk.serif(12, relativeTo: .caption))
+                    .font(BooksInk.serif(.caption))
                     .foregroundStyle(BooksInk.muted)
             }
         }

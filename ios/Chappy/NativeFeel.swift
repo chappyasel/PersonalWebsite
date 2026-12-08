@@ -95,7 +95,13 @@ enum SiteHaptics {
 /// the text larger and the page reflows around it.
 @MainActor
 enum TextSize {
-    static var percent: Int { Int((setting * 100).rounded()) }
+    static var percent: Int { Int((setting * siteScale * 100).rounded()) }
+
+    /// The site's text on the app's type scale (`BooksInk.size(of:)`): its
+    /// 12, 14 and 16px sizes come out at iOS's footnote, subheadline and
+    /// body, 13, 15 and 17pt, at the default text size. Home's room keeps
+    /// the site's own sizes (it never loads this script).
+    static let siteScale: CGFloat = 1.08
 
     /// Sets the text size as the page starts. The size it carries is the one
     /// when the browser was made, so `update` runs again after each load.
@@ -221,6 +227,9 @@ enum SiteAppearance {
     static var theme: String { UserDefaults.standard.string(forKey: key) ?? "system" }
 
     static func track(_ webView: WKWebView) { pages.add(webView) }
+
+    /// Every open site page, for a setting that should reach them all.
+    static var openPages: [WKWebView] { pages.allObjects }
 
     static func start() {
         guard !started else { return }

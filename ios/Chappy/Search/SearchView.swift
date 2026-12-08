@@ -18,9 +18,20 @@ struct SearchView: View {
         NavigationStack(path: $navigation.searchPath) {
             SearchList(store: store, open: open)
                 .navigationTitle("Search")
-                .searchable(text: $store.query, prompt: SearchLayout.Copy.placeholder)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
+                .navigationBarTitleDisplayMode(.inline)
+                // The title stays put at the top left, large and serif,
+                // instead of folding into the bar as the list scrolls.
+                .toolbar {
+                    ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+                    ToolbarItem(placement: .topBarLeading) {
+                        Text("Search")
+                            .font(BooksInk.serif(.title, bold: true))
+                            .foregroundStyle(BooksInk.foreground)
+                            .fixedSize()
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
                 .navigationDestination(for: AppNavigation.Page.self) {
                     AppPageView(page: $0, musingsLink: $musingsLink)
                 }
@@ -57,10 +68,12 @@ private struct SearchList: View {
         let layout = store.layout
         let query = store.normalizedQuery
         List {
-            // What the app adds to the site's list: its own Weight Log,
-            // which has no tab (Musings is among the site's destinations).
+            // What the app adds to the site's list: its own Weight Log and
+            // Settings, which have no tab (Musings is among the site's
+            // destinations).
             if store.normalizedQuery.isEmpty {
                 Section {
+                    SectionHeading(text: "In the App")
                     NavigationLink(value: AppNavigation.Page.weight) {
                         RowLayout { SlotGlyph(symbol: Icon.bold("Scales")) } text: {
                             Text("Weight Log").font(.subheadline).lineLimit(1)
@@ -68,19 +81,25 @@ private struct SearchList: View {
                     }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                } header: {
-                    SectionHeading(text: "In the App")
+                    // Theme, font and the room's sound: the site's corner
+                    // controls, which the app hides.
+                    NavigationLink(value: AppNavigation.Page.settings) {
+                        RowLayout { SlotGlyph(symbol: Icon.bold("SlidersHorizontal")) } text: {
+                            Text("Settings").font(.subheadline).lineLimit(1)
+                        }
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                 }
             }
             ForEach(layout.sections) { section in
                 Section {
+                    SectionHeading(text: section.heading)
                     ForEach(section.rows) { row in
                         rowView(row, query: query)
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                     }
-                } header: {
-                    SectionHeading(text: section.heading)
                 }
             }
             if layout.loading {
@@ -156,6 +175,8 @@ private struct SearchList: View {
 }
 
 /// The palette's group heading: small, spaced capitals.
+/// A group's heading, as the first row of its section: the palette's
+/// headings scroll with their rows, so these don't pin over them.
 private struct SectionHeading: View {
     let text: String
 
@@ -164,6 +185,10 @@ private struct SectionHeading: View {
             .font(.caption2.weight(.semibold))
             .tracking(1.3)
             .foregroundStyle(.secondary)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 18, leading: 16, bottom: 2, trailing: 16))
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -284,7 +309,7 @@ private struct ResultRow: View {
         var text = AttributedString()
         if result.group == .books, result.matchKind == .body {
             var label = AttributedString(SearchLayout.Copy.inNotes.uppercased() + "  ")
-            label.font = BooksInk.serif(9, bold: true, relativeTo: .caption2)
+            label.font = BooksInk.serif(.caption2, bold: true)
             label.kern = 0.9
             label.foregroundColor = .secondary.opacity(0.7)
             text += label

@@ -209,6 +209,8 @@ private struct WeightLogContent: View {
 /// site's outcome line, its week line, and the card's three weeks.
 private struct TodayCard: View {
     let store: WeightLogStore
+    /// The weigh-in's display size, growing with the phone's text size.
+    @ScaledMetric(relativeTo: .largeTitle) private var entrySize: CGFloat = 52
     @Binding var entry: String
     @Binding var typed: Bool
     var focused: FocusState<Bool>.Binding
@@ -222,7 +224,7 @@ private struct TodayCard: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 TextField(start.text.isEmpty ? "000.0" : start.text, text: $entry)
                     .keyboardType(.decimalPad)
-                    .font(.system(size: 52, weight: .regular, design: .default).monospacedDigit())
+                    .font(.system(size: entrySize, weight: .regular, design: .default).monospacedDigit())
                     .foregroundStyle(typed || start.carried == nil ? .primary : .secondary)
                     .focused(focused)
                     .onChange(of: entry) { _, _ in typed = true }

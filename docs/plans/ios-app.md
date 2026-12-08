@@ -259,9 +259,32 @@ one control at the top, the rest in a menu): the site tags what the app does
 natively `data-app-chrome` (the room's mobile section rail and search
 buttons, its theme and sound corner, and the daylight header row's back
 link and theme toggle, with `data-hero-sep` on that row's separators), and
-`NativeLook` hides them in every web view. One native ••• (`SiteMenu`) sits
-top right on Home, Lifts and Systems, and in Musings' bar: Font, Theme, and
-on Home the scene sound, which clicks the room's hidden button. Debug builds
+`NativeLook` hides them in every web view. Their jobs move to Settings,
+a row under Search's "In the App" (`SettingsView`): Theme, Font, and the
+room's scene sound, which clicks Home's hidden button. A floating ••• on each
+page was tried and dropped (Owner, 2026-12-07: "should not be persistent").
+
+Headers: every bar title is Georgia Bold, large or small
+(`BooksInk.styleBars`), so nothing turns sans as it folds (Owner,
+2026-12-07: "We don't want that ever anywhere with any header"). Search's
+title is pinned at the top left and never folds.
+
+Type scale (Owner, 2026-12-07: text "a little bit too small" on Books,
+Lifts and Systems): native text uses iOS's text styles at their standard
+sizes (`BooksInk.serif(.style)`), checked by `src/lib/ios/typeScale.test.ts`;
+site pages other than Home scale the site's text by 1.08
+(`TextSize.siteScale`), so its 12/14/16px read as 13/15/17pt.
+
+Search's tab (Owner, 2026-12-07: "I really like the separate circle"):
+`.searchable` sits on the TabView with the search role, so iOS folds the
+tab bar into one circle beside a bottom field and animates it. iOS 26 does
+that by default. iOS 27 draws the search role as a plain tab with the field
+at the top unless `.tabViewSearchActivation(.searchTabSelection)` is set,
+which also opens the keyboard when Search is picked. A hand-drawn bottom row
+on iOS 27 was tried and dropped: it had none of the system's motion. The
+prominent role and `.searchToolbarBehavior(.minimize)` don't give the
+bottom field. The phone runs iOS 27.3; check Search on an iOS 27 simulator
+as well as 26. Debug builds
 take `-ChappySiteOrigin <origin>` to open every web tab on a preview deploy.
 
 Theme is app-wide (`SiteAppearance` in `NativeFeel.swift`): the app reads

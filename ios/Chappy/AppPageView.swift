@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A page with no tab of its own, on Search's stack: Musings, the Weight
-/// Log, or a site page such as the manual.
+/// Log, Settings, or a site page such as the manual.
 struct AppPageView: View {
     let page: AppNavigation.Page
     /// A Musings link the app was opened with, handed to its page once.
@@ -17,12 +17,11 @@ struct AppPageView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        SiteMenu(webView: SiteBrowser.of(.musings).webView, floating: false)
-                    }
                 }
         case .weight:
             WeightLogView()
+        case .settings:
+            SettingsView()
         case .site(let url):
             BookPageView(page: BooksPage(url: url))
         }

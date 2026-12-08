@@ -1,0 +1,145 @@
+import SwiftUI
+import WebKit
+
+/// Settings, from Search's list: what the site keeps in its own corners and
+/// header rows (`data-app-chrome`), which the app hides. Theme and font, as
+/// the site's theme toggle and Command palette set them, and the room's
+/// scene sound, which clicks Home's hidden button.
+struct SettingsView: View {
+    @State private var theme = SiteAppearance.theme
+    @State private var font = "georgia"
+    /// The room's `data-sound-state`: locked, muted or playing; nil until
+    /// the room shows its button (once it's live).
+    @State private var soundState: String?
+
+    private var home: WKWebView { SiteBrowser.of(.home).webView }
+
+    var body: some View {
+        List {
+            Section {
+                Picker(selection: Binding(get: { theme }, set: setTheme)) {
+                    ForEach(SiteAppearance.choices, id: \.value) { choice in
+                        Label(choice.label, image: choice.icon).tag(choice.value)
+                    }
+                } label: {
+                    SettingLabel(title: "Theme", icon: Icon.bold("CircleHalf"))
+                }
+                Picker(selection: Binding(get: { font }, set: setFont)) {
+                    ForEach(BookPageState.fonts, id: \.value) { Text($0.label).tag($0.value) }
+                } label: {
+                    SettingLabel(title: "Font", icon: Icon.bold("TextAa"))
+                }
+            }
+            if let soundState {
+                Section {
+                    Toggle(isOn: Binding(get: { soundState == "playing" }, set: { _ in toggleSound() })) {
+                        SettingLabel(title: "Scene Sound",
+                                     icon: Icon.bold(soundState == "playing" ? "SpeakerHigh" : "SpeakerSlash"))
+                    }
+                } footer: {
+                    Text("The room's sound on Home.")
+                }
+            }
+        }
+        .navigationTitle("Settings")
+        .task { await read() }
+        .onReceive(NotificationCenter.default.publisher(for: SiteAppearance.changed)) { _ in
+            theme = SiteAppearance.theme
+        }
+    }
+
+    private func read() async {
+        let result = try? await home.evaluateJavaScript("""
+        (() => {
+          let font = null;
+          try { font = localStorage.getItem("font-preference"); } catch (_) {}
+          const sound = document.querySelector("[data-sound-toggle]");
+          return JSON.stringify({
+            font: font || document.documentElement.dataset.bookFont || "georgia",
+            sound: sound ? sound.dataset.soundState : null,
+          });
+        })()
+        """)
+        guard let json = result as? String,
+              let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+        else { return }
+        font = object["font"] as? String ?? "georgia"
+        soundState = object["sound"] as? String
+        theme = SiteAppearance.theme
+    }
+
+    private func setFont(_ value: String) {
+        font = value
+        SiteFont.choose(value)
+    }
+
+    private func setTheme(_ value: String) {
+        theme = value
+        SiteAppearance.choose(value, on: home)
+    }
+
+    /// A click on the room's own button: the gesture its audio needs.
+    private func toggleSound() {
+        home.evaluateJavaScript("document.querySelector('[data-sound-toggle]')?.click(); null")
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            await read()
+        }
+    }
+}
+
+/// A row's name with its icon in the site's muted ink, as Search's rows
+/// draw theirs, not the app's accent.
+private struct SettingLabel: View {
+    let title: String
+    let icon: String
+
+    var body: some View {
+        Label {
+            Text(title).foregroundStyle(BooksInk.foreground)
+        } icon: {
+            Image(icon).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// The site's reading font (`FontProvider`): the page's CSS reads the
+/// attribute, and the next page reads the stored choice. The choice lives
+/// in each origin's own storage, and book pages are on books.chappyasel.com,
+/// so the app keeps it too and hands it to every page as it starts.
+@MainActor
+enum SiteFont {
+    private static let key = "siteFont"
+
+    /// The app's choice, once one was made in the app.
+    static var current: String? { UserDefaults.standard.string(forKey: key) }
+
+    /// A choice made in the app: every open page now, every new one later.
+    static func choose(_ font: String) {
+        UserDefaults.standard.set(font, forKey: key)
+        for page in SiteAppearance.openPages { apply(font, on: page) }
+    }
+
+    /// Writes the choice into a page that has started, on its own origin.
+    static func apply(_ font: String, on webView: WKWebView) {
+        webView.evaluateJavaScript("(\(source(font)))(); null")
+    }
+
+    /// Writes the app's choice into each page before the site reads it.
+    static var script: WKUserScript? {
+        guard let font = current else { return nil }
+        return WKUserScript(
+            source: "(\(source(font)))();",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page
+        )
+    }
+
+    private static func source(_ font: String) -> String {
+        """
+        () => { try {
+          document.documentElement.dataset.bookFont = "\(font)";
+          localStorage.setItem("font-preference", "\(font)");
+        } catch (_) {} }
+        """
+    }
+}

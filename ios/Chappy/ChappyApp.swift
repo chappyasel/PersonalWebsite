@@ -5,6 +5,7 @@ import SwiftUI
 struct ChappyApp: App {
     init() {
         OwnerToken.importDroppedFile()
+        BooksInk.styleBars()
         // Don't create a web view here: one made before iOS sets up the
         // window crashes on the first swipe (UIGestureRecognizer inserts nil
         // into its delayed touches). ChappyUITests swipes after launch.
@@ -33,6 +34,7 @@ final class AppNavigation {
     enum Page: Hashable {
         case musings
         case weight
+        case settings
         /// A site page with no tab (the manual, the routine).
         case site(URL)
     }
@@ -59,6 +61,7 @@ final class AppNavigation {
 
 struct RootView: View {
     @State private var navigation = AppNavigation.shared
+    @State private var search = SearchStore.shared
     /// A link the app was opened with (a widget tap), handed to its tab once.
     @State private var pending: [SiteTab: URL] = [:]
 
@@ -69,14 +72,10 @@ struct RootView: View {
                     if tab == .books {
                         BooksView()
                     } else {
-                        ZStack(alignment: .topTrailing) {
-                            SiteWebView(tab: tab, pending: binding(for: tab))
-                                .ignoresSafeArea()
-                            SiteMenu(webView: SiteBrowser.of(tab).webView, sound: tab == .home)
-                                .padding(.trailing, 16)
-                        }
-                        // A tab whose first load failed (offline) tries again.
-                        .onAppear { SiteBrowser.of(tab).start() }
+                        SiteWebView(tab: tab, pending: binding(for: tab))
+                            .ignoresSafeArea()
+                            // A tab whose first load failed (offline) tries again.
+                            .onAppear { SiteBrowser.of(tab).start() }
                     }
                 }
             }
@@ -84,6 +83,7 @@ struct RootView: View {
                 SearchView(musingsLink: binding(for: .musings))
             }
         }
+        .modifier(SystemSearch(query: $search.query))
         .task { SiteAppearance.start() }
         .onOpenURL { url in
             if url.scheme == "chappy", url.host == "weight" {

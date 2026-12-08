@@ -6,14 +6,6 @@ import UIKit
 struct BooksView: View {
     @State private var navigation = BooksNavigation.shared
 
-    init() {
-        // Large titles in the site's serif (Books and More).
-        UINavigationBar.appearance().largeTitleTextAttributes = [
-            .font: BooksInk.largeTitleFont,
-            .foregroundColor: UIColor(BooksInk.foreground),
-        ]
-    }
-
     var body: some View {
         NavigationStack(path: $navigation.path) {
             ShelfView()
@@ -44,8 +36,46 @@ enum BooksInk {
         return UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font)
     }
 
-    static func serif(_ size: CGFloat, bold: Bool = false, relativeTo style: Font.TextStyle) -> Font {
-        .custom(bold ? "Georgia-Bold" : "Georgia", size: size, relativeTo: style)
+    /// The bar's small title: Georgia Bold at the headline's size.
+    static var titleFont: UIFont {
+        let font = UIFont(name: "Georgia-Bold", size: 17) ?? .boldSystemFont(ofSize: 17)
+        return UIFontMetrics(forTextStyle: .headline).scaledFont(for: font)
+    }
+
+    /// Every bar title in the site's serif, large or small, so a header
+    /// never turns sans as it folds (Owner, 2026-12-07: "We don't want that
+    /// ever anywhere with any header").
+    static func styleBars() {
+        let ink = UIColor(foreground)
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: largeTitleFont, .foregroundColor: ink]
+        UINavigationBar.appearance().titleTextAttributes = [.font: titleFont, .foregroundColor: ink]
+    }
+
+    /// The app's type scale: iOS's text styles at their standard sizes, in
+    /// the site's serif (Owner, 2026-12-07: "think about what a good standard
+    /// text size is and how we can make sure that we're sticking true to
+    /// that"). Text picks a role, never a point size, so it sits on the same
+    /// scale as the system's own text and follows the phone's text size.
+    /// `typeScale.test.ts` fails on a hard-coded size.
+    static func serif(_ style: Font.TextStyle, bold: Bool = false) -> Font {
+        .custom(bold ? "Georgia-Bold" : "Georgia", size: size(of: style), relativeTo: style)
+    }
+
+    /// A style's size at the default text size (Large), as iOS sets it.
+    static func size(of style: Font.TextStyle) -> CGFloat {
+        switch style {
+        case .largeTitle: 34
+        case .title: 28
+        case .title2: 22
+        case .title3: 20
+        case .headline, .body: 17
+        case .callout: 16
+        case .subheadline: 15
+        case .footnote: 13
+        case .caption: 12
+        case .caption2: 11
+        default: 17
+        }
     }
 }
 
@@ -149,7 +179,7 @@ private struct ShelfView: View {
                     Text("Chappy\u{2019}s Book Notes")
                     Text("Book Notes")
                 }
-                .font(BooksInk.serif(17, bold: true, relativeTo: .headline))
+                .font(BooksInk.serif(.headline, bold: true))
                 .foregroundStyle(BooksInk.foreground)
                 .lineLimit(1)
                 .opacity(folded ? 1 : 0)
@@ -315,11 +345,11 @@ private struct ShelfView: View {
                     Text("The notes search failed.")
                     Button("Try Again") { noteAttempt += 1 }
                 }
-                .font(BooksInk.serif(14, relativeTo: .subheadline))
+                .font(BooksInk.serif(.subheadline))
                 .foregroundStyle(BooksInk.muted)
             } else if store.noteRows.isEmpty {
                 Text("Searching notes")
-                    .font(BooksInk.serif(14, relativeTo: .subheadline))
+                    .font(BooksInk.serif(.subheadline))
                     .foregroundStyle(BooksInk.muted)
             } else {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -476,11 +506,11 @@ private struct SectionHeading: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(text)
-                .font(BooksInk.serif(compact ? 17 : 24, bold: true, relativeTo: compact ? .headline : .title2))
+                .font(BooksInk.serif(compact ? .headline : .title2, bold: true))
                 .foregroundStyle(BooksInk.foreground)
             if let count {
                 Text(count)
-                    .font(BooksInk.serif(compact ? 12 : 14, relativeTo: .subheadline))
+                    .font(BooksInk.serif(compact ? .caption : .subheadline))
                     .foregroundStyle(BooksInk.muted)
             }
         }
@@ -556,14 +586,14 @@ private struct ShelfCover: View {
     private var placeholder: some View {
         VStack(spacing: 4) {
             Text(book.title)
-                .font(BooksInk.serif(14, bold: true, relativeTo: .subheadline))
+                .font(BooksInk.serif(.subheadline, bold: true))
                 .foregroundStyle(BooksInk.foreground)
                 .lineLimit(3)
             Text(book.author)
-                .font(BooksInk.serif(12, relativeTo: .caption))
+                .font(BooksInk.serif(.caption))
                 .lineLimit(2)
             if let year = book.publicationYear {
-                Text(String(year)).font(BooksInk.serif(12, relativeTo: .caption))
+                Text(String(year)).font(BooksInk.serif(.caption))
             }
         }
         .foregroundStyle(BooksInk.muted)
@@ -577,19 +607,16 @@ private struct ShelfCover: View {
             let palette = CoverColor.palette(book.coverColor)
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(items, id: \.text) { item in
-                    BadgeView(symbol: item.symbol, text: item.text, palette: palette, fontSize: badgeFontSize)
+                    BadgeView(symbol: item.symbol, text: item.text, palette: palette, textStyle: badgeStyle)
                 }
             }
         }
     }
 
-    /// The site's badge text per size: 10, 11 and 12 px.
-    private var badgeFontSize: CGFloat {
-        switch size {
-        case .S: 10
-        case .M: 11
-        case .L: 12
-        }
+    /// The site grows badge text with the cover (10, 11, 12 px); on the type
+    /// scale that's the two caption sizes, 11 and 12.
+    private var badgeStyle: Font.TextStyle {
+        size == .L ? .caption : .caption2
     }
 
     private var badgeItems: [(symbol: String, text: String)] {
@@ -613,7 +640,8 @@ private struct BadgeView: View {
     let symbol: String
     let text: String
     let palette: CoverColor.Palette
-    var fontSize: CGFloat = 11
+    var textStyle: Font.TextStyle = .caption2
+    @ScaledMetric(relativeTo: .caption2) private var glyph: CGFloat = 11
 
     var body: some View {
         let wash = color(palette.wash)
@@ -622,11 +650,11 @@ private struct BadgeView: View {
             Image(symbol)
                 .resizable()
                 .scaledToFit()
-                .frame(width: fontSize, height: fontSize)
+                .frame(width: glyph, height: glyph)
                 .opacity(0.75)
             Text(text)
         }
-        .font(BooksInk.serif(fontSize, relativeTo: .caption2))
+        .font(BooksInk.serif(textStyle))
         .foregroundStyle(ink)
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
@@ -660,15 +688,15 @@ private struct NoteMatchRow: View {
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.book.title)
-                    .font(BooksInk.serif(16, bold: true, relativeTo: .body))
+                    .font(BooksInk.serif(.body, bold: true))
                     .foregroundStyle(BooksInk.foreground)
                     .lineLimit(1)
                 Text(byline)
-                    .font(BooksInk.serif(14, relativeTo: .subheadline))
+                    .font(BooksInk.serif(.subheadline))
                     .foregroundStyle(BooksInk.muted)
                     .lineLimit(1)
                 Text(excerpt)
-                    .font(BooksInk.serif(14, relativeTo: .subheadline))
+                    .font(BooksInk.serif(.subheadline))
                     .foregroundStyle(BooksInk.muted)
                     .lineLimit(2)
                     .padding(.top, 4)
