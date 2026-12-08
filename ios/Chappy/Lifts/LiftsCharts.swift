@@ -29,7 +29,8 @@ struct TrainingHistoryCard: View {
             if let pace = TrainingHistory.paceText(stats) {
                 Text(pace).font(.caption).foregroundStyle(LiftsInk.muted)
             }
-            HStack(spacing: 8) {
+            // Two rows: side by side, "Workouts" doesn't fit a phone.
+            VStack(spacing: 8) {
                 Picker("Mode", selection: $store.mode) {
                     ForEach(TrainingHistory.Mode.allCases) { Text($0.label).tag($0) }
                 }
@@ -440,7 +441,10 @@ private struct ProgressionChart: View {
 
     // MARK: Chart
 
-    private var yearLines: [Int] { StrengthProgression.yearLines(series.dates) }
+    /// Jan 1 lines inside the plotted span: the site's chart clips the rest.
+    private func yearLines(through last: Date) -> [Int] {
+        StrengthProgression.yearLines(series.dates).filter { date("\($0)-01-01") <= last }
+    }
 
     @ViewBuilder private var chart: some View {
         switch series {
@@ -451,8 +455,8 @@ private struct ProgressionChart: View {
         }
     }
 
-    private func yearRules() -> some ChartContent {
-        ForEach(yearLines, id: \.self) { year in
+    private func yearRules(through last: Date) -> some ChartContent {
+        ForEach(yearLines(through: last), id: \.self) { year in
             RuleMark(x: .value("Year", date("\(year)-01-01")))
                 .foregroundStyle(LiftsInk.faint.opacity(0.5))
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
@@ -467,7 +471,7 @@ private struct ProgressionChart: View {
         let first = points.first.map { date($0.date) } ?? Date()
         let last = points.last.map { date($0.date) } ?? Date()
         return Chart {
-            yearRules()
+            yearRules(through: last)
             ForEach(keys, id: \.self) { key in
                 ForEach(points.filter { $0.values[key] != nil }) { p in
                     LineMark(x: .value("Date", date(p.date)), y: .value("Est. 1RM", p.values[key]!), series: .value("Lift", key))
@@ -501,7 +505,7 @@ private struct ProgressionChart: View {
         let first = points.first.map { date($0.date) } ?? Date()
         let last = points.last.map { date($0.date) } ?? Date()
         return Chart {
-            yearRules()
+            yearRules(through: last)
             ForEach(points.filter { $0.prCount > 0 }) { p in
                 BarMark(
                     x: .value("Date", date(p.date)),
@@ -537,7 +541,7 @@ private struct ProgressionChart: View {
                 PointMark(x: .value("Date", date(trendline.target.date)), y: .value("Total", trendline.target.total))
                     .foregroundStyle(Self.green)
                     .symbolSize(60)
-                    .annotation(position: .top, spacing: 4) {
+                    .annotation(position: .bottomLeading, spacing: 4) {
                         Text("\(ReadingStats.grouped(trendline.target.total, locale: .current)) lbs")
                             .font(.system(size: 10)).foregroundStyle(Self.green)
                     }
@@ -579,7 +583,7 @@ private struct ProgressionChart: View {
     private var dateAxis: some AxisContent {
         AxisMarks(values: .automatic(desiredCount: 4)) { value in
             AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3])).foregroundStyle(LiftsInk.edge)
-            AxisValueLabel {
+            AxisValueLabel(collisionResolution: .greedy(minimumSpacing: 8)) {
                 if let day = value.as(Date.self) {
                     Text(StrengthProgression.shortDate(StrengthProgression.isoDay(day))).font(.system(size: 10))
                 }
