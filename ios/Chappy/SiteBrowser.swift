@@ -34,6 +34,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     private var coverTimeout: Task<Void, Never>?
     /// The covered page said it will report (`starting`, from its inline script).
     private var roomAnnounced = false
+    /// Home's section card, in native glass over the room (`HomeCard`).
+    private var card: HomeCard?
 
     private init(tab: SiteTab) {
         self.tab = tab
@@ -78,6 +80,13 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         if tab == .home {
             // The room's bottom card rests above the floating tab bar.
             view.bottomInsetChanged = { [weak self] inset in self?.setBottomInset(inset) }
+            config.userContentController.addUserScript(HomeCard.script)
+            let card = HomeCard(room: webView) { [weak self] in
+                guard let self else { return nil }
+                return self.webView.url ?? Self.testRoot(for: self.tab) ?? self.tab.rootURL
+            }
+            view.addCard(card.view)
+            self.card = card
         }
     }
 
@@ -153,6 +162,17 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         }
         AppNavigation.shared.show(destination)
         return true
+    }
+
+    /// A link tapped in Home's card: its tab, the room, or Safari, as a tap
+    /// on the room page would.
+    static func openFromCard(_ url: URL) {
+        let scheme = url.scheme?.lowercased()
+        if scheme == "mailto" || scheme == "tel" || scheme == "sms" {
+            UIApplication.shared.open(url)
+            return
+        }
+        of(.home).follow(url)
     }
 
     @objc private func pullToRefresh(_ sender: UIRefreshControl) {
@@ -363,8 +383,12 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             return
         }
         guard message.name == "chappyRoom",
-              let body = message.body as? [String: Any],
-              let boot = body["boot"] as? String else { return }
+              let body = message.body as? [String: Any] else { return }
+        if body.keys.contains("card") {
+            card?.roomSaid(body["card"])
+            return
+        }
+        guard let boot = body["boot"] as? String else { return }
         if boot == "starting" {
             roomAnnounced = true
             return
@@ -391,6 +415,10 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         document.documentElement.style.setProperty("--app-bottom-inset", "\(px)px");
         window.dispatchEvent(new Event("resize")); null
         """)
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        card?.roomNavigated()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -563,6 +591,7 @@ final class BrowserView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         webView.frame = bounds
+        card?.frame = bounds
         cover.frame = bounds
         if safeAreaInsets.bottom != bottomInset, window != nil {
             bottomInset = safeAreaInsets.bottom
@@ -581,6 +610,15 @@ final class BrowserView: UIView {
         setNeedsLayout()
         // A tab coming or going starts or stops the gyroscope.
         DeviceTilt.shared.refresh()
+    }
+
+    /// Home's card, above the page and under the cover, so it waits with
+    /// the room until the room is on screen.
+    private var card: UIView?
+
+    func addCard(_ card: UIView) {
+        self.card = card
+        insertSubview(card, belowSubview: cover)
     }
 
     func showCover(_ image: @escaping (CGSize, UIUserInterfaceStyle) -> UIImage?) {

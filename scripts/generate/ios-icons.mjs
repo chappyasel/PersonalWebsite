@@ -64,6 +64,9 @@ const CONTROLS = [
   "ArrowRight", "ArrowBendRightDown", "ListBullets",
   // Settings' Tilt to Look (DeviceTilt).
   "DeviceRotate",
+  // Home's room card: each unit's title (stacks/data.ts UNITS) and the
+  // collapsed pill's caret (PlacardLayer).
+  "MicrophoneStage", "CaretUp",
 ];
 const CONTROL_SIZE = 18;
 

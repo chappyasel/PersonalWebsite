@@ -79,11 +79,6 @@ import { devSubdomainUrl } from "~/lib/util";
 import { Keycap } from "~/components/ui/keycap";
 import { tooltipSurfaceClassName } from "~/components/ui/tooltip";
 
-import {
-  MOBILE_CARD_BLEED_PX,
-  MOBILE_SCROLL_FADE_PX,
-  useMobileSheetScrollFade,
-} from "./useMobileSheetScrollFade";
 import { BookCoverSizeGroup } from "./BookCoverSizeGroup";
 import { BookSubjectCards } from "./BookSubjectCards";
 import {
@@ -123,11 +118,23 @@ import {
   mobileSheetTopPullY,
 } from "./mobileSheetGeometry";
 import { MOBILE_SHEET_LIGHT_MATERIAL_CSS } from "./mobileSheetLightMaterial";
+import {
+  ROOM_COVER_ATTRIBUTES,
+  hasNativeCard,
+  nativeCardCoverage,
+  postRoomCard,
+  roomCoversCard,
+} from "./nativeCard";
 import { nextPlacardToPrepare } from "./placardResidency";
 import { PLACARD_PAPER_SURFACE_CSS } from "./placardSurface";
 import { pressLandsInRoom } from "./roomPress";
 import { BookStatsCard } from "./statsCards";
 import { useDesktopDetailsBoundary } from "./useDesktopDetailsBoundary";
+import {
+  MOBILE_CARD_BLEED_PX,
+  MOBILE_SCROLL_FADE_PX,
+  useMobileSheetScrollFade,
+} from "./useMobileSheetScrollFade";
 import { useSheetNavigation } from "./useSheetNavigation";
 import {
   formatLength,
@@ -334,7 +341,10 @@ function usePreparedUnitSet(activeUnit: number, sceneRevealed: boolean) {
   return prepared;
 }
 
-type PlacardBodies = Record<(typeof UNITS)[number]["slug"], React.ReactNode>;
+export type PlacardBodies = Record<
+  (typeof UNITS)[number]["slug"],
+  React.ReactNode
+>;
 
 /** A desktop section's lightweight transition shell. Memoizing at this seam
  * means crossing one unit updates the outgoing and incoming shells while the
@@ -659,9 +669,12 @@ function BookLedger({
  * The current reading card appears only when books are in progress. The animated shelf
  * remains on the flat fallback; the 3D home uses its added vertical room for
  * information instead of repeating the shelf. */
-function BooksPlacard({ data }: { data: StacksData }) {
+function BooksPlacard({
+  bookPlacard,
+}: {
+  bookPlacard: StacksData["bookPlacard"];
+}) {
   const href = booksHref();
-  const { bookPlacard } = data;
   return (
     <BookCoverSizeGroup>
       <PlacardLinkCard
@@ -833,6 +846,77 @@ const SHEET_SPRING = {
  * 0.04 in both the warm and the cold case. This exists so a tab that never
  * paints (backgrounded, no rAF, no completion callback) cannot strand the
  * placard invisible. */
+
+/** In an app build that draws Home's card natively (`nativeCard.ts`), this
+ * stands in for the sheets: it tells the app which unit to show and how tall
+ * the card rests, takes its swipes as travel, and frames the camera around
+ * the card's top edge as the sheet does. */
+function NativeCardBridge({
+  activeUnit,
+  golfFocused,
+  swipeToAdjacentUnit,
+}: {
+  activeUnit: number;
+  golfFocused: boolean;
+  swipeToAdjacentUnit: (direction: -1 | 1) => boolean;
+}) {
+  const metrics = useSheetMetrics();
+  const modalOpen = useStacks((s) => s.modalOpen);
+  const unit = UNITS[activeUnit];
+  const [covered, setCovered] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => setCovered(roomCoversCard(root));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ROOM_COVER_ATTRIBUTES,
+    });
+    return () => observer.disconnect();
+  }, []);
+  const away = golfFocused || modalOpen || covered || !unit;
+  const peek = metrics?.peek ?? 0;
+  const vh = metrics?.vh ?? 0;
+
+  useEffect(() => {
+    if (!metrics) return;
+    postRoomCard({
+      card:
+        away || !unit
+          ? null
+          : { unit: unit.slug, label: unit.label, index: activeUnit, peek },
+    });
+  }, [metrics, away, unit, activeUnit, peek]);
+
+  const swipeRef = useRef(swipeToAdjacentUnit);
+  swipeRef.current = swipeToAdjacentUnit;
+  const geometryRef = useRef({ peek, vh, away });
+  geometryRef.current = { peek, vh, away };
+  useEffect(() => {
+    window.chappyNativeCard = {
+      travel: (direction) => swipeRef.current(direction),
+      frame: (covered, expansion) => {
+        const { peek, vh, away } = geometryRef.current;
+        publishPanelFraming(
+          away
+            ? null
+            : {
+                coverage: nativeCardCoverage(covered, peek, vh),
+                expansion: Math.min(1, Math.max(0, expansion)),
+              },
+        );
+      },
+    };
+    return () => {
+      delete window.chappyNativeCard;
+      publishPanelFraming(null);
+      postRoomCard({ card: null });
+    };
+  }, []);
+
+  return null;
+}
 
 /** Mobile bottom sheet with three detents.
  *
@@ -1479,13 +1563,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
   // sections that the desktop dock still renders in full.
   const title = unit.label;
   const ShownIcon = unit.icon;
-  const bodyRepeatsTitle =
-    shownSlug === "books" ||
-    shownSlug === "training" ||
-    shownSlug === "systems" ||
-    shownSlug === "talks" ||
-    shownSlug === "projects" ||
-    shownSlug === "blog";
+  const bodyRepeatsTitle = placardBodyRepeatsTitle(shownSlug);
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -2121,7 +2199,9 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
                 aria-hidden
                 data-sheet-dragging={sheetDragging ? "" : undefined}
                 className={`h-[5px] rounded-full transition-[width,background-color] duration-150 ease-out motion-reduce:transition-none ${
-                  sheetDragging ? "w-10 bg-foreground/45" : "w-9 bg-foreground/30"
+                  sheetDragging
+                    ? "w-10 bg-foreground/45"
+                    : "w-9 bg-foreground/30"
                 }`}
               />
             </button>
@@ -2285,209 +2365,21 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
   );
 });
 
-export default function PlacardLayer({
-  data,
-  slots,
-  sceneRevealed,
-}: {
-  data: StacksData;
-  slots: StacksSlots;
-  sceneRevealed: boolean;
-}) {
-  const settledActiveUnit = useStacks((s) => s.activeUnit);
-  const swipeToAdjacentUnit = useSheetNavigation();
-  // All resident panels share the same gesture, including momentum after
-  // navigation moves the next panel under the pointer.
-  const horizontalWheel = useMemo(
-    () => wheelStepGesture(swipeToAdjacentUnit),
-    [swipeToAdjacentUnit],
-  );
-  const unitMapPreview = useStacks((s) => s.unitMapPreview);
-  const activeUnit = unitMapPreview ?? settledActiveUnit;
-  const golfFocused = useStacks((s) => s.golfFocused);
-  const preparedUnits = usePreparedUnitSet(activeUnit, sceneRevealed);
-  const modalOpen = useStacks((s) => s.modalOpen);
-  const bookModalReturning = useStacks((s) => s.bookModalReturning);
-  const mobileDismissed = useStacks((s) => s.sheetDismissed);
-  const reduceMotion = useStacksReducedMotion();
-  const performanceSettings = useScenePerformanceSettings();
-  const coarseTouchCapability = useTapFirstCapability();
-  const glassMode = effectivePlacardGlassMode(
-    performanceSettings.placardGlassMode,
-    coarseTouchCapability,
-  );
-  const [detailsHidden, setDetailsHidden] = useState(false);
-  const desktopDockRef = useRef<HTMLDivElement>(null);
-  const skipInitialFocusPersist = useRef(true);
-  useEffect(() => {
-    setDetailsHidden(readFocusMode(window.sessionStorage));
-  }, []);
-  useEffect(() => {
-    // Do not overwrite a stored hidden state with the server-safe initial
-    // `false` before the hydration read above has had a chance to apply it.
-    if (skipInitialFocusPersist.current) {
-      skipInitialFocusPersist.current = false;
-      return;
-    }
-    writeFocusMode(window.sessionStorage, detailsHidden);
-  }, [detailsHidden]);
-  // `\` is the same switch as the arrow at the column's edge (chromeKeys.ts).
-  // On the narrow layout, where there is no column, it dismisses and
-  // restores the sheet instead, which is what that layout calls hiding the
-  // details.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const intent = chromeKeyIntent(
-        chromeKeyEventFrom(event, isEditableShortcutTarget(event.target)),
-        chromeHidden(),
-      );
-      if (intent !== "details") return;
-      event.preventDefault();
-      if (window.matchMedia(STACKS_DESKTOP_QUERY).matches) {
-        setDetailsHidden((hidden) => !hidden);
-        return;
-      }
-      setStacksSheetDismissed(!useStacks.getState().sheetDismissed);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  useDesktopDetailsBoundary(desktopDockRef, detailsHidden || golfFocused);
-  // Resident cards own content, measurement and scroll position. Their
-  // three-position sheet pose remains one global preference, so dismissing
-  // Book Notes and travelling to Weightlifting yields a Weightlifting chip,
-  // never a new sheet plus the stale Book Notes chip. Zustand owns this detent
-  // so free roam can control the same physical sheet.
-  // The document library is immutable while the visitor travels. Keeping the
-  // exact React elements stable lets the memoized desktop and mobile shells
-  // update ownership without reconciling every card, chart and image again.
-  const bodies = useMemo<PlacardBodies>(
-    () => ({
-      about: (
-        <PlacardCard>
-          <div className="flex items-start justify-between">
-            <div className="homepage-card-body">{slots.aboutIntro}</div>
-          </div>
-          <div className="flex flex-col items-center gap-2 pt-4">
-            {slots.contact}
-          </div>
-          <div className="sr-only">
-            <button type="button" onClick={() => void activateVisionRide()}>
-              Put on Apple Vision Pro
-            </button>
-            <a
-              href={APPLE_VISION_PRO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Apple Vision Pro product page
-            </a>
-          </div>
-          {/* Known photo-source links are mirrored into the DOM because canvas
-            raycast targets have no focus order or accessible name. */}
-          {PHOTO_SOURCES.length > 0 && (
-            <nav aria-label="Photo sources" className="sr-only">
-              <ul>
-                {PHOTO_SOURCES.map((p) => (
-                  <li key={p.href}>
-                    <a href={p.href} target="_blank" rel="noopener noreferrer">
-                      {p.label} — source post
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
-          {/* CC-BY attribution for the props. It stays off the glass, because
-            the visible line was clutter in a room that has no other
-            captions, but it is real text now rather than an HTML comment
-            inside a hidden div. A comment is not content: it is not read by
-            assistive tech, not surfaced by find-in-page, and not indexed, so
-            the attribution was in the file without being anywhere a person
-            could reach it. Same sr-only treatment as the photo sources
-            directly above, and for the same reason.
-
-            The roster link is the part the licence actually leans on. CC-BY
-            4.0 lets the conditions be met by pointing at a resource holding
-            the required information, and public/models/LICENSES.json ships
-            and is served, so this is a real anchor rather than a path
-            written out in prose.
-
-            The names come from that same generated file, so a prop the
-            owner picks tomorrow credits its author without anyone
-            remembering to edit this line. */}
-          <p className="sr-only">
-            {`3D props include CC-BY work by ${AUTHOR_LIST}. `}
-            <a href="/models/LICENSES.json">
-              The full roster of models and their licences is published at
-              /models/LICENSES.json
-            </a>
-            {`. Scene audio includes CC-BY work by ${AUDIO_AUTHOR_LIST}. `}
-            <a href="/audio/LICENSES.json">
-              The full audio credit roster is published at /audio/LICENSES.json
-            </a>
-            .
-          </p>
-        </PlacardCard>
-      ),
-      books: (
-        // Heading above the card, which is what every other unit does — the
-        // shared sections all render their h1 on the scene and the card below
-        // it, and Books was the only one wearing its title inside the frame.
-        //
-        // Each peer card is a link, so its authored shadow and
-        // focus state stay attached to the same native surface as its content.
-        // Nothing inside is separately interactive, so the anchors do not
-        // swallow nested controls.
-        // The HEADING is linked too, not just the cards. He asked for two
-        // things that only look contradictory: the title outside the cards like
-        // every other section, and "clicking anywhere on the book notes section"
-        // going to the library. Wrapping the cards alone satisfies the first and
-        // quietly fails the second — the title stays dead, which is exactly the
-        // part of "anywhere" a person aims at. The h2 remains the semantic
-        // section heading; the anchor is its interactive text, not its replacement.
-        <div className="placard-card-stack flex flex-col gap-3">
-          <h2 className="placard-section-heading w-fit text-xl font-semibold text-foreground">
-            <Link
-              href={booksHref()}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Browse the whole library at books.chappyasel.com"
-              className="flex items-center gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-foreground/45"
-            >
-              <BooksIcon weight="bold" className="size-6 shrink-0" />
-              Book Notes
-            </Link>
-          </h2>
-          <BooksPlacard data={data} />
-        </div>
-      ),
-      training: <div className="placard-sections">{slots.training}</div>,
-      talks: <div className="placard-sections">{slots.talks}</div>,
-      projects: <div className="placard-sections">{slots.projects}</div>,
-      blog: <div className="placard-sections">{slots.blog}</div>,
-      systems: (
-        <div className="placard-sections placard-card-stack flex flex-col gap-4">
-          {slots.systems}
-          {/* Quotes sit below the document cards as ordinary reading text. */}
-          <div className="stacks-quotes">{slots.quotes}</div>
-        </div>
-      ),
-    }),
-    [data, slots],
-  );
-
+/** Units whose body opens with a heading that repeats the sheet's title, which
+ * the sheet hides (`data-duplicate-section-title`). */
+export function placardBodyRepeatsTitle(slug: string) {
   return (
-    <div
-      className="stacks-placard-layer font-serif text-foreground"
-      data-stacks-glass-mode={glassMode}
-      data-stacks-glass-preference={performanceSettings.placardGlassMode}
-      data-stacks-glass-status={glassMode}
-    >
-      <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {golfFocused ? "Golf" : UNITS[activeUnit]?.label} section
-      </p>
-      <style>{`
+    slug === "books" ||
+    slug === "training" ||
+    slug === "systems" ||
+    slug === "talks" ||
+    slug === "projects" ||
+    slug === "blog"
+  );
+}
+
+/** The placard layer's stylesheet, shared with the app's card page. */
+export const PLACARD_LAYER_CSS = `
         /* No scrollbar gutter: with the panel gone the track would draw a
            grey rule straight down the scene. Mobile has a sheet-edge fade;
            desktop uses the generous viewport-edge padding as its affordance. */
@@ -3108,7 +3000,226 @@ export default function PlacardLayer({
         }
         ${PLACARD_PAPER_SURFACE_CSS}
         ${MOBILE_SHEET_LIGHT_MATERIAL_CSS}
-      `}</style>
+`;
+
+/** Every unit's placard document. The room's dock and sheet show them, and
+ * so does the iOS app's native card (`/app/card`). */
+export function usePlacardBodies(
+  bookPlacard: StacksData["bookPlacard"],
+  slots: StacksSlots,
+) {
+  // The document library is immutable while the visitor travels. Keeping the
+  // exact React elements stable lets the memoized desktop and mobile shells
+  // update ownership without reconciling every card, chart and image again.
+  return useMemo<PlacardBodies>(
+    () => ({
+      about: (
+        <PlacardCard>
+          <div className="flex items-start justify-between">
+            <div className="homepage-card-body">{slots.aboutIntro}</div>
+          </div>
+          <div className="flex flex-col items-center gap-2 pt-4">
+            {slots.contact}
+          </div>
+          <div className="sr-only">
+            <button type="button" onClick={() => void activateVisionRide()}>
+              Put on Apple Vision Pro
+            </button>
+            <a
+              href={APPLE_VISION_PRO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Apple Vision Pro product page
+            </a>
+          </div>
+          {/* Known photo-source links are mirrored into the DOM because canvas
+            raycast targets have no focus order or accessible name. */}
+          {PHOTO_SOURCES.length > 0 && (
+            <nav aria-label="Photo sources" className="sr-only">
+              <ul>
+                {PHOTO_SOURCES.map((p) => (
+                  <li key={p.href}>
+                    <a href={p.href} target="_blank" rel="noopener noreferrer">
+                      {p.label} — source post
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+          {/* CC-BY attribution for the props. It stays off the glass, because
+            the visible line was clutter in a room that has no other
+            captions, but it is real text now rather than an HTML comment
+            inside a hidden div. A comment is not content: it is not read by
+            assistive tech, not surfaced by find-in-page, and not indexed, so
+            the attribution was in the file without being anywhere a person
+            could reach it. Same sr-only treatment as the photo sources
+            directly above, and for the same reason.
+
+            The roster link is the part the licence actually leans on. CC-BY
+            4.0 lets the conditions be met by pointing at a resource holding
+            the required information, and public/models/LICENSES.json ships
+            and is served, so this is a real anchor rather than a path
+            written out in prose.
+
+            The names come from that same generated file, so a prop the
+            owner picks tomorrow credits its author without anyone
+            remembering to edit this line. */}
+          <p className="sr-only">
+            {`3D props include CC-BY work by ${AUTHOR_LIST}. `}
+            <a href="/models/LICENSES.json">
+              The full roster of models and their licences is published at
+              /models/LICENSES.json
+            </a>
+            {`. Scene audio includes CC-BY work by ${AUDIO_AUTHOR_LIST}. `}
+            <a href="/audio/LICENSES.json">
+              The full audio credit roster is published at /audio/LICENSES.json
+            </a>
+            .
+          </p>
+        </PlacardCard>
+      ),
+      books: (
+        // Heading above the card, which is what every other unit does — the
+        // shared sections all render their h1 on the scene and the card below
+        // it, and Books was the only one wearing its title inside the frame.
+        //
+        // Each peer card is a link, so its authored shadow and
+        // focus state stay attached to the same native surface as its content.
+        // Nothing inside is separately interactive, so the anchors do not
+        // swallow nested controls.
+        // The HEADING is linked too, not just the cards. He asked for two
+        // things that only look contradictory: the title outside the cards like
+        // every other section, and "clicking anywhere on the book notes section"
+        // going to the library. Wrapping the cards alone satisfies the first and
+        // quietly fails the second — the title stays dead, which is exactly the
+        // part of "anywhere" a person aims at. The h2 remains the semantic
+        // section heading; the anchor is its interactive text, not its replacement.
+        <div className="placard-card-stack flex flex-col gap-3">
+          <h2 className="placard-section-heading w-fit text-xl font-semibold text-foreground">
+            <Link
+              href={booksHref()}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Browse the whole library at books.chappyasel.com"
+              className="flex items-center gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-foreground/45"
+            >
+              <BooksIcon weight="bold" className="size-6 shrink-0" />
+              Book Notes
+            </Link>
+          </h2>
+          <BooksPlacard bookPlacard={bookPlacard} />
+        </div>
+      ),
+      training: <div className="placard-sections">{slots.training}</div>,
+      talks: <div className="placard-sections">{slots.talks}</div>,
+      projects: <div className="placard-sections">{slots.projects}</div>,
+      blog: <div className="placard-sections">{slots.blog}</div>,
+      systems: (
+        <div className="placard-sections placard-card-stack flex flex-col gap-4">
+          {slots.systems}
+          {/* Quotes sit below the document cards as ordinary reading text. */}
+          <div className="stacks-quotes">{slots.quotes}</div>
+        </div>
+      ),
+    }),
+    [bookPlacard, slots],
+  );
+}
+
+export default function PlacardLayer({
+  data,
+  slots,
+  sceneRevealed,
+}: {
+  data: StacksData;
+  slots: StacksSlots;
+  sceneRevealed: boolean;
+}) {
+  const settledActiveUnit = useStacks((s) => s.activeUnit);
+  const swipeToAdjacentUnit = useSheetNavigation();
+  // All resident panels share the same gesture, including momentum after
+  // navigation moves the next panel under the pointer.
+  const horizontalWheel = useMemo(
+    () => wheelStepGesture(swipeToAdjacentUnit),
+    [swipeToAdjacentUnit],
+  );
+  const unitMapPreview = useStacks((s) => s.unitMapPreview);
+  const activeUnit = unitMapPreview ?? settledActiveUnit;
+  const golfFocused = useStacks((s) => s.golfFocused);
+  const preparedUnits = usePreparedUnitSet(activeUnit, sceneRevealed);
+  const modalOpen = useStacks((s) => s.modalOpen);
+  const bookModalReturning = useStacks((s) => s.bookModalReturning);
+  const mobileDismissed = useStacks((s) => s.sheetDismissed);
+  // Both renders are empty until mounted (the sheets wait for a measured
+  // viewport), so reading the attribute in the initializer can't mismatch.
+  const [nativeCard] = useState(hasNativeCard);
+  const reduceMotion = useStacksReducedMotion();
+  const performanceSettings = useScenePerformanceSettings();
+  const coarseTouchCapability = useTapFirstCapability();
+  const glassMode = effectivePlacardGlassMode(
+    performanceSettings.placardGlassMode,
+    coarseTouchCapability,
+  );
+  const [detailsHidden, setDetailsHidden] = useState(false);
+  const desktopDockRef = useRef<HTMLDivElement>(null);
+  const skipInitialFocusPersist = useRef(true);
+  useEffect(() => {
+    setDetailsHidden(readFocusMode(window.sessionStorage));
+  }, []);
+  useEffect(() => {
+    // Do not overwrite a stored hidden state with the server-safe initial
+    // `false` before the hydration read above has had a chance to apply it.
+    if (skipInitialFocusPersist.current) {
+      skipInitialFocusPersist.current = false;
+      return;
+    }
+    writeFocusMode(window.sessionStorage, detailsHidden);
+  }, [detailsHidden]);
+  // `\` is the same switch as the arrow at the column's edge (chromeKeys.ts).
+  // On the narrow layout, where there is no column, it dismisses and
+  // restores the sheet instead, which is what that layout calls hiding the
+  // details.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const intent = chromeKeyIntent(
+        chromeKeyEventFrom(event, isEditableShortcutTarget(event.target)),
+        chromeHidden(),
+      );
+      if (intent !== "details") return;
+      event.preventDefault();
+      if (window.matchMedia(STACKS_DESKTOP_QUERY).matches) {
+        setDetailsHidden((hidden) => !hidden);
+        return;
+      }
+      setStacksSheetDismissed(!useStacks.getState().sheetDismissed);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  useDesktopDetailsBoundary(desktopDockRef, detailsHidden || golfFocused);
+  // Resident cards own content, measurement and scroll position. Their
+  // three-position sheet pose remains one global preference, so dismissing
+  // Book Notes and travelling to Weightlifting yields a Weightlifting chip,
+  // never a new sheet plus the stale Book Notes chip. Zustand owns this detent
+  // so free roam can control the same physical sheet.
+  // The document library is immutable while the visitor travels. Keeping the
+  // exact React elements stable lets the memoized desktop and mobile shells
+  // update ownership without reconciling every card, chart and image again.
+  const bodies = usePlacardBodies(data.bookPlacard, slots);
+
+  return (
+    <div
+      className="stacks-placard-layer font-serif text-foreground"
+      data-stacks-glass-mode={glassMode}
+      data-stacks-glass-preference={performanceSettings.placardGlassMode}
+      data-stacks-glass-status={glassMode}
+    >
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {golfFocused ? "Golf" : UNITS[activeUnit]?.label} section
+      </p>
+      <style>{PLACARD_LAYER_CSS}</style>
       {/* Desktop: resident right dock, crossfaded by activeUnit. Wider now
           that no container has to look comfortable at that width — the
           scene keeps the left, the reading column takes the right.
@@ -3221,23 +3332,31 @@ export default function PlacardLayer({
       {/* Mobile mirrors desktop's resident-panel ownership: every section
           keeps its own measured sheet, and complete cards crossfade/translate
           rather than swapping content inside one size-changing shell. */}
-      {UNITS.map((unit, index) => (
-        <MobileUnitPanel
-          key={unit.slug}
-          body={
-            index === activeUnit || preparedUnits.has(index)
-              ? bodies[unit.slug]
-              : null
-          }
-          unitIndex={index}
-          active={!golfFocused && index === activeUnit}
-          side={index < activeUnit ? -1 : index > activeUnit ? 1 : 0}
-          dismissed={mobileDismissed}
-          setDismissed={setStacksSheetDismissed}
+      {nativeCard ? (
+        <NativeCardBridge
+          activeUnit={activeUnit}
+          golfFocused={golfFocused}
           swipeToAdjacentUnit={swipeToAdjacentUnit}
-          horizontalWheel={horizontalWheel}
         />
-      ))}
+      ) : (
+        UNITS.map((unit, index) => (
+          <MobileUnitPanel
+            key={unit.slug}
+            body={
+              index === activeUnit || preparedUnits.has(index)
+                ? bodies[unit.slug]
+                : null
+            }
+            unitIndex={index}
+            active={!golfFocused && index === activeUnit}
+            side={index < activeUnit ? -1 : index > activeUnit ? 1 : 0}
+            dismissed={mobileDismissed}
+            setDismissed={setStacksSheetDismissed}
+            swipeToAdjacentUnit={swipeToAdjacentUnit}
+            horizontalWheel={horizontalWheel}
+          />
+        ))
+      )}
     </div>
   );
 }
