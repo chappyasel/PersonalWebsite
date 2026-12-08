@@ -295,6 +295,12 @@ the shelves (z 1) to the phone's frame bottom (z 3.4) eases to half height
 (`NARROW_LENS_NEAR_GRASS` in meadowField.ts), so it reads as lawn while the
 camera trucks. Desktop and screenshot captures build the lawn as before.
 
+Home re-tap (Owner, 2026-12-08): tapping Home while it shows travels the room
+back to the About shelf, animated, by the path a section link takes
+(`travelToSection`); the room offers it to the app as `window.chappyRoomHome`
+(`installNativeHomeTravel`), and the app falls back to its history when the
+room can't travel.
+
 Type scale (Owner, 2026-12-07: text "a little bit too small" on Books,
 Lifts and Systems): native text uses iOS's text styles at their standard
 sizes (`BooksInk.serif(.style)`), checked by `src/lib/ios/typeScale.test.ts`;
