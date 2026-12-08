@@ -228,8 +228,9 @@ relief. The count eases between rungs over 1.2 seconds. After 15 seconds of
 uninterrupted foreground headroom, one recovery returns the full lawn; a second
 survival locks it for the rest of the mount so instance counts cannot
 oscillate. Successful recovery clears only the survival lease and retains
-learned resolution, effects, and content axes. Scene Diagnostics' "Full lawn"
-checkbox previews the survival lawn without touching learned quality.
+learned resolution, effects, and content axes. Scene Diagnostics' "Preview
+survival lawn" checkbox (Simulate) draws the survival lawn; Auto ignores frames
+while it is on, so the preview cannot recover survival or clear its lease.
 
 The Safety contract has two checks. CI pins the tier mapping, projected
 triangle ceiling, physical-pixel floor, and every deterministic quality policy

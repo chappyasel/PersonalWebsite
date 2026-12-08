@@ -49,6 +49,7 @@ import {
   golfRgbGlsl,
 } from "./golf/golfPresentation";
 import { claimEffectLayer, effectLayerAges } from "./layeredEffects";
+import { padInstanceBounds } from "./meadowBounds";
 import {
   MEADOW_DEFORMATION,
   MEADOW_DEFORMATION_BOUNDS,
@@ -90,7 +91,6 @@ import {
   nextTerrainBuildGate,
   shadeScale,
 } from "./meadowField";
-import { TABLET_PORTRAIT_ASPECT } from "./worldLayout";
 import {
   MEADOW_BRUSH_IDLE_EPSILON,
   meadowBrushAtRest,
@@ -126,6 +126,7 @@ import {
 import { getSeatAmount } from "./seated";
 import { StaticWorldRoot } from "./staticWorld";
 import { useRoomFrame } from "./useRoomFrame";
+import { TABLET_PORTRAIT_ASPECT } from "./worldLayout";
 import {
   roomDocumentEvents,
   roomWindowEvents,
@@ -1118,16 +1119,6 @@ function prepareTuftGeometry(
   const scale = grassTuftNormalizationScale(tuftMaxY(geometry), referenceMaxY);
   geometry.scale(scale.x, scale.y, scale.z);
   return geometry;
-}
-
-/** Wind/poke lean happens in the vertex shader, after Three has computed the
- * instance bounds. 0.5 exceeds the grass's 0.28-radian maximum throw and the
- * flowers' two-pixel floor/wind displacement. */
-function padInstanceBounds(mesh: THREE.InstancedMesh) {
-  mesh.computeBoundingBox();
-  mesh.computeBoundingSphere();
-  mesh.boundingBox?.expandByScalar(0.5);
-  if (mesh.boundingSphere) mesh.boundingSphere.radius += 0.5;
 }
 
 /**
