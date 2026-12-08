@@ -20,6 +20,7 @@ import {
   meadowContentPlan,
   meadowHeight,
   meadowTileDrawCount,
+  meadowTileTransitionCount,
   nextTerrainBuildGate,
 } from "./meadowField";
 import { MEADOW_FLOWER_WIND } from "./meadowMotion";
@@ -144,6 +145,22 @@ describe("density is not a content-tier dial", () => {
       expect(Object.keys(SCENE_CONTENT_DEFINITIONS[tier])).not.toContain(
         "meadowDensity",
       );
+    }
+  });
+
+  it("eases a rung change instead of swapping counts in one frame", () => {
+    const table = [4, 6, 8, 10];
+    expect(meadowTileTransitionCount(table, 3, 0, 0, null)).toBe(10);
+    expect(meadowTileTransitionCount(table, 3, 0, 0.5, null)).toBe(7);
+    expect(meadowTileTransitionCount(table, 3, 0, 1, null)).toBe(4);
+    expect(meadowTileTransitionCount(table, 0, 3, 2, null)).toBe(10);
+    // The dev density override still beats the transition outright.
+    expect(meadowTileTransitionCount(table, 3, 0, 0.5, 0.5)).toBe(5);
+    let previous = Infinity;
+    for (let step = 0; step <= 20; step++) {
+      const count = meadowTileTransitionCount(table, 3, 0, step / 20, null);
+      expect(count).toBeLessThanOrEqual(previous);
+      previous = count;
     }
   });
 

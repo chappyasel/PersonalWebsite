@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  MEADOW_SURVIVAL_RUNG,
   AUTO_SCENE_QUALITY_PROFILES,
   CONTENT_TIER_BY_PROFILE,
   DEFAULT_GRASS_DEFORMATION_ENABLED,
@@ -1421,16 +1422,18 @@ describe("the resolution axis inside the plan", () => {
     expect(resolved.wildlife.suspendOffscreen).toBe(true);
   });
 
-  it("removes the meadow only when the automatic survival state asks for it", () => {
-    expect(
-      resolveSceneQualityPlan({
-        ...narrow,
-        mode: "auto",
-        profile: "showcase",
-        survival: true,
-      }).environment.meadow,
-    ).toBe(false);
+  it("thins the meadow in the survival state and never removes it", () => {
+    const survived = resolveSceneQualityPlan({
+      ...narrow,
+      mode: "auto",
+      profile: "showcase",
+      survival: true,
+    }).environment;
+    expect(survived.meadow).toBe(true);
+    expect(survived.meadowRung).toBe(MEADOW_SURVIVAL_RUNG);
+    expect(MEADOW_SURVIVAL_RUNG).toBe(0);
     expect(plan("safety").environment.meadow).toBe(true);
+    expect(plan("safety").environment.meadowRung).toBe(3);
   });
 });
 

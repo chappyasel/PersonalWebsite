@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { type SceneQualityMetrics, resolveSceneQualityPlan } from "./quality";
+import {
+  MEADOW_SURVIVAL_RUNG,
+  type SceneQualityMetrics,
+  resolveSceneQualityPlan,
+} from "./quality";
 import {
   initialSceneQualityAxisState,
   reduceSceneQualityAxes,
@@ -59,7 +63,9 @@ describe("axes reach the rendered plan", () => {
     const plan = planFor(state);
     expect(plan.effects.ambientOcclusion).toBe(false);
     expect(plan.effects.depthOfField).toBe(false);
-    expect(plan.environment.meadow).toBe(false);
+    // Survival thins the grass to its last rung and never removes it.
+    expect(plan.environment.meadow).toBe(true);
+    expect(plan.environment.meadowRung).toBe(MEADOW_SURVIVAL_RUNG);
   });
 
   it("keeps them on when the axis is at full", () => {

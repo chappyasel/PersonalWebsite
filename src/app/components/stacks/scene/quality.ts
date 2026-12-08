@@ -246,8 +246,9 @@ export type SceneQualityPlan = Readonly<{
     analyticFixtureHalos: boolean;
   }>;
   environment: Readonly<{
-    /** False only in the automatic last-resort survival state. A live
-     * diagnostics override may still mount the meadow for comparison. */
+    /** Automatic quality never turns this off: survival thins the field to
+     * `MEADOW_SURVIVAL_RUNG` instead. Only a diagnostics switch or a test
+     * profile removes the meadow. */
     meadow: boolean;
     meadowDensity: number;
     meadowRung: 0 | 1 | 2 | 3;
@@ -545,6 +546,13 @@ export function effectsProfileFor(
   return order.indexOf(capped) > order.indexOf(profile) ? capped : profile;
 }
 
+/** The last resort keeps a lawn. Survival used to unmount the meadow, which
+ * left the room on bare ground for the 24 hours its lease lasts (Owner,
+ * 2026-12-08: "we should be able to do it well enough in terms of performance
+ * that we never have to get rid of the grass"). Rung 0 draws 40% of the
+ * tufts, thinned evenly across every band. */
+export const MEADOW_SURVIVAL_RUNG = 0;
+
 export function resolveSceneQualityPlan({
   mode,
   profile,
@@ -744,9 +752,9 @@ export function resolveSceneQualityPlan({
         overrides?.practicalGlowMode === "halo",
     },
     environment: {
-      meadow: !survival,
+      meadow: true,
       meadowDensity: definition.meadowDensity,
-      meadowRung: definition.meadowRung,
+      meadowRung: survival ? MEADOW_SURVIVAL_RUNG : definition.meadowRung,
       contentTier: resolvedContentTier,
       petals: definition.petals,
       dust: definition.dust,
