@@ -151,6 +151,8 @@ export function VideoTrigger({
       variant="ghost"
       aria-label={`Play ${title}`}
       aria-haspopup="dialog"
+      // The iOS app's card page plays the talk full screen instead (app/card).
+      data-video-id={videoId}
       className={`h-auto items-stretch justify-start gap-0 whitespace-normal p-0 text-left font-normal hover:bg-transparent ${className ?? ""}`}
       onClick={(event) => open?.(videoId, event.currentTarget)}
     >

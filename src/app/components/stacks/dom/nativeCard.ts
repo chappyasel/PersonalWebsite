@@ -17,14 +17,24 @@ export function hasNativeCard(): boolean {
 /** Room → app, on `chappyRoom`: the unit the card should show and its resting
  * height, or null when the card should be away (golf, a modal over the room). */
 export type RoomCardMessage = {
-  card: { unit: string; label: string; index: number; peek: number } | null;
+  card: {
+    unit: string;
+    label: string;
+    index: number;
+    peek: number;
+    /** The room's own dismissed state (`sheetDismissed`), which its home
+     * button and camera share with the card. */
+    dismissed: boolean;
+  } | null;
 };
 
 /** Card page → app, on `chappyCard`: the shown unit's content height, or a
  * tapped link, which the app opens in its tab, the room or Safari. */
 export type AppCardMessage =
+  | { ready: true }
   | { unit: string; height: number }
-  | { open: string };
+  | { open: string }
+  | { action: "vision-ride" };
 
 /** What the app calls on the room page. */
 export type NativeCardControls = {
@@ -35,6 +45,10 @@ export type NativeCardControls = {
    * travelled from peek to expanded (0 to 1). The camera frames the room in
    * what the card leaves. */
   frame(covered: number, expansion: number): void;
+  /** The card was dismissed or brought back from its pill. */
+  setDismissed(dismissed: boolean): void;
+  /** The card's Vision Pro entry, which needs the room's scene. */
+  visionRide(): void;
 };
 
 declare global {
@@ -86,6 +100,8 @@ export function roomCoversCard(root: HTMLElement): boolean {
     root.hasAttribute("data-overlay-chrome") ||
     root.hasAttribute("data-field-notes-open") ||
     root.hasAttribute("data-prop-focus") ||
+    root.hasAttribute("data-chrome-hidden") ||
+    root.hasAttribute("data-vision-ride") ||
     (root.hasAttribute("data-photo-view") &&
       root.getAttribute("data-room-view") !== "illustrated")
   );
@@ -95,6 +111,8 @@ export const ROOM_COVER_ATTRIBUTES = [
   "data-overlay-chrome",
   "data-field-notes-open",
   "data-prop-focus",
+  "data-chrome-hidden",
+  "data-vision-ride",
   "data-photo-view",
   "data-room-view",
 ];

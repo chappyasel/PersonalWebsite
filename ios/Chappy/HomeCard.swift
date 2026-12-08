@@ -53,6 +53,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private var contentHeights: [String: CGFloat] = [:]
     private var loaded = false
     private var stale = false
+    /// The card page has installed `chappyCardShow` and said so.
+    private var pageReady = false
+    private var retry: Task<Void, Never>?
 
     // MARK: Geometry
 
@@ -130,7 +133,11 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             return
         }
         let next = Unit(slug: slug, label: label, index: index, peek: peek)
+        let roomDismissed = (body["dismissed"] as? Bool) ?? false
         let previous = unit
+        #if DEBUG
+        if previous == nil, let launch = Self.launchRest { rest = launch }
+        #endif
         unit = next
         view.setTitle(label, icon: Self.icon(for: slug))
         if !loaded || stale {
@@ -139,7 +146,12 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             show(slug)
         }
         setAway(false)
-        if previous?.peek != peek || previous?.slug != slug { settle(to: rest) }
+        // The room's home button and keyboard share the dismissed state.
+        if previous != nil, roomDismissed != (rest == .dismissed) {
+            if roomDismissed { settle(to: .dismissed) } else { restore() }
+        } else if previous?.peek != peek || previous?.slug != slug {
+            settle(to: rest)
+        }
     }
 
     /// The room page is loading again: it reports a new unit once it runs,
@@ -174,16 +186,19 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private func load(_ slug: String) {
         guard let root = origin(), var parts = URLComponents(url: root, resolvingAgainstBaseURL: false) else { return }
         parts.path = "/app/card"
-        parts.queryItems = [URLQueryItem(name: "unit", value: slug)]
         parts.fragment = nil
         guard let url = parts.url else { return }
         loaded = true
         stale = false
+        pageReady = false
+        retry?.cancel()
         content.load(URLRequest(url: url))
     }
 
     /// The next unit's cards, cross-faded in at the top.
     private func show(_ slug: String) {
+        // Before the page is ready, its `ready` message shows the unit.
+        guard pageReady else { return }
         let page = content
         UIView.animate(withDuration: 0.1, delay: 0, options: [.beginFromCurrentState]) {
             page.alpha = 0
@@ -201,7 +216,22 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             SiteHaptics.play()
             return
         }
-        guard let body = message.body as? [String: Any] else { return }
+        // Only the card page itself: a talk's embedded player is a frame of
+        // its own and gets no say over the app.
+        guard message.frameInfo.isMainFrame,
+              message.frameInfo.securityOrigin.host == content.url?.host,
+              let body = message.body as? [String: Any] else { return }
+        if body["ready"] != nil {
+            pageReady = true
+            if let slug = unit?.slug {
+                content.evaluateJavaScript("window.chappyCardShow?.(\(Self.jsString(slug))); null")
+            }
+            return
+        }
+        if body["action"] as? String == "vision-ride" {
+            room?.evaluateJavaScript("window.chappyNativeCard?.visionRide(); null") { _, _ in }
+            return
+        }
         if let href = body["open"] as? String, let url = URL(string: href, relativeTo: content.url)?.absoluteURL {
             SiteBrowser.openFromCard(url)
             return
@@ -209,7 +239,8 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         guard let slug = body["unit"] as? String,
               let height = (body["height"] as? NSNumber).map({ CGFloat(truncating: $0) }) else { return }
         contentHeights[slug] = height
-        if slug == unit?.slug, rest == .expanded, target == nil, !dragging { settle(to: .expanded) }
+        // A spring already under way retargets to the measured height.
+        if slug == unit?.slug, rest == .expanded, !dragging { settle(to: .expanded) }
     }
 
     // MARK: Rests
@@ -252,6 +283,11 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private func settle(to next: Rest) {
         let was = rest
         rest = next
+        if (next == .dismissed) != (was == .dismissed) {
+            room?.evaluateJavaScript(
+                "window.chappyNativeCard?.setDismissed(\(next == .dismissed)); null"
+            ) { _, _ in }
+        }
         content.scrollView.isScrollEnabled = next == .expanded
         if next != .expanded { content.scrollView.setContentOffset(.zero, animated: was == .expanded) }
         if next == .dismissed || was == .dismissed {
@@ -471,7 +507,46 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         if let slug = unit?.slug { load(slug) }
     }
 
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        loadFailed()
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        didFailProvisionalNavigation navigation: WKNavigation!,
+        withError error: Error
+    ) {
+        loadFailed()
+    }
+
+    /// The card page didn't arrive (offline, a timeout). The next unit the
+    /// room reports loads it again, and so does a retry a few seconds on.
+    private func loadFailed() {
+        loaded = false
+        pageReady = false
+        retry?.cancel()
+        retry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard let self, !Task.isCancelled, !self.loaded, let slug = self.unit?.slug else { return }
+            self.load(slug)
+        }
+    }
+
     // MARK: Helpers
+
+    #if DEBUG
+    /// Debug builds launched with `-ChappyCardRest expanded|dismissed` open
+    /// the card at that rest, for captures without a scripted drag.
+    private static var launchRest: Rest? {
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        switch arguments["ChappyCardRest"] as? String {
+        case "expanded": return .expanded
+        case "dismissed": return .dismissed
+        case "peek": return .peek
+        default: return nil
+        }
+    }
+    #endif
 
     /// Each unit's icon on the site (`UNITS` in `stacks/data.ts`).
     static func icon(for slug: String) -> String {

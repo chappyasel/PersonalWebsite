@@ -24,12 +24,7 @@ export const metadata: Metadata = {
 /** The room's section cards for the iOS app's native card over Home, which
  * draws its own glass and loads this page into a clear web view inside it.
  * Nothing on the site links here. */
-export default async function AppCardPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ unit?: string }>;
-}) {
-  const { unit } = await searchParams;
+export default async function AppCardPage() {
   const allBooks = (await orEmpty("card:books", getDefaultBooks, [])).filter(
     (book) => !book.abandoned,
   );
@@ -59,5 +54,5 @@ export default async function AppCardPage({
     liftingPlacard,
     github,
   });
-  return <AppCard bookPlacard={bookPlacard} slots={slots} initialUnit={unit} />;
+  return <AppCard bookPlacard={bookPlacard} slots={slots} />;
 }

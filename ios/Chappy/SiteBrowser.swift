@@ -385,6 +385,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         guard message.name == "chappyRoom",
               let body = message.body as? [String: Any] else { return }
         if body.keys.contains("card") {
+            guard message.frameInfo.isMainFrame else { return }
             card?.roomSaid(body["card"])
             return
         }

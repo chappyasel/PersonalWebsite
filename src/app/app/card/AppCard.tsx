@@ -30,18 +30,14 @@ const CARD_PAGE_CSS = `
 export default function AppCard({
   bookPlacard,
   slots,
-  initialUnit,
 }: {
   bookPlacard: StacksData["bookPlacard"];
   slots: StacksSlots;
-  initialUnit?: string;
 }) {
   const bodies = usePlacardBodies(bookPlacard, slots);
-  const [shown, setShown] = useState(
-    UNITS.some((unit) => unit.slug === initialUnit)
-      ? initialUnit!
-      : UNITS[0]!.slug,
-  );
+  // Nothing shows until the app names a unit, so a section change during
+  // the load can't leave the wrong cards under the app's title.
+  const [shown, setShown] = useState<string | null>(null);
   const shownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,20 +47,38 @@ export default function AppCard({
       window.scrollTo(0, 0);
     };
     window.chappyCardShow = show;
+    postToAppCard({ ready: true });
     return () => {
       if (window.chappyCardShow === show) delete window.chappyCardShow;
     };
   }, []);
 
-  // Links leave the card: the app opens each one where it belongs. Captured
-  // before React's handlers, so a Next link can't route this page instead.
+  // Links leave the card: the app opens each one where it belongs. The
+  // default is prevented before React's handlers run, so a Next link skips
+  // its own routing while the cards' analytics still record the tap. A talk
+  // plays full screen from the app rather than in this clipped web view, and
+  // the Vision Pro ride starts in the room, where the scene is.
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       if (event.button !== 0 || !(event.target instanceof Element)) return;
+      const video = event.target.closest<HTMLElement>("[data-video-id]");
+      if (video?.dataset.videoId) {
+        event.preventDefault();
+        event.stopPropagation();
+        postToAppCard({
+          open: `https://www.youtube.com/watch?v=${encodeURIComponent(video.dataset.videoId)}`,
+        });
+        return;
+      }
+      if (event.target.closest("[data-vision-ride-entry]")) {
+        event.preventDefault();
+        event.stopPropagation();
+        postToAppCard({ action: "vision-ride" });
+        return;
+      }
       const anchor = event.target.closest("a[href]");
       if (!(anchor instanceof HTMLAnchorElement)) return;
       event.preventDefault();
-      event.stopPropagation();
       postToAppCard({ open: anchor.href });
     };
     window.addEventListener("click", onClick, true);
@@ -73,7 +87,7 @@ export default function AppCard({
 
   useLayoutEffect(() => {
     const el = shownRef.current;
-    if (!el) return;
+    if (!el || !shown) return;
     let last = -1;
     const measure = () => {
       const height = Math.ceil(el.getBoundingClientRect().height);

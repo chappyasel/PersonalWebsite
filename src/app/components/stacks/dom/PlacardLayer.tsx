@@ -862,6 +862,7 @@ function NativeCardBridge({
 }) {
   const metrics = useSheetMetrics();
   const modalOpen = useStacks((s) => s.modalOpen);
+  const dismissed = useStacks((s) => s.sheetDismissed);
   const unit = UNITS[activeUnit];
   const [covered, setCovered] = useState(false);
   useEffect(() => {
@@ -885,9 +886,15 @@ function NativeCardBridge({
       card:
         away || !unit
           ? null
-          : { unit: unit.slug, label: unit.label, index: activeUnit, peek },
+          : {
+              unit: unit.slug,
+              label: unit.label,
+              index: activeUnit,
+              peek,
+              dismissed,
+            },
     });
-  }, [metrics, away, unit, activeUnit, peek]);
+  }, [metrics, away, unit, activeUnit, peek, dismissed]);
 
   const swipeRef = useRef(swipeToAdjacentUnit);
   swipeRef.current = swipeToAdjacentUnit;
@@ -907,6 +914,11 @@ function NativeCardBridge({
               },
         );
       },
+      setDismissed: (next) => {
+        if (useStacks.getState().sheetDismissed !== next)
+          setStacksSheetDismissed(next);
+      },
+      visionRide: () => void activateVisionRide(),
     };
     return () => {
       delete window.chappyNativeCard;
@@ -3022,7 +3034,12 @@ export function usePlacardBodies(
             {slots.contact}
           </div>
           <div className="sr-only">
-            <button type="button" onClick={() => void activateVisionRide()}>
+            <button
+              type="button"
+              // The app's card page forwards this to the room (app/card).
+              data-vision-ride-entry=""
+              onClick={() => void activateVisionRide()}
+            >
               Put on Apple Vision Pro
             </button>
             <a
