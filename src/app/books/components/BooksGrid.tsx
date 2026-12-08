@@ -1,14 +1,15 @@
 "use client";
 
 import { useKeyboardNavigation } from "../hooks/useKeyboardNavigation";
-import {
-  PAGE_BUCKET_LABELS,
-  RUNTIME_BUCKET_LABELS,
-  compareBucketLabels,
-  getPageBucket,
-  getRuntimeBucket,
-} from "../lib/format";
 import { searchParamsParsers } from "../lib/searchParams";
+import {
+  groupShelf,
+  narrowShelf,
+  searchShelf,
+  sectionCountLabel,
+  sortShelf,
+} from "../lib/shelf";
+import { BOOK_SIZE_WIDTHS, type BookSize, DEFAULT_BOOK_SIZE } from "../lib/size";
 import { resolveSort } from "../lib/sort";
 import { keepPreviousData, useIsRestoring } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
@@ -16,11 +17,6 @@ import { useQueryStates } from "nuqs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 
-import {
-  compareColorLabels,
-  coverColorLabel,
-  orderByCoverColor,
-} from "~/lib/books/coverColor";
 import { noteSearchQuery } from "~/lib/books/notesSearch";
 import type { Book } from "~/lib/books/types";
 import { api } from "~/trpc/react";
@@ -34,11 +30,9 @@ import { LoadFailed } from "~/components/ui/load-failed";
 import { cn } from "@/src/lib/util";
 
 // Size to preferred width mapping
-const sizeWidths = {
-  S: "110px",
-  M: "170px",
-  L: "260px",
-} as const;
+const sizeWidths = Object.fromEntries(
+  Object.entries(BOOK_SIZE_WIDTHS).map(([size, width]) => [size, `${width}px`]),
+) as Record<BookSize, string>;
 
 /** The last item in the virtualized list while a search has note matches. */
 const NOTE_SECTION = { key: "note-matches", books: null } as const;
@@ -93,8 +87,8 @@ export function BooksGrid({
   const isZoomOut = zoomOutWidth != null && zoomOutWidth > 0;
   const preferredWidth = isZoomOut
     ? `${zoomOutWidth}px`
-    : (sizeWidths[(params.size as keyof typeof sizeWidths) ?? "M"] ??
-      sizeWidths.M);
+    : (sizeWidths[(params.size as BookSize) ?? DEFAULT_BOOK_SIZE] ??
+      sizeWidths[DEFAULT_BOOK_SIZE]);
 
   // Determine effective size for BookCard styling
   const effectiveSize: "XS" | "S" | "M" | "L" = isZoomOut
@@ -137,131 +131,41 @@ export function BooksGrid({
   // The shelf under every filter except the text query. The covers narrow
   // it by title and author; the notes search narrows the same set by what
   // the notes say, so tags and ratings apply to both.
-  const shelf = useMemo(() => {
-    if (!allBooks || allBooks.length === 0) return [];
-
-    // In zoom-out mode, skip filtering (show all books)
-    let filteredBooks = allBooks;
-
-    // Abandoned books are hidden by default (even in zoom-out); the toggle
-    // includes them alongside everything else. Not an ordinary narrowing
-    // filter, so it sits outside the zoom-out skip.
-    if (!params.abandoned) {
-      filteredBooks = filteredBooks.filter((book) => book.abandoned === null);
-    }
-
-    if (!isZoomOut) {
-      // Filter by tags
-      if (params.tags.length > 0) {
-        filteredBooks = filteredBooks.filter((book) =>
-          params.tags.some((tag) => book.tags.includes(tag)),
-        );
-      }
-
-      // Filter by minimum rating
-      if (params.minRating) {
-        filteredBooks = filteredBooks.filter(
-          (book) => book.rating && book.rating >= params.minRating!,
-        );
-      }
-
-      // Filter by has notes
-      if (params.hasNotes !== null && params.hasNotes !== undefined) {
-        filteredBooks = filteredBooks.filter(
-          (book) => book.hasNotes === params.hasNotes,
-        );
-      }
-
-      // Filter by has summary
-      if (params.hasSummary !== null && params.hasSummary !== undefined) {
-        filteredBooks = filteredBooks.filter(
-          (book) => book.hasSummary === params.hasSummary,
-        );
-      }
-
-      // Filter by re-reads (show only the re-read events, not the first read)
-      if (params.isReread !== null && params.isReread !== undefined) {
-        filteredBooks = filteredBooks.filter((book) => book.readNumber > 1);
-      }
-    }
-
-    return filteredBooks;
-  }, [
-    allBooks,
-    isZoomOut,
-    params.tags,
-    params.minRating,
-    params.hasNotes,
-    params.hasSummary,
-    params.isReread,
-    params.abandoned,
-  ]);
+  const shelf = useMemo(
+    () =>
+      allBooks
+        ? narrowShelf(
+            allBooks,
+            {
+              tags: params.tags,
+              minRating: params.minRating,
+              hasNotes: params.hasNotes,
+              hasSummary: params.hasSummary,
+              isReread: params.isReread,
+              abandoned: params.abandoned,
+            },
+            isZoomOut,
+          )
+        : [],
+    [
+      allBooks,
+      isZoomOut,
+      params.tags,
+      params.minRating,
+      params.hasNotes,
+      params.hasSummary,
+      params.isReread,
+      params.abandoned,
+    ],
+  );
 
   // Client-side text filter and sorting (memoized to allow useEffect before
   // early returns)
-  const books = useMemo(() => {
-    let filteredBooks = shelf;
-
-    // Filter by search query
-    if (!isZoomOut && params.q) {
-      const searchLower = params.q.toLowerCase();
-      filteredBooks = filteredBooks.filter(
-        (book) =>
-          book.title.toLowerCase().includes(searchLower) ||
-          book.author.toLowerCase().includes(searchLower),
-      );
-    }
-
-    // Client-side sorting (still applies in zoom-out mode). Color is not a
-    // key sort: it walks a smooth path through each color family.
-    if (sortField === "color") {
-      return orderByCoverColor(filteredBooks, sortOrder);
-    }
-
-    return [...filteredBooks].sort((a, b) => {
-      let aValue: string | number | null;
-      let bValue: string | number | null;
-
-      if (sortField === "finished") {
-        // End date is finished, or abandoned for drops; currently reading
-        // (neither) counts as today
-        const today = new Date().toISOString();
-        aValue = a.finished ?? a.abandoned ?? today;
-        bValue = b.finished ?? b.abandoned ?? today;
-      } else if (sortField === "rating") {
-        aValue = a.rating ?? 0;
-        bValue = b.rating ?? 0;
-      } else if (sortField === "publicationYear") {
-        // Null publication years sort to the end
-        const nullValue = sortOrder === "desc" ? -Infinity : Infinity;
-        aValue = a.publicationYear ?? nullValue;
-        bValue = b.publicationYear ?? nullValue;
-      } else if (sortField === "runtime") {
-        // Null runtimes sort to the end
-        const nullValue = sortOrder === "desc" ? -Infinity : Infinity;
-        aValue = a.audioLengthMin ?? nullValue;
-        bValue = b.audioLengthMin ?? nullValue;
-      } else if (sortField === "pageCount") {
-        // Null page counts sort to the end
-        const nullValue = sortOrder === "desc" ? -Infinity : Infinity;
-        aValue = a.pageCount ?? nullValue;
-        bValue = b.pageCount ?? nullValue;
-      } else {
-        aValue = a.title;
-        bValue = b.title;
-      }
-
-      // Compare values
-      let comparison = 0;
-      if (typeof aValue === "string" && typeof bValue === "string") {
-        comparison = aValue.localeCompare(bValue);
-      } else {
-        comparison = (aValue as number) - (bValue as number);
-      }
-
-      return sortOrder === "desc" ? -comparison : comparison;
-    });
-  }, [shelf, isZoomOut, params.q, sortField, sortOrder]);
+  const books = useMemo(
+    () =>
+      sortShelf(searchShelf(shelf, params.q, isZoomOut), sortField, sortOrder),
+    [shelf, isZoomOut, params.q, sortField, sortOrder],
+  );
 
   // Full-text search of the notes, the second half of the search box. The
   // covers above answer instantly from the loaded shelf; this asks the
@@ -397,94 +301,14 @@ export function BooksGrid({
     );
   }
 
-  // Group books based on sort field
-  const groupedBooks = books.reduce(
-    (acc, book) => {
-      let groupKey: string;
-
-      if (sortField === "finished") {
-        // Group by end-date year (abandoned counts as the end for drops);
-        // currently reading books go in the current year
-        const endDate = book.finished ?? book.abandoned;
-        const date = endDate ? new Date(endDate) : new Date();
-        const year = date.getFullYear();
-        groupKey = year.toString();
-      } else if (sortField === "rating" && book.rating) {
-        // Group by rating
-        groupKey = `${book.rating} ${book.rating === 1 ? "star" : "stars"}`;
-      } else if (sortField === "publicationYear") {
-        // Group by publication year
-        groupKey = book.publicationYear?.toString() ?? "Unknown";
-      } else if (sortField === "runtime") {
-        // Group by runtime bucket
-        groupKey = getRuntimeBucket(book.audioLengthMin);
-      } else if (sortField === "pageCount") {
-        // Group by page count bucket
-        groupKey = getPageBucket(book.pageCount);
-      } else if (sortField === "title") {
-        // Group by first letter, combine non-letters into "#"
-        const firstChar = book.title[0]?.toUpperCase();
-        if (firstChar && /[A-Z]/.test(firstChar)) {
-          groupKey = firstChar;
-        } else {
-          groupKey = "#";
-        }
-      } else if (sortField === "color") {
-        groupKey = coverColorLabel(book.coverColor);
-      } else {
-        groupKey = "Other";
-      }
-
-      acc[groupKey] ??= [];
-      acc[groupKey]!.push(book);
-      return acc;
-    },
-    {} as Record<string, typeof books>,
-  );
-
-  // Get sorted group keys
-  const groupKeys = Object.keys(groupedBooks).sort((a, b) => {
-    if (sortField === "finished") {
-      // Sort years numerically
-      return sortOrder === "desc"
-        ? Number(b) - Number(a)
-        : Number(a) - Number(b);
-    } else if (sortField === "rating") {
-      // Sort ratings numerically, "Other" always last
-      if (a === "Other") return 1;
-      if (b === "Other") return -1;
-      const ratingA = parseInt(a);
-      const ratingB = parseInt(b);
-      return sortOrder === "desc" ? ratingB - ratingA : ratingA - ratingB;
-    } else if (sortField === "publicationYear") {
-      // Sort years numerically, "Unknown" always last
-      if (a === "Unknown") return 1;
-      if (b === "Unknown") return -1;
-      return sortOrder === "desc"
-        ? Number(b) - Number(a)
-        : Number(a) - Number(b);
-    } else if (sortField === "runtime") {
-      return compareBucketLabels(RUNTIME_BUCKET_LABELS, a, b, sortOrder);
-    } else if (sortField === "pageCount") {
-      return compareBucketLabels(PAGE_BUCKET_LABELS, a, b, sortOrder);
-    } else if (sortField === "color") {
-      return compareColorLabels(a, b, sortOrder);
-    } else {
-      // Sort alphabetically, "#" always first
-      if (a === "#") return -1;
-      if (b === "#") return 1;
-      return sortOrder === "asc" ? a.localeCompare(b) : b.localeCompare(a);
-    }
-  });
+  // Group books under their section headers, in header order
+  const groupedSections = groupShelf(books, sortField, sortOrder);
 
   // Create sections array for virtualization. Without headers there is one
   // section holding the whole sorted list, so the grid never breaks a row.
   const coverSections = hideHeaders
     ? [{ key: "all", books }]
-    : groupKeys.map((key) => ({
-        key,
-        books: groupedBooks[key]!,
-      }));
+    : groupedSections;
   const sections: Array<(typeof coverSections)[number] | typeof NOTE_SECTION> =
     showNoteMatches
       ? [...coverSections.filter((s) => s.books.length > 0), NOTE_SECTION]
@@ -523,7 +347,7 @@ export function BooksGrid({
             section.key
           )}
           <span className="ml-1 inline-block -translate-y-0.5 text-sm text-muted-foreground">
-            ({section.books.length})
+            {sectionCountLabel(section.books.length)}
           </span>
         </h2>
       )}

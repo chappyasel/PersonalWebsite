@@ -3,7 +3,8 @@ import UIKit
 import WebKit
 
 /// One tab's browser, kept for the life of the app. It is created when SwiftUI
-/// first shows its tab, never earlier (see `ChappyApp.init`).
+/// first shows its tab or once the first tab's page is up (`loadOtherTabs`),
+/// never earlier (see `ChappyApp.init`).
 ///
 /// On a room page (Home and its shelf stops) a cover hides the web view until
 /// the room says it is on screen. The site skips its drawing handoff in this
@@ -46,33 +47,54 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         // The content controller holds this handler strongly. Browsers live as
         // long as the app, so the cycle is never collected anyway.
         config.userContentController.add(self, name: "chappyRoom")
-        config.userContentController.addUserScript(BooksHaptics.script)
-        config.userContentController.add(self, contentWorld: .defaultClient, name: BooksHaptics.handler)
+        config.userContentController.addUserScript(NativeLook.script)
+        config.userContentController.addUserScript(SiteHaptics.script)
+        // The room sizes itself to the screen, so only the other tabs follow
+        // the phone's text size.
+        if tab != .home { config.userContentController.addUserScript(TextSize.script) }
+        config.userContentController.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         webView.isInspectable = true
+        SiteAppearance.track(webView)
+        // Clear until the page paints, so the site's background shows, never white.
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(textSizeChanged),
+            name: UIContentSizeCategory.didChangeNotification, object: nil
+        )
         let refresh = UIRefreshControl()
         refresh.addTarget(self, action: #selector(pullToRefresh(_:)), for: .valueChanged)
         webView.scrollView.refreshControl = refresh
     }
 
     /// Loads the tab's first page once. Later calls do nothing.
+    /// Loads the tab's first page, or loads it again when the first try
+    /// failed without a page (an offline launch preloads every tab, and a
+    /// request that never commits leaves nothing to reload).
     func start() {
-        guard !started else { return }
+        guard !started || (webView.url == nil && !webView.isLoading) else { return }
         started = true
         load(Self.testRoot(for: tab) ?? tab.rootURL)
     }
 
     /// Debug builds launched with `-ChappyHomeRoot <url>` (devicectl or the
     /// simulator) open Home on that URL, a local build served over the tailnet,
-    /// for timing the room boot inside the app. Only the launch argument
-    /// counts: a saved value would leave the tab on a server that's gone.
+    /// for timing the room boot inside the app. `-ChappySiteOrigin <origin>`
+    /// opens every web tab on that origin instead, such as a PR's preview
+    /// deploy. Only the launch argument counts: a saved value would leave the
+    /// tab on a server that's gone.
     private static func testRoot(for tab: SiteTab) -> URL? {
         #if DEBUG
         let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-        guard tab == .home, let value = arguments["ChappyHomeRoot"] as? String else { return nil }
-        return URL(string: value)
+        if tab == .home, let value = arguments["ChappyHomeRoot"] as? String { return URL(string: value) }
+        guard let origin = arguments["ChappySiteOrigin"] as? String,
+              var parts = URLComponents(string: origin) else { return nil }
+        parts.path = tab.rootURL.path
+        return parts.url
         #else
         return nil
         #endif
@@ -80,7 +102,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     func load(_ url: URL) {
         started = true
-        if webView.url == url { return }
+        if webView.url == url, offlineCopy == nil { return }
+        offlineCopy = nil
         coverIfRoom(url)
         webView.load(URLRequest(url: url))
     }
@@ -100,14 +123,135 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// in this tab.
     private func handOff(_ url: URL) -> Bool {
         guard let destination = SiteTab.destination(url), destination != tab else { return false }
-        SiteBrowser.of(destination).open(url)
-        AppNavigation.shared.selection = .site(destination)
+        return Self.show(url)
+    }
+
+    /// Switches to the tab a link belongs to and shows it there. Books is
+    /// native: its list or a pushed book page (`BooksNavigation`). False when
+    /// the link has no tab of its own.
+    @discardableResult
+    static func show(_ url: URL) -> Bool {
+        guard let destination = SiteTab.destination(url) else { return false }
+        if destination == .books {
+            BooksNavigation.shared.open(url)
+        } else {
+            SiteBrowser.of(destination).open(url)
+        }
+        AppNavigation.shared.show(destination)
         return true
     }
 
     @objc private func pullToRefresh(_ sender: UIRefreshControl) {
-        if let url = webView.url { coverIfRoom(url) }
+        if let copy = offlineCopy {
+            load(copy)
+            return
+        }
+        guard let url = webView.url else {
+            // Nothing committed yet: start over from the tab's first page.
+            load(Self.testRoot(for: tab) ?? tab.rootURL)
+            return
+        }
+        coverIfRoom(url)
         webView.reload()
+    }
+
+    // MARK: Tab bar
+
+    /// The tab's button tapped while it shows: back to the tab's first page,
+    /// then to the top, as iOS apps do.
+    func returnToTop() {
+        if let first = webView.backForwardList.backList.first {
+            webView.go(to: first)
+            return
+        }
+        let scroll = webView.scrollView
+        scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top), animated: true)
+    }
+
+    // MARK: Text size
+
+    @objc private func textSizeChanged() {
+        if tab != .home { TextSize.update(webView) }
+    }
+
+    // MARK: Offline
+
+    /// The page showing is a saved copy of this URL, loaded without a connection.
+    private var offlineCopy: URL?
+    /// A saved copy about to load, which opens with its scripts off.
+    private var pendingCopy: URL?
+
+    /// Shows the saved copy of a page that failed to load for want of a
+    /// network. True when there was one.
+    private func showOfflineCopy(after error: Error) -> Bool {
+        guard OfflinePages.isOffline(error),
+              let url = (error as NSError).userInfo[NSURLErrorFailingURLErrorKey] as? URL,
+              let data = OfflinePages.copy(of: url) else { return false }
+        pendingCopy = url
+        offlineCopy = url
+        webView.load(data, mimeType: "application/x-webarchive", characterEncodingName: "utf-8", baseURL: url)
+        return true
+    }
+
+    // MARK: Links
+
+    /// Opens a link as a tap on it would.
+    private func follow(_ url: URL) {
+        if handOff(url) { return }
+        if let host = url.host, SiteTab.isSiteHost(host.lowercased()) {
+            load(url)
+        } else {
+            present(url)
+        }
+    }
+
+    private func share(_ url: URL) {
+        guard let presenter = topController() else { return }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = webView
+        presenter.present(sheet, animated: true)
+    }
+
+    private func topController() -> UIViewController? {
+        guard var top = webView.window?.rootViewController else { return nil }
+        while let next = top.presentedViewController { top = next }
+        return top
+    }
+
+    /// A long press on a link: the link lifts, with Open, Share and Copy Link,
+    /// in place of WebKit's preview of the page under its URL.
+    func webView(
+        _ webView: WKWebView,
+        contextMenuConfigurationForElement elementInfo: WKContextMenuElementInfo,
+        completionHandler: @escaping (UIContextMenuConfiguration?) -> Void
+    ) {
+        guard let url = elementInfo.linkURL, url.scheme == "https" || url.scheme == "http" else {
+            completionHandler(nil)
+            return
+        }
+        let configuration = UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+            UIMenu(children: [
+                UIAction(title: "Open", image: Icon.image(Icon.bold("ArrowUpRight"))) { [weak self] _ in
+                    self?.follow(url)
+                },
+                UIAction(title: "Share…", image: Icon.image(Icon.bold("Export"))) { [weak self] _ in
+                    self?.share(url)
+                },
+                UIAction(title: "Copy Link", image: Icon.image(Icon.bold("Link"))) { _ in
+                    UIPasteboard.general.url = url
+                },
+            ])
+        }
+        completionHandler(configuration)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        contextMenuForElement elementInfo: WKContextMenuElementInfo,
+        willCommitWithAnimator animator: UIContextMenuInteractionCommitAnimating
+    ) {
+        guard let url = elementInfo.linkURL else { return }
+        animator.addCompletion { [weak self] in self?.follow(url) }
     }
 
     // MARK: Cover
@@ -138,14 +282,36 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         coverTimeout?.cancel()
         coverTimeout = nil
         view.hideCover()
+        loadOtherTabs()
+    }
+
+    private static var othersLoaded = false
+
+    /// Once the first tab's page is on screen (the room live, or another
+    /// tab's page loaded), loads every other tab's first page off screen, so
+    /// a tap on one usually finds it ready. Each gets this view's size first:
+    /// a page laid out at zero width would measure itself wrong. Books is
+    /// native, so it fetches its list instead.
+    private func loadOtherTabs() {
+        guard !Self.othersLoaded, view.window != nil, view.bounds.size != .zero else { return }
+        Self.othersLoaded = true
+        Task { await BooksStore.shared.refreshIfStale() }
+        for other in SiteTab.allCases where other != tab && other != .books {
+            let browser = SiteBrowser.of(other)
+            if browser.view.window == nil {
+                browser.view.frame = view.bounds
+                browser.view.layoutIfNeeded()
+            }
+            browser.start()
+        }
     }
 
     func userContentController(
         _ controller: WKUserContentController,
         didReceive message: WKScriptMessage
     ) {
-        if message.name == BooksHaptics.handler {
-            BooksHaptics.play()
+        if message.name == SiteHaptics.handler {
+            SiteHaptics.play()
             return
         }
         guard message.name == "chappyRoom",
@@ -165,6 +331,11 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.scrollView.refreshControl?.endRefreshing()
+        if tab != .home { TextSize.update(webView) }
+        // The room needs its scripts and the network, so a copy of it is no use.
+        if offlineCopy == nil, tab != .home, let url = webView.url, url.scheme == "https" {
+            OfflinePages.save(webView, for: url)
+        }
         // A room page announces itself while it parses, long before load. A
         // page that didn't (no room, or a deploy from before the announcement)
         // will never report, so it shows now.
@@ -182,6 +353,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         withError error: Error
     ) {
         webView.scrollView.refreshControl?.endRefreshing()
+        if tab != .home, showOfflineCopy(after: error) { return }
         liftCover()
     }
 
@@ -199,8 +371,22 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     func webView(
         _ webView: WKWebView,
-        decidePolicyFor action: WKNavigationAction
-    ) async -> WKNavigationActionPolicy {
+        decidePolicyFor action: WKNavigationAction,
+        preferences: WKWebpagePreferences
+    ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
+        if action.targetFrame?.isMainFrame != false {
+            if pendingCopy != nil {
+                pendingCopy = nil
+                preferences.allowsContentJavaScript = false
+                return (.allow, preferences)
+            }
+            // Leaving a saved copy: the next page loads live.
+            offlineCopy = nil
+        }
+        return (await policy(for: action), preferences)
+    }
+
+    private func policy(for action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = action.request.url else { return .cancel }
         let scheme = url.scheme?.lowercased()
         if scheme == "mailto" || scheme == "tel" || scheme == "sms" {
@@ -249,10 +435,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     // MARK: Safari sheet
 
     private func present(_ url: URL) {
-        guard url.scheme == "https" || url.scheme == "http",
-              let presenter = webView.window?.rootViewController else { return }
-        var top = presenter
-        while let next = top.presentedViewController { top = next }
+        guard url.scheme == "https" || url.scheme == "http", let top = topController() else { return }
         let safari = SFSafariViewController(url: url)
         safari.delegate = self
         top.present(safari, animated: true)
@@ -372,40 +555,5 @@ enum RoomSnapshot {
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try? data.write(to: target, options: .atomic)
         }
-    }
-}
-
-/// One haptic for each tap on a control of the books site, whichever tab shows
-/// it. The app's own script listens for the taps, so the site needs no code for
-/// it, and it runs apart from the page's scripts, which can't call it.
-@MainActor
-enum BooksHaptics {
-    static let handler = "chappyHaptic"
-
-    static let script = WKUserScript(
-        source: """
-        if (location.hostname === "books.chappyasel.com") {
-          const controls = "a[href], button, summary, select, input, [role=button], "
-            + "[role=checkbox], [role=switch], [role=option], [role=menuitem], [role=tab]";
-          window.addEventListener("click", (event) => {
-            if (!event.isTrusted || !(event.target instanceof Element)) return;
-            const control = event.target.closest(controls);
-            if (!control || control.matches(":disabled, [aria-disabled=true]")) return;
-            window.webkit.messageHandlers.chappyHaptic.postMessage(null);
-          }, { capture: true, passive: true });
-        }
-        """,
-        injectionTime: .atDocumentStart,
-        forMainFrameOnly: true,
-        in: .defaultClient
-    )
-
-    /// Kept for the app's run: a generator made and dropped in the same call
-    /// can let its tap go unplayed.
-    private static let generator = UIImpactFeedbackGenerator(style: .medium)
-
-    static func play() {
-        generator.impactOccurred()
-        generator.prepare()
     }
 }

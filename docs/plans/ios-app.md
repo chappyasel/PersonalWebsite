@@ -13,7 +13,13 @@ site itself keeps updating without review.
 - `ios/`: XcodeGen project (`xcodegen generate` in `ios/`), bundle
   `com.chappyasel.site`, iOS 26, team Q82S7VERUD. The `.xcodeproj` is
   gitignored.
-  - App: native tab bar (Home, Books, Musings, Lifts), one WKWebView per tab,
+  - App: native tab bar Home, Books, Lifts, Systems, and iOS 26's search
+    tab. The Owner asked for Home, Books, Lifts, Systems, More, Search
+    (2026-12-07), but a phone's tab bar holds five, Search included; with six,
+    iOS folds Search into its own More. Musings and the Weight Log, which have
+    no tab, open on Search's stack, and its empty screen lists them (Weight
+    Log under "In the App", Musings among the site's destinations). One
+    WKWebView per site section,
     pull to refresh, swipe back, off-site links in an in-app Safari sheet,
     user agent suffix `ChappyApp/1`.
   - Widgets: Currently Reading (small, medium) and Latest (medium). Taps open
@@ -41,7 +47,7 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   text, colors, editable cells, carried weigh-in). The app only renders it.
 - `weightLog.logWeighIn`: the Shortcut's save (`exists` / `replace`), plus
   the card's three weeks as app rows.
-- `ios/Chappy/WeightLog/`: Weight tab with a today card (carried value in
+- `ios/Chappy/WeightLog/`: Weight Log (on Search's stack) with a today card (carried value in
   grey, Save, Replace confirmation, outcome line, week line, 3-week card),
   the Weeks table (frozen Week column, workbook colors, today ring, struck
   excluded days, header hints), a cell editor above the keyboard (Done,
@@ -109,6 +115,186 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
 - Order: merge the site before publishing build 7. Against a site without the
   announcement, a phone that already holds a snapshot shows it, then drops
   back to the old drawing at load.
+
+## Speed plan (Owner, 2026-12-06)
+
+The Owner asked whether the app should ship the whole site to load instantly.
+Decision: keep pages live and make them feel instant. Bundling the site would
+make Books, Lifts and musings stale and turn most site fixes into app
+releases (29 site commits in the 30 days to 2026-12-06). The room's
+remaining 1.6 to 1.8 s is on-device scene work that bundling can't remove.
+
+1. Room boot (#171, merged 2026-12-06).
+2. Other tabs load off screen once the first tab's page is up
+   (`SiteBrowser.loadOtherTabs`). Each browser gets the visible tab's size
+   first so its page doesn't lay out at zero width. Lifts gains the most: its
+   page took 1.9 s to first byte (`no-store`) on 2026-12-06.
+3. Next, if still worth it: show each tab's saved copy at once and refresh
+   behind it, which also gives offline reading for App Review.
+4. Then: ship the room's models and images (about 15 MB) in the app for the
+   first launch after install (16.7 s in the test). WKWebView can't intercept
+   `https` loads, so this needs a custom scheme or a service worker; test that
+   first.
+
+## Native Books tab (Owner, 2026-12-06)
+
+The Books list, search, sort and filters are SwiftUI (`ios/Chappy/Books/`).
+Each book's page stays the live web page, pushed on the tab's stack.
+
+- The shelf fetches `books.getAll` once, as the site does, and narrows,
+  sorts and groups it on the phone with the logic ported from `BooksGrid.tsx`.
+  The color sort is a port of `src/lib/books/coverColor.ts`, and the badge
+  tint a port of `cardPalette.ts`. Change those files and the Swift together.
+- The last list is saved to `Caches/books-shelf.json`, so the shelf draws at
+  launch and offline. Covers come through the site's `/_next/image` at the
+  width the shelf asks for on a phone, cached on disk under `book-covers`.
+- Covers show as on a phone: the jacket with the site's status badges
+  (Reading, Abandoned, re-read, No Notes). The title overlay is a hover
+  effect on the site, so it isn't drawn.
+- Search filters titles and authors at once and asks `books.searchNotes`
+  after 300 ms, listing matches under "Mentioned in Notes". A row opens the
+  book at the passage with `?hl=` and its anchor, as on the site.
+- Sort and Filters are toolbar menus with the site's options: Read Date,
+  Title, Rating, Published, Runtime, Pages, Color, each with its own default
+  direction; tags, Has Notes, Is Summarized, Re-reads, Show Abandoned, Min
+  Rating.
+- A book screen's web view has the tabs' scripts, text size and offline
+  copy. A script posts each link tap to the app so Next's router never moves
+  the view: a book pushes a screen, the shelf (with any `?tags=`) pops to the
+  list, another section switches tabs (`SiteBrowser.show`), a page with no
+  tab pushes here, and anything else opens in a Safari sheet. The page's
+  close button moves Next's router without a link, so the screen also
+  watches its address: the shelf pops to the list, another book goes back
+  and pushes natively.
+- A long press on a cover or a notes row gives Open, Share and Copy Link over
+  the cover. Covers are buttons on the web shelf, so the web tabs' link menu
+  never reached them.
+- Widget taps, other tabs' links and `onOpenURL` go through
+  `BooksNavigation.open`. Tapping the tab pops to the list, then scrolls to
+  the top.
+
+The search field sits under the large title and shows on a pull down, as
+in Mail. Pinned open (`displayMode: .always`), it kept the large title
+collapsed on first show in the iOS 27 simulator.
+
+Parity (Owner, 2026-12-07): the app keeps every function the site has, with
+the same words and design language, drawn natively; AGENTS.md "iOS app
+parity" has the rule. The native shelf now has the site's cover size (S, M,
+L as 3, 2 and 1 columns: the site's widths all come out as 2 columns on a
+phone), zoom out (View Entire Bookshelf, or pinch, with One Seamless Grid),
+Reading Stats (a sheet from the chart button, on the site's own
+`getReadingAnalytics` and `getDailyReading`), tag and section counts, Share
+Shelf and Copy Shelf Link with the URL nuqs writes, links that apply every
+shelf parameter, and the shelf's PostHog event.
+
+- Parity harness: the site's shelf logic lives in pure modules
+  (`src/app/books/lib/shelf.ts`, `filters.ts`, `size.ts`, `readingStats.ts`,
+  `shelfUrl.ts`, `src/components/ui/yearHeatmapGrid.ts`) that the components
+  render from. `src/lib/books/parity/` holds a synthetic fixture and the
+  generated `manifest.json` and `vectors.json`; `parity.test.ts` fails
+  `pnpm verify` when they're stale (`pnpm generate:books-parity`), and
+  `ios/ChappyTests` checks the Swift against the same files. Vectors don't
+  cover zoom-out sizing, column counts, chart drawing or PostHog delivery.
+- Analytics: the site sends no `$pageview` (`capture_pageview` is false); a
+  /books visit is `deep_page_entered {page: "books"}`. The app sends that once
+  per return to the front, plus `book_link_copied`, to PostHog's capture API
+  with the site's public key and the web views' posthog-js distinct id (the
+  `ph_<key>_posthog` cookie), else a per-install id. Not yet seen arriving in
+  PostHog; simulator runs send nothing unless `CHAPPY_ANALYTICS=1`.
+- Debug builds take `-ChappyBooksURL <url>` to open a Books link at launch,
+  since the simulator hands https links to Safari.
+- Small differences left: projected stats bars have no dashed outline; the
+  Min Rating row doesn't show the chosen value; picking a tag returns to the
+  parent menu.
+
+Book page controls: the row under a book's title (theme, font, other reads,
+Copy Link, Audible, Notion) moves to one ellipsis menu at the navigation
+bar's right (other reads, Copy Link, Share, Listen on Audible, View in
+Notion, then Font and Theme pickers). `BookChrome` hides the row; it stays in
+the page so the native buttons click its links and the site's analytics
+events still fire. It also hides the crumb over the title ("Chappy's Book
+Notes · 337 books"), since Back goes to the shelf (Owner, 2026-12-07). The
+bar draws no title: the page folds its own cover and
+title into a header as it scrolls (the "nav title animation" the Owner kept),
+and once folded the header scrolls on up into the bar's line between Back
+and the menu and pins there (Owner, 2026-12-07: "needs to come up to the
+actual top bar"). The site tags the header `data-book-header` and its row
+`data-book-header-row` for this; the bar's edge effect is off on book pages
+and a band of the page color backs the status bar instead.
+Another reading pushes a screen where the site replaces the page.
+
+Books shelf bar: the large title is the site's name, "Chappy's Book Notes",
+when it fits in the width (else "Book Notes"), and the small title in the
+bar stays in the serif. Search is a magnifying glass in the bar's group of
+icons (search, filters, sort, view), packed closer than the bar's default;
+the search field shows under the bar only while it's open, so the shelf
+jumps to the top as it opens and closes.
+
+Search tab (`ios/Chappy/Search/`): the site's Command palette as it shows
+on touch, drawn natively. The public index
+(`/data/universal-search-index.json`) is searched on the phone with the
+site's normalizing and ranking ported to Swift, and books and lifts come from
+`/api/search`. Parity: `src/lib/universal-search/parity/` (search- prefixed
+fixture, manifest and vectors, `pnpm generate:search-parity`) and
+`ios/ChappyTests/SearchParityTests.swift`. Gaps:
+
+- No analytics yet: the palette sends universal_search_opened,
+  result_selected, provider_settled, zero_results and group_expanded. The
+  shelf's sender is private and pins `$current_url` to the shelf, so a shared
+  sender comes first.
+- Dad's Journal never shows, since the app has no signed cookie.
+- Recent results live on the phone (UserDefaults), apart from the web views'
+  localStorage, and nothing clears them (the site clears them with a Site
+  action, which touch doesn't show).
+- Page tiles use the PNG icon, so they don't recolor for dark mode. Writing
+  thumbnails load full size.
+- The search field's own close stands in for the palette's X; group headings
+  are List section headers.
+- Not covered by vectors: debounce timing, the loading skeleton, keeping
+  cached rows when a provider times out, "Show N more" animation, live-region
+  announcements, and ICU regex edge cases (`\b`, case folding outside ASCII).
+
+Site chrome in the app (Owner, 2026-12-07: tabs and search at the bottom,
+one control at the top, the rest in a menu): the site tags what the app does
+natively `data-app-chrome` (the room's mobile section rail and search
+buttons, its theme and sound corner, and the daylight header row's back
+link and theme toggle, with `data-hero-sep` on that row's separators), and
+`NativeLook` hides them in every web view. One native ••• (`SiteMenu`) sits
+top right on Home, Lifts and Systems, and in Musings' bar: Font, Theme, and
+on Home the scene sound, which clicks the room's hidden button. Debug builds
+take `-ChappySiteOrigin <origin>` to open every web tab on a preview deploy.
+
+Theme is app-wide (`SiteAppearance` in `NativeFeel.swift`): the app reads
+the site's shared `theme` cookie, sets its windows to match (native screens
+and the tab bar included), and tells every open page through a `storage`
+event, which next-themes handles as a change from another tab. A theme
+picked on any page reaches the whole app.
+
+Known gaps: a launch that opens straight on Books doesn't preload the other
+tabs until one of them shows.
+
+Icons (Owner, 2026-12-07: "use the actual Phosphor icon so it's consistent
+with what we actually use on the website"): `pnpm generate:ios-icons` writes
+the site's Phosphor icons and brand marks into
+`ios/Chappy/Assets.xcassets/Phosphor` as template SVGs, outlined at 24pt for
+the tab bar and bold at 18pt for the Books bar, menus, badges and Search rows,
+each matched to the icon the site draws for the same thing. `pnpm verify`
+fails when the catalog is stale. SF Symbols remain only where the site has no
+icon: the empty states and the Weight Log.
+
+A pushed book is blank for 3 to 5 s on the Max64 simulator before the page
+paints (frame timestamps, 2026-12-07), and its cover image lands about 3 s
+later still. A spare web view started ahead of the push didn't change that,
+so it was removed: the wait is the page's own load, not WebKit's start.
+Next to try: draw the cover, title and author natively from the cached shelf
+at once, with the page loading under them. Measure on the phone first.
+Seek simulator recordings with timestamps (`ffprobe -show_entries
+packet=pts_time`): they are variable frame rate, and `-ss` frame grabs gave
+timings off by seconds.
+
+Text size uses `-webkit-text-size-adjust`. `pageZoom` scaled each page
+without reflowing it, so large sizes ran past the right edge. At the largest
+sizes the Lifts title truncates, since the site styles it as one line.
 
 ## Known gaps
 

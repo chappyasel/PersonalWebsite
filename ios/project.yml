@@ -9,7 +9,7 @@ settings:
     DEVELOPMENT_TEAM: Q82S7VERUD
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: '0.1'
-    CURRENT_PROJECT_VERSION: '7'
+    CURRENT_PROJECT_VERSION: '22'
 targets:
   Chappy:
     type: application
@@ -19,6 +19,8 @@ targets:
       - Shared
     dependencies:
       - target: ChappyWidget
+    scheme:
+      testTargets: [ChappyTests, ChappyUITests]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.chappyasel.site
@@ -65,3 +67,32 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.chappyasel.site.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Chappy
+  # The native shelf against the web shelf: the tests read the JSON that
+  # `pnpm generate:books-parity` writes from the site's own modules.
+  ChappyTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - ChappyTests
+      - path: ../src/lib/books/parity/manifest.json
+        buildPhase: resources
+      - path: ../src/lib/books/parity/vectors.json
+        buildPhase: resources
+      - path: ../src/lib/books/parity/fixture.json
+        buildPhase: resources
+      - path: ../src/lib/universal-search/parity/search-manifest.json
+        buildPhase: resources
+      - path: ../src/lib/universal-search/parity/search-vectors.json
+        buildPhase: resources
+      - path: ../src/lib/universal-search/parity/search-fixture.json
+        buildPhase: resources
+      - path: ../src/lib/universal-search/parity/search-server-fixture.json
+        buildPhase: resources
+    dependencies:
+      - target: Chappy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.chappyasel.site.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Chappy.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Chappy
+        BUNDLE_LOADER: $(TEST_HOST)

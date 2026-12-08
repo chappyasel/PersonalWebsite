@@ -42,7 +42,10 @@ export function RoomChrome({
           >
             <div className="pointer-events-auto grid grid-cols-[auto_auto] items-center gap-x-0.5">
               <RoomHomeButton className={roomHomeClassName} />
-              <ChromeSearchButton />
+              {/* The iOS app has a Search tab (`data-app-chrome`). */}
+              <span data-app-chrome="" className="contents">
+                <ChromeSearchButton />
+              </span>
             </div>
           </div>
         </div>
@@ -61,6 +64,7 @@ export function RoomChrome({
         <div className="room-illustrated-chrome contents">
           <div
             data-tap-first={tapFirst || undefined}
+            data-app-chrome=""
             className="stacks-theme-toggle pointer-events-auto absolute z-30"
           >
             <ThemeToggle

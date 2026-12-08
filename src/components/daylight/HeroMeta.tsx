@@ -20,6 +20,10 @@ import { ThemeToggle } from "~/components/ui/theme-toggle";
  * small furniture; daylight.css retints it to the sky ink like the rest of
  * the row.
  *
+ * In the iOS app, the back link and the theme toggle are hidden: the tab bar
+ * and the app's menu do their jobs (`data-app-chrome`, and `data-hero-sep`
+ * so a separator beside a hidden item goes with it).
+ *
  * Inside a sheet the whole row is hidden (daylight.css keys on .dl-sheet): a
  * modal opened from the site has no use for a link back to the site, the
  * theme follows the scene underneath, and the sheet already has a close
@@ -44,6 +48,7 @@ export default function DaylightHeroMeta({
       className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-[hsl(var(--dl-sky-ink)/0.8)]"
     >
       <SheetReturnLink
+        data-app-chrome=""
         href={backHref}
         prefetch={false}
         className="flex items-center gap-1.5 transition-colors hover:text-[hsl(var(--dl-sky-ink))]"
@@ -53,19 +58,21 @@ export default function DaylightHeroMeta({
       </SheetReturnLink>
       {additionalLinks ? (
         <>
-          <span aria-hidden className="opacity-60">
+          <span aria-hidden data-hero-sep="" className="opacity-60">
             ·
           </span>
           {additionalLinks}
         </>
       ) : null}
-      <span aria-hidden className="opacity-60">
+      <span aria-hidden data-hero-sep="" className="opacity-60">
         ·
       </span>
-      <ThemeToggle compact className="-mx-1" />
+      <span data-app-chrome="" className="contents">
+        <ThemeToggle compact className="-mx-1" />
+      </span>
       {children ? (
         <>
-          <span aria-hidden className="opacity-60">
+          <span aria-hidden data-hero-sep="" className="opacity-60">
             ·
           </span>
           {children}
@@ -73,7 +80,7 @@ export default function DaylightHeroMeta({
       ) : null}
       {lastUpdated ? (
         <>
-          <span aria-hidden className="opacity-60">
+          <span aria-hidden data-hero-sep="" className="opacity-60">
             ·
           </span>
           <span className="opacity-60">

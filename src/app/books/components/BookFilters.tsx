@@ -1,5 +1,18 @@
 "use client";
 
+import {
+  CLEAR_FILTERS_LABEL,
+  FILTERS_TITLE,
+  FILTER_SWITCHES,
+  type FilterSwitchParam,
+  MIN_RATING_LABEL,
+  MIN_RATING_STARS,
+  TAGS_LABEL,
+  TAG_SORT_MODES,
+  type TagSortMode,
+  sortFilterTags,
+  tagCountLabel,
+} from "../lib/filters";
 import { searchParamsParsers } from "../lib/searchParams";
 import {
   ArrowsClockwiseIcon,
@@ -18,7 +31,6 @@ import { motion } from "framer-motion";
 import { useQueryStates } from "nuqs";
 import { useEffect, useState } from "react";
 
-import { defaultTagOrder } from "~/lib/books/tagColors";
 import type { BookStats } from "~/lib/books/types";
 import { api } from "~/trpc/react";
 
@@ -35,7 +47,18 @@ import { Switch } from "~/components/ui/switch";
 
 import { TagBadge } from "./TagBadge";
 
-type TagSortMode = "default" | "count" | "alphabetical";
+const SWITCH_ICONS: Record<FilterSwitchParam, typeof NotebookIcon> = {
+  hasNotes: NotebookIcon,
+  hasSummary: TextAlignLeftIcon,
+  isReread: ArrowsClockwiseIcon,
+  abandoned: BookmarkSimpleIcon,
+};
+
+const TAG_SORT_ICONS: Record<TagSortMode, typeof ListIcon> = {
+  default: ListIcon,
+  count: HashIcon,
+  alphabetical: SortAscendingIcon,
+};
 
 export function BookFilters({
   initialTags,
@@ -69,26 +92,9 @@ export function BookFilters({
   }, []);
 
   // Sort tags based on selected mode
-  const sortedTags = (() => {
-    if (!tags) return [];
-    switch (tagSortMode) {
-      case "default":
-        // Use curated order, append any missing tags at the end
-        return defaultTagOrder.filter((t) => tags.includes(t));
-      case "count":
-        return tags
-          .filter((t) => defaultTagOrder.includes(t))
-          .sort(
-            (a, b) =>
-              (stats?.categoryBreakdown[b] ?? 0) -
-              (stats?.categoryBreakdown[a] ?? 0),
-          );
-      case "alphabetical":
-        return tags.filter((t) => defaultTagOrder.includes(t)).sort();
-      default:
-        return tags;
-    }
-  })();
+  const sortedTags = tags
+    ? sortFilterTags(tags, tagSortMode, stats?.categoryBreakdown)
+    : [];
 
   const handleClearAll = () => {
     void setFilters({
@@ -121,7 +127,9 @@ export function BookFilters({
     <div className="flex flex-col gap-5 rounded-3xl py-2">
       {/* Header */}
       <div className="flex items-end justify-between">
-        <h3 className="text-lg font-semibold text-foreground">Filters</h3>
+        <h3 className="text-lg font-semibold text-foreground">
+          {FILTERS_TITLE}
+        </h3>
         {hasActiveFilters && (
           <Button
             variant="ghost"
@@ -130,7 +138,7 @@ export function BookFilters({
             className="flex h-7 items-center gap-1.5"
           >
             <XIcon className="!size-3" weight="bold" />
-            Clear
+            {CLEAR_FILTERS_LABEL}
           </Button>
         )}
       </div>
@@ -142,7 +150,7 @@ export function BookFilters({
         <div className="flex items-center justify-between">
           <label className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
             <TagIcon className="h-4 w-4" weight="bold" />
-            Tags
+            {TAGS_LABEL}
           </label>
           <Select
             value={tagSortMode}
@@ -152,35 +160,23 @@ export function BookFilters({
               aria-label="Tag ordering"
               className="hover: h-7 w-fit border-0 px-2 text-foreground/70 shadow-none transition-colors duration-200 hover:bg-accent hover:text-accent-foreground focus:ring-0"
             >
-              {tagSortMode === "default" && (
-                <ListIcon className="mr-0.5 h-4 w-4" weight="bold" />
-              )}
-              {tagSortMode === "count" && (
-                <HashIcon className="mr-0.5 h-4 w-4" weight="bold" />
-              )}
-              {tagSortMode === "alphabetical" && (
-                <SortAscendingIcon className="mr-0.5 h-4 w-4" weight="bold" />
-              )}
+              {(() => {
+                const Icon = TAG_SORT_ICONS[tagSortMode];
+                return <Icon className="mr-0.5 h-4 w-4" weight="bold" />;
+              })()}
             </SelectTrigger>
             <SelectContent className="w-auto">
-              <SelectItem value="default" className="text-xs">
-                <div className="flex items-center gap-1.5">
-                  <ListIcon className="h-4 w-4" weight="bold" />
-                  <span>Natural</span>
-                </div>
-              </SelectItem>
-              <SelectItem value="count" className="text-xs">
-                <div className="flex items-center gap-1.5">
-                  <HashIcon className="h-4 w-4" weight="bold" />
-                  <span>By Count</span>
-                </div>
-              </SelectItem>
-              <SelectItem value="alphabetical" className="text-xs">
-                <div className="flex items-center gap-1.5">
-                  <SortAscendingIcon className="h-4 w-4" weight="bold" />
-                  <span>A-Z</span>
-                </div>
-              </SelectItem>
+              {TAG_SORT_MODES.map(({ mode, label }) => {
+                const Icon = TAG_SORT_ICONS[mode];
+                return (
+                  <SelectItem key={mode} value={mode} className="text-xs">
+                    <div className="flex items-center gap-1.5">
+                      <Icon className="h-4 w-4" weight="bold" />
+                      <span>{label}</span>
+                    </div>
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
         </div>
@@ -200,9 +196,9 @@ export function BookFilters({
                     className="flex flex-1 cursor-pointer items-center gap-1"
                   >
                     <TagBadge tag={tag} />
-                    {count > 0 && (
+                    {tagCountLabel(count) && (
                       <span className="text-[10px] text-muted-foreground">
-                        ({count})
+                        {tagCountLabel(count)}
                       </span>
                     )}
                   </label>
@@ -240,77 +236,29 @@ export function BookFilters({
 
       <Separator />
 
-      {/* Has Notes */}
-      <div className="flex items-center justify-between pr-2">
-        <label
-          htmlFor="has-notes"
-          className="flex items-center gap-1.5 text-sm font-semibold text-foreground"
-        >
-          <NotebookIcon className="h-4 w-4" weight="bold" />
-          Has Notes
-        </label>
-        <Switch
-          id="has-notes"
-          checked={filters.hasNotes ?? false}
-          onCheckedChange={(checked) =>
-            void setFilters({ hasNotes: checked ? true : null })
-          }
-        />
-      </div>
-
-      {/* Is Summarized */}
-      <div className="flex items-center justify-between pr-2">
-        <label
-          htmlFor="is-summarized"
-          className="flex items-center gap-1.5 text-sm font-semibold text-foreground"
-        >
-          <TextAlignLeftIcon className="h-4 w-4" weight="bold" />
-          Is Summarized
-        </label>
-        <Switch
-          id="is-summarized"
-          checked={filters.hasSummary ?? false}
-          onCheckedChange={(checked) =>
-            void setFilters({ hasSummary: checked ? true : null })
-          }
-        />
-      </div>
-
-      {/* Re-reads */}
-      <div className="flex items-center justify-between pr-2">
-        <label
-          htmlFor="is-reread"
-          className="flex items-center gap-1.5 text-sm font-semibold text-foreground"
-        >
-          <ArrowsClockwiseIcon className="h-4 w-4" weight="bold" />
-          Re-reads
-        </label>
-        <Switch
-          id="is-reread"
-          checked={filters.isReread ?? false}
-          onCheckedChange={(checked) =>
-            void setFilters({ isReread: checked ? true : null })
-          }
-        />
-      </div>
-
-      {/* Abandoned books are hidden from the shelf unless toggled in */}
-      <div className="flex items-center justify-between pr-2">
-        <label
-          htmlFor="abandoned"
-          className="flex items-center gap-1.5 text-sm font-semibold text-foreground"
-        >
-          <BookmarkSimpleIcon className="h-4 w-4" weight="bold" />
-          Show Abandoned
-        </label>
-        <Switch
-          id="abandoned"
-          checked={filters.abandoned ?? false}
-          onCheckedChange={(checked) =>
-            void setFilters({ abandoned: checked ? true : null })
-          }
-        />
-      </div>
+      {/* Each switch narrows when on. Abandoned books are hidden from the
+          shelf unless toggled in. */}
+      {FILTER_SWITCHES.map(({ param, id, label }) => {
+        const Icon = SWITCH_ICONS[param];
+        return (
+          <div key={param} className="flex items-center justify-between pr-2">
+            <label
+              htmlFor={id}
+              className="flex items-center gap-1.5 text-sm font-semibold text-foreground"
+            >
+              <Icon className="h-4 w-4" weight="bold" />
+              {label}
+            </label>
+            <Switch
+              id={id}
+              checked={filters[param] ?? false}
+              onCheckedChange={(checked) =>
+                void setFilters({ [param]: checked ? true : null })
+              }
+            />
+          </div>
+        );
+      })}
 
       <Separator />
 
@@ -319,15 +267,14 @@ export function BookFilters({
         <div className="flex items-center justify-between">
           <label className="line-clamp-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
             <StarIcon className="h-4 w-4 shrink-0" weight="bold" />
-            Min Rating
+            {MIN_RATING_LABEL}
           </label>
         </div>
         <div
           className="flex items-center gap-[2px]"
           onMouseLeave={() => setHoveredRating(null)}
         >
-          {Array.from({ length: 5 }).map((_, i) => {
-            const rating = i + 1;
+          {MIN_RATING_STARS.map((rating) => {
             const isFilled =
               filters.minRating !== null && rating <= filters.minRating;
             const isHovered = hoveredRating !== null && rating <= hoveredRating;

@@ -79,6 +79,12 @@ const STEPS = [
     args: ["scripts/generate/universal-search-index.ts", "--check"],
   },
   {
+    name: "ios icons",
+    detail: "the app's Phosphor icons match the site's package",
+    command: process.execPath,
+    args: ["scripts/generate/ios-icons.mjs", "--check"],
+  },
+  {
     name: "meadow",
     detail: "no reachable meadow boundary from any pose",
     command: binary("tsx"),

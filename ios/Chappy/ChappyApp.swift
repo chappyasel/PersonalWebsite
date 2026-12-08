@@ -17,7 +17,7 @@ struct ChappyApp: App {
     }
 }
 
-/// Which tab shows, settable from an App Intent.
+/// Which tab shows, and what Search has open, settable from an App Intent.
 @MainActor
 @Observable
 final class AppNavigation {
@@ -25,12 +25,36 @@ final class AppNavigation {
 
     enum Destination: Hashable {
         case site(SiteTab)
+        case search
+    }
+
+    /// The pages with no tab of their own, pushed on Search's stack: the
+    /// tab bar holds five, Search included (Owner, 2026-12-07).
+    enum Page: Hashable {
+        case musings
         case weight
+        /// A site page with no tab (the manual, the routine).
+        case site(URL)
     }
 
     var selection: Destination = .site(.home)
+    var searchPath: [Page] = []
 
-    func showWeight() { selection = .weight }
+    func showWeight() { showOnSearch(.weight) }
+
+    /// Shows a site tab, or Musings on Search's stack.
+    func show(_ tab: SiteTab) {
+        if tab == .musings {
+            showOnSearch(.musings)
+        } else {
+            selection = .site(tab)
+        }
+    }
+
+    private func showOnSearch(_ page: Page) {
+        if searchPath != [page] { searchPath = [page] }
+        selection = .search
+    }
 }
 
 struct RootView: View {
@@ -39,17 +63,28 @@ struct RootView: View {
     @State private var pending: [SiteTab: URL] = [:]
 
     var body: some View {
-        TabView(selection: $navigation.selection) {
-            ForEach(SiteTab.allCases) { tab in
-                Tab(tab.title, systemImage: tab.symbol, value: AppNavigation.Destination.site(tab)) {
-                    SiteWebView(tab: tab, pending: binding(for: tab))
-                        .ignoresSafeArea()
+        TabView(selection: selection) {
+            ForEach(SiteTab.bottomTabs) { tab in
+                Tab(tab.title, image: tab.icon, value: AppNavigation.Destination.site(tab)) {
+                    if tab == .books {
+                        BooksView()
+                    } else {
+                        ZStack(alignment: .topTrailing) {
+                            SiteWebView(tab: tab, pending: binding(for: tab))
+                                .ignoresSafeArea()
+                            SiteMenu(webView: SiteBrowser.of(tab).webView, sound: tab == .home)
+                                .padding(.trailing, 16)
+                        }
+                        // A tab whose first load failed (offline) tries again.
+                        .onAppear { SiteBrowser.of(tab).start() }
+                    }
                 }
             }
-            Tab("Weight", systemImage: "scalemass", value: AppNavigation.Destination.weight) {
-                WeightLogView()
+            Tab("Search", image: Icon.nav("MagnifyingGlass"), value: AppNavigation.Destination.search, role: .search) {
+                SearchView(musingsLink: binding(for: .musings))
             }
         }
+        .task { SiteAppearance.start() }
         .onOpenURL { url in
             if url.scheme == "chappy", url.host == "weight" {
                 navigation.showWeight()
@@ -60,9 +95,33 @@ struct RootView: View {
                 return
             }
             guard let tab = SiteTab.owning(url) else { return }
-            pending[tab] = url
-            navigation.selection = .site(tab)
+            if tab == .books {
+                BooksNavigation.shared.open(url)
+            } else {
+                pending[tab] = url
+            }
+            navigation.show(tab)
         }
+    }
+
+    /// Tapping the tab that shows sets the same value again: that takes the
+    /// tab back to its first page, then to the top.
+    private var selection: Binding<AppNavigation.Destination> {
+        Binding(
+            get: { navigation.selection },
+            set: { next in
+                if next == navigation.selection, next == .search {
+                    navigation.searchPath = []
+                } else if next == navigation.selection, case let .site(tab) = next {
+                    if tab == .books {
+                        BooksNavigation.shared.returnToTop()
+                    } else {
+                        SiteBrowser.of(tab).returnToTop()
+                    }
+                }
+                navigation.selection = next
+            }
+        )
     }
 
     private func binding(for tab: SiteTab) -> Binding<URL?> {

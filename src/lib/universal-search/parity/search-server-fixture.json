@@ -1,0 +1,614 @@
+{
+  "gamification": {
+    "groups": {
+      "books": {
+        "status": "success",
+        "results": [
+          {
+            "id": "book:actionable-gamification",
+            "kind": "content",
+            "group": "books",
+            "label": "Actionable Gamification",
+            "href": "https://books.chappyasel.com/actionable-gamification",
+            "description": "Yu-kai Chou",
+            "imageUrl": "https://books.google.com/books/content?id=jFWQrgEACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "book:bold",
+            "kind": "content",
+            "group": "books",
+            "label": "Bold",
+            "href": "https://books.chappyasel.com/bold?hl=gamification#community-building-starts-with-identity-and-grows-through",
+            "description": "Peter Diamandis",
+            "excerpt": "Community building starts with identity and grows through content, engagement, evangelism, gamification, and transparency. 1. Identity: what identity is it reinforcing for people 2. Designing community portal 3. Communi…",
+            "imageUrl": "https://books.google.com/books/content?id=70trBgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:hacking-growth",
+            "kind": "content",
+            "group": "books",
+            "label": "Hacking Growth",
+            "href": "https://books.chappyasel.com/hacking-growth?hl=gamification#activation-is-about-reducing-friction-and-leveraging-persuasion",
+            "description": "Sean Ellis",
+            "excerpt": "…: reduce friction (SSO), flip the funnel with pre-login experiences Positive friction (questionnaires, gamification) can increase lock-in Six principles of persuasion: reciprocity, commitment, social proof, authority, …",
+            "imageUrl": "https://books.google.com/books/content?id=WMl8DgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:plurality",
+            "kind": "content",
+            "group": "books",
+            "label": "Plurality",
+            "href": "https://books.chappyasel.com/plurality?hl=gamification#6-2-health",
+            "description": "E. Glen Weyl",
+            "excerpt": "… Health insurance Incentivize joint production of health Impact: hard to measure / quantify in the market “Fractal health impact markets” Post-symbolic communication for health, eg. sensory devices Gamification ISR (VR)",
+            "imageUrl": "https://raw.githubusercontent.com/pluralitybook/plurality/f89f5bb420804ae6f3470429c58bb2d80aaa1c57/scripts/cover-image.png",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:the-alignment-problem",
+            "kind": "content",
+            "group": "books",
+            "label": "The Alignment Problem",
+            "href": "https://books.chappyasel.com/the-alignment-problem?hl=gamification#5-shaping",
+            "description": "Brian Christian",
+            "excerpt": "… simple rewards, eg. successive approximations Epsilon greedy: exploit explore Problem of sparse rewards Exploitative loop: incentive gone wrong Gamification: reward states, not actions Continuous feedback, quantitative",
+            "imageUrl": "https://books.google.com/books/content?id=KGCNEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:the-infinite-game",
+            "kind": "content",
+            "group": "books",
+            "label": "The Infinite Game",
+            "href": "https://books.chappyasel.com/the-infinite-game?hl=gamification#8-ethical-fading",
+            "description": "Simon Sinek",
+            "excerpt": "…Starts small, grows and compounds Pressure → lack of teamwork, unethical Self-deception: Eg. phrasing: gamification vs addiction “Regulation needs to step in” Excessive bureaucracy / structure → cheating / ethical fadi…",
+            "imageUrl": "https://books.google.com/books/content?id=BDuREAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          }
+        ]
+      },
+      "weightlifting": {
+        "status": "success",
+        "results": []
+      },
+      "dad": {
+        "status": "skipped",
+        "results": []
+      }
+    }
+  },
+  "bench": {
+    "groups": {
+      "books": {
+        "status": "success",
+        "results": []
+      },
+      "weightlifting": {
+        "status": "success",
+        "results": [
+          {
+            "id": "weightlifting:Flat Barbell Bench Press",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Flat Barbell Bench Press",
+            "href": "https://weightlifting.chappyasel.com/flat-barbell-bench-press",
+            "description": "Chest · 500 lbs est. 1RM",
+            "accentColor": "#039BE5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Close-grip Bench Press",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Close-grip Bench Press",
+            "href": "https://weightlifting.chappyasel.com/close-grip-bench-press",
+            "description": "Triceps · 471 lbs est. 1RM",
+            "accentColor": "#4CAF50",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Underhand Barbell Bench Press",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Underhand Barbell Bench Press",
+            "href": "https://weightlifting.chappyasel.com/underhand-barbell-bench-press",
+            "description": "Chest · 451 lbs est. 1RM",
+            "accentColor": "#039BE5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Wide-grip Barbell Bench Press",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Wide-grip Barbell Bench Press",
+            "href": "https://weightlifting.chappyasel.com/wide-grip-barbell-bench-press",
+            "description": "Chest · 418 lbs est. 1RM",
+            "accentColor": "#039BE5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Incline Barbell Bench Press",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Incline Barbell Bench Press",
+            "href": "https://weightlifting.chappyasel.com/incline-barbell-bench-press",
+            "description": "Chest · 408 lbs est. 1RM",
+            "accentColor": "#039BE5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Neutral Close-grip Bench Press",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Neutral Close-grip Bench Press",
+            "href": "https://weightlifting.chappyasel.com/neutral-close-grip-bench-press",
+            "description": "Triceps · 384 lbs est. 1RM",
+            "accentColor": "#4CAF50",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Incline Smith Machine Bench Press",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Incline Smith Machine Bench Press",
+            "href": "https://weightlifting.chappyasel.com/incline-smith-machine-bench-press",
+            "description": "Chest · 376 lbs est. 1RM",
+            "accentColor": "#039BE5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Decline Barbell Bench Press",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Decline Barbell Bench Press",
+            "href": "https://weightlifting.chappyasel.com/decline-barbell-bench-press",
+            "description": "Chest · 360 lbs est. 1RM",
+            "accentColor": "#039BE5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Flat Smith Machine Bench Press",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Flat Smith Machine Bench Press",
+            "href": "https://weightlifting.chappyasel.com/flat-smith-machine-bench-press",
+            "description": "Chest · 357 lbs est. 1RM",
+            "accentColor": "#039BE5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Incline bench Bent Rows",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Incline bench Bent Rows",
+            "href": "https://weightlifting.chappyasel.com/incline-bench-bent-rows",
+            "description": "Back · 331 lbs est. 1RM",
+            "accentColor": "#3F51B5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:45° Incline Barbell Bench Press",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "45° Incline Barbell Bench Press",
+            "href": "https://weightlifting.chappyasel.com/45-incline-barbell-bench-press",
+            "description": "Chest · 318 lbs est. 1RM",
+            "accentColor": "#039BE5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Cross-bench DB Pullovers",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Cross-bench DB Pullovers",
+            "href": "https://weightlifting.chappyasel.com/cross-bench-db-pullovers",
+            "description": "Back · 146 lbs est. 1RM",
+            "accentColor": "#3F51B5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Incline Dumbbell Bench Press",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Incline Dumbbell Bench Press",
+            "href": "https://weightlifting.chappyasel.com/incline-dumbbell-bench-press",
+            "description": "Chest · 128 lbs est. 1RM",
+            "accentColor": "#039BE5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Flat Dumbbell Bench Press",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Flat Dumbbell Bench Press",
+            "href": "https://weightlifting.chappyasel.com/flat-dumbbell-bench-press",
+            "description": "Chest · 113 lbs est. 1RM",
+            "accentColor": "#039BE5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Decline Bench (6) Weighted Situps",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Decline Bench (6) Weighted Situps",
+            "href": "https://weightlifting.chappyasel.com/decline-bench-6-weighted-situps",
+            "description": "Abs / Core · 110 lbs est. 1RM",
+            "accentColor": "#F44336",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Incline Bench Band Flyes",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Incline Bench Band Flyes",
+            "href": "https://weightlifting.chappyasel.com/incline-bench-band-flyes",
+            "description": "Chest · 53 lbs est. 1RM",
+            "accentColor": "#039BE5",
+            "matchKind": "token-prefix",
+            "score": 850
+          },
+          {
+            "id": "weightlifting:Incline Bench Reverse Flyes",
+            "kind": "content",
+            "group": "weightlifting",
+            "label": "Incline Bench Reverse Flyes",
+            "href": "https://weightlifting.chappyasel.com/incline-bench-reverse-flyes",
+            "description": "Back · 39 lbs est. 1RM",
+            "accentColor": "#3F51B5",
+            "matchKind": "token-prefix",
+            "score": 850
+          }
+        ]
+      },
+      "dad": {
+        "status": "skipped",
+        "results": []
+      }
+    }
+  },
+  "deep work": {
+    "groups": {
+      "books": {
+        "status": "success",
+        "results": [
+          {
+            "id": "book:deep-work",
+            "kind": "content",
+            "group": "books",
+            "label": "Deep Work",
+            "href": "https://books.chappyasel.com/deep-work",
+            "description": "Cal Newport",
+            "imageUrl": "https://books.google.com/books/content?id=lZpFCgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "exact",
+            "score": 1000
+          },
+          {
+            "id": "book:a-world-without-email",
+            "kind": "content",
+            "group": "books",
+            "label": "A World Without Email",
+            "href": "https://books.chappyasel.com/a-world-without-email?hl=deep%20work#1-email-reduces-productivity",
+            "description": "Cal Newport",
+            "excerpt": "…aker/manager schedule argument everyone needs to be able to focus General Marshall Make decisions with focus and delegate execution Don’t overwork (set limits) to proactively prevent burnout Deep work → “clear thinking”",
+            "imageUrl": "https://books.google.com/books/content?id=nHXsDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:slow-productivity",
+            "kind": "content",
+            "group": "books",
+            "label": "Slow Productivity",
+            "href": "https://books.chappyasel.com/slow-productivity?hl=deep%20work#pseudo-productivity-is-the-default-and-its-a-trap",
+            "description": "Cal Newport",
+            "excerpt": "…owledge work made productivity hard to define The overhead tax of coordinating multiple projects quietly destroys your capacity for deep work We tend toward maximum sustainable overhead — always at the edge of overwhelm",
+            "imageUrl": "https://books.google.com/books/content?id=IV_DEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:build",
+            "kind": "content",
+            "group": "books",
+            "label": "Build",
+            "href": "https://books.chappyasel.com/build?hl=deep%20work#management-is-a-craft-that-requires-deliberate-practice",
+            "description": "Tony Fadell",
+            "excerpt": "… practice Being a great IC doesn't make you a great manager – they're different skills Shield your team from organizational noise so they can do deep work The best managers create clarity by making the implicit explicit",
+            "imageUrl": "https://books.google.com/books/content?id=7EI7EAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:genius-makers",
+            "kind": "content",
+            "group": "books",
+            "label": "Genius Makers",
+            "href": "https://books.chappyasel.com/genius-makers?hl=deep%20work#3-rejection",
+            "description": "Cade Metz",
+            "excerpt": "3: Rejection Yann LeCun CNNs Andrew Ng: “LeCun is the only one who can actually get neural nets to work” Deep nets considered 3rd best option in late 2000s Discredited for no XOR (debunked 20y earlier) Didn’t consider 1…",
+            "imageUrl": "https://m.media-amazon.com/images/I/718iYZdrA3L.jpg",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:bullshit-jobs",
+            "kind": "content",
+            "group": "books",
+            "label": "Bullshit Jobs",
+            "href": "https://books.chappyasel.com/bullshit-jobs?hl=deep%20work#bullshit-jobs-cause-genuine-psychological-damage",
+            "description": "David Graeber",
+            "excerpt": "Bullshit jobs cause genuine psychological damage Humans have a deep need for purposeful work — pointless work creates depression and anxiety The misery is compounded by the expectation of gratitude for a well-paying job…",
+            "imageUrl": "https://books.google.com/books/content?id=iHVEDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:inspired",
+            "kind": "content",
+            "group": "books",
+            "label": "Inspired",
+            "href": "https://books.chappyasel.com/inspired?hl=deep%20work#pmf-through-reference-customers",
+            "description": "Marty Cagan",
+            "excerpt": "PMF through reference customers 6 reference customers (all similar profile) = product-market fit Reference customer = evangelist you can go deep with; demand validation through concierge tests Work backwards from custom…",
+            "imageUrl": "https://books.google.com/books/content?id=S8Q_DwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:how-will-you-measure-your-life",
+            "kind": "content",
+            "group": "books",
+            "label": "How Will You Measure Your Life?",
+            "href": "https://books.chappyasel.com/how-will-you-measure-your-life?hl=deep%20work#epilogue",
+            "description": "Clayton Christensen",
+            "excerpt": "Epilogue Importance of deliberate company + life purpose 3 parts of a purpose : 1. Likeness : what to have built / become at the end of the process 2. Commitment : deep conversion 3. Measurements : measure progress + ca…",
+            "imageUrl": "https://m.media-amazon.com/images/I/61U7awO7YjL.jpg",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:human-compatible",
+            "kind": "content",
+            "group": "books",
+            "label": "Human Compatible",
+            "href": "https://books.chappyasel.com/human-compatible?hl=deep%20work#4-misuses-of-ai",
+            "description": "Stuart Russell",
+            "excerpt": "4: Misuses of AI Surveillance, persuasion, and control Blackmail bot : surveil, can be trained using money extracted from target Behavior-modifying bots: eg. FB feed Default to truth: misinformation spread, false realit…",
+            "imageUrl": "https://books.google.com/books/content?id=8vm0DwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:the-courage-to-be-disliked-kishimi",
+            "kind": "content",
+            "group": "books",
+            "label": "The Courage to be Disliked",
+            "href": "https://books.chappyasel.com/the-courage-to-be-disliked-kishimi?hl=deep%20work#6-to-live-in-earnest-in-the-here-and-now",
+            "description": "Ichiro Kishimi",
+            "excerpt": "6: To live in earnest in the here and now Excessive self-consciousness stifles the self Not self-affirmation, self-acceptance Self-acceptance : focus on what you can change, not what you cannot Trust vs confidence Confi…",
+            "imageUrl": "https://books.google.com/books/content?id=db0AEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:the-courage-to-be-disliked",
+            "kind": "content",
+            "group": "books",
+            "label": "The Courage to be Disliked",
+            "href": "https://books.chappyasel.com/the-courage-to-be-disliked?hl=deep%20work#6-to-live-in-earnest-in-the-here-and-now",
+            "description": "Ichiro Kishimi",
+            "excerpt": "6: To live in earnest in the here and now Excessive self-consciousness stifles the self Not self-affirmation, self-acceptance Self-acceptance : focus on what you can change, not what you cannot Trust vs confidence Confi…",
+            "imageUrl": "https://books.google.com/books/content?id=db0AEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:the-master-and-his-emissary",
+            "kind": "content",
+            "group": "books",
+            "label": "The Master and His Emissary",
+            "href": "https://books.chappyasel.com/the-master-and-his-emissary?hl=deep%20work#4-the-nature-of-the-two-worlds",
+            "description": "Iain McGilchrist",
+            "excerpt": "4: The Nature of the Two Worlds “We create the world by attending to it in a particular way” Perception + world model are co-crested and inherently relational Eg. music from piano and player “Neuropsychology is inexplic…",
+            "imageUrl": "https://covers.openlibrary.org/b/id/9169000.jpg",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:101-essays-that-will-change-the-way-you-think",
+            "kind": "content",
+            "group": "books",
+            "label": "101 Essays that will Change the way You Think",
+            "href": "https://books.chappyasel.com/101-essays-that-will-change-the-way-you-think?hl=deep%20work",
+            "description": "Brianna Wiest",
+            "excerpt": "Summary Wiest's thesis is that your life is shaped by how you think, not what happens to you – change the inner, and the outer follows. The 101 essays circle the same insights from every angle: emotions are reactions, n…",
+            "imageUrl": "https://m.media-amazon.com/images/I/71iZi2LqK8L._AC_UF1000,1000_QL80_.jpg",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:trillion-dollar-coach",
+            "kind": "content",
+            "group": "books",
+            "label": "Trillion Dollar Coach",
+            "href": "https://books.chappyasel.com/trillion-dollar-coach?hl=deep%20work#2-your-people-make-you-a-leader",
+            "description": "Eric Schmidt",
+            "excerpt": "2: Your people make you a leader Value of manager: Someone to learn from Make decisions: break ties Essential skills: Know how to run a meeting, ops review Feedback / course correct during 1-1s Processes Accountability …",
+            "imageUrl": "https://books.google.com/books/content?id=nmdzDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:the-beginning-of-infinity",
+            "kind": "content",
+            "group": "books",
+            "label": "The Beginning of Infinity",
+            "href": "https://books.chappyasel.com/the-beginning-of-infinity?hl=deep%20work#14-why-are-flowers-beautiful",
+            "description": "David Deutsch",
+            "excerpt": "14: Why are Flowers Beautiful? Deep truth is often beautiful + elegant Is it rhythm? Uniqueness? Is it all cultural relativism? Is it structure / intelligent design? “If beauty is objective, then a new work of art like …",
+            "imageUrl": "https://m.media-amazon.com/images/I/716R8HCtH+L._AC_UF1000,1000_QL80_.jpg",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:breath",
+            "kind": "content",
+            "group": "books",
+            "label": "Breath",
+            "href": "https://books.chappyasel.com/breath?hl=deep%20work",
+            "description": "James Nestor",
+            "excerpt": "Summary Humans are the worst breathers in the animal kingdom—half are habitual mouth breathers, most over-breathe, and our evolutionary trade-off of bigger brains for tighter airways has left us with epidemic levels of …",
+            "imageUrl": "https://books.google.com/books/content?id=a1CMEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:the-end-of-the-world-is-just-the-beginning",
+            "kind": "content",
+            "group": "books",
+            "label": "The End of the World is Just the Beginning",
+            "href": "https://books.chappyasel.com/the-end-of-the-world-is-just-the-beginning?hl=deep%20work",
+            "description": "Peter Zeihan",
+            "excerpt": "Summary The Bretton Woods order that underwrote globalization is collapsing, and with it the supply chains, demographics, and financial systems the modern world depends on. The United States — blessed with unmatched geo…",
+            "imageUrl": "https://books.google.com/books/content?id=fpE8EAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:ultralearning",
+            "kind": "content",
+            "group": "books",
+            "label": "Ultralearning",
+            "href": "https://books.chappyasel.com/ultralearning?hl=deep%20work#principle-8-intuition-dig-deep-then-build-up",
+            "description": "Scott Young",
+            "excerpt": "Principle 8: Intuition: Dig deep, then build up Develop a principles-first understanding rather than looking at superficial features Dig deeper, go hands-on before considering a subject as understood Go through slowly a…",
+            "imageUrl": "https://books.google.com/books/content?id=jyV2DwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:why-we-sleep",
+            "kind": "content",
+            "group": "books",
+            "label": "Why We Sleep",
+            "href": "https://books.chappyasel.com/why-we-sleep?hl=deep%20work",
+            "description": "Matthew Walker",
+            "excerpt": "Summary Matthew Walker explores the science of sleep, including its importance for our health and the consequences of sleep deprivation. This includes how process C and process S contribute to our sleep rhythm and how w…",
+            "imageUrl": "https://books.google.com/books/content?id=8bSuDgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:so-good-they-can-t-ignore-you",
+            "kind": "content",
+            "group": "books",
+            "label": "So Good They Can’t Ignore You",
+            "href": "https://books.chappyasel.com/so-good-they-can-t-ignore-you?hl=deep%20work",
+            "description": "Cal Newport",
+            "excerpt": "Summary Key Quotes Working right trumps finding the right work The passion hypothesis is dangerous: telling people to \"follow their passion\" creates dissatisfaction when no perfect passion-job materializes. Passion is a…",
+            "imageUrl": "https://books.google.com/books/content?id=ZW_coFi_h1QC&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:talk",
+            "kind": "content",
+            "group": "books",
+            "label": "Talk",
+            "href": "https://books.chappyasel.com/talk?hl=deep%20work",
+            "description": "Alison Brooks",
+            "excerpt": "Summary Conversation is a coordination game: understand the other person’s shifting purpose / motivation across the informational axis and relational axis, then use the TALK maxims – Topics, Asking, Levity, Kindness – t…",
+            "imageUrl": "https://books.google.com/books/content?id=OfsWEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:impossible-to-ignore",
+            "kind": "content",
+            "group": "books",
+            "label": "Impossible to Ignore",
+            "href": "https://books.chappyasel.com/impossible-to-ignore?hl=deep%20work",
+            "description": "Carmen Simon",
+            "excerpt": "Summary Carmen Simon explains how to make content memorable, emphasizing the importance of emotion, motivation, and memory in capturing attention. Aim for a few precise memories by asking what you want your audience to …",
+            "imageUrl": "https://books.google.com/books/content?id=lvnnCwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:range",
+            "kind": "content",
+            "group": "books",
+            "label": "Range",
+            "href": "https://books.chappyasel.com/range?hl=deep%20work",
+            "description": "David Epstein",
+            "excerpt": "Summary The world is both broad and deep, and thus we need both focused frogs and visionary birds (Dyson). Hyper-specialization is a well-meaning drive for efficiency. However, breadth of knowledge and experience excels…",
+            "imageUrl": "https://books.google.com/books/content?id=1ZyaDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          },
+          {
+            "id": "book:the-power-broker",
+            "kind": "content",
+            "group": "books",
+            "label": "The Power Broker",
+            "href": "https://books.chappyasel.com/the-power-broker?hl=deep%20work#4-use-of-power",
+            "description": "Robert A Caro",
+            "excerpt": "4: Use of power Ruthlessly gathered up land (condemned / appropriate if necessary) Courts against w/ strong case, but court of public opinion wielded masterfully by Moses Framed as few vs many VS property rights (by eli…",
+            "imageUrl": "https://books.google.com/books/content?id=r9WMDQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800",
+            "matchKind": "body",
+            "score": 400
+          }
+        ]
+      },
+      "weightlifting": {
+        "status": "success",
+        "results": []
+      },
+      "dad": {
+        "status": "skipped",
+        "results": []
+      }
+    }
+  },
+  "outage": {
+    "groups": {
+      "books": {
+        "status": "error",
+        "results": []
+      },
+      "weightlifting": {
+        "status": "success",
+        "results": []
+      },
+      "dad": {
+        "status": "skipped",
+        "results": []
+      }
+    }
+  }
+}

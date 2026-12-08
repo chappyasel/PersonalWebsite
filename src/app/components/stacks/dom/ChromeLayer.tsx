@@ -435,6 +435,8 @@ export function ChromeSceneControls() {
     <div
       className="stacks-theme-toggle pointer-events-auto absolute z-30"
       data-tap-first={tapFirst || undefined}
+      // The iOS app's menu holds theme and sound (`data-app-chrome`).
+      data-app-chrome=""
     >
       <ChromeReveal
         index={2}

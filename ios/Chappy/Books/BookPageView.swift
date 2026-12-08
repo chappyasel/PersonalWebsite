@@ -1,0 +1,705 @@
+import Observation
+import SafariServices
+import SwiftUI
+import WebKit
+
+/// A book's live page (or another site page opened from one) on the Books
+/// stack. Links leave the page natively: a book pushes its own screen, the
+/// shelf pops to the list, another section switches tabs, and anything off
+/// the site opens in a Safari sheet.
+struct BookPageView: View {
+    let page: BooksPage
+    @State private var holder = BookPageHolder()
+
+    var body: some View {
+        let browser = holder.browser(for: page.url)
+        BookWebView(browser: browser)
+            .ignoresSafeArea()
+            .background(Color("LaunchBackground").ignoresSafeArea())
+            // The title names the screen in Back's history; the bar doesn't
+            // draw it, since the page folds its own title and cover into a
+            // header as it scrolls.
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    BookPageToolbar(browser: browser, state: browser.state)
+                }
+            }
+    }
+
+    private var title: String {
+        guard case .book = BooksLink(page.url) else { return "" }
+        let id = page.url.path.split(separator: "/").first.map(String.init) ?? ""
+        return BooksStore.shared.book(id: id)?.title ?? ""
+    }
+}
+
+/// Makes the screen's browser once, however often SwiftUI rebuilds the view.
+@MainActor
+private final class BookPageHolder {
+    private var made: BookPageBrowser?
+
+    func browser(for url: URL) -> BookPageBrowser {
+        if let made { return made }
+        let browser = BookPageBrowser(url: url)
+        made = browser
+        return browser
+    }
+}
+
+/// The page's row of controls under its title, as one menu at the bar's
+/// right, so the folded header has the bar's width: the book's other reads
+/// and links first, then the reading settings (font, theme).
+private struct BookPageToolbar: View {
+    let browser: BookPageBrowser
+    let state: BookPageState
+
+    var body: some View {
+        Menu {
+            if state.loaded {
+                if !state.reads.isEmpty {
+                    Section {
+                        ForEach(state.reads, id: \.url) { read in
+                            Button { browser.openRead(read.url) } label: {
+                                Label(read.label, image: Icon.bold(read.previous
+                                      ? "ArrowCounterClockwise" : "ArrowClockwise"))
+                            }
+                        }
+                    }
+                }
+                Section {
+                    Button { browser.copyLink() } label: { Label("Copy Link", image: Icon.bold("Link")) }
+                    Button { browser.sharePage() } label: { Label("Share…", image: Icon.bold("Export")) }
+                }
+                Section {
+                    if state.audible != nil {
+                        Button { browser.openAudible() } label: {
+                            Label("Listen on Audible", image: Icon.brand("audible"))
+                        }
+                    }
+                    if state.notion != nil {
+                        Button { browser.openNotion() } label: {
+                            Label("View in Notion", image: Icon.brand("notion"))
+                        }
+                    }
+                }
+            }
+            Section {
+                Picker(selection: Binding(get: { state.font }, set: { browser.setFont($0) })) {
+                    ForEach(BookPageState.fonts, id: \.value) { font in
+                        Text(font.label).tag(font.value)
+                    }
+                } label: {
+                    Label("Font", image: Icon.bold("TextAa"))
+                }
+                .pickerStyle(.menu)
+                Picker(selection: Binding(get: { state.theme }, set: { browser.setTheme($0) })) {
+                    ForEach(SiteAppearance.choices, id: \.value) { choice in
+                        Label(choice.label, image: choice.icon).tag(choice.value)
+                    }
+                } label: {
+                    Label("Theme", image: Icon.bold("CircleHalf"))
+                }
+                .pickerStyle(.menu)
+            }
+        } label: {
+            Label("Book actions", image: Icon.bold("DotsThree"))
+        }
+    }
+}
+
+/// What the page's own row shows, read from it after each load.
+@MainActor
+@Observable
+final class BookPageState {
+    struct Read { let label: String; let url: URL; let previous: Bool }
+
+    /// The site's order and labels (`font-toggle.tsx`).
+    static let fonts: [(value: String, label: String)] = [
+        ("georgia", "Georgia"), ("system", "System"), ("literata", "Literata"),
+    ]
+
+    var loaded = false
+    var font = "georgia"
+    var theme = SiteAppearance.theme
+    var audible: URL?
+    var notion: URL?
+    var reads: [Read] = []
+}
+
+/// Posts each tap on a link to the app, which opens it natively, so Next's
+/// router never moves this view off its book. Links within the page (a
+/// chapter's `#anchor`) are left alone.
+private enum BookLinks {
+    static let handler = "chappyBookLink"
+
+    static let script = WKUserScript(
+        source: """
+        window.addEventListener("click", (event) => {
+          if (!event.isTrusted || event.defaultPrevented || event.button !== 0) return;
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          if (!(event.target instanceof Element)) return;
+          const link = event.target.closest("a[href]");
+          if (!link || link.hasAttribute("download")) return;
+          const url = new URL(link.href, location.href);
+          if (url.protocol !== "https:" && url.protocol !== "http:") return;
+          if (url.origin === location.origin && url.pathname === location.pathname
+              && url.search === location.search) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          window.webkit.messageHandlers.chappyBookLink.postMessage(url.href);
+        }, { capture: true });
+        """,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .defaultClient
+    )
+}
+
+/// The navigation bar's back button closes a book here, so the page's own
+/// close button would be a second one, and so would the crumb over the
+/// title (Chappy's Book Notes, back to the shelf). The row of controls
+/// under the title moves to the bar's menu (`BookPageToolbar`); it stays in
+/// the page, hidden, so its links still record the site's analytics events.
+private enum BookChrome {
+    static let script = WKUserScript(
+        source: """
+        (() => {
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(`
+            button.sheet-control[aria-label="Close"],
+            [data-mobile-book-segment="identity"] > nav,
+            [data-mobile-book-segment="actions"],
+            div:has(> [role="group"][aria-label="Reading settings"]) { display: none !important; }
+          `);
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+        })();
+        """,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .page
+    )
+
+    /// A book's page reaches up under the bar (`BookPageContainer`), padded
+    /// by the bar's height so it rests below it. Its header pins under the
+    /// bar while it folds and its title passes under; then it keeps
+    /// scrolling up with the notes until it sits in the bar's line between
+    /// Back and the menu, and pins there, its sides drawing in as it rises
+    /// to clear the two buttons. The
+    /// site's close button reserves room beside the title; with that button
+    /// hidden, the room goes back to the title.
+    static let rise = WKUserScript(
+        source: """
+        (() => {
+          // The site's tags, or the same nodes by shape on a deploy without them.
+          const header = "[data-book-header], [data-book-font-scope] > div.sticky";
+          const row = "[data-book-header-row], [data-book-font-scope] > div.sticky > div.relative > div.flex-row";
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(`
+            body { padding-top: calc(var(--chappy-bar, 54) * 1px) !important; }
+            :is(${header}) { top: calc((var(--chappy-bar, 54) - var(--chappy-rise, 0)) * 1px) !important; }
+            @media (max-width: 499px) {
+              :is(${row}) {
+                padding-left: calc(24px + var(--chappy-risen, 0) * 44px) !important;
+                padding-right: calc(24px + var(--chappy-risen, 0) * 44px) !important;
+              }
+              :is(${row}) > :last-child { padding-right: 0 !important; }
+            }
+          `);
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+
+          let bar = 54;
+          const narrow = matchMedia("(max-width: 499px)");
+          const place = () => {
+            const root = document.documentElement;
+            root.style.setProperty("--chappy-bar", String(bar));
+            const box = document.querySelector(header);
+            const spacer = document.querySelector("[data-book-header-spacer]");
+            if (!box || !spacer || !narrow.matches) {
+              root.style.removeProperty("--chappy-rise");
+              root.style.removeProperty("--chappy-risen");
+              return;
+            }
+            // It rises once folded and once the title is far enough under
+            // it that the compact title beside the cover is fully shown
+            // (BookDetailContent fades it in from 0.5 to 0.8 under). It
+            // rises until its center meets the buttons', which are 44pt
+            // tall at the top of the bar.
+            const title = document.querySelector('[data-mobile-book-segment="identity"]');
+            const shown = title ? title.getBoundingClientRect() : null;
+            const passed = shown ? shown.top + 0.8 * shown.height + scrollY - bar - box.offsetHeight : 0;
+            const start = Math.max(spacer.offsetHeight, passed);
+            const distance = box.offsetHeight / 2 + bar - 22;
+            const rise = Math.min(Math.max(scrollY - start, 0), distance);
+            root.style.setProperty("--chappy-rise", rise.toFixed(2));
+            // The sides are in by halfway, so the cover clears Back before
+            // it reaches the button's height.
+            root.style.setProperty("--chappy-risen", Math.min(2 * rise / distance, 1).toFixed(4));
+          };
+          window.chappyBookBar = (height) => { bar = height; place(); };
+          addEventListener("scroll", place, { passive: true });
+          addEventListener("resize", place);
+          addEventListener("load", place);
+        })();
+        """,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .page
+    )
+
+    /// Tells the page how tall the bar is.
+    static func setBar(_ height: CGFloat, on webView: WKWebView) {
+        webView.evaluateJavaScript(
+            "window.chappyBookBar?.(\(height)); null", in: nil, in: .page, completionHandler: nil
+        )
+    }
+}
+
+/// A book's web view, reaching up under the bar. Only the status bar counts
+/// as covered (its inset), so the page's header can pin in the bar's line;
+/// the page pads itself by the bar's height to rest below it. A band of the
+/// page's own color backs the clock, so the notes that pass the header go on
+/// under it unseen. Other site pages keep the usual insets.
+final class BookPageContainer: UIView {
+    let webView: WKWebView
+    private let band = UIView()
+    private let banded: Bool
+    private var bar: CGFloat = -1
+    var barChanged: ((CGFloat) -> Void)?
+
+    init(webView: WKWebView, banded: Bool) {
+        self.webView = webView
+        self.banded = banded
+        super.init(frame: .zero)
+        addSubview(webView)
+        band.backgroundColor = UIColor(named: "LaunchBackground")
+        band.isUserInteractionEnabled = false
+        band.isHidden = !banded
+        addSubview(band)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        webView.frame = bounds
+        guard banded else { return }
+        let top = window?.safeAreaInsets.top ?? 0
+        band.frame = CGRect(x: 0, y: 0, width: bounds.width, height: top)
+        let insets = webView.safeAreaInsets
+        let scroll = webView.scrollView
+        let content = UIEdgeInsets(top: top, left: 0, bottom: insets.bottom, right: 0)
+        if scroll.contentInset != content {
+            let atTop = scroll.contentOffset.y <= -scroll.contentInset.top + 1
+            scroll.contentInset = content
+            webView.obscuredContentInsets = content
+            scroll.verticalScrollIndicatorInsets = UIEdgeInsets(
+                top: insets.top, left: 0, bottom: insets.bottom, right: 0
+            )
+            if atTop { scroll.contentOffset.y = -top }
+        }
+        let height = insets.top - top
+        if height > 0, height != bar {
+            bar = height
+            barChanged?(height)
+        }
+    }
+}
+
+private struct BookWebView: UIViewRepresentable {
+    let browser: BookPageBrowser
+
+    func makeCoordinator() -> BookPageBrowser { browser }
+
+    func makeUIView(context: Context) -> BookPageContainer {
+        let browser = context.coordinator
+        let container = BookPageContainer(webView: browser.webView, banded: browser.isBook)
+        container.barChanged = { [weak browser] height in browser?.barChanged(height) }
+        return container
+    }
+
+    func updateUIView(_ container: BookPageContainer, context: Context) {}
+
+    static func dismantleUIView(_ container: BookPageContainer, coordinator: BookPageBrowser) {
+        coordinator.close()
+    }
+}
+
+/// One book screen's web view and its delegates. Built as SiteBrowser builds
+/// a tab's: the app's look and haptics scripts, clear until the page paints,
+/// the phone's text size, and the last copy for offline.
+@MainActor
+final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+    let webView: WKWebView
+    let state = BookPageState()
+    private let url: URL
+    /// Until the first page commits, its redirects load here.
+    private var committed = false
+    private var offlineCopy: URL?
+    private var pendingCopy: URL?
+
+    /// A book's page, whose header rises into the bar; other site pages
+    /// opened from one keep the bar's usual edge.
+    var isBook: Bool {
+        if case .book = BooksLink(url) { return true }
+        return false
+    }
+
+    init(url: URL) {
+        self.url = url
+        let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true
+        config.applicationNameForUserAgent = "ChappyApp/1"
+        webView = WKWebView(frame: .zero, configuration: config)
+        super.init()
+        let content = config.userContentController
+        content.addUserScript(NativeLook.script)
+        content.addUserScript(SiteHaptics.script)
+        content.addUserScript(BookLinks.script)
+        content.addUserScript(BookChrome.script)
+        if isBook { content.addUserScript(BookChrome.rise) }
+        content.addUserScript(TextSize.script)
+        content.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
+        content.add(self, contentWorld: .defaultClient, name: BookLinks.handler)
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.isInspectable = true
+        SiteAppearance.track(webView)
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
+        // A book's folded header pins in the bar's line, so nothing may
+        // fade or blur it there; the container's band backs the clock and
+        // sets the insets itself.
+        if isBook {
+            webView.scrollView.topEdgeEffect.isHidden = true
+            webView.scrollView.contentInsetAdjustmentBehavior = .never
+        }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(textSizeChanged),
+            name: UIContentSizeCategory.didChangeNotification, object: nil
+        )
+        let refresh = UIRefreshControl()
+        refresh.addTarget(self, action: #selector(pullToRefresh), for: .valueChanged)
+        webView.scrollView.refreshControl = refresh
+        urlObservation = webView.observe(\.url, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.addressChanged() }
+        }
+        webView.load(URLRequest(url: url))
+    }
+
+    private var urlObservation: NSKeyValueObservation?
+
+    /// The content controller holds its handlers strongly; drop them when
+    /// the screen goes so this browser and its web view are freed.
+    func close() {
+        urlObservation = nil
+        webView.configuration.userContentController.removeAllScriptMessageHandlers()
+        webView.stopLoading()
+    }
+
+    /// Next's router can still move the page without a link tap: the page's
+    /// close button pushes the shelf. The shelf pops to the native list, and
+    /// another book goes back here and opens on its own screen.
+    private func addressChanged() {
+        guard committed, offlineCopy == nil, let current = webView.url,
+              current.path != url.path, let link = BooksLink(current) else { return }
+        switch link {
+        case .shelf:
+            BooksNavigation.shared.open(current)
+        case .book(let book):
+            if webView.canGoBack { webView.goBack() }
+            BooksNavigation.shared.push(book)
+        }
+    }
+
+    private var bar: CGFloat?
+
+    func barChanged(_ height: CGFloat) {
+        bar = height
+        BookChrome.setBar(height, on: webView)
+    }
+
+    @objc private func textSizeChanged() {
+        TextSize.update(webView)
+    }
+
+    @objc private func pullToRefresh() {
+        if let copy = offlineCopy {
+            offlineCopy = nil
+            webView.load(URLRequest(url: copy))
+        } else {
+            webView.reload()
+        }
+    }
+
+    // MARK: Controls
+
+    /// Reads the page's hidden row into `state` for the toolbar.
+    private func readControls() {
+        webView.evaluateJavaScript("""
+        (() => {
+          const link = (label) => document.querySelector(`a[aria-label="${label}"]`)?.href ?? null;
+          const reads = [...document.querySelectorAll('nav[aria-label="Other reads"] a')].map((a) => ({
+            label: a.getAttribute("aria-label"), href: a.href,
+          }));
+          let font = null, theme = null;
+          try { font = localStorage.getItem("font-preference"); theme = localStorage.getItem("theme"); } catch (_) {}
+          return JSON.stringify({
+            audible: link("Listen on Audible"), notion: link("View in Notion"), reads,
+            font: font || document.documentElement.dataset.bookFont || "georgia",
+            theme: theme || "system",
+          });
+        })()
+        """) { [weak self] result, _ in
+            guard let self, let json = result as? String,
+                  let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+            else { return }
+            state.audible = (object["audible"] as? String).flatMap(URL.init(string:))
+            state.notion = (object["notion"] as? String).flatMap(URL.init(string:))
+            state.reads = (object["reads"] as? [[String: String]] ?? []).compactMap { read in
+                guard let label = read["label"], let href = read["href"], let url = URL(string: href)
+                else { return nil }
+                // "Previous read: 1st read" (ReadNavigation.tsx).
+                let previous = label.hasPrefix("Previous")
+                let title = label
+                return BookPageState.Read(label: title, url: url, previous: previous)
+            }
+            state.font = object["font"] as? String ?? "georgia"
+            state.theme = object["theme"] as? String ?? SiteAppearance.theme
+            state.loaded = true
+        }
+    }
+
+    /// Clicks the page's own hidden control, with its default action held
+    /// back: the site's handler runs (its analytics event), and the app does
+    /// the rest natively.
+    private func press(_ selector: String) {
+        let quoted = String(data: try! JSONSerialization.data(withJSONObject: [selector]), encoding: .utf8)!
+        webView.evaluateJavaScript("""
+        (() => {
+          const control = document.querySelector(\(quoted)[0]);
+          if (!control) return;
+          control.addEventListener("click", (event) => event.preventDefault(), { once: true });
+          control.click();
+        })(); null
+        """)
+    }
+
+    func setFont(_ font: String) {
+        state.font = font
+        SiteFont.set(font, on: webView)
+    }
+
+    func setTheme(_ theme: String) {
+        state.theme = theme
+        SiteAppearance.choose(theme, on: webView)
+    }
+
+    func copyLink() {
+        press(#"[aria-label="Copy link"], [aria-label="Link copied"]"#)
+        UIPasteboard.general.url = pageURL
+    }
+
+    func sharePage() {
+        share(pageURL)
+    }
+
+    func openAudible() {
+        press(#"a[aria-label="Listen on Audible"]"#)
+        if let link = state.audible { present(link) }
+    }
+
+    func openNotion() {
+        press(#"a[aria-label="View in Notion"]"#)
+        if let link = state.notion { present(link) }
+    }
+
+    /// Another reading of the book opens on its own screen; the site
+    /// replaces the page, the app keeps Back to this one.
+    func openRead(_ link: URL) {
+        follow(link)
+    }
+
+    /// The book's address without the passage a search opened it at.
+    private var pageURL: URL {
+        let current = offlineCopy ?? webView.url ?? url
+        guard var parts = URLComponents(url: current, resolvingAgainstBaseURL: false) else { return current }
+        let kept = (parts.queryItems ?? []).filter { $0.name != "hl" }
+        parts.queryItems = kept.isEmpty ? nil : kept
+        parts.fragment = nil
+        return parts.url ?? current
+    }
+
+    // MARK: Links
+
+    /// Opens a link as a tap on it would.
+    private func follow(_ link: URL) {
+        // The tap's haptic already played (SiteHaptics).
+        let navigation = BooksNavigation.shared
+        // A book opens on the Books tab, whichever stack this page is on.
+        if navigation.open(link) {
+            AppNavigation.shared.show(.books)
+            return
+        }
+        guard let host = link.host?.lowercased(), SiteTab.isSiteHost(host) else {
+            present(link)
+            return
+        }
+        // Another section switches to its tab; a page with none (the
+        // manual, the routine) opens on this stack.
+        if !SiteBrowser.show(link) { navigation.push(link) }
+    }
+
+    private func present(_ link: URL) {
+        guard link.scheme == "https" || link.scheme == "http",
+              var top = webView.window?.rootViewController else { return }
+        while let next = top.presentedViewController { top = next }
+        top.present(SFSafariViewController(url: link), animated: true)
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == SiteHaptics.handler {
+            SiteHaptics.play()
+        } else if message.name == BookLinks.handler,
+                  let href = message.body as? String, let link = URL(string: href) {
+            follow(link)
+        }
+    }
+
+    // MARK: Navigation
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor action: WKNavigationAction,
+        preferences: WKWebpagePreferences
+    ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
+        guard action.targetFrame?.isMainFrame != false, let target = action.request.url else {
+            return (.allow, preferences)
+        }
+        if pendingCopy != nil {
+            pendingCopy = nil
+            preferences.allowsContentJavaScript = false
+            return (.allow, preferences)
+        }
+        let scheme = target.scheme?.lowercased()
+        if scheme == "mailto" || scheme == "tel" || scheme == "sms" {
+            await UIApplication.shared.open(target)
+            return (.cancel, preferences)
+        }
+        // The first page and its redirects, a reload, and moves within the page.
+        if !committed || action.navigationType == .reload || action.navigationType == .backForward
+            || isSameDocument(target) {
+            return (.allow, preferences)
+        }
+        // A full page load the site starts itself (a book opened from its
+        // notes on a phone) opens natively too.
+        follow(target)
+        return (.cancel, preferences)
+    }
+
+    private func isSameDocument(_ target: URL) -> Bool {
+        guard let current = webView.url else { return false }
+        return current.host == target.host && current.path == target.path && current.query == target.query
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        committed = true
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        webView.scrollView.refreshControl?.endRefreshing()
+        TextSize.update(webView)
+        if let bar { BookChrome.setBar(bar, on: webView) }
+        readControls()
+        if offlineCopy == nil, let current = webView.url, current.scheme == "https" {
+            OfflinePages.save(webView, for: current)
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        webView.scrollView.refreshControl?.endRefreshing()
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        didFailProvisionalNavigation navigation: WKNavigation!,
+        withError error: Error
+    ) {
+        webView.scrollView.refreshControl?.endRefreshing()
+        guard OfflinePages.isOffline(error),
+              let failed = (error as NSError).userInfo[NSURLErrorFailingURLErrorKey] as? URL,
+              let data = OfflinePages.copy(of: failed) else { return }
+        pendingCopy = failed
+        offlineCopy = failed
+        webView.load(data, mimeType: "application/x-webarchive", characterEncodingName: "utf-8", baseURL: failed)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if webView.url == nil {
+            webView.load(URLRequest(url: url))
+        } else {
+            webView.reload()
+        }
+    }
+
+    /// target=_blank links.
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for action: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if let link = action.request.url { follow(link) }
+        return nil
+    }
+
+    /// A long press on a link: Open, Share and Copy Link, as in the tabs.
+    func webView(
+        _ webView: WKWebView,
+        contextMenuConfigurationForElement elementInfo: WKContextMenuElementInfo,
+        completionHandler: @escaping (UIContextMenuConfiguration?) -> Void
+    ) {
+        guard let link = elementInfo.linkURL, link.scheme == "https" || link.scheme == "http" else {
+            completionHandler(nil)
+            return
+        }
+        completionHandler(UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+            UIMenu(children: [
+                UIAction(title: "Open", image: Icon.image(Icon.bold("ArrowUpRight"))) { [weak self] _ in
+                    self?.follow(link)
+                },
+                UIAction(title: "Share…", image: Icon.image(Icon.bold("Export"))) { [weak self] _ in
+                    self?.share(link)
+                },
+                UIAction(title: "Copy Link", image: Icon.image(Icon.bold("Link"))) { _ in
+                    UIPasteboard.general.url = link
+                },
+            ])
+        })
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        contextMenuForElement elementInfo: WKContextMenuElementInfo,
+        willCommitWithAnimator animator: UIContextMenuInteractionCommitAnimating
+    ) {
+        guard let link = elementInfo.linkURL else { return }
+        animator.addCompletion { [weak self] in self?.follow(link) }
+    }
+
+    private func share(_ link: URL) {
+        guard var top = webView.window?.rootViewController else { return }
+        while let next = top.presentedViewController { top = next }
+        let sheet = UIActivityViewController(activityItems: [link], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = webView
+        top.present(sheet, animated: true)
+    }
+}

@@ -1,0 +1,694 @@
+import SwiftUI
+import UIKit
+
+/// The Books tab: the shelf of covers from books.chappyasel.com, searched,
+/// sorted and filtered natively, with each book's page live on the stack.
+struct BooksView: View {
+    @State private var navigation = BooksNavigation.shared
+
+    init() {
+        // Large titles in the site's serif (Books and More).
+        UINavigationBar.appearance().largeTitleTextAttributes = [
+            .font: BooksInk.largeTitleFont,
+            .foregroundColor: UIColor(BooksInk.foreground),
+        ]
+    }
+
+    var body: some View {
+        NavigationStack(path: $navigation.path) {
+            ShelfView()
+                .navigationDestination(for: BooksPage.self) { BookPageView(page: $0) }
+        }
+    }
+}
+
+/// The site's ink colors (`--foreground`, `--muted-foreground` in
+/// `src/styles/globals.css`), light and dark.
+enum BooksInk {
+    static let foreground = dynamic(light: (65, 60, 57), dark: (214, 211, 209))
+    static let muted = dynamic(light: (86, 81, 77), dark: (194, 191, 188))
+    /// `SearchMark`: amber-500 or, dark, amber-300 at a quarter.
+    static let mark = dynamic(light: (245, 158, 11), dark: (252, 211, 77)).opacity(0.25)
+    static let background = Color("LaunchBackground")
+
+    private static func dynamic(light: (Int, Int, Int), dark: (Int, Int, Int)) -> Color {
+        Color(UIColor { traits in
+            let c = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: CGFloat(c.0) / 255, green: CGFloat(c.1) / 255, blue: CGFloat(c.2) / 255, alpha: 1)
+        })
+    }
+
+    /// The bar's large title: Georgia Bold at the large title's size.
+    static var largeTitleFont: UIFont {
+        let font = UIFont(name: "Georgia-Bold", size: 34) ?? .boldSystemFont(ofSize: 34)
+        return UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font)
+    }
+
+    static func serif(_ size: CGFloat, bold: Bool = false, relativeTo style: Font.TextStyle) -> Font {
+        .custom(bold ? "Georgia-Bold" : "Georgia", size: size, relativeTo: style)
+    }
+}
+
+/// The shelf's search field, under the bar only while it's open: the bar's
+/// magnifying glass opens it, and closing it takes it away again, so the
+/// shelf rests with its title and covers and no field. The shelf scrolls
+/// back to the top as it opens and closes.
+private struct ShelfSearch: ViewModifier {
+    @Binding var active: Bool
+    @Binding var query: String
+
+    func body(content: Content) -> some View {
+        if active {
+            content.searchable(
+                text: $query,
+                isPresented: $active,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "Search titles, authors, and notes"
+            )
+        } else {
+            content
+        }
+    }
+}
+
+private struct NoteSearchKey: Equatable {
+    let query: String?
+    let attempt: Int
+}
+
+private struct MenuChoice: Equatable {
+    let field: ShelfSortField
+    let ascending: Bool
+    let filters: ShelfFilters
+    let size: ShelfSize
+    let zoomOut: Bool
+    let hideHeaders: Bool
+}
+
+/// Which reading stats the sheet opens on: all time, or one year.
+private struct StatsScope: Identifiable {
+    let id: String
+}
+
+private struct ShelfView: View {
+    @State private var store = BooksStore.shared
+    @State private var navigation = BooksNavigation.shared
+    @State private var taps = 0
+    @State private var noteAttempt = 0
+    @State private var statsScope: StatsScope?
+    @State private var isVisible = false
+    @State private var searching = false
+    /// Whether the large title has folded into the bar.
+    @State private var folded = false
+    @Environment(\.scenePhase) private var scenePhase
+    private static let top = "shelf-top"
+
+    /// The site's name for the shelf when the large title has room for it
+    /// (16pt margins), else its short form.
+    private static func title(width: CGFloat) -> String {
+        let full = "Chappy\u{2019}s Book Notes"
+        let needed = (full as NSString).size(withAttributes: [.font: BooksInk.largeTitleFont]).width
+        return needed <= width - 32 ? full : "Book Notes"
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    content(viewport: geometry.size)
+                        .padding(.horizontal)
+                        .padding(.top, 8)
+                        .id(Self.top)
+                }
+                .onChange(of: navigation.scrollToTopRequests) {
+                    withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
+                }
+                .onScrollGeometryChange(for: Bool.self) { scroll in
+                    scroll.contentOffset.y + scroll.contentInsets.top > 44
+                } action: { _, now in
+                    withAnimation(.easeInOut(duration: 0.2)) { folded = now }
+                }
+            }
+            .navigationTitle(Self.title(width: geometry.size.width))
+        }
+        .modifier(ShelfSearch(active: $searching, query: $store.query))
+        .simultaneousGesture(pinch)
+        .background(BooksInk.background.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { statsScope = StatsScope(id: "all") } label: {
+                    Label("Reading Stats", image: Icon.bold("ChartBar"))
+                }
+            }
+            // The bar's own small title would be the system sans; this one
+            // stays in the large title's serif, with the short name when the
+            // full one doesn't fit between the buttons.
+            ToolbarItem(placement: .principal) {
+                ViewThatFits(in: .horizontal) {
+                    Text("Chappy\u{2019}s Book Notes")
+                    Text("Book Notes")
+                }
+                .font(BooksInk.serif(17, bold: true, relativeTo: .headline))
+                .foregroundStyle(BooksInk.foreground)
+                .lineLimit(1)
+                .opacity(folded ? 1 : 0)
+                .accessibilityHidden(!folded)
+            }
+            // One group, packed closer than the bar's default spacing.
+            ToolbarItem(placement: .topBarTrailing) {
+                HStack(spacing: 2) {
+                    Button { searching = true } label: {
+                        Label("Search", image: Icon.bold("MagnifyingGlass"))
+                    }
+                    if !store.zoomOut { filtersMenu }
+                    sortMenu
+                    viewMenu
+                }
+            }
+        }
+        .sheet(item: $statsScope) { scope in
+            ReadingStatsSheet(initialScope: scope.id)
+        }
+        .refreshable { await store.refresh() }
+        .task { await store.refreshIfStale() }
+        .task(id: NoteSearchKey(query: store.noteQuery, attempt: noteAttempt)) {
+            await store.searchNotes(store.noteQuery)
+        }
+        .onChange(of: store.query) { _, query in
+            // The full view has no search, as on the site: typing leaves it.
+            if !query.isEmpty, store.zoomOut { withAnimation { store.zoomOut = false } }
+        }
+        .onAppear {
+            isVisible = true
+            ShelfAnalytics.shelfShown()
+        }
+        .onDisappear { isVisible = false }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                if isVisible { ShelfAnalytics.shelfShown() }
+                Task { await store.refreshIfStale() }
+            } else if phase == .background {
+                ShelfAnalytics.visitEnded()
+            }
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: taps)
+        .sensoryFeedback(.selection, trigger: MenuChoice(
+            field: store.sortField, ascending: store.ascending, filters: store.filters,
+            size: store.size, zoomOut: store.zoomOut, hideHeaders: store.hideHeaders
+        ))
+    }
+
+    @ViewBuilder private func content(viewport: CGSize) -> some View {
+        if store.books.isEmpty {
+            if store.loadFailed {
+                ContentUnavailableView {
+                    Label("The shelf failed to load.", systemImage: "books.vertical")
+                } actions: {
+                    Button("Try Again") { Task { await store.refresh() } }
+                }
+                .padding(.top, 80)
+            } else {
+                ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
+            }
+        } else if store.sections.isEmpty && !store.showsNoteMatches {
+            ContentUnavailableView {
+                Label("No books match your filters", systemImage: "book")
+            } description: {
+                Text("Try adjusting filters to see more results")
+            } actions: {
+                Button("Clear all filters", systemImage: "xmark") { store.clearFilters() }
+            }
+            .padding(.top, 80)
+        } else {
+            LazyVStack(alignment: .leading, spacing: store.zoomOut ? 16 : 32) {
+                ForEach(store.sections) { section in
+                    VStack(alignment: .leading, spacing: store.zoomOut ? 8 : 16) {
+                        if !(store.zoomOut && store.hideHeaders) { heading(section) }
+                        LazyVGrid(columns: columns(viewport: viewport), spacing: store.zoomOut ? ShelfZoom.gap : 16) {
+                            ForEach(section.books) { book in
+                                Button {
+                                    taps += 1
+                                    navigation.push(book.pageURL)
+                                } label: {
+                                    ShelfCover(book: book, size: store.size, zoomOut: store.zoomOut)
+                                }
+                                .buttonStyle(PressedScale())
+                                .bookMenu(book) { navigation.push(book.pageURL) }
+                            }
+                        }
+                    }
+                }
+                if store.showsNoteMatches {
+                    noteMatches
+                }
+            }
+            .padding(.bottom, 32)
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: store.size)
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: store.zoomOut)
+        }
+    }
+
+    /// Covers as wide as the size allows, or, zoomed out, small enough to
+    /// put every book on one screen when they fit.
+    private func columns(viewport: CGSize) -> [GridItem] {
+        guard store.zoomOut else {
+            return [GridItem(.adaptive(minimum: store.size.minimumWidth), spacing: 16)]
+        }
+        let count = store.sections.reduce(0) { $0 + $1.books.count }
+        let width = ShelfZoom.coverWidth(
+            count: count,
+            width: viewport.width - 32,
+            height: viewport.height - (store.hideHeaders ? 24 : 72)
+        )
+        return [GridItem(.adaptive(minimum: width, maximum: width), spacing: ShelfZoom.gap)]
+    }
+
+    /// A section header with its count, "2025 (54)". Read-date years open
+    /// that year's reading stats, as the site's year headers do.
+    @ViewBuilder private func heading(_ section: ShelfSection) -> some View {
+        if store.sortField == .finished, Int(section.id) != nil {
+            Button {
+                statsScope = StatsScope(id: section.id)
+            } label: {
+                SectionHeading(text: section.id, count: section.countLabel, compact: store.zoomOut)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows reading stats for \(section.id)")
+        } else {
+            SectionHeading(text: section.id, count: section.countLabel, compact: store.zoomOut)
+        }
+    }
+
+    /// Pinching in steps down a size and then to the full view; pinching
+    /// out steps back, as Photos does with its grid.
+    private var pinch: some Gesture {
+        MagnifyGesture(minimumScaleDelta: 0.05).onEnded { value in
+            let scale = value.magnification
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                if scale < 0.8 {
+                    switch (store.zoomOut, store.size) {
+                    case (true, _): break
+                    case (false, .L): store.size = .M
+                    case (false, .M): store.size = .S
+                    case (false, .S): store.zoomOut = true
+                    }
+                } else if scale > 1.25 {
+                    switch (store.zoomOut, store.size) {
+                    case (true, _): store.zoomOut = false
+                    case (false, .S): store.size = .M
+                    case (false, .M): store.size = .L
+                    case (false, .L): break
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Notes matches
+
+    @ViewBuilder private var noteMatches: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeading(text: "Mentioned in Notes")
+            if store.noteSearchFailed && store.noteRows.isEmpty {
+                HStack(spacing: 12) {
+                    Text("The notes search failed.")
+                    Button("Try Again") { noteAttempt += 1 }
+                }
+                .font(BooksInk.serif(14, relativeTo: .subheadline))
+                .foregroundStyle(BooksInk.muted)
+            } else if store.noteRows.isEmpty {
+                Text("Searching notes")
+                    .font(BooksInk.serif(14, relativeTo: .subheadline))
+                    .foregroundStyle(BooksInk.muted)
+            } else {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(store.noteRows) { row in
+                        Button {
+                            taps += 1
+                            navigation.push(noteURL(row))
+                        } label: {
+                            NoteMatchRow(row: row)
+                        }
+                        .buttonStyle(PressedScale())
+                        .bookMenu(row.book) { navigation.push(noteURL(row)) }
+                    }
+                }
+                .padding(.horizontal, -8)
+                .opacity(store.isSearchingNotes ? 0.5 : 1)
+                .animation(.easeInOut(duration: 0.15), value: store.isSearchingNotes)
+            }
+        }
+    }
+
+    /// Opens the book at the passage, with the search marked there
+    /// (`noteMatchHref`).
+    private func noteURL(_ row: NoteRow) -> URL {
+        let highlight = store.query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return BooksLink.bookURL(
+            row.book.id,
+            query: highlight.isEmpty ? [] : [URLQueryItem(name: "hl", value: highlight)],
+            anchor: row.anchor
+        )
+    }
+
+    // MARK: Menus
+
+    private var sortMenu: some View {
+        Menu {
+            Picker("Sort By", selection: Binding(get: { store.sortField }, set: { store.pickSort($0) })) {
+                ForEach(ShelfSortField.allCases) { field in
+                    Label(field.label, image: field.icon).tag(field)
+                }
+            }
+            .pickerStyle(.inline)
+            Picker("Order", selection: $store.ascending) {
+                Label(ShelfSortField.orderLabel(ascending: true), image: Icon.bold("SortAscending")).tag(true)
+                Label(ShelfSortField.orderLabel(ascending: false), image: Icon.bold("SortDescending")).tag(false)
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label("Sort", image: Icon.bold(store.ascending ? "SortAscending" : "SortDescending"))
+        }
+    }
+
+    /// Cover size, the full view, and sharing the shelf as it looks.
+    private var viewMenu: some View {
+        Menu {
+            if !store.zoomOut {
+                Picker("Book Size", selection: $store.size) {
+                    ForEach(ShelfSize.allCases) { size in
+                        Label(size.label, image: size.icon).tag(size)
+                    }
+                }
+                .pickerStyle(.inline)
+            }
+            Section {
+                Button {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { store.zoomOut.toggle() }
+                } label: {
+                    Label(
+                        store.zoomOut ? "Exit Full View" : "View Entire Bookshelf",
+                        image: Icon.bold(store.zoomOut ? "ArrowsIn" : "ArrowsOut")
+                    )
+                }
+                if store.zoomOut {
+                    Toggle(isOn: $store.hideHeaders) {
+                        Label("One Seamless Grid", image: Icon.bold("SquaresFour"))
+                    }
+                }
+            }
+            Section {
+                ShareLink(item: store.shareURL) {
+                    Label("Share Shelf", image: Icon.bold("Export"))
+                }
+                Button { UIPasteboard.general.url = store.shareURL } label: {
+                    Label("Copy Shelf Link", image: Icon.bold("Link"))
+                }
+            }
+        } label: {
+            Label("View", image: Icon.bold("DotsThree"))
+        }
+    }
+
+    private var filtersMenu: some View {
+        Menu {
+            Menu {
+                Picker("Tag Order", selection: $store.tagSortMode) {
+                    ForEach(TagSortMode.allCases) { mode in
+                        Label(mode.label, image: mode.icon).tag(mode)
+                    }
+                }
+                .pickerStyle(.menu)
+                .menuActionDismissBehavior(.disabled)
+                ForEach(store.filterTags, id: \.tag) { item in
+                    Toggle(isOn: Binding(
+                        get: { store.filters.tags.contains(item.tag) },
+                        set: { on in
+                            if on != store.filters.tags.contains(item.tag) { store.filters.toggle(item.tag) }
+                        }
+                    )) {
+                        Text(item.count.map { "\(item.tag) \($0)" } ?? item.tag)
+                    }
+                    .menuActionDismissBehavior(.disabled)
+                }
+            } label: {
+                Label(ShelfFilterWords.tags, image: Icon.bold("Tag"))
+            }
+            ForEach(ShelfSwitch.allCases) { toggle in
+                Toggle(isOn: Binding(
+                    get: { store.filters.isOn(toggle) },
+                    set: { store.filters.set(toggle, $0) }
+                )) {
+                    Label(toggle.label, image: toggle.icon)
+                }
+            }
+            Picker(selection: $store.filters.minRating) {
+                Text("Any").tag(Int?.none)
+                ForEach(ShelfFilterWords.minRatingStars, id: \.self) { stars in
+                    Text(stars == 1 ? "1 Star" : "\(stars) Stars").tag(Int?.some(stars))
+                }
+            } label: {
+                Label(ShelfFilterWords.minRating, image: Icon.bold("Star"))
+            }
+            .pickerStyle(.menu)
+            if store.filters.isActive {
+                Section {
+                    Button { store.filters = ShelfFilters() } label: {
+                        Label(ShelfFilterWords.clear, image: Icon.bold("X"))
+                    }
+                }
+            }
+        } label: {
+            // The site's filter drawer icon (`FilterDrawer`), filled while
+            // filters are on (a selected control state, AGENTS.md).
+            Label(ShelfFilterWords.title, image: store.filters.isActive
+                  ? Icon.fill("SlidersHorizontal") : Icon.bold("SlidersHorizontal"))
+        }
+    }
+}
+
+private struct SectionHeading: View {
+    let text: String
+    var count: String?
+    var compact = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(text)
+                .font(BooksInk.serif(compact ? 17 : 24, bold: true, relativeTo: compact ? .headline : .title2))
+                .foregroundStyle(BooksInk.foreground)
+            if let count {
+                Text(count)
+                    .font(BooksInk.serif(compact ? 12 : 14, relativeTo: .subheadline))
+                    .foregroundStyle(BooksInk.muted)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+private extension View {
+    /// A long press on a book: Open, Share and Copy Link over its cover, the
+    /// menu a long press on a link gives in the web tabs. Covers are buttons
+    /// on the web shelf, so this is the only place books get it.
+    func bookMenu(_ book: ShelfBook, open: @escaping () -> Void) -> some View {
+        contextMenu {
+            Button(action: open) { Label("Open", image: Icon.bold("ArrowUpRight")) }
+            ShareLink(item: book.pageURL) { Label("Share…", image: Icon.bold("Export")) }
+            Button {
+                UIPasteboard.general.url = book.pageURL
+                ShelfAnalytics.linkCopied(book)
+            } label: {
+                Label("Copy Link", image: Icon.bold("Link"))
+            }
+        } preview: {
+            Color.clear
+                .frame(width: 240, height: 360)
+                .overlay { CoverArt(book: book, width: 640) }
+                .clipped()
+        }
+    }
+}
+
+/// The site's card press (`cardPressedScale`).
+private struct PressedScale: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.975 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+/// One cover as the shelf shows it on a phone: the jacket, rounded, with the
+/// site's status badges at its top corner. The title overlay is a hover
+/// effect on the site, so a touch screen never shows it. Zoomed out, the
+/// site drops every overlay (its XS card), and so does this.
+private struct ShelfCover: View {
+    let book: ShelfBook
+    var size: ShelfSize = .M
+    var zoomOut = false
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: zoomOut ? 3 : size == .S ? 8 : 12, style: .continuous)
+        Color.clear
+            .aspectRatio(2 / 3, contentMode: .fit)
+            .overlay {
+                CoverArt(book: book, width: zoomOut ? 128 : size == .L ? 1080 : 640)
+                if book.coverUrl == nil, !zoomOut { placeholder }
+            }
+            .clipShape(shape)
+            .overlay {
+                if colorScheme == .dark { shape.strokeBorder(.white.opacity(0.14), lineWidth: zoomOut ? 0.5 : 1) }
+            }
+            .overlay(alignment: .topLeading) {
+                if !zoomOut { badges.padding(size == .S ? 6 : 10) }
+            }
+            .shadow(color: .black.opacity(zoomOut ? 0.08 : 0.12), radius: zoomOut ? 2 : 10, y: zoomOut ? 1 : 5)
+            .contentShape(shape)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(book.title) by \(book.author)")
+            .accessibilityAddTraits(.isButton)
+    }
+
+    private var placeholder: some View {
+        VStack(spacing: 4) {
+            Text(book.title)
+                .font(BooksInk.serif(14, bold: true, relativeTo: .subheadline))
+                .foregroundStyle(BooksInk.foreground)
+                .lineLimit(3)
+            Text(book.author)
+                .font(BooksInk.serif(12, relativeTo: .caption))
+                .lineLimit(2)
+            if let year = book.publicationYear {
+                Text(String(year)).font(BooksInk.serif(12, relativeTo: .caption))
+            }
+        }
+        .foregroundStyle(BooksInk.muted)
+        .multilineTextAlignment(.center)
+        .padding(16)
+    }
+
+    @ViewBuilder private var badges: some View {
+        let items = badgeItems
+        if !items.isEmpty {
+            let palette = CoverColor.palette(book.coverColor)
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(items, id: \.text) { item in
+                    BadgeView(symbol: item.symbol, text: item.text, palette: palette, fontSize: badgeFontSize)
+                }
+            }
+        }
+    }
+
+    /// The site's badge text per size: 10, 11 and 12 px.
+    private var badgeFontSize: CGFloat {
+        switch size {
+        case .S: 10
+        case .M: 11
+        case .L: 12
+        }
+    }
+
+    private var badgeItems: [(symbol: String, text: String)] {
+        var items: [(String, String)] = []
+        // The site's badge icons (`BookCard`).
+        if book.isReading { items.append((Icon.bold("BookOpen"), "Reading")) }
+        if book.isAbandoned {
+            items.append((Icon.bold("BookmarkSimple"), book.abandonedPercent.map { "Abandoned \($0)%" } ?? "Abandoned"))
+        }
+        if book.readNumber > 1 {
+            let n = book.readNumber
+            items.append((Icon.bold("ArrowsClockwise"), n == 2 ? "2nd Read" : n == 3 ? "3rd Read" : "\(n)th Read"))
+        }
+        if !book.hasNotes { items.append((Icon.bold("FileText"), "No Notes")) }
+        return items.map { (symbol: $0.0, text: $0.1) }
+    }
+}
+
+/// A status badge in the cover's own tint (`BookCard.module.css` `.badge`).
+private struct BadgeView: View {
+    let symbol: String
+    let text: String
+    let palette: CoverColor.Palette
+    var fontSize: CGFloat = 11
+
+    var body: some View {
+        let wash = color(palette.wash)
+        let ink = color(palette.foreground)
+        HStack(spacing: 4) {
+            Image(symbol)
+                .resizable()
+                .scaledToFit()
+                .frame(width: fontSize, height: fontSize)
+                .opacity(0.75)
+            Text(text)
+        }
+        .font(BooksInk.serif(fontSize, relativeTo: .caption2))
+        .foregroundStyle(ink)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background(wash.opacity(0.94), in: Capsule())
+        .overlay(Capsule().strokeBorder(mix(palette.foreground, palette.wash, 0.14), lineWidth: 1))
+    }
+
+    private func color(_ c: CoverColor.RGB) -> Color {
+        Color(red: c.r / 255, green: c.g / 255, blue: c.b / 255)
+    }
+
+    private func mix(_ a: CoverColor.RGB, _ b: CoverColor.RGB, _ amount: Double) -> Color {
+        color(.init(r: a.r * amount + b.r * (1 - amount),
+                    g: a.g * amount + b.g * (1 - amount),
+                    b: a.b * amount + b.b * (1 - amount)))
+    }
+}
+
+/// A notes match: a small cover, title over author and year, and the
+/// passage with the search marked (`BookNoteMatches.tsx`).
+private struct NoteMatchRow: View {
+    let row: NoteRow
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            Color.clear
+                .frame(width: 56, height: 84)
+                .overlay { CoverArt(book: row.book, width: 256) }
+                .clipShape(RoundedRectangle(cornerRadius: 3))
+                .shadow(color: .black.opacity(0.1), radius: 1.5, y: 1)
+                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.book.title)
+                    .font(BooksInk.serif(16, bold: true, relativeTo: .body))
+                    .foregroundStyle(BooksInk.foreground)
+                    .lineLimit(1)
+                Text(byline)
+                    .font(BooksInk.serif(14, relativeTo: .subheadline))
+                    .foregroundStyle(BooksInk.muted)
+                    .lineLimit(1)
+                Text(excerpt)
+                    .font(BooksInk.serif(14, relativeTo: .subheadline))
+                    .foregroundStyle(BooksInk.muted)
+                    .lineLimit(2)
+                    .padding(.top, 4)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(8)
+        .contentShape(Rectangle())
+        .multilineTextAlignment(.leading)
+    }
+
+    private var byline: String {
+        row.book.publicationYear.map { "\(row.book.author) · \($0)" } ?? row.book.author
+    }
+
+    private var excerpt: AttributedString {
+        row.excerpt.reduce(into: AttributedString()) { text, segment in
+            var part = AttributedString(segment.text)
+            if segment.match { part.backgroundColor = BooksInk.mark }
+            text += part
+        }
+    }
+}

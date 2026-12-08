@@ -1,7 +1,14 @@
 "use client";
 
 import { searchParamsParsers } from "../lib/searchParams";
-import { DEFAULT_SORT_ORDER, type SortField, resolveSort } from "../lib/sort";
+import {
+  DEFAULT_SORT_ORDER,
+  SORT_FIELDS,
+  SORT_LABELS,
+  SORT_ORDER_LABELS,
+  type SortField,
+  resolveSort,
+} from "../lib/sort";
 import {
   BookOpenTextIcon,
   CalendarBlankIcon,
@@ -28,19 +35,26 @@ import {
   TooltipTrigger,
 } from "~/components/ui/tooltip";
 
-const SORT_OPTIONS: {
+const SORT_ICONS: Record<SortField, typeof ClockIcon> = {
+  finished: ClockIcon,
+  title: TextAaIcon,
+  rating: StarIcon,
+  publicationYear: CalendarBlankIcon,
+  runtime: HeadphonesIcon,
+  pageCount: BookOpenTextIcon,
+  color: PaletteIcon,
+};
+
+/** The sort menu, in order. The iOS app's menu is checked against it. */
+export const SORT_OPTIONS: {
   field: SortField;
   label: string;
   icon: typeof ClockIcon;
-}[] = [
-  { field: "finished", label: "Read Date", icon: ClockIcon },
-  { field: "title", label: "Title", icon: TextAaIcon },
-  { field: "rating", label: "Rating", icon: StarIcon },
-  { field: "publicationYear", label: "Published", icon: CalendarBlankIcon },
-  { field: "runtime", label: "Runtime", icon: HeadphonesIcon },
-  { field: "pageCount", label: "Pages", icon: BookOpenTextIcon },
-  { field: "color", label: "Color", icon: PaletteIcon },
-];
+}[] = SORT_FIELDS.map((field) => ({
+  field,
+  label: SORT_LABELS[field],
+  icon: SORT_ICONS[field],
+}));
 
 export function BookSort() {
   const [params, setParams] = useQueryStates({
@@ -107,7 +121,7 @@ export function BookSort() {
             </button>
           </TooltipTrigger>
           <TooltipContent>
-            <p>{order === "desc" ? "Descending" : "Ascending"}</p>
+            <p>{SORT_ORDER_LABELS[order]}</p>
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
