@@ -17,7 +17,7 @@ struct ChappyApp: App {
     }
 }
 
-/// Which tab shows, and what More has open, settable from an App Intent.
+/// Which tab shows, and what Search has open, settable from an App Intent.
 @MainActor
 @Observable
 final class AppNavigation {
@@ -25,32 +25,35 @@ final class AppNavigation {
 
     enum Destination: Hashable {
         case site(SiteTab)
-        case more
+        case search
     }
 
-    /// What More lists, each pushed on its stack.
-    enum MoreItem: Hashable {
+    /// The pages with no tab of their own, pushed on Search's stack: the
+    /// tab bar holds five, Search included (Owner, 2026-12-07).
+    enum Page: Hashable {
         case musings
         case weight
+        /// A site page with no tab (the manual, the routine).
+        case site(URL)
     }
 
     var selection: Destination = .site(.home)
-    var morePath: [MoreItem] = []
+    var searchPath: [Page] = []
 
-    func showWeight() { showMore(.weight) }
+    func showWeight() { showOnSearch(.weight) }
 
-    /// Shows a site tab, or Musings in More.
+    /// Shows a site tab, or Musings on Search's stack.
     func show(_ tab: SiteTab) {
         if tab == .musings {
-            showMore(.musings)
+            showOnSearch(.musings)
         } else {
             selection = .site(tab)
         }
     }
 
-    private func showMore(_ item: MoreItem) {
-        if morePath != [item] { morePath = [item] }
-        selection = .more
+    private func showOnSearch(_ page: Page) {
+        if searchPath != [page] { searchPath = [page] }
+        selection = .search
     }
 }
 
@@ -71,8 +74,8 @@ struct RootView: View {
                     }
                 }
             }
-            Tab("More", systemImage: "ellipsis", value: AppNavigation.Destination.more) {
-                MoreView(musingsLink: binding(for: .musings))
+            Tab(value: AppNavigation.Destination.search, role: .search) {
+                SearchView(musingsLink: binding(for: .musings))
             }
         }
         .task { SiteAppearance.start() }
@@ -101,8 +104,8 @@ struct RootView: View {
         Binding(
             get: { navigation.selection },
             set: { next in
-                if next == navigation.selection, next == .more {
-                    navigation.morePath = []
+                if next == navigation.selection, next == .search {
+                    navigation.searchPath = []
                 } else if next == navigation.selection, case let .site(tab) = next {
                     if tab == .books {
                         BooksNavigation.shared.returnToTop()

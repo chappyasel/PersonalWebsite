@@ -1,0 +1,603 @@
+{
+  "version": 1,
+  "sourceDigest": "f0b0a831fe9ea34c3a369481da7365f0779385d52882608ea1bbd337be06779e",
+  "documents": [
+    {
+      "id": "public:manual:personality-strengths-blind-spots",
+      "source": "manual",
+      "label": "Personality, Strengths & Blind Spots",
+      "target": {
+        "kind": "site",
+        "site": "manual",
+        "hash": "personality-strengths-blind-spots"
+      },
+      "metadata": [],
+      "body": "My Personality Profile Myers-Briggs: ENTJ-A (\"The Commander\") Big Five / OCEAN: Very high Conscientiousness (108) & Extraversion (106); very low Agreeableness (61) & Neuroticism (38). As in, top 1-5% most extreme for all four 😅 Gallup CliftonStrengths: My dominant themes are in the Influencing and Executing domains. Image Achiever: I work hard and possess a great deal of stamina. I take immense satisfaction in being busy and productive. I love to complete tasks, and my accomplishments fulfill me. I have a strong inner drive — an innate source of intensity, energy and power that motivates me to work hard to get things done. Arranger: I can organize, but also have a flexibility that complements this ability. I like to determine how all of the pieces and resources can be arranged for maximum productivity. I have a natural ability to coordinate people and resources for maximum effectiveness. My creative flexibility in complex situations leads to greater efficiency. Learner: I have a great desire to learn and want to continuously improve. The process of learning, rather than the outcome, excites me. I provide your teammates with a logical perspective on things. Competition: I measure my progress against the performance of others. I strive to win first place and revel in contests. I motivate yourself and others to a higher standard of performance. I can raise a group’s achievement"
+    },
+    {
+      "id": "public:manual:how-we-collaborate",
+      "source": "manual",
+      "label": "How We Collaborate",
+      "target": {
+        "kind": "site",
+        "site": "manual",
+        "hash": "how-we-collaborate"
+      },
+      "metadata": [],
+      "body": "My Time & Availability Working hours: I am effectively always working (usually 80-100 h/w 😅), but my core, most responsive hours are 9am-7pm PT. You can expect me to be highly engaged during this window. (Curious? Check out Chappy’s Core Daily Routine) Weekends: My mornings before 9am, as well as Tuesday and Thursday afternoons, are my protected deep work blocks (eg. coding, writing, researching, strategy). I will be slow to respond during these blocks. I work intensely on weekends, but I cherish this time for uninterrupted, creative deep work. Please respect this by avoiding non-urgent requests. Meetings Philosophy: I believe meetings are for two things: 1) high-bandwidth debate to solve a hard problem, and 2) efficient, team-wide status updates and alignment. Expectations: Come on time & prepared: I expect the meeting leader to arrive on time and with a clear (and ideally written) agenda. Active participation: I expect everyone on the call to be engaged and to contribute. The meeting leader is responsible for creating and facilitating these conditions. Pre-reads: A pre-read in advance is a gift to everyone in the meeting – especially if it’s more of a homework assignment rather than passive read! It's by no means required, but it is always appreciated and allows us to use our synchronous time for the highest-value and most informed discussions."
+    },
+    {
+      "id": "public:manual:communication",
+      "source": "manual",
+      "label": "Communication",
+      "target": {
+        "kind": "site",
+        "site": "manual",
+        "hash": "communication"
+      },
+      "metadata": [],
+      "body": "Note on my response time: I am often juggling a very high volume (100+) of open lines. While I will see your message, it may occasionally take me 5-8 days to respond to non-urgent pings. Please do not take this personally; it is a function of my batching system for managing focus. If you need a faster response, read on! My Communication Principles Async-first: I believe the best work happens in long, uninterrupted blocks of focus. For any complex topic, my strong preference is to start with a written, well-structured document (like a Notion or Google Doc). This allows me to engage with your ideas deeply on my own schedule and it forces clarity of thought for everyone involved. High signal-to-noise ratio: Be concise. Use bullet points. Get to the point quickly and put your rec or key question at the top. I trust you've done the deep thinking; you don't need to show all your work in the initial message. Minimal ChatGPT fluff please! Context is your responsibility: Please ask \"does Chappy have all the context he needs to make an informed decision on this?\" If no, provide the necessary background docs / links. Reducing friction is the fastest way to get a response! Default to transparency: Whenever possible, our communications should happen in shared, public channels within the team. This reduces redundant conversations, creates a shared context, and allows others to learn and"
+    },
+    {
+      "id": "public:manual:feedback",
+      "source": "manual",
+      "label": "Feedback",
+      "target": {
+        "kind": "site",
+        "site": "manual",
+        "hash": "feedback"
+      },
+      "metadata": [],
+      "body": "How to Give Me Feedback I am running a thousand miles an hour and am full of blind spots. Please help me see them! Your honest perspective is a gift that helps me and our shared mission get better. The method: (a https://books.chappyasel.com/crucial-conversations framework) Ask for permission: Because I am constantly context-switching, the most effective way to give me feedback is to first get my attention. A simple Slack message like, \"Hey Chappy, do you have 10 minutes for some feedback on X later today?\" is the perfect way to start. This allows me to switch into the right mental frame to actually hear you. Lead with the facts: Start with a neutral, specific observation. (eg. \"In the leadership sync yesterday, when we discussed the budget, I noticed we moved to a decision without hearing from the broader team.\") Share Your story: Explain the impact this had on you or the project. (eg. \"The story I told myself was that we are prioritizing speed over rigor in our financial planning, which makes me concerned about future risks.\") End with a question: Open the door for a real conversation. (eg. \"I was hoping you could help me understand your thinking there?\") How I Give Feedback My philosophy: (from https://books.chappyasel.com/radical-candor) I aim to care personally while challenging directly. I intend to address the work or behavior rather than the person, but intent doesn't"
+    },
+    {
+      "id": "public:manual:hobbies",
+      "source": "manual",
+      "label": "Hobbies",
+      "target": {
+        "kind": "site",
+        "site": "manual",
+        "hash": "hobbies"
+      },
+      "metadata": [],
+      "body": "I have two hobbies and I take both of them very seriously! Bodybuilding (Natural) Outside of tech, I live a second life as a natural bodybuilder! I’ve trained with intent and intensity for 8+ years and occasionally compete in the INBF/WNBF natural federations. I track every set, iterate my programming, and measure what matters – I even built my own app to systematize progress! One reason I love lifting is the objective daily affirmation: I walk in, hit a PR, and know definitely that I’m the best I’ve ever been! :weightlifting-app: Weightlifting App: my app for tracking and analyzing workouts Check out all my workouts here: https://weightlifting.chappyasel.com/ “From Nerd to Bodybuilder” (article): the story linking my tech mindset to lifting Reading I am a bibliomaniac. I read 50-100 books a year, and much of my personal and professional philosophy is a synthesis of frameworks from thinkers I deeply respect. If you want to understand the \"why\" behind how I operate, these books are the source material! Read my full compendium of book notes here: https://books.chappyasel.com/ A few fun reading lists… On Personal Growth & Effectiveness https://books.chappyasel.com/7-habits-of-highly-effective-people: The bible and foundational operating system for a principled and effective life. https://books.chappyasel.com/thinking-fast-and-slow: The essential guide to understanding our own"
+    },
+    {
+      "id": "public:routine:why-early",
+      "source": "routine",
+      "label": "Why So Early?",
+      "target": {
+        "kind": "site",
+        "site": "routine",
+        "hash": "why-early"
+      },
+      "metadata": [],
+      "body": "Origin story: Growing up, I was very definitively a night owl. It wasn’t until cutting for my first bodybuilding competition in 2022 when my hormones got thrown completely out of whack that I started naturally / uncontrollably waking up at 4am, 3am, and sometimes even 2am wired 😅. Ever since mid-2022, I made the permanent transition to that earlier time and haven’t looked back! Why wake up extremely early? Here are a few of my favorites: It’s easy, actually It doesn’t really take any extraordinary willpower to wake up early! Fundamentally, I’m still sleeping the same amount as anyone else would, I’m just shifting my schedule earlier. Commit to it for a couple of weeks and watch your circadian rhythm naturally shift! I get 4+ hours completely to myself That give me time to grab full control of my schedule before anyone can disturb me! I try to allocate as much of this time as I can to “eating the frog” – working on the day’s biggest and most important project Once the meetings + comms bombardment starts, my plate gets filled up will small yet urgent tasks which can easily engulf the rest of my day I can’t miss a workout When I work out this early in the morning before all meeting, it’s nearly impossible to make an excuse to miss it (not that working out too little is ever an issue 😅) I only have to shower once There are naturally two points where I have to shower daily: once"
+    },
+    {
+      "id": "public:routine:timeline:am:wake-up",
+      "source": "routine",
+      "label": "Wake Up",
+      "target": {
+        "kind": "site",
+        "site": "routine",
+        "hash": "morning"
+      },
+      "metadata": [
+        "3:45am",
+        "Morning"
+      ],
+      "body": "Alarm goes off (Apple Watch) and smart lights turn on (dimmed) Within 60s of waking stand up to get the blood flowing Head to the bathroom to weigh in. Record daily weight on spreadsheet Put on workout clothes (laid out the night before) Turn on light therapy lamp to imitate sunrise I find that 30+ mins of this significantly improves my morning alertness Hop back into bed to increase body temperature 🤖 Review my Morning Briefing (aggregated and synthesized by Hermes agent) ✅ Morning planning: Record mental state (+2 thru -2) Calendar-capacity check Today’s #1 outcome, ≤ supporting commitments Align with quarterly + weekly outcomes :sunsama: Sunsama time-blocking Gratitude etc."
+    },
+    {
+      "id": "public:routine:timeline:am:pre-workout",
+      "source": "routine",
+      "label": "Pre-Workout",
+      "target": {
+        "kind": "site",
+        "site": "routine",
+        "hash": "morning"
+      },
+      "metadata": [
+        "4:30am",
+        "Morning"
+      ],
+      "body": "Try to wait 30m+ after waking before starting to drink my pre-workout See ☕ Caffeine Ideally, I wait 60-90 mins before starting to ingest caffeine. This helps to reduce mid-afternoon drowsiness immensely. Though it’s a delicate balance between that and being lethargic in the morning or even falling back asleep accidentally “Eat the frog” – jump straight into the highest-priority project of the day before other urgent matters get in the way"
+    },
+    {
+      "id": "public:routine:timeline:am:move-to-desk",
+      "source": "routine",
+      "label": "Move To Desk",
+      "target": {
+        "kind": "site",
+        "site": "routine",
+        "hash": "morning"
+      },
+      "metadata": [
+        "5:30am",
+        "Morning"
+      ],
+      "body": "After ~1.5 hours, body temperature is high enough to move to desk Make my bed. Every single day without exception. This is the first big ☑️ which sets up a highly productive day full of ☑️s! After finishing first ~300mg of caffeine, top up with another 400mg or so and drink that over the next 30-60 mins"
+    },
+    {
+      "id": "public:routine:timeline:am:lift",
+      "source": "routine",
+      "label": "Lift",
+      "target": {
+        "kind": "site",
+        "site": "routine",
+        "hash": "morning"
+      },
+      "metadata": [
+        "6:15am",
+        "Morning"
+      ],
+      "body": "BUZZING! Head to the gym to get an hour-long lift in! Refill blender bottle with water, electrolytes (Mio), lemon juice, and a tiny bit more caffeine as a home-brewed, low-calorie substitute for Gatorade! I use :weightlifting-app: Weightlifting App – an app I built myself that’s about as analytics-heavy as a lifting app can get! Check it out 💪 Music 🎶: want to get HYPE? Listen to a mix in my RAGE or HARDcore Soundcloud playlists! Why do I lift in the morning? I can consume as much caffeine as I want! As opposed to working out in the afternoon where I have to be weary about consuming too much caffeine and not being able to sleep at night. Caffeine consumed while fasting and shortly after waking hits like no other! The morning endorphins propels me through the rest of the day I have to shower before my morning meetings. If I don’t work out then as well, that means I have to shower twice a day. Instead, I can stack the two together and save myself a bunch of time! I usually have the gym all to myself which means I can use whatever equipment I want! The gym is a great mental break / escape / transition point. Good time to switch gears in the morning after some deep work Note: I definitely am sacrificing ~10% strength + intensity in the gym"
+    },
+    {
+      "id": "public:routine:timeline:am:work",
+      "source": "routine",
+      "label": "Work",
+      "target": {
+        "kind": "site",
+        "site": "routine",
+        "hash": "morning"
+      },
+      "metadata": [
+        "7:30am",
+        "Morning"
+      ],
+      "body": "Return to work! This is some of my most productive time of the day as I have endorphins flowing and dawn is just starting to break"
+    },
+    {
+      "id": "public:routine:timeline:am:shower",
+      "source": "routine",
+      "label": "Shower",
+      "target": {
+        "kind": "site",
+        "site": "routine",
+        "hash": "morning"
+      },
+      "metadata": [
+        "7:45am",
+        "Morning"
+      ],
+      "body": "Head to shower before the sweat soaks in too much 😅 Shampoo + facial cleanser at the same time → conditioner + body wash at the same time, leave each on for 1 min. I’m getting into cold showers for purposes of hormesis – inspired by https://books.chappyasel.com/the-12-levers! Blow dry hair, deodorant, trim beard, shave, brush teeth, chapstick, facial moisturizer, facial caffeine solution, body moisturizer, sunscreen, Eau de Perfume, beard oil, hair product ↑ This is a great time to listen to an audiobook! Also easy to frequently pause to jot down notes. In fact – this is how I read all my books – by filling gaps / idle time (eg. chores, walking, etc.). SeeBook Notes!"
+    },
+    {
+      "id": "public:routine:timeline:am:breakfast",
+      "source": "routine",
+      "label": "“Breakfast”",
+      "target": {
+        "kind": "site",
+        "site": "routine",
+        "hash": "morning"
+      },
+      "metadata": [
+        "8:30am",
+        "Morning"
+      ],
+      "body": "Take morning stack! See 💊 Supp Stacks Prepare a protein shake with water base, 1 scoop whey isolate (30g protein), 1/2 scoop collagen peptides, 1/2 scoop PB2 Crunchy, a scoop of greens powder, and optionally Psyllium Husk (~350 cals) Down both while either 1) watching the sun rise and listening to a book or 2) at my desk working if I have meetings coming up that I need to prep for"
+    },
+    {
+      "id": "public:systems:at-a-glance",
+      "source": "systems",
+      "label": "At a Glance",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/systems",
+        "hash": "at-a-glance"
+      },
+      "metadata": [],
+      "body": "Origin story: It all started back in college when I read https://books.chappyasel.com/7-habits-of-highly-effective-people and wrote my first personal mission statement. Since then, I’ve gone through 20+ iterations – honing in on a system molded to how my brain works! Some parts are second nature, some are experimental, and some more are future expansions! 🧱 Foundations: who I am, what I believe, and the cues to make it automatic. 🧭 Direction & Strategy: Where I want life and career to go and the current bets to move towards it. 📆 Planning & Review Cycles: Reviews at different timescales that keep daily action and long-term direction aligned. 🚀 Execution Systems: The routines that translate direction into allocations, projects, tasks, and calendar time. 💬 Feedback & Counsel: Ways to catch blind spots, seek outside judgment, and turn useful feedback into changed behavior. 🗂️ Domain Systems: Systems for parts of a full life so productivity does not crowd out relationships, health, money, home, inner life, or fun. 🛠️ Tools & Infrastructure: The software and agents that implement the system."
+    },
+    {
+      "id": "public:systems:direction-strategy",
+      "source": "systems",
+      "label": "Direction & Strategy",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/systems",
+        "hash": "direction-strategy"
+      },
+      "metadata": [
+        "The Seven Layers"
+      ],
+      "body": "💫 Life Vision → integrated long-term picture: who I become / what I build / how I live Integrated Life Vision: A vivid 10 to 20-year picture across all life domains #1 Measure: Was I there for the people I chose, and did what I built meaningfully improve other people's lives? Six Life Domains: Self / health + vitality / relationships + belonging / work + contribution / lifestyle + experiences / resources + environment Tensions: Important goods I cannot fully maximize at the same time Standards: Whole-life floors the current strategy cannot violate 🪣 Bucket List → portfolio of long-horizon experiences / life events / objectives Key life events and objectives commensurate to leading a successful, balanced, diverse, and fulfilling life. Principles: Ongoing / categorical / amendable / objective / graduated / comprehensive / worthwhile / gratifying / aspirational / feasible Schema: Category / description / target / priority / life stage / odds / caveats / completed Bucket List Items: The actual experiences, achievements, and life events ♟️ Direction & Strategies → annual direction / bets / outcomes / non-prios / quarter map The few choices I want to shape the next 12 months. Annual Direction: What this year or chapter is principally about Annual Outcomes: Specific observable results where 12 months is a useful horizon Priorities + Allocation: What receives time / energy / money /"
+    },
+    {
+      "id": "public:systems:planning-review-cycles:deep-think-weeks-72h",
+      "source": "systems",
+      "label": "Deep Think Weeks (72h)",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/systems",
+        "hash": "planning-review-cycles"
+      },
+      "metadata": [
+        "Planning & Review Cycles"
+      ],
+      "body": "annual foundations / direction / systems review + reset Inspired in part by Bill Gates’ Think Weeks (and my own inability to sit on my hands during “vacation” 😅), I started doing Deep Think Weeks (DTWs) in 2024! For at least one week annually, I completely divorce myself from normal work and routines to read + write + think deeply. No comms, meetings, social media (or really any media at all beyond books), or day-to-day work. Inhabit an entirely different headspace achievable only through this commitment to prolonged separation. I use this distance to think about the past and the future more clearly, audit the whole system (above and below), gather feedback, make a few very important decisions, and return with new ideas and experiments to run. It’s also a great time to reset + recharge + practice gratitude! ♾️ DTW26 RAPID RECAP ♾️ I dedicated 130+ hours across 14 days (Aug 25th-Sep 8th ‘26) to Deep Think Week this year. See above and below for context. I’ll do a full writeup / blog post in the coming days and will link it here but a rapid recap will have to suffice in the meantime… This one felt particularly consequential. With AGI on the near-term horizon, I wanted to fully step outside the bubble I’m so entirely immersed in the other 350 days of the year and regain some perspective. My info diet was almost entirely books about the history of computers + AI and about life +"
+    },
+    {
+      "id": "public:systems:execution-systems:chappy-s-core-daily-routine",
+      "source": "systems",
+      "label": "Chappy’s Core Daily Routine",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/systems",
+        "hash": "execution-systems"
+      },
+      "metadata": [
+        "Execution Systems"
+      ],
+      "body": "default daily operating rhythm This is basically how my broader Personal Systems translate into what I actually do every day. Why So Early?: The logic behind the 3:45am wake-up AM: Wake / plan / deep work / lift / shower / breakfast / PM prep PM: Sunset / wind down / review / sleep Related Rants: Alertness / caffeine / supplements / sleep / getting back on track"
+    },
+    {
+      "id": "public:systems:feedback-counsel:feedback-ledger",
+      "source": "systems",
+      "label": "Feedback Ledger",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/systems",
+        "hash": "feedback-counsel"
+      },
+      "metadata": [
+        "Feedback & Counsel"
+      ],
+      "body": "capture input / synthesize themes / decide / act / follow up Input: Source / vantage point / raw observation / example Theme: Repeated evidence across people or contexts Decision: Accept / test / watch / reject Action: Behavior / conversation / system change Follow-Up: Close the loop with the person when useful"
+    },
+    {
+      "id": "public:systems:domain-systems:second-brain",
+      "source": "systems",
+      "label": "Second Brain",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/systems",
+        "hash": "domain-systems"
+      },
+      "metadata": [
+        "Domain Systems"
+      ],
+      "body": "synthesize material into original thinking + creative output Inputs: Books / notes / conversations / experience Synthesis: Connect ideas around an active question Outputs: Decisions / frameworks / writing / finished work"
+    },
+    {
+      "id": "public:systems:domain-systems:apple-watch",
+      "source": "systems",
+      "label": "Apple Watch",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/systems",
+        "hash": "domain-systems"
+      },
+      "metadata": [
+        "Domain Systems"
+      ],
+      "body": "continuous health / fitness / recovery data Signals: Sleep / activity / heart rate / recovery / workouts Use: Trends / baselines / experiments / questions"
+    },
+    {
+      "id": "public:systems:domain-systems:budget-system",
+      "source": "systems",
+      "label": "Budget System",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/systems",
+        "hash": "domain-systems"
+      },
+      "metadata": [
+        "Domain Systems"
+      ],
+      "body": "spending visibility + guardrails Visibility: Where money is going Guardrails: Categories / limits / meaningful exceptions Review: Catch drift / adjust"
+    },
+    {
+      "id": "public:systems:tools-infrastructure",
+      "source": "systems",
+      "label": "Tools & Infrastructure",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/systems",
+        "hash": "tools-infrastructure"
+      },
+      "metadata": [
+        "The Seven Layers"
+      ],
+      "body": "🧱 Core Stack :arc: Arc → browser :notion: Notion → docs :notion-calendar: Notion Calendar :sunsama: Sunsama → task management + time blocking :roam: Roam → team collab + meeting transcripts :linear: Linear → team projects + tasks 🤖 Agents :hermes: Hermes → local agent. can orchestrate ↓ :claude-code: Claude Code :codex: Codex :superset: Superset → agentic IDE :cursor: Cursor (still use VS Code on occasion) 💬 Comms :beeper: Beeper → unified messenger + MCP/CLI :superhuman: Superhuman → better email + MCP ⚙️ Mac Utils :fluidvoice: FluidVoice → OSS on-device Wispr Flow :codexbar: CodexBar → track agent max plan weekly usage :rectangle: Rectangle → window tiler :maccy: Maccy → better clipboard manager :hammerspoon: Hammerspoon → custom Mac shortcuts using Lua :betterdisplay: BetterDisplay → tweak display resolution for LG Ultrawide :raycast: Raycast → specifically emoji picker mapped to ⌘; (faster + more reliable) :coast: Coast → insurance policy mostly noTunes → No iTunes pls :1password: 1Password → password manager 🧪 Tool Experiments A running list of tools I’m testing as possible replacements or additions to the core stack."
+    },
+    {
+      "id": "public:systems:considerations",
+      "source": "systems",
+      "label": "Considerations",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/systems",
+        "hash": "considerations"
+      },
+      "metadata": [],
+      "body": "How much systemization should you apply to life? As with all things, the answer is certainly somewhere in the middle! No life vision leads to a directionless random walk. Holding onto a vision too tightly leads to stubbornness in the face of overwhelming contrary evidence. Too little routine prevents compound returns; too much creates rigidity. Too little perspective traps you in the urgency of the present; too much becomes paralyzing. Your own unique answer to ↑ defines your “style of thinking” / taste! Honing this is a lifelong pursuit. Above is a personal experiment built for my brain, my current responsibilities, and an unusually high appetite for structure. Here are the failure modes I’ve identified and am trying to watch out for: ⚙️ The system itself becomes the work 🪢 Decision latency cost of complexity 📐 Metrics distort what matters 🌀 Reflection becomes rumination ❓ Not every question needs an answer 🪤 Structure substitutes for self-trust 🧘 Systematic thinking crowds out intuition and relaxed attention 🌊 Consistency becomes resistance to change 🌱 Not every failure should be engineered away 🍀 Optimization crowds out serendipity 🤝 People don’t fit neatly into systems 🤖 A perfectly managed life stops feeling human"
+    },
+    {
+      "id": "public:musing:trust-in-the-age-of-acceleration",
+      "source": "musing",
+      "label": "Trust in the Age of Acceleration",
+      "target": {
+        "kind": "url",
+        "url": "https://www.aicollective.com/trust"
+      },
+      "metadata": [
+        "The AI Collective"
+      ],
+      "body": "Holding Society Together When Everything Is Moving Faster Than We Can Understand. How to build and preserve social trust amid AI acceleration and transformative technological change.",
+      "image": "https://www.aicollective.com/images/trust/opengraph-image.jpg"
+    },
+    {
+      "id": "public:musing:the-self-improving-ai-stack-five-layers-deep",
+      "source": "musing",
+      "label": "The Self-Improving AI Stack: Five Layers Deep",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/musings/ai-stack"
+      },
+      "metadata": [
+        "Musings"
+      ],
+      "body": "I’ve spent the past month obsessed with one question: how do you build an AI system that gets smarter every time it runs? So I built one. I curated 121 sources (63 repos, 13 papers, 24 tweets, 21 articles), deep-researched 51 of them by reading source code and documentation, and distilled everything into a self-compiling wiki that uses the same self-improving techniques it documents. The findings contradict most of what I assumed six months ago. Referenced post on X Karpathy’s tweet (50K+ likes, 15M+ views within days) showed something simple: an LLM maintaining its own markdown wiki outperforms elaborate retrieval pipelines at moderate scale. Markdown files, an index, and an agent that reads and writes them. That’s the whole stack. Most people stopped at “cool, markdown works.” They missed the deeper signal. Karpathy described a closed-loop knowledge system where the agent’s outputs become inputs to the next iteration, accumulated in a git-backed store that neither agent nor human has to curate by hand. That’s five distinct engineering problems collapsed into one self-improving stack. And almost nobody is mapping them as a unified system. I’ve been mapping them. Five layers deep. Each with a finding that breaks conventional wisdom. Each feeding the next. Together they form a loop that makes the whole system smarter every cycle. And they’re converging toward something bigger",
+      "image": "/images/musings/0402448ad8ac7e5a87b1.webp"
+    },
+    {
+      "id": "public:musing:the-human-side-of-ai-5-lessons-from-america-s-top-ai-hubs",
+      "source": "musing",
+      "label": "The Human Side of AI: 5 Lessons from America’s Top AI Hubs",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/musings/human-side-of-ai"
+      },
+      "metadata": [
+        "Musings"
+      ],
+      "body": "The heart of AI innovation isn’t found in code — it’s found in conversation. That’s the belief that sparked the GenAI Collective, which started in early 2023 in a small San Francisco apartment. Today, it has grown into the largest AI community in the United States, with chapters in each of top ten AI hubs: Austin, Boston, Chicago, Denver, Los Angeles, Miami, New York City, San Francisco, Seattle, and Washington, DC. This year, I had the rare privilege of hosting in-person events in each of these cities, spending up to four days in each exploring their distinct cultures and vibrant AI communities. Unlike typical networking events, Collective gatherings are designed for meaningful connection. Members participate in intimate ten-person discussion groups, where we have lively and insightful conversations about AI’s most pressing topics. Through countless one-on-one and group conversations, I began to see patterns emerge — shared threads and distinct differences. Here are the five key lessons I took away from this extraordinary journey. 1. Was 2024 the Year of AI Agents? Pundits proclaimed 2024 as the year of agents. But did reality match the hype? The enthusiasm was palpable, and builders rallied. Yet, the year revealed itself as one of infrastructure, not breakthrough applications. Key developments like OpenAI’s O-class models and scaled inference laid foundational groundwork,",
+      "image": "/images/musings/6d8f9556e11eb024c5f7.webp"
+    },
+    {
+      "id": "public:musing:top-10-most-provoking-reads-of-2024",
+      "source": "musing",
+      "label": "Top 10 Most Provoking Reads of 2024",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/musings/reads-2024"
+      },
+      "metadata": [
+        "Musings"
+      ],
+      "body": "In a world addicted to the junk food of TikTok takes and bite-sized opinions, books stand apart as thoughtful distillations of humanity’s collective wisdom. They help us sharpen our perspectives, make sense of complexity, and uncover enduring value in a chaotic sea of fleeting distractions. Of the 70+ books I’ve read this year, these ten have stood out to me as uniquely thought-provoking — not because they aligned with my views, but because they challenged me to rethink them. Since I’m hopelessly indecisive when it comes to favorites, I haven’t ranked them. Instead, I’ve paired each with another title that adds nuance, contrast, or a fresh perspective to the conversation! This list is simply a fun way for me to share the ideas that resonated with me — and hopefully, they’ll resonate with you, too. I’ve had so many friends ask for book recommendations recently that it felt like the perfect time to pull these together. If you’d like to dive deeper, you can find my detailed notes for each book at books.chappyasel.com. Let’s jump in! 1. Nexus Nexus: A Brief History of Information Networks from the Stone Age to AI ~ Yuval Noah Harari (2024) In summary: Nexus argues that while humans excel at building vast networks of cooperation, we struggle to ensure the information flowing through these networks remains truthful and beneficial. It illustrates how our shared fictions — like",
+      "image": "/images/musings/1c579225b6b33a7d1b51.webp"
+    },
+    {
+      "id": "public:musing:the-end-of-early-stage-venture",
+      "source": "musing",
+      "label": "The End of Early Stage Venture",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/musings/early-stage-venture"
+      },
+      "metadata": [
+        "Musings"
+      ],
+      "body": "Venture capital as we know it is doomed. If your inner monologue just exclaimed “wow, that’s a bold claim” — you’re right! However, after talking with hundreds of fellow founders, operators, and investors during our weekly GenAI Collective community events, I have yet to hear a compelling counter to this claim in light of its supporting arguments. To get a better sense of where I’m coming from, let me walk you through the seismic shifts I’m seeing playing out in Silicon Valley right now and what happens after the death of traditional venture capital as we know it. Venture Capital 1.0 Since the inception of software venture capital in the 1980s, investors have been taking the same fundamental gamble: invest in the 1% of companies with the potential to generate 100x+ returns by reaching a $100M+ run rate and $1B+ valuation, paving the way to an exit via initial public offering (IPO) or large scale M&A. Decades later, startups seeking venture funding face the same implicit requirement to tackle a $1B+ total addressable market (TAM) with a T2D3 (“triple, triple, double, double, double”) growth trajectory. In 2024, this standard venture economic model no longer applies. Why? Underlying every capital allocation is a cost-benefit analysis — and while investors are chasing the same benefit as they were in the 80s, the cost to build software has been dropping precipitously. As",
+      "image": "/images/musings/a966284bd84cf39c26d1.webp"
+    },
+    {
+      "id": "public:musing:the-apple-way",
+      "source": "musing",
+      "label": "The Apple Way",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/musings/apple-way"
+      },
+      "metadata": [
+        "Musings"
+      ],
+      "body": "Four lessons from working on the Apple Vision Pro team. The Apple Vision Pro will define a new paradigm in computing. As an AR/VR engineer working on VisionOS for the past two years and experiencing firsthand the breathtaking magic that is the VisionOS spatial computing platform, I can say this with the utmost confidence. How did we pull this off? What makes Apple so special? How has Apple secured its dominance as the most valuable company, most trusted and admired brand, and most notorious consumer product design house in the world? In my experience working on cross-functional projects with nearly every organization in Apple, there is a particular modus operandi — “the Apple way” — permeating the entire company. Below are four elements of this culture which I believe have been pivotal in elevating Apple to its zenith of innovation and value. Product Ownership The Vision Pro software team has no product managers. Instead, product is a collaborative task shared by the design, engineering, and program management teams. Feature scoping is jointly negotiated, initial designs are handed down, engineering implements and fine tunes, and program management sets guardrails. Throughout the development cycle, the dynamic between these three arms of product is constantly shifting as experimentation crystalizes into implementation. Even more unique to Apple is the enigmatic yet eminent",
+      "image": "/images/musings/2cd01ed964639931f953.webp"
+    },
+    {
+      "id": "public:musing:agi-manifesto-part-i-promise",
+      "source": "musing",
+      "label": "AGI Manifesto Part I: Promise",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/musings/agi-promise"
+      },
+      "metadata": [
+        "Musings"
+      ],
+      "body": "Source: Midjourney V5 What do Joe Biden, Elon Musk, Barack Obama, Vladimir Putin, Xi Jinping, Bill Gates, Warren Buffet, and Mark Zuckerberg all have in common? They are unanimously calling attention to the profound social, cultural, and even cosmic implications foreshadowed by the recent breakthroughs in artificial intelligence (AI). The line between creator and creation is blurring — challenging the very notion of what it means to be human. More existentially, many claim we are living on the precipice of life’s most significant evolution in its 3.7-billion-year history¹. As anyone living in Cerebral Valley will tell you, AI is the new land of opportunity. While Google Research kicked off the gold rush in 2017, it was OpenAI that roused mass awareness when it released ChatGPT to the public last November². Announced merely four months later, its successor, GPT-4, surpasses human performance on a majority of standardized tests and is too powerful for full public release³. With this blistering pace of progress, are we on the verge of some grand, culminating crescendo? Will the rate of technological advancement continue its exponential increase to near infinity? Or are we instead in the midst of a seventh AI hype cycle, with progress doomed to tail off logarithmically? In a quest to demystify the exciting world of artificial general intelligence (AGI), this four-part manifesto",
+      "image": "/images/musings/2632ac59107d8617e719.webp"
+    },
+    {
+      "id": "public:musing:the-gai-collective-a-shared-curiosity",
+      "source": "musing",
+      "label": "The GAI Collective: A Shared Curiosity",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/musings/shared-curiosity"
+      },
+      "metadata": [
+        "Musings"
+      ],
+      "body": "Is AI conscious? Can public policy keep pace with the rapid developments in AI? How will generative AI transform the creator economy? How can startups working with generative AI develop competitive moats? How do we invest in and capitalize on the generative AI boom? These were just a few of the thought provoking questions discussed at the SF GAI Summit. We are living in an exciting period of accelerating technical progress that is actively reshaping our economic and societal landscapes. We can all feel the tectonic plates shifting under our feet and are trying to predict the future’s tremors. This collective curiosity manifested at the summit as animated conversation between inquisitive minds swirled throughout the room, reminiscent of a modern Homebrew Club — fertile ground for the mushrooming of generative AI’s next great innovations, products, and companies. Discovering Generative AI I distinctly remember the spark of awe and curiosity that struck me when GPT-3 was announced in May of 2020. Books like Max Tegmark’s Life 3.0 and Ray Kurzweil’s The Singularity is Near, which provide glimpses into the future of AI and technological development, hinted that GPT-3 was a significant step towards AGI and the beginning of an important shift in the perception of the capabilities of AI. I was obsessed. Whenever someone was kind enough to lend me an ear, I would inevitably talk it",
+      "image": "/images/musings/bd9d11a2804f4ad5c170.webp"
+    },
+    {
+      "id": "public:musing:america-s-ai-ultimatum-forge-ahead-or-fall-behind",
+      "source": "musing",
+      "label": "America’s AI Ultimatum: Forge Ahead or Fall Behind",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/musings/americas-ai-ultimatum"
+      },
+      "metadata": [
+        "Musings"
+      ],
+      "body": "This week, an open letter signed by over 2,000 AI luminaries called for an immediate six-month moratorium on training giant AI systems. We view the letter as a call to arms rather than a cease fire. As a matter of national interest, America must accelerate AI development to secure its lead in artificial intelligence and develop trustworthy AI systems. By Paul Asel and Chappy Asel Source: Midjourney V5 Sometimes little happens in a decade. Sometimes a decade happens in a month. ChatGPT has taken the world by storm heralding the prospects and perils of generative artificial intelligence to a mass audience for the first time. ChatGPT reached one million users in five days, fifteen times faster than any prior app, and now over 100 million have experienced the weird and wonderous musings of generative AI. The frenetic pace of development accelerated this month as OpenAI upgraded ChatGPT with the release of GPT-4 and ChatGPT Plugins. Google announced Bard, their PaLM API, and integration with Google Workspaces. Microsoft announced integration of generative AI into many of its existing products, including a new release of Bing Chat to all users. A plethora of startups such as Anthropic, Midjourney and Runway ML have rushed their latest models to market. Open-source models such as Stanford’s Alpaca, Databrick’s Dolly, and Cerebras’ GPTs are quickly proliferating the market. The",
+      "image": "/images/musings/28e5333d6128c517dc2e.webp"
+    },
+    {
+      "id": "public:musing:can-chatgpt-generate-a-full-ios-app",
+      "source": "musing",
+      "label": "Can ChatGPT Generate a Full iOS App?",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/musings/chatgpt-ios-app"
+      },
+      "metadata": [
+        "Musings"
+      ],
+      "body": "We already know that ChatGPT has the coding interview skills to land itself a job at a top tech firm. However, job interviews are a notoriously poor predictor of on-the-job performance. So, how would ChatGPT fare performing the day-to-day tasks of a tech worker? Is the software engineering profession under an imminent existential threat? As a mobile app developer, I wanted to understand ChatGPT’s ability to design and program large-scale applications. Can it piece together an entire project and transform mobile app development into an interactive, “choose your own adventure” experience? Can ChatGPT democratize app development — placing this valuable skill in the hands of the average layperson with an original idea? Source: Midjourney ChatGPT Codes an App To evaluate ChatGPT’s app development skills, I decided to guide it through the development of a fully featured “Reddit client” iOS app. RedditGPT should have the ability to load a list of posts from a user-specified subreddit along with a “post details view” complete with comments and more. Throughout the challenge I assumed minimal prior coding experience and avoided writing a single line of code — every snippet of code driving the app had to be written entirely by ChatGPT. Getting ChatGPT on the right initial track turned out to be the most finicky and time-intensive aspect of the programming exercise. After dozens of",
+      "image": "/images/musings/dbaeb3373e010a0daf2d.webp"
+    },
+    {
+      "id": "public:musing:from-nerd-to-bodybuilder-embracing-paradoxical-passions",
+      "source": "musing",
+      "label": "From Nerd to Bodybuilder: Embracing Paradoxical Passions",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/musings/nerd-to-bodybuilder"
+      },
+      "metadata": [
+        "Musings"
+      ],
+      "body": "A photo of myself in high school in 2015 next to me posing during a bodybuilding contest in 2022 How does a shy nerd boy from high school find himself flexing on stage in front of hundreds of spectators donning little more than a G-string? Spray tanned and shaved from head to toe, I strode in front of the blinding spotlights as my name bellowed out over the PA system. Preparing to perform my solo posing routine, I masked first time jitters with a composed facade after hearing judges could sense fear like sharks smell blood in the water. Performing at a bodybuilding competition almost naked in front of a mass of ogling strangers was the culmination of a five-year journey. Once terrified at the mere thought of presenting a powerpoint in front of a small class, it hit me: how did I get here? I have been enthralled by computers and programming for as long as I can remember. Spending entire weekends squirreled away in my room, I taught myself how to write iOS applications, tinkered with Arduinos and bread board circuits, built custom computers, and reverse engineered electronic toys. Attending Thomas Jefferson, a nationally ranked magnet high school for science and technology, I identified with a peer group who shared my reclusive, geeky passions. My obsession with technology crowded out all other interests. As it became desperately clear that I needed a second hobby, I started",
+      "image": "/images/musings/506bf427a166f0504f14.webp"
+    },
+    {
+      "id": "public:project:weightlifting-app",
+      "source": "project",
+      "label": "Weightlifting App",
+      "target": {
+        "kind": "url",
+        "url": "https://apps.apple.com/us/app/id1266077653"
+      },
+      "metadata": [
+        "Swift",
+        "SwiftUI",
+        "Objective-C"
+      ],
+      "body": "A workout log with sets, one-rep max estimates, levels, and achievements. Its data powers the training stats on this site.",
+      "image": "/images/stacks/v8/512/projects-weightlifting-icon.webp"
+    },
+    {
+      "id": "public:project:homework-app",
+      "source": "project",
+      "label": "Homework App",
+      "target": {
+        "kind": "url",
+        "url": "https://softwar.io/app/homework-app"
+      },
+      "metadata": [
+        "Objective-C"
+      ],
+      "body": "A high school project that became the #1 homework app on the App Store, with 338k installs and 63k monthly users.",
+      "image": "/images/stacks/v8/512/projects-homework-icon.webp"
+    },
+    {
+      "id": "public:project:meta-kb",
+      "source": "project",
+      "label": "meta-kb",
+      "target": {
+        "kind": "url",
+        "url": "https://github.com/chappyasel/meta-kb"
+      },
+      "metadata": [
+        "TypeScript",
+        "Bun"
+      ],
+      "body": "An AI-written wiki on LLM agents that checks its claims against 126 sources. Three audit rounds raised claim accuracy from 64% to 80%.",
+      "image": "/images/projects/meta-kb-tile.webp"
+    },
+    {
+      "id": "public:project:this-website",
+      "source": "project",
+      "label": "This website",
+      "target": {
+        "kind": "url",
+        "url": "https://github.com/chappyasel/PersonalWebsite"
+      },
+      "metadata": [
+        "TypeScript",
+        "Next.js",
+        "tRPC",
+        "three.js"
+      ],
+      "body": "A Next.js site with a three.js room to explore. Book notes sync from Notion, workouts from Weightlifting App, and YouTube history from Takeout.",
+      "image": "/images/projects/this-website-tile.webp"
+    },
+    {
+      "id": "public:project:liar-s-dice",
+      "source": "project",
+      "label": "Liar's Dice",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/liarsdice"
+      },
+      "metadata": [
+        "React",
+        "TypeScript"
+      ],
+      "body": "Exact odds for every possible bid, based on your hand and the dice on the table. Use them to decide whether to raise or challenge.",
+      "image": "/images/projects/liars-dice-tile.webp"
+    },
+    {
+      "id": "public:musing:fixture-edge-cases",
+      "source": "musing",
+      "label": "Café Ünïcode ’Quotes’ & Ligatures ﬁne",
+      "target": {
+        "kind": "site",
+        "site": "home",
+        "path": "/musings/fixture-edge",
+        "hash": "part two"
+      },
+      "metadata": [
+        "Fixture",
+        "",
+        "Edge é"
+      ],
+      "body": "Intro &lt;b&gt;bold&lt;/b&gt; <script>var gamification = 1;</script><style>.x{}</style> <p>Paragraph with odd　spaces</p> 😀 emoji filler words 😀 emoji filler words 😀 emoji filler words 😀 emoji filler words 😀 emoji filler words 😀 emoji filler words 😀 emoji filler words 😀 emoji filler words 😀 emoji filler words 😀 emoji filler words 😀 emoji filler words 😀 emoji filler words the needle gamification sits here trailing words after the needle trailing words after the needle trailing words after the needle trailing words after the needle trailing words after the needle trailing words after the needle trailing words after the needle trailing words after the needle trailing words after the needle trailing words after the needle "
+    },
+    {
+      "id": "public:routine:fixture-short",
+      "source": "routine",
+      "label": "Short",
+      "target": {
+        "kind": "site",
+        "site": "routine",
+        "path": "/evening/",
+        "hash": "wind-down"
+      },
+      "metadata": [
+        "9:30 PM"
+      ],
+      "body": "Wind down with <em>reading</em> &amp; tea."
+    }
+  ]
+}

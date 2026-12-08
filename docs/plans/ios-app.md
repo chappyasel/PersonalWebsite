@@ -13,10 +13,13 @@ site itself keeps updating without review.
 - `ios/`: XcodeGen project (`xcodegen generate` in `ios/`), bundle
   `com.chappyasel.site`, iOS 26, team Q82S7VERUD. The `.xcodeproj` is
   gitignored.
-  - App: native tab bar Home, Books, Lifts, Systems, More, Search (Owner,
-    2026-12-07). More is a native list holding Musings and the Weight Log on
-    its own stack; links to /musings and the Weight intent open there. Search,
-    the site's Command palette made native, is in progress. One WKWebView per site section,
+  - App: native tab bar Home, Books, Lifts, Systems, and iOS 26's search
+    tab. The Owner asked for Home, Books, Lifts, Systems, More, Search
+    (2026-12-07), but a phone's tab bar holds five, Search included; with six,
+    iOS folds Search into its own More. Musings and the Weight Log, which have
+    no tab, open on Search's stack, and its empty screen lists them (Weight
+    Log under "In the App", Musings among the site's destinations). One
+    WKWebView per site section,
     pull to refresh, swipe back, off-site links in an in-app Safari sheet,
     user agent suffix `ChappyApp/1`.
   - Widgets: Currently Reading (small, medium) and Latest (medium). Taps open
@@ -44,7 +47,7 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   text, colors, editable cells, carried weigh-in). The app only renders it.
 - `weightLog.logWeighIn`: the Shortcut's save (`exists` / `replace`), plus
   the card's three weeks as app rows.
-- `ios/Chappy/WeightLog/`: Weight Log (in More) with a today card (carried value in
+- `ios/Chappy/WeightLog/`: Weight Log (on Search's stack) with a today card (carried value in
   grey, Save, Replace confirmation, outcome line, week line, 3-week card),
   the Weeks table (frozen Week column, workbook colors, today ring, struck
   excluded days, header hints), a cell editor above the keyboard (Done,
@@ -226,6 +229,30 @@ bar stays in the serif. Search is a magnifying glass in the bar's group of
 icons (search, filters, sort, view), packed closer than the bar's default;
 the search field shows under the bar only while it's open, so the shelf
 jumps to the top as it opens and closes.
+
+Search tab (`ios/Chappy/Search/`): the site's Command palette as it shows
+on touch, drawn natively. The public index
+(`/data/universal-search-index.json`) is searched on the phone with the
+site's normalizing and ranking ported to Swift, and books and lifts come from
+`/api/search`. Parity: `src/lib/universal-search/parity/` (search- prefixed
+fixture, manifest and vectors, `pnpm generate:search-parity`) and
+`ios/ChappyTests/SearchParityTests.swift`. Gaps:
+
+- No analytics yet: the palette sends universal_search_opened,
+  result_selected, provider_settled, zero_results and group_expanded. The
+  shelf's sender is private and pins `$current_url` to the shelf, so a shared
+  sender comes first.
+- Dad's Journal never shows, since the app has no signed cookie.
+- Recent results live on the phone (UserDefaults), apart from the web views'
+  localStorage, and nothing clears them (the site clears them with a Site
+  action, which touch doesn't show).
+- SF Symbols stand in for Phosphor glyphs; page tiles use the PNG icon, so
+  they don't recolor for dark mode. Writing thumbnails load full size.
+- The search field's own close stands in for the palette's X; group headings
+  are List section headers.
+- Not covered by vectors: debounce timing, the loading skeleton, keeping
+  cached rows when a provider times out, "Show N more" animation, live-region
+  announcements, and ICU regex edge cases (`\b`, case folding outside ASCII).
 
 Theme is app-wide (`SiteAppearance` in `NativeFeel.swift`): the app reads
 the site's shared `theme` cookie, sets its windows to match (native screens

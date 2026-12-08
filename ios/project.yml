@@ -9,7 +9,7 @@ settings:
     DEVELOPMENT_TEAM: Q82S7VERUD
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: '0.1'
-    CURRENT_PROJECT_VERSION: '18'
+    CURRENT_PROJECT_VERSION: '19'
 targets:
   Chappy:
     type: application
@@ -79,6 +79,14 @@ targets:
       - path: ../src/lib/books/parity/vectors.json
         buildPhase: resources
       - path: ../src/lib/books/parity/fixture.json
+        buildPhase: resources
+      - path: ../src/lib/universal-search/parity/search-manifest.json
+        buildPhase: resources
+      - path: ../src/lib/universal-search/parity/search-vectors.json
+        buildPhase: resources
+      - path: ../src/lib/universal-search/parity/search-fixture.json
+        buildPhase: resources
+      - path: ../src/lib/universal-search/parity/search-server-fixture.json
         buildPhase: resources
     dependencies:
       - target: Chappy

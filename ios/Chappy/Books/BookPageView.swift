@@ -547,7 +547,11 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
     private func follow(_ link: URL) {
         // The tap's haptic already played (SiteHaptics).
         let navigation = BooksNavigation.shared
-        if navigation.open(link) { return }
+        // A book opens on the Books tab, whichever stack this page is on.
+        if navigation.open(link) {
+            AppNavigation.shared.show(.books)
+            return
+        }
         guard let host = link.host?.lowercased(), SiteTab.isSiteHost(host) else {
             present(link)
             return

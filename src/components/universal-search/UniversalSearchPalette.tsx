@@ -65,6 +65,13 @@ import {
   recordRecentResult,
 } from "~/lib/universal-search/recents";
 import { COMMAND_ENTRIES } from "~/lib/universal-search/registry";
+import {
+  ASYNC_GROUP_HEADINGS,
+  PALETTE_COPY,
+  PUBLIC_SOURCE_HEADINGS,
+  type PublicSourceHeading,
+  highlightParts,
+} from "~/lib/universal-search/presentation";
 import { RESULT_GROUP_PREVIEW } from "~/lib/universal-search/types";
 import type {
   CommandDestinationEntry,
@@ -161,34 +168,15 @@ function SlotGlyph({
   );
 }
 
-const ESCAPE_REGEX = /[.*+?^${}()|[\]\\]/g;
-
-/** Marks occurrences of the query (or, failing that, its words) in result
- * text, the way the AIC platform highlights matched search text. Split with
- * one capture group puts matches at odd indices. */
+/** Marks the query in result text (`highlightParts`). */
 function HighlightedText({ text, query }: { text: string; query: string }) {
-  const trimmed = query.trim();
-  if (!trimmed) return <>{text}</>;
-  let parts = text.split(
-    new RegExp(`(${trimmed.replace(ESCAPE_REGEX, "\\$&")})`, "gi"),
-  );
-  if (parts.length === 1 && /\s/.test(trimmed)) {
-    const words = trimmed
-      .split(/\s+/)
-      .filter((word) => word.length >= 2)
-      .map((word) => word.replace(ESCAPE_REGEX, "\\$&"));
-    if (words.length > 0) {
-      parts = text.split(new RegExp(`(${words.join("|")})`, "gi"));
-    }
-  }
-  if (parts.length === 1) return <>{text}</>;
   return (
     <>
-      {parts.map((part, index) =>
-        index % 2 === 1 ? (
-          <SearchMark key={index}>{part}</SearchMark>
+      {highlightParts(text, query).map((part, index) =>
+        part.match ? (
+          <SearchMark key={index}>{part.text}</SearchMark>
         ) : (
-          part
+          part.text
         ),
       )}
     </>
@@ -331,26 +319,33 @@ function RecentRow({
   );
 }
 
-const ASYNC_GROUP_PRESENTATION: Record<
-  AsyncSearchGroup,
-  { heading: string; icon: Icon }
-> = {
-  books: { heading: "Book Notes", icon: BooksIcon },
-  "public-writing": { heading: "Site", icon: PenNibIcon },
-  weightlifting: { heading: "Weightlifting", icon: BarbellIcon },
-  dad: { heading: "Dad's Journal", icon: UserIcon },
+const ASYNC_GROUP_ICONS: Record<AsyncSearchGroup, Icon> = {
+  books: BooksIcon,
+  "public-writing": PenNibIcon,
+  weightlifting: BarbellIcon,
+  dad: UserIcon,
 };
 
-/** Public-writing results split under the site's own section names, keyed by
- * the stable document-id prefixes the index generator assigns. The grouped
- * "Site" heading survives only as the provider-error label. */
-const PUBLIC_SOURCE_PRESENTATION = [
-  { prefix: "public:manual:", heading: "Manual", icon: BookOpenTextIcon },
-  { prefix: "public:routine:", heading: "Routine", icon: ClockIcon },
-  { prefix: "public:systems:", heading: "Systems", icon: GearIcon },
-  { prefix: "public:musing:", heading: "Musings", icon: PenNibIcon },
-  { prefix: "public:project:", heading: "Projects", icon: CodeIcon },
-] as const;
+const ASYNC_GROUP_PRESENTATION = Object.fromEntries(
+  Object.entries(ASYNC_GROUP_HEADINGS).map(([group, heading]) => [
+    group,
+    { heading, icon: ASYNC_GROUP_ICONS[group as AsyncSearchGroup] },
+  ]),
+) as Record<AsyncSearchGroup, { heading: string; icon: Icon }>;
+
+const PUBLIC_SOURCE_ICONS: Record<PublicSourceHeading["prefix"], Icon> = {
+  "public:manual:": BookOpenTextIcon,
+  "public:routine:": ClockIcon,
+  "public:systems:": GearIcon,
+  "public:musing:": PenNibIcon,
+  "public:project:": CodeIcon,
+};
+
+/** The public sections (`PUBLIC_SOURCE_HEADINGS`) with their glyphs. */
+const PUBLIC_SOURCE_PRESENTATION = PUBLIC_SOURCE_HEADINGS.map((source) => ({
+  ...source,
+  icon: PUBLIC_SOURCE_ICONS[source.prefix],
+}));
 
 function resultIcon(result: SearchResult): Icon {
   if (result.group === "public-writing") {
@@ -465,7 +460,7 @@ function SearchResultRow({
           <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-muted-foreground">
             {isNoteMatch && (
               <span className="mr-1.5 font-serif text-[9px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70">
-                In notes
+                {PALETTE_COPY.inNotes}
               </span>
             )}
             <HighlightedText text={result.excerpt} query={query} />
@@ -498,7 +493,7 @@ function ShowMoreRow({
       )}
     >
       <SlotGlyph icon={CaretDownIcon} />
-      <span>{`Show ${count} more`}</span>
+      <span>{PALETTE_COPY.showMore(count)}</span>
     </Command.Item>
   );
 }
@@ -511,7 +506,7 @@ function ProviderErrorRow({ group }: { group: AsyncSearchGroup }) {
       value={`provider-state:${group}:error`}
       className="px-3 py-1.5 text-xs text-muted-foreground"
     >
-      {`${heading} search unavailable`}
+      {PALETTE_COPY.unavailable(heading)}
     </Command.Item>
   );
 }
@@ -1037,7 +1032,9 @@ export function UniversalSearchPaletteContent({
                 autoCorrect="off"
                 spellCheck={false}
                 placeholder={
-                  tapFirst ? "Search..." : "Search or type a command..."
+                  tapFirst
+                    ? PALETTE_COPY.touchPlaceholder
+                    : PALETTE_COPY.keyboardPlaceholder
                 }
                 className="h-12 w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground"
               />
@@ -1047,7 +1044,7 @@ export function UniversalSearchPaletteContent({
                   variant="ghost"
                   size="icon"
                   className="shrink-0 rounded-full"
-                  aria-label="Close search"
+                  aria-label={PALETTE_COPY.close}
                   onClick={() => onOpenChange(false)}
                 >
                   <XIcon
@@ -1067,7 +1064,7 @@ export function UniversalSearchPaletteContent({
               className="max-h-[min(70dvh,40rem,calc(100dvh-8rem))] overflow-y-auto overscroll-contain px-1 py-1 sm:max-h-[min(70dvh,40rem,calc(84dvh-7rem))] min-[1200px]:max-h-[min(74dvh,46rem,calc(84dvh-7rem))]"
             >
               {!normalizedQuery && recents.length > 0 && (
-                <ResultGroup heading="Recent">
+                <ResultGroup heading={PALETTE_COPY.recent}>
                   {recents.map((recent, index) => (
                     <RecentRow
                       key={recent.id}
@@ -1078,7 +1075,7 @@ export function UniversalSearchPaletteContent({
                 </ResultGroup>
               )}
               {destinations.length > 0 && (
-                <ResultGroup heading="Destinations">
+                <ResultGroup heading={PALETTE_COPY.destinations}>
                   {destinations.map((entry, index) => (
                     <CommandRow
                       key={entry.id}
@@ -1146,7 +1143,7 @@ export function UniversalSearchPaletteContent({
                 (state) => state.status === "loading",
               ) && <SkeletonResultGroup />}
               {actions.length > 0 && (
-                <ResultGroup heading="Actions">
+                <ResultGroup heading={PALETTE_COPY.actions}>
                   {actions.map((entry, index) => (
                     <CommandRow
                       key={entry.id}
@@ -1168,7 +1165,7 @@ export function UniversalSearchPaletteContent({
                       weight="bold"
                       className="size-7 opacity-35"
                     />
-                    <span>No results for “{query.trim()}”</span>
+                    <span>{PALETTE_COPY.noResults(query.trim())}</span>
                   </div>
                 )}
             </Command.List>
