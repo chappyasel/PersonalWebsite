@@ -60,6 +60,8 @@ final class SearchFieldTests: XCTestCase {
             if !manual.isHittable { app.swipeDown(velocity: .fast) }
             manual.tap()
             Thread.sleep(forTimeInterval: 6)
+            // The manual is one of Systems' three documents: it opens there.
+            XCTAssertTrue(app.tabBars.buttons["Systems"].isSelected, "the manual didn't open on Systems")
             app.swipeUp(velocity: .slow)
             Thread.sleep(forTimeInterval: 1.5)
             keep("manual-scrolled")
