@@ -455,7 +455,7 @@ private struct MonthGrid: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {
                 ForEach(LiftsDashboard.calendarDayHeaders, id: \.self) { day in
                     Text(day.prefix(1))
-                        .font(.system(size: 9))
+                        .font(.caption2)
                         .foregroundStyle(LiftsInk.faint)
                 }
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
@@ -483,7 +483,7 @@ private struct DayView: View {
         VStack(spacing: 1) {
             if cell.day > 0 {
                 Text(String(cell.day))
-                    .font(.system(size: 10, weight: rows.isEmpty ? .regular : .semibold))
+                    .font(.caption2.weight(rows.isEmpty ? .regular : .semibold))
                     .foregroundStyle(isToday ? LiftsInk.card : rows.isEmpty ? LiftsInk.faint : LiftsInk.text)
                     .padding(.horizontal, isToday ? 3 : 0)
                     .background(isToday ? Capsule().fill(LiftsInk.text) : nil)
@@ -500,7 +500,7 @@ private struct DayView: View {
                 .frame(height: 3)
                 .opacity(rows.isEmpty ? 0 : 1)
             } else {
-                Text(" ").font(.system(size: 10))
+                Text(" ").font(.caption2)
                 Color.clear.frame(height: 3)
             }
         }

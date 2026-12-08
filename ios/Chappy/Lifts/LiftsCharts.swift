@@ -192,7 +192,7 @@ struct TrainingHistoryCard: View {
                 AxisGridLine().foregroundStyle(LiftsInk.edge.opacity(0.6))
                 AxisValueLabel {
                     if let number = value.as(Double.self) {
-                        Text(TrainingHistory.axisTick(number)).font(.system(size: 10))
+                        Text(TrainingHistory.axisTick(number)).font(.caption2)
                     }
                 }
             }
@@ -461,7 +461,7 @@ private struct ProgressionChart: View {
                 .foregroundStyle(LiftsInk.faint.opacity(0.5))
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 .annotation(position: .top, alignment: .center, spacing: 0) {
-                    Text(String(year)).font(.system(size: 9)).foregroundStyle(LiftsInk.faint)
+                    Text(String(year)).font(.caption2).foregroundStyle(LiftsInk.faint)
                 }
         }
     }
@@ -527,7 +527,7 @@ private struct ProgressionChart: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [6, 3]))
                     .annotation(position: .top, alignment: .leading, spacing: 2) {
                         Text("\(ReadingStats.grouped(ReadingStats.jsRound(trendline.fit.a), locale: .current)) lbs")
-                            .font(.system(size: 10)).foregroundStyle(Self.green)
+                            .font(.caption2).foregroundStyle(Self.green)
                     }
                 ForEach(trendline.julyPoints, id: \.date) { anchor in
                     PointMark(x: .value("Date", date(anchor.date)), y: .value("Total", anchor.total))
@@ -535,7 +535,7 @@ private struct ProgressionChart: View {
                         .symbolSize(40)
                         .annotation(position: .top, spacing: 4) {
                             Text(ReadingStats.grouped(anchor.total, locale: .current))
-                                .font(.system(size: 9)).foregroundStyle(Self.red)
+                                .font(.caption2).foregroundStyle(Self.red)
                         }
                 }
                 PointMark(x: .value("Date", date(trendline.target.date)), y: .value("Total", trendline.target.total))
@@ -543,7 +543,7 @@ private struct ProgressionChart: View {
                     .symbolSize(60)
                     .annotation(position: .bottomLeading, spacing: 4) {
                         Text("\(ReadingStats.grouped(trendline.target.total, locale: .current)) lbs")
-                            .font(.system(size: 10)).foregroundStyle(Self.green)
+                            .font(.caption2).foregroundStyle(Self.green)
                     }
             }
             ForEach(points.filter { $0.total != nil }) { p in
@@ -564,14 +564,14 @@ private struct ProgressionChart: View {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 5)) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3])).foregroundStyle(LiftsInk.edge)
                 AxisValueLabel {
-                    if let number = value.as(Double.self) { Text(ReadingStats.jsString(number)).font(.system(size: 10)) }
+                    if let number = value.as(Double.self) { Text(ReadingStats.jsString(number)).font(.caption2) }
                 }
             }
             // The trailing axis reads the bars back as PR counts.
             AxisMarks(position: .trailing, values: Self.prTicks(maxPR).map { domain.lowerBound + Double($0) * prScale }) { value in
                 AxisValueLabel {
                     if let number = value.as(Double.self) {
-                        Text(String(Int(((number - domain.lowerBound) / prScale).rounded()))).font(.system(size: 10))
+                        Text(String(Int(((number - domain.lowerBound) / prScale).rounded()))).font(.caption2)
                     }
                 }
             }
@@ -585,7 +585,7 @@ private struct ProgressionChart: View {
             AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3])).foregroundStyle(LiftsInk.edge)
             AxisValueLabel(collisionResolution: .greedy(minimumSpacing: 8)) {
                 if let day = value.as(Date.self) {
-                    Text(StrengthProgression.shortDate(StrengthProgression.isoDay(day))).font(.system(size: 10))
+                    Text(StrengthProgression.shortDate(StrengthProgression.isoDay(day))).font(.caption2)
                 }
             }
         }
@@ -595,7 +595,7 @@ private struct ProgressionChart: View {
         AxisMarks(position: .leading, values: .automatic(desiredCount: 5)) { value in
             AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3])).foregroundStyle(LiftsInk.edge)
             AxisValueLabel {
-                if let number = value.as(Double.self) { Text(ReadingStats.jsString(number)).font(.system(size: 10)) }
+                if let number = value.as(Double.self) { Text(ReadingStats.jsString(number)).font(.caption2) }
             }
         }
     }
