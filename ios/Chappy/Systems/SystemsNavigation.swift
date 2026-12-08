@@ -1,10 +1,12 @@
 import Observation
 import SwiftUI
 
-/// A screen pushed on the Systems stack: the manual, the routine, a book's
-/// page, or another site page, live from the site.
-struct SystemsPage: Hashable {
-    let url: URL
+/// A screen pushed on the Systems tab's stack, over the three document
+/// cards: the native Personal Systems page, or a page live from the site
+/// (the manual, the routine, a book's page).
+enum SystemsPage: Hashable {
+    case systems
+    case site(URL)
 }
 
 /// The Systems tab's stack and which folds are open. Deep links (Search
@@ -76,20 +78,20 @@ final class SystemsNavigation {
 
     private var seen: Set<String> = []
 
-    /// Shows a /systems address: back to the page, then to its anchor. The
-    /// manual and the routine open over it; from a page already on this
-    /// stack (the manual's link to the routine) they push, so Back returns.
+    /// Shows one of the three documents over the cards: /systems at its
+    /// anchor, or the manual or the routine. From a page already on this
+    /// stack (the manual's link to the routine) a document pushes, so Back
+    /// returns.
     func open(_ url: URL) {
         if SiteTab.isSystemsCompanion(url) {
-            let page = SystemsPage(url: url)
             if AppNavigation.shared.selection == .site(.systems), !path.isEmpty {
-                path.append(page)
+                path.append(.site(url))
             } else {
-                path = [page]
+                path = [.site(url)]
             }
             return
         }
-        path = []
+        path = [.systems]
         guard let anchor = url.fragment, !anchor.isEmpty else {
             scrollToTopRequests += 1
             return
@@ -134,15 +136,20 @@ final class SystemsNavigation {
     }
 
     func push(_ url: URL) {
-        path.append(SystemsPage(url: url))
+        path.append(.site(url))
     }
 
-    /// The tab's button tapped while it shows: back to the page, then to its top.
-    func returnToTop() {
-        if path.isEmpty {
-            scrollToTopRequests += 1
+    /// A card tapped: its document over the cards.
+    func show(_ card: SystemsCards.Key) {
+        if card == .systems {
+            path = [.systems]
         } else {
-            path = []
+            path = [.site(SystemsCards.url(of: card))]
         }
+    }
+
+    /// The tab's button tapped while it shows: back to the cards.
+    func returnToTop() {
+        path = []
     }
 }

@@ -25,6 +25,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import * as Phosphor from "@phosphor-icons/react/dist/ssr";
 
 import {
+  SKYLINE_NIGHT,
   SKYLINE_SHAPES,
   SKYLINE_VIEWBOX,
 } from "../../src/components/daylight/skylineGeometry.ts";
@@ -76,6 +77,9 @@ const DUOTONE = [
   "MapTrifold", "Stack", "Scales", "Lightbulb", "Books", "Wall", "Compass",
   "CalendarCheck", "RocketLaunch", "ChatsCircle", "FolderOpen", "Wrench",
   "Gear", "BookOpenText", "SunHorizon", "Barbell", "Warning", "PushPin", "Info",
+  // The manual's and the routine's sections, on their cards and pages.
+  "Alarm", "Sun", "MoonStars", "Pill", "Pulse", "Coffee", "Moon", "ArrowsClockwise",
+  "Dna", "Handshake", "Megaphone", "ChatCircleText",
 ];
 const DUOTONE_SIZE = 22;
 
@@ -139,6 +143,26 @@ function skylineSvg(tone) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SKYLINE_VIEWBOX}" width="${w}" height="${h}">${body}</svg>`;
 }
 
+/** One colour of the night layer (DocSkyline's lights) as a template SVG,
+ * at the opacity the site draws it. */
+function lightsSvg(tones) {
+  const body = SKYLINE_NIGHT.filter((shape) => tones.includes(shape.tone))
+    .map((shape) => {
+      if (shape.kind === "stroke") {
+        return `<path d="${shape.d}" fill="none" stroke="#000000" stroke-width="${shape.width}" stroke-dasharray="2 1.6" opacity="0.55"/>`;
+      }
+      if (shape.kind === "dot") {
+        const opacity = shape.tone === "beacon" ? 0.8 : 0.85;
+        return `<circle cx="${shape.x}" cy="${shape.y}" r="${shape.r}" fill="#000000" opacity="${opacity}"/>`;
+      }
+      const opacity = shape.tone === "crown" ? 0.5 : 0.8;
+      return `<rect x="${shape.x}" y="${shape.y}" width="${shape.w}" height="${shape.h}" fill="#000000" opacity="${opacity}"/>`;
+    })
+    .join("");
+  const [, , w, h] = SKYLINE_VIEWBOX.split(" ");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SKYLINE_VIEWBOX}" width="${w}" height="${h}">${body}</svg>`;
+}
+
 function build() {
   const files = new Map();
   const add = (asset, svg, folder = "Phosphor") => {
@@ -157,6 +181,14 @@ function build() {
     ["skyline.sutro-white", "sutro-white"],
   ]) {
     add(asset, skylineSvg(tone), "Daylight");
+  }
+  for (const [asset, tones] of [
+    ["skyline.windows", ["window", "window-slow", "baylight"]],
+    ["skyline.beacons", ["beacon"]],
+    ["skyline.crown", ["crown"]],
+    ["skyline.lamps", ["lamps"]],
+  ]) {
+    add(asset, lightsSvg(tones), "Daylight");
   }
   files.set(
     "Daylight/daylight.clouds.imageset/daylight-clouds.png",

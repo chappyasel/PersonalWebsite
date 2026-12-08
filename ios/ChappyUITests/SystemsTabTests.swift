@@ -13,6 +13,10 @@ final class SystemsTabTests: XCTestCase {
         let tab = app.tabBars.buttons["Systems"]
         XCTAssertTrue(tab.waitForExistence(timeout: 15))
         tab.tap()
+        // The tab opens on the three document cards; Personal Systems is the middle one.
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'seven layers I use'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 15), "the Systems cards never showed")
+        card.tap()
         let title = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Personal Systems'")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 15), "the Systems page never showed")
         Thread.sleep(forTimeInterval: 2)
@@ -35,6 +39,27 @@ final class SystemsTabTests: XCTestCase {
             app.swipeUp(velocity: .slow)
             tries += 1
         }
+    }
+
+    /// The tab's first screen is the homepage's section: three cards, each
+    /// opening its document, and Back returns to the cards.
+    func testThreeCards() {
+        app.navigationBars.buttons.firstMatch.tap()
+        let manual = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Personal Operating Manual'")).firstMatch
+        XCTAssertTrue(manual.waitForExistence(timeout: 8), "no Manual card")
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-cards")
+        let routine = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Core Daily Routine'")).firstMatch
+        XCTAssertTrue(routine.exists, "no Routine card")
+        app.swipeUp(velocity: .slow)
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-cards-routine")
+        app.swipeDown(velocity: .fast)
+        manual.tap()
+        let lead = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'I wrote this for anyone'")).firstMatch
+        XCTAssertTrue(lead.waitForExistence(timeout: 12), "the Manual card didn't open the manual")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(manual.waitForExistence(timeout: 5), "Back didn't return to the cards")
     }
 
     func testAccordionDropdownAndTitleLink() {

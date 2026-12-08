@@ -227,4 +227,33 @@ struct SystemsParityTests {
         #expect(!SiteTab.isSystemsCompanion(URL(string: "https://www.chappyasel.com/systems#sunsama")!))
         #expect(SiteTab.destination(URL(string: "https://www.chappyasel.com/manualx")!) == nil)
     }
+
+    /// The cards read the bundled documents as the homepage does: the
+    /// manual's sections with their short labels, the routine's four beats
+    /// timed from its timeline, and a glyph asset for every row and cover.
+    @MainActor @Test func cardsReadTheDocuments() throws {
+        let cards = SystemsCards.manifest
+        #expect(cards.order == ["manual", "systems", "routine"])
+        for key in SystemsCards.Key.allCases {
+            let document = SystemsCards.document(key)
+            #expect(UIImage(named: "ph.\(document.glyph).duotone") != nil, "\(document.glyph)")
+            #expect(cards.skies[document.sky] != nil)
+        }
+        let routine = try #require(DocumentStores.routine.data)
+        let beats = SystemsCards.beats(routine)
+        #expect(beats.map(\.label) == cards.routineBeats.map(\.label))
+        #expect(beats.first?.isMorning == true)
+        #expect(beats.last?.isMorning == false)
+        let manual = try #require(DocumentStores.manual.data)
+        #expect(!manual.sections.isEmpty)
+        for section in manual.sections {
+            #expect(SystemsRules.sectionGlyph(id: section.id, emoji: section.icon) != nil, "\(section.id)")
+        }
+        for row in cards.routineSections {
+            #expect(SystemsRules.sectionGlyph(id: row.id, emoji: "") != nil, "\(row.id)")
+        }
+        let personality = manual.sections.first { $0.id == "personality-strengths-blind-spots" }
+        if let personality { #expect(SystemsCards.manualLabel(personality) == "Personality & Strengths") }
+        #expect(CardSky.color("#ffd08ae6") != CardSky.color("#ffd08a00"))
+    }
 }

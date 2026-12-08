@@ -1,24 +1,31 @@
 import SwiftUI
 import UIKit
 
-/// The Systems tab: chappyasel.com/systems drawn natively, in the site's
-/// Daylight design (Georgia, its inks and accents, the sky band). Books and
-/// site pages it links to open live on this tab's stack.
+/// The Systems tab: the homepage's Personal Systems section, its three
+/// document cards, each opening its document (Owner, 2026-12-08). Personal
+/// Systems is drawn natively in the site's Daylight design (Georgia, its
+/// inks and accents, the sky band); the manual, the routine, and the books
+/// and site pages they link to open live on this tab's stack.
 struct SystemsView: View {
     @State private var navigation = SystemsNavigation.shared
 
     var body: some View {
         NavigationStack(path: $navigation.path) {
-            SystemsPageView()
+            SystemsCardsView()
                 .navigationDestination(for: SystemsPage.self) { page in
-                    // The manual's link to the routine stays on this stack.
-                    BookPageView(page: BooksPage(url: page.url, stack: .systems))
+                    switch page {
+                    case .systems:
+                        SystemsPageView()
+                    case .site(let url):
+                        // The manual's link to the routine stays on this stack.
+                        BookPageView(page: BooksPage(url: url, stack: .systems))
+                    }
                 }
         }
     }
 }
 
-private struct SystemsPageView: View {
+struct SystemsPageView: View {
     @State private var store = SystemsStore.shared
     @State private var navigation = SystemsNavigation.shared
     /// The status bar and nav bar's height over the page, which the sky
@@ -157,7 +164,7 @@ private struct Hero: View {
 }
 
 /// The page's ground (`.dl-ground-wash`): warm at the top, paper below.
-private struct GroundWash: View {
+struct GroundWash: View {
     var body: some View {
         LinearGradient(
             stops: [

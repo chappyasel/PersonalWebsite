@@ -58,6 +58,7 @@ struct SystemsManifest: Decodable, Sendable {
     let notionColors: [String: NotionColor]
     let colors: Colors
     let print: Print
+    let cards: Cards
 
     static let shared: SystemsManifest = {
         guard let url = Bundle.main.url(forResource: "systems-manifest", withExtension: "json"),

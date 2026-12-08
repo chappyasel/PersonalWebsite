@@ -5,6 +5,7 @@ import { BookOpenTextIcon } from "@phosphor-icons/react";
 import { SectionIcon } from "~/components/daylight/sectionIcons";
 
 import DocCard, { DocSectionLabel } from "./DocCard";
+import { DOC_CARDS, MANUAL_CARD_LABELS } from "./docCards";
 
 export type ManualSectionRow = { id: string; title: string; icon: string };
 
@@ -22,12 +23,12 @@ export default function PersonalManual({
 }) {
   return (
     <DocCard
-      href="/manual"
-      title="Personal Operating Manual"
+      href={DOC_CARDS.manual.href}
+      title={DOC_CARDS.manual.title}
       glyph={BookOpenTextIcon}
-      sky="day"
+      sky={DOC_CARDS.manual.sky}
       updated={updated}
-      description="How I work, think, and collaborate. A guide to understanding what drives me and how to work with me best."
+      description={DOC_CARDS.manual.description}
     >
       <ol
         data-manual-section-index=""
@@ -45,9 +46,7 @@ export default function PersonalManual({
               className="shrink-0"
             />
             <DocSectionLabel>
-              {section.id === "personality-strengths-blind-spots"
-                ? "Personality & Strengths"
-                : section.title}
+              {MANUAL_CARD_LABELS[section.id] ?? section.title}
             </DocSectionLabel>
           </li>
         ))}

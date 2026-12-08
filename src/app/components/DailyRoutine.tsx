@@ -6,6 +6,7 @@ import type { CSSProperties } from "react";
 import { SectionIcon } from "~/components/daylight/sectionIcons";
 
 import DocCard, { DocSectionLabel } from "./DocCard";
+import { DOC_CARDS, ROUTINE_CARD_SECTIONS } from "./docCards";
 
 export type RoutineMarker = { time: string; label: string; isAM: boolean };
 
@@ -18,16 +19,6 @@ const timelineLineStyle = {
     "linear-gradient(to right, transparent 0 8px, black 8px calc(33.333% - 8px), transparent calc(33.333% - 8px) calc(33.333% + 8px), black calc(33.333% + 8px) calc(66.667% - 8px), transparent calc(66.667% - 8px) calc(66.667% + 8px), black calc(66.667% + 8px) calc(100% - 8px), transparent calc(100% - 8px))",
 } satisfies CSSProperties;
 
-// The owner's short list of what the routine page covers, by the page's
-// section ids so each row wears the page's own glyph.
-const routineSections = [
-  { id: "why-early", label: "Why So Early?" },
-  { id: "morning", label: "Morning" },
-  { id: "evening", label: "Evening" },
-  { id: "supp-stacks", label: "Supplement Stacks" },
-  { id: "caffeine", label: "Caffeine" },
-  { id: "sleep-duration", label: "Sleep & Recovery" },
-];
 
 /**
  * The routine's card: the day's four beats on a timeline (times read from
@@ -43,12 +34,12 @@ export default function DailyRoutine({
 }) {
   return (
     <DocCard
-      href="/routine"
-      title="Core Daily Routine"
+      href={DOC_CARDS.routine.href}
+      title={DOC_CARDS.routine.title}
       glyph={SunHorizonIcon}
-      sky="dawn"
+      sky={DOC_CARDS.routine.sky}
       updated={updated}
-      description="My infamously early morning routine, from a 3:45am wake-up through workout, work, and wind-down by 9:15pm."
+      description={DOC_CARDS.routine.description}
     >
       <div
         data-routine-timeline
@@ -84,7 +75,7 @@ export default function DailyRoutine({
         data-routine-section-index=""
         className="grid grid-cols-2 gap-x-4 gap-y-2"
       >
-        {routineSections.map((section) => (
+        {ROUTINE_CARD_SECTIONS.map((section) => (
           <li
             key={section.id}
             className="homepage-card-section-label flex min-w-0 items-center gap-1.5"
