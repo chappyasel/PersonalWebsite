@@ -66,15 +66,16 @@ enum ShelfSortField: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var symbol: String {
+    /// The site's icon for the field (`BookSort` `SORT_ICONS`).
+    var icon: String {
         switch self {
-        case .finished: "clock"
-        case .title: "textformat"
-        case .rating: "star"
-        case .publicationYear: "calendar"
-        case .runtime: "headphones"
-        case .pageCount: "book.pages"
-        case .color: "paintpalette"
+        case .finished: Icon.bold("Clock")
+        case .title: Icon.bold("TextAa")
+        case .rating: Icon.bold("Star")
+        case .publicationYear: Icon.bold("CalendarBlank")
+        case .runtime: Icon.bold("Headphones")
+        case .pageCount: Icon.bold("BookOpenText")
+        case .color: Icon.bold("Palette")
         }
     }
 
@@ -103,11 +104,12 @@ enum ShelfSize: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var symbol: String {
+    /// The site shows S, M and L as letters; the menu's icons are Phosphor's.
+    var icon: String {
         switch self {
-        case .S: "square.grid.3x3"
-        case .M: "square.grid.2x2"
-        case .L: "rectangle.grid.1x2"
+        case .S: Icon.bold("GridNine")
+        case .M: Icon.bold("SquaresFour")
+        case .L: Icon.bold("Square")
         }
     }
 
@@ -137,12 +139,13 @@ enum ShelfSwitch: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var symbol: String {
+    /// The site's icon for the switch (`BookFilters` `SWITCH_ICONS`).
+    var icon: String {
         switch self {
-        case .hasNotes: "note.text"
-        case .hasSummary: "text.alignleft"
-        case .isReread: "arrow.triangle.2.circlepath"
-        case .abandoned: "bookmark"
+        case .hasNotes: Icon.bold("Notebook")
+        case .hasSummary: Icon.bold("TextAlignLeft")
+        case .isReread: Icon.bold("ArrowsClockwise")
+        case .abandoned: Icon.bold("BookmarkSimple")
         }
     }
 
@@ -205,11 +208,12 @@ enum TagSortMode: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var symbol: String {
+    /// The site's icon for the order (`BookFilters` `TAG_SORT_ICONS`).
+    var icon: String {
         switch self {
-        case .default: "list.bullet"
-        case .count: "number"
-        case .alphabetical: "textformat.abc"
+        case .default: Icon.bold("List")
+        case .count: Icon.bold("Hash")
+        case .alphabetical: Icon.bold("SortAscending")
         }
     }
 }

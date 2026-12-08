@@ -246,8 +246,8 @@ fixture, manifest and vectors, `pnpm generate:search-parity`) and
 - Recent results live on the phone (UserDefaults), apart from the web views'
   localStorage, and nothing clears them (the site clears them with a Site
   action, which touch doesn't show).
-- SF Symbols stand in for Phosphor glyphs; page tiles use the PNG icon, so
-  they don't recolor for dark mode. Writing thumbnails load full size.
+- Page tiles use the PNG icon, so they don't recolor for dark mode. Writing
+  thumbnails load full size.
 - The search field's own close stands in for the palette's X; group headings
   are List section headers.
 - Not covered by vectors: debounce timing, the loading skeleton, keeping
@@ -261,8 +261,16 @@ event, which next-themes handles as a change from another tab. A theme
 picked on any page reaches the whole app.
 
 Known gaps: a launch that opens straight on Books doesn't preload the other
-tabs until one of them shows. The Audible and Notion items use SF Symbols,
-not the site's brand marks.
+tabs until one of them shows.
+
+Icons (Owner, 2026-12-07: "use the actual Phosphor icon so it's consistent
+with what we actually use on the website"): `pnpm generate:ios-icons` writes
+the site's Phosphor icons and brand marks into
+`ios/Chappy/Assets.xcassets/Phosphor` as template SVGs, outlined at 24pt for
+the tab bar and bold at 18pt for the Books bar, menus, badges and Search rows,
+each matched to the icon the site draws for the same thing. `pnpm verify`
+fails when the catalog is stale. SF Symbols remain only where the site has no
+icon: the empty states and the Weight Log.
 
 A pushed book is blank for 3 to 5 s on the Max64 simulator before the page
 paints (frame timestamps, 2026-12-07), and its cover image lands about 3 s

@@ -62,7 +62,7 @@ private struct SearchList: View {
             if store.normalizedQuery.isEmpty {
                 Section {
                     NavigationLink(value: AppNavigation.Page.weight) {
-                        RowLayout { SlotGlyph(symbol: "scalemass") } text: {
+                        RowLayout { SlotGlyph(symbol: Icon.bold("Scales")) } text: {
                             Text("Weight Log").font(.subheadline).lineLimit(1)
                         }
                     }
@@ -117,7 +117,7 @@ private struct SearchList: View {
                 store.picked(recent, href: href)
                 open(href)
             } label: {
-                RowLayout { SlotGlyph(symbol: "clock") } text: {
+                RowLayout { SlotGlyph(symbol: Icon.bold("Clock")) } text: {
                     Text(recent.label).font(.subheadline).lineLimit(1)
                 }
             }
@@ -141,7 +141,7 @@ private struct SearchList: View {
             Button {
                 withAnimation { store.expand(key) }
             } label: {
-                RowLayout { SlotGlyph(symbol: "chevron.down") } text: {
+                RowLayout { SlotGlyph(symbol: Icon.bold("CaretDown")) } text: {
                     Text(SearchLayout.Copy.showMore(count))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -188,8 +188,11 @@ private struct SlotGlyph: View {
     let symbol: String
 
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 16, weight: .semibold))
+        // The palette's glyph: bold, 18px (`SlotGlyph`).
+        Image(symbol)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 18, height: 18)
             .foregroundStyle(.secondary)
             .frame(width: 28, height: 28)
             .accessibilityHidden(true)

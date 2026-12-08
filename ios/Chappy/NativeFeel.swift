@@ -198,10 +198,11 @@ enum OfflinePages {
 @MainActor
 enum SiteAppearance {
     /// The site's order and labels (`THEME_ORDER`, `THEME_LABEL`).
-    static let choices: [(value: String, label: String, symbol: String)] = [
-        ("system", "System", "circle.lefthalf.filled"),
-        ("light", "Light", "sun.max"),
-        ("dark", "Dark", "moon"),
+    /// With the site's icons (`theme-toggle.tsx` `THEME_ICON`).
+    static let choices: [(value: String, label: String, icon: String)] = [
+        ("system", "System", Icon.bold("CircleHalf")),
+        ("light", "Light", Icon.bold("Sun")),
+        ("dark", "Dark", Icon.bold("Moon")),
     ]
 
     private static let key = "siteTheme"

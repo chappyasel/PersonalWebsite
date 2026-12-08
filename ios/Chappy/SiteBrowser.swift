@@ -218,13 +218,13 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         }
         let configuration = UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
             UIMenu(children: [
-                UIAction(title: "Open", image: UIImage(systemName: "arrow.up.forward.app")) { [weak self] _ in
+                UIAction(title: "Open", image: Icon.image(Icon.bold("ArrowUpRight"))) { [weak self] _ in
                     self?.follow(url)
                 },
-                UIAction(title: "Share…", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
+                UIAction(title: "Share…", image: Icon.image(Icon.bold("Export"))) { [weak self] _ in
                     self?.share(url)
                 },
-                UIAction(title: "Copy Link", image: UIImage(systemName: "link")) { _ in
+                UIAction(title: "Copy Link", image: Icon.image(Icon.bold("Link"))) { _ in
                     UIPasteboard.general.url = url
                 },
             ])

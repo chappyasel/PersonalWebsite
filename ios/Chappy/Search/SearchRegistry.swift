@@ -42,11 +42,11 @@ enum SearchLayout {
     /// section names by document id, with the group's glyph for a row with
     /// no picture.
     static let publicSources: [(prefix: String, heading: String, symbol: String)] = [
-        ("public:manual:", "Manual", "book.pages"),
-        ("public:routine:", "Routine", "clock"),
-        ("public:systems:", "Systems", "square.3.layers.3d"),
-        ("public:musing:", "Musings", "text.book.closed"),
-        ("public:project:", "Projects", "chevron.left.forwardslash.chevron.right"),
+        ("public:manual:", "Manual", Icon.bold("BookOpenText")),
+        ("public:routine:", "Routine", Icon.bold("Clock")),
+        ("public:systems:", "Systems", Icon.bold("Gear")),
+        ("public:musing:", "Musings", Icon.bold("PenNib")),
+        ("public:project:", "Projects", Icon.bold("Code")),
     ]
 
     /// The glyph a result shows with no picture (`resultIcon`).
@@ -56,30 +56,30 @@ enum SearchLayout {
             return source.symbol
         }
         switch result.group {
-        case .books: return "books.vertical"
-        case .weightlifting: return "dumbbell"
-        case .dad: return "person"
-        default: return "text.book.closed"
+        case .books: return Icon.bold("Books")
+        case .weightlifting: return Icon.bold("Barbell")
+        case .dad: return Icon.bold("User")
+        default: return Icon.bold("PenNib")
         }
     }
 }
 
-/// The phone's stand-ins for the palette's Phosphor glyphs (`ICONS`).
+/// The palette's Phosphor glyphs (`ICONS`), from the site's package.
 enum SearchIcon: String, CaseIterable, Sendable {
     case house, books, manual, routine, weightlifting, about, systems, projects, musings, dice
 
     var symbol: String {
         switch self {
-        case .house: "house"
-        case .books: "books.vertical"
-        case .manual: "book.pages"
-        case .routine: "clock"
-        case .weightlifting: "dumbbell"
-        case .about: "person"
-        case .systems: "square.3.layers.3d"
-        case .projects: "chevron.left.forwardslash.chevron.right"
-        case .musings: "text.book.closed"
-        case .dice: "dice"
+        case .house: Icon.bold("House")
+        case .books: Icon.bold("Books")
+        case .manual: Icon.bold("BookOpenText")
+        case .routine: Icon.bold("Clock")
+        case .weightlifting: Icon.bold("Barbell")
+        case .about: Icon.bold("User")
+        case .systems: Icon.bold("Gear")
+        case .projects: Icon.bold("Code")
+        case .musings: Icon.bold("PenNib")
+        case .dice: Icon.bold("DiceFive")
         }
     }
 }

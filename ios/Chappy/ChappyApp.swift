@@ -65,7 +65,7 @@ struct RootView: View {
     var body: some View {
         TabView(selection: selection) {
             ForEach(SiteTab.bottomTabs) { tab in
-                Tab(tab.title, systemImage: tab.symbol, value: AppNavigation.Destination.site(tab)) {
+                Tab(tab.title, image: tab.icon, value: AppNavigation.Destination.site(tab)) {
                     if tab == .books {
                         BooksView()
                     } else {
@@ -74,7 +74,7 @@ struct RootView: View {
                     }
                 }
             }
-            Tab(value: AppNavigation.Destination.search, role: .search) {
+            Tab("Search", image: Icon.nav("MagnifyingGlass"), value: AppNavigation.Destination.search, role: .search) {
                 SearchView(musingsLink: binding(for: .musings))
             }
         }

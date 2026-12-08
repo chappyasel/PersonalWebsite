@@ -62,23 +62,27 @@ private struct BookPageToolbar: View {
                 if !state.reads.isEmpty {
                     Section {
                         ForEach(state.reads, id: \.url) { read in
-                            Button(read.label, systemImage: read.previous
-                                   ? "arrow.counterclockwise" : "arrow.clockwise") {
-                                browser.openRead(read.url)
+                            Button { browser.openRead(read.url) } label: {
+                                Label(read.label, image: Icon.bold(read.previous
+                                      ? "ArrowCounterClockwise" : "ArrowClockwise"))
                             }
                         }
                     }
                 }
                 Section {
-                    Button("Copy Link", systemImage: "link") { browser.copyLink() }
-                    Button("Share…", systemImage: "square.and.arrow.up") { browser.sharePage() }
+                    Button { browser.copyLink() } label: { Label("Copy Link", image: Icon.bold("Link")) }
+                    Button { browser.sharePage() } label: { Label("Share…", image: Icon.bold("Export")) }
                 }
                 Section {
                     if state.audible != nil {
-                        Button("Listen on Audible", systemImage: "headphones") { browser.openAudible() }
+                        Button { browser.openAudible() } label: {
+                            Label("Listen on Audible", image: Icon.brand("audible"))
+                        }
                     }
                     if state.notion != nil {
-                        Button("View in Notion", systemImage: "doc.text") { browser.openNotion() }
+                        Button { browser.openNotion() } label: {
+                            Label("View in Notion", image: Icon.brand("notion"))
+                        }
                     }
                 }
             }
@@ -88,20 +92,20 @@ private struct BookPageToolbar: View {
                         Text(font.label).tag(font.value)
                     }
                 } label: {
-                    Label("Font", systemImage: "textformat")
+                    Label("Font", image: Icon.bold("TextAa"))
                 }
                 .pickerStyle(.menu)
                 Picker(selection: Binding(get: { state.theme }, set: { browser.setTheme($0) })) {
                     ForEach(SiteAppearance.choices, id: \.value) { choice in
-                        Label(choice.label, systemImage: choice.symbol).tag(choice.value)
+                        Label(choice.label, image: choice.icon).tag(choice.value)
                     }
                 } label: {
-                    Label("Theme", systemImage: "circle.lefthalf.filled")
+                    Label("Theme", image: Icon.bold("CircleHalf"))
                 }
                 .pickerStyle(.menu)
             }
         } label: {
-            Label("Book actions", systemImage: "ellipsis")
+            Label("Book actions", image: Icon.bold("DotsThree"))
         }
     }
 }
@@ -676,13 +680,13 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         }
         completionHandler(UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             UIMenu(children: [
-                UIAction(title: "Open", image: UIImage(systemName: "arrow.up.forward.app")) { [weak self] _ in
+                UIAction(title: "Open", image: Icon.image(Icon.bold("ArrowUpRight"))) { [weak self] _ in
                     self?.follow(link)
                 },
-                UIAction(title: "Share…", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
+                UIAction(title: "Share…", image: Icon.image(Icon.bold("Export"))) { [weak self] _ in
                     self?.share(link)
                 },
-                UIAction(title: "Copy Link", image: UIImage(systemName: "link")) { _ in
+                UIAction(title: "Copy Link", image: Icon.image(Icon.bold("Link"))) { _ in
                     UIPasteboard.general.url = link
                 },
             ])

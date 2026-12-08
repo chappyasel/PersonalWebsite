@@ -137,7 +137,9 @@ private struct ShelfView: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Reading Stats", systemImage: "chart.bar.xaxis") { statsScope = StatsScope(id: "all") }
+                Button { statsScope = StatsScope(id: "all") } label: {
+                    Label("Reading Stats", image: Icon.bold("ChartBar"))
+                }
             }
             // The bar's own small title would be the system sans; this one
             // stays in the large title's serif, with the short name when the
@@ -156,7 +158,9 @@ private struct ShelfView: View {
             // One group, packed closer than the bar's default spacing.
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 2) {
-                    Button("Search", systemImage: "magnifyingglass") { searching = true }
+                    Button { searching = true } label: {
+                        Label("Search", image: Icon.bold("MagnifyingGlass"))
+                    }
                     if !store.zoomOut { filtersMenu }
                     sortMenu
                     viewMenu
@@ -354,17 +358,17 @@ private struct ShelfView: View {
         Menu {
             Picker("Sort By", selection: Binding(get: { store.sortField }, set: { store.pickSort($0) })) {
                 ForEach(ShelfSortField.allCases) { field in
-                    Label(field.label, systemImage: field.symbol).tag(field)
+                    Label(field.label, image: field.icon).tag(field)
                 }
             }
             .pickerStyle(.inline)
             Picker("Order", selection: $store.ascending) {
-                Label(ShelfSortField.orderLabel(ascending: true), systemImage: "arrow.up").tag(true)
-                Label(ShelfSortField.orderLabel(ascending: false), systemImage: "arrow.down").tag(false)
+                Label(ShelfSortField.orderLabel(ascending: true), image: Icon.bold("SortAscending")).tag(true)
+                Label(ShelfSortField.orderLabel(ascending: false), image: Icon.bold("SortDescending")).tag(false)
             }
             .pickerStyle(.inline)
         } label: {
-            Label("Sort", systemImage: "arrow.up.arrow.down")
+            Label("Sort", image: Icon.bold(store.ascending ? "SortAscending" : "SortDescending"))
         }
     }
 
@@ -374,32 +378,36 @@ private struct ShelfView: View {
             if !store.zoomOut {
                 Picker("Book Size", selection: $store.size) {
                     ForEach(ShelfSize.allCases) { size in
-                        Label(size.label, systemImage: size.symbol).tag(size)
+                        Label(size.label, image: size.icon).tag(size)
                     }
                 }
                 .pickerStyle(.inline)
             }
             Section {
-                Button(
-                    store.zoomOut ? "Exit Full View" : "View Entire Bookshelf",
-                    systemImage: store.zoomOut
-                        ? "arrow.down.right.and.arrow.up.left"
-                        : "arrow.up.left.and.arrow.down.right"
-                ) {
+                Button {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { store.zoomOut.toggle() }
+                } label: {
+                    Label(
+                        store.zoomOut ? "Exit Full View" : "View Entire Bookshelf",
+                        image: Icon.bold(store.zoomOut ? "ArrowsIn" : "ArrowsOut")
+                    )
                 }
                 if store.zoomOut {
                     Toggle(isOn: $store.hideHeaders) {
-                        Label("One Seamless Grid", systemImage: "square.grid.4x3.fill")
+                        Label("One Seamless Grid", image: Icon.bold("SquaresFour"))
                     }
                 }
             }
             Section {
-                ShareLink("Share Shelf", item: store.shareURL)
-                Button("Copy Shelf Link", systemImage: "link") { UIPasteboard.general.url = store.shareURL }
+                ShareLink(item: store.shareURL) {
+                    Label("Share Shelf", image: Icon.bold("Export"))
+                }
+                Button { UIPasteboard.general.url = store.shareURL } label: {
+                    Label("Copy Shelf Link", image: Icon.bold("Link"))
+                }
             }
         } label: {
-            Label("View", systemImage: "ellipsis")
+            Label("View", image: Icon.bold("DotsThree"))
         }
     }
 
@@ -408,7 +416,7 @@ private struct ShelfView: View {
             Menu {
                 Picker("Tag Order", selection: $store.tagSortMode) {
                     ForEach(TagSortMode.allCases) { mode in
-                        Label(mode.label, systemImage: mode.symbol).tag(mode)
+                        Label(mode.label, image: mode.icon).tag(mode)
                     }
                 }
                 .pickerStyle(.menu)
@@ -425,14 +433,14 @@ private struct ShelfView: View {
                     .menuActionDismissBehavior(.disabled)
                 }
             } label: {
-                Label(ShelfFilterWords.tags, systemImage: store.filters.tags.isEmpty ? "tag" : "tag.fill")
+                Label(ShelfFilterWords.tags, image: Icon.bold("Tag"))
             }
             ForEach(ShelfSwitch.allCases) { toggle in
                 Toggle(isOn: Binding(
                     get: { store.filters.isOn(toggle) },
                     set: { store.filters.set(toggle, $0) }
                 )) {
-                    Label(toggle.label, systemImage: toggle.symbol)
+                    Label(toggle.label, image: toggle.icon)
                 }
             }
             Picker(selection: $store.filters.minRating) {
@@ -441,21 +449,21 @@ private struct ShelfView: View {
                     Text(stars == 1 ? "1 Star" : "\(stars) Stars").tag(Int?.some(stars))
                 }
             } label: {
-                Label(ShelfFilterWords.minRating, systemImage: "star")
+                Label(ShelfFilterWords.minRating, image: Icon.bold("Star"))
             }
             .pickerStyle(.menu)
             if store.filters.isActive {
                 Section {
-                    Button(ShelfFilterWords.clear, systemImage: "xmark") { store.filters = ShelfFilters() }
+                    Button { store.filters = ShelfFilters() } label: {
+                        Label(ShelfFilterWords.clear, image: Icon.bold("X"))
+                    }
                 }
             }
         } label: {
-            Label(
-                ShelfFilterWords.title,
-                systemImage: store.filters.isActive
-                    ? "line.3.horizontal.decrease.circle.fill"
-                    : "line.3.horizontal.decrease.circle"
-            )
+            // The site's filter drawer icon (`FilterDrawer`), filled while
+            // filters are on (a selected control state, AGENTS.md).
+            Label(ShelfFilterWords.title, image: store.filters.isActive
+                  ? Icon.fill("SlidersHorizontal") : Icon.bold("SlidersHorizontal"))
         }
     }
 }
@@ -487,11 +495,13 @@ private extension View {
     /// on the web shelf, so this is the only place books get it.
     func bookMenu(_ book: ShelfBook, open: @escaping () -> Void) -> some View {
         contextMenu {
-            Button("Open", systemImage: "arrow.up.forward.app", action: open)
-            ShareLink("Share…", item: book.pageURL)
-            Button("Copy Link", systemImage: "link") {
+            Button(action: open) { Label("Open", image: Icon.bold("ArrowUpRight")) }
+            ShareLink(item: book.pageURL) { Label("Share…", image: Icon.bold("Export")) }
+            Button {
                 UIPasteboard.general.url = book.pageURL
                 ShelfAnalytics.linkCopied(book)
+            } label: {
+                Label("Copy Link", image: Icon.bold("Link"))
             }
         } preview: {
             Color.clear
@@ -584,15 +594,16 @@ private struct ShelfCover: View {
 
     private var badgeItems: [(symbol: String, text: String)] {
         var items: [(String, String)] = []
-        if book.isReading { items.append(("book", "Reading")) }
+        // The site's badge icons (`BookCard`).
+        if book.isReading { items.append((Icon.bold("BookOpen"), "Reading")) }
         if book.isAbandoned {
-            items.append(("bookmark", book.abandonedPercent.map { "Abandoned \($0)%" } ?? "Abandoned"))
+            items.append((Icon.bold("BookmarkSimple"), book.abandonedPercent.map { "Abandoned \($0)%" } ?? "Abandoned"))
         }
         if book.readNumber > 1 {
             let n = book.readNumber
-            items.append(("arrow.triangle.2.circlepath", n == 2 ? "2nd Read" : n == 3 ? "3rd Read" : "\(n)th Read"))
+            items.append((Icon.bold("ArrowsClockwise"), n == 2 ? "2nd Read" : n == 3 ? "3rd Read" : "\(n)th Read"))
         }
-        if !book.hasNotes { items.append(("doc.text", "No Notes")) }
+        if !book.hasNotes { items.append((Icon.bold("FileText"), "No Notes")) }
         return items.map { (symbol: $0.0, text: $0.1) }
     }
 }
@@ -608,8 +619,10 @@ private struct BadgeView: View {
         let wash = color(palette.wash)
         let ink = color(palette.foreground)
         HStack(spacing: 4) {
-            Image(systemName: symbol)
-                .imageScale(.small)
+            Image(symbol)
+                .resizable()
+                .scaledToFit()
+                .frame(width: fontSize, height: fontSize)
                 .opacity(0.75)
             Text(text)
         }

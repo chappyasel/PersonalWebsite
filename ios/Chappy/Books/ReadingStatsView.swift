@@ -48,7 +48,7 @@ struct ReadingStatsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
+                    Button { dismiss() } label: { Label("Done", image: Icon.bold("Check")) }
                 }
             }
         }
@@ -147,15 +147,17 @@ private struct StatsBody: View {
         let forward = ReadingStats.step(summary.years, scope: scope, forward: true)
         return HStack {
             HStack(spacing: 4) {
-                Button("Previous Year", systemImage: "chevron.left") { if let back { scope = back } }
+                Button { if let back { scope = back } } label: {
+                    Label("Previous Year", image: Icon.bold("CaretLeft"))
+                }
                     .disabled(back == nil)
                 Text(ReadingStats.scopeTitle(scope))
                     .font(BooksInk.serif(17, bold: true, relativeTo: .headline))
                     .foregroundStyle(BooksInk.foreground)
                     .frame(minWidth: 72)
                     .contentTransition(.numericText())
-                Button(forward == "all" ? "All Time" : "Next Year", systemImage: "chevron.right") {
-                    if let forward { scope = forward }
+                Button { if let forward { scope = forward } } label: {
+                    Label(forward == "all" ? "All Time" : "Next Year", image: Icon.bold("CaretRight"))
                 }
                 .disabled(forward == nil)
             }
