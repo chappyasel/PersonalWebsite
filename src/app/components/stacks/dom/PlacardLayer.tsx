@@ -753,23 +753,40 @@ function peekHeightFor(width: number, height: number): number {
  * resize and orientation change. Measured rather than declared in `dvh`
  * because the sheet has to agree with the CANVAS, and the canvas takes its
  * height from the same `fixed inset-0` box this reads. */
+/**
+ * The iOS app's tab bar floats over the room's bottom edge. The app sets
+ * this on <html>, in px, so the sheet rests above the bar as a card rounded
+ * on all four corners instead of running behind it. Unset on the website.
+ */
+const APP_BOTTOM_INSET_VAR = "--app-bottom-inset";
+
+function readAppBottomInset() {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(
+    APP_BOTTOM_INSET_VAR,
+  );
+  return Math.max(0, Number.parseFloat(value) || 0);
+}
+
 function useSheetMetrics() {
   const [metrics, setMetrics] = useState<{
     vw: number;
     vh: number;
     peek: number;
+    /** Room the app's tab bar takes at the bottom; 0 on the website. */
+    inset: number;
   } | null>(null);
   useEffect(() => {
     const update = () => {
       const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const inset = readAppBottomInset();
+      const vh = window.innerHeight - inset;
       // Width matters as much as height: cameraForAspect switches poses at
       // 0.75, and the two poses put the bookcase's feet in very different
       // places.
       setMetrics((prev) =>
-        prev?.vw === vw && prev.vh === vh
+        prev?.vw === vw && prev.vh === vh && prev.inset === inset
           ? prev
-          : { vw, vh, peek: peekHeightFor(vw, vh) },
+          : { vw, vh, peek: peekHeightFor(vw, vh), inset },
       );
     };
     update();
@@ -947,7 +964,13 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
   // the visible title window remains fixed even as the off-screen body swaps.
   const vh = metrics?.vh ?? 0;
   const peek = metrics?.peek ?? 0;
-  const materialOverscan = mobileSheetMaterialOverscan(vh);
+  // Above the app's tab bar the sheet is a floating card: rounded all round,
+  // its material ending at its own bottom edge rather than past the screen's.
+  const bottomInset = metrics?.inset ?? 0;
+  const floating = bottomInset > 0;
+  const materialOverscan = floating ? 0 : mobileSheetMaterialOverscan(vh);
+  const sheetCap = `100dvh - env(safe-area-inset-top, 0px) - 1.25rem - ${bottomInset}px`;
+  const sheetCorners = floating ? "rounded-[30px]" : "rounded-t-[30px]";
   const [naturalHeight, setNaturalHeight] = useState(0);
   useLayoutEffect(() => {
     const content = contentRef.current;
@@ -1018,9 +1041,17 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
   // room can pull the pale page background into the visible bottom edge.
   // Keep the same moving top and safe-area cap as the content frame, including
   // upward overdrag, while the material's bottom stays fixed on screen.
+  // Floating above the app's tab bar, the content slid down to peek would
+  // show below the card's bottom edge, where the screen's edge used to hide
+  // it; clip it to the card's rounded outline instead.
+  const floatingClip = useTransform(() =>
+    floating
+      ? `inset(0px 0px ${Math.max(0, y.get())}px 0px round 30px)`
+      : "none",
+  );
   const visibleMaterialHeight = useTransform(
     () =>
-      `max(0px, calc(min(${requestedHeight}px, 100dvh - env(safe-area-inset-top, 0px) - 1.25rem) - ${y.get()}px))`,
+      `max(0px, calc(min(${requestedHeight}px, ${sheetCap}) - ${y.get()}px))`,
   );
   // A dismissed sheet still has to stay mounted: its content is the source
   // for the animated chip label, and reopening should return to the same
@@ -1992,14 +2023,14 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           data-stacks-panel-unit={shownSlug}
           style={
             {
-              bottom: 0,
+              bottom: bottomInset,
               height: visibleMaterialHeight,
               "--sheet-light-brightness": sheetLightBrightness,
               "--sheet-dark-brightness": sheetDarkBrightness,
               "--sheet-white-fill": sheetWhiteFill,
             } as MotionStyle
           }
-          className={`stacks-sheet pointer-events-none fixed left-0 right-0 z-40 mx-auto w-[calc(100%-2.5rem)] max-w-[700px] overflow-hidden rounded-t-3xl shadow-[0px_-4px_18px_rgba(0,0,0,0.055)] ${
+          className={`stacks-sheet pointer-events-none fixed left-0 right-0 z-40 mx-auto w-[calc(100%-2.5rem)] max-w-[700px] overflow-hidden ${sheetCorners} shadow-[0px_-4px_18px_rgba(0,0,0,0.055)] ${
             active && !sheetParked ? "visible" : "invisible"
           }`}
         ></motion.div>
@@ -2038,9 +2069,10 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           style={{
             y,
             opacity: sheetOpacity,
-            bottom: -materialOverscan,
+            bottom: bottomInset - materialOverscan,
             height: requestedHeight + materialOverscan,
-            maxHeight: `calc(100dvh - env(safe-area-inset-top, 0px) - 1.25rem + ${materialOverscan}px)`,
+            clipPath: floatingClip,
+            maxHeight: `calc(${sheetCap} + ${materialOverscan}px)`,
           }}
           animate={{ x: reduceMotion || active ? 0 : side * SWAP_DISTANCE_PX }}
           transition={{ duration: reduceMotion ? 0 : active ? 0.22 : 0.12 }}
@@ -2060,7 +2092,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           //
           // The frosting is the sibling above. This layer owns interaction,
           // content geometry and the section crossfade, but no backdrop.
-          className={`fixed left-0 right-0 z-40 mx-auto w-[calc(100%-2.5rem)] max-w-[700px] rounded-t-3xl ${
+          className={`fixed left-0 right-0 z-40 mx-auto w-[calc(100%-2.5rem)] max-w-[700px] ${sheetCorners} ${
             interactive ? "pointer-events-auto" : "pointer-events-none"
           } ${sheetParked ? "invisible" : "visible"}`}
         >
@@ -2069,8 +2101,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
             className="relative flex min-h-0 w-full flex-col"
             style={{
               height: requestedHeight,
-              maxHeight:
-                "calc(100dvh - env(safe-area-inset-top, 0px) - 1.25rem)",
+              maxHeight: `calc(${sheetCap})`,
             }}
           >
             {/* The grabber is the whole discoverability story for the drag, and
@@ -2083,15 +2114,14 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
                 expanded ? "Collapse section panel" : "Expand section panel"
               }
               onClick={expanded ? collapse : expand}
-              className="stacks-sheet-grabber absolute inset-x-0 top-0 z-20 flex h-4 w-full items-start justify-center rounded-t-3xl pt-1.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground/45"
+              className="stacks-sheet-grabber absolute inset-x-0 top-0 z-20 flex h-4 w-full items-start justify-center rounded-t-[30px] pt-[5px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground/45"
             >
+              {/* iOS's sheet grabber: 36 by 5, flat, a faint ink, 5px down. */}
               <span
                 aria-hidden
                 data-sheet-dragging={sheetDragging ? "" : undefined}
-                className={`h-1 rounded-full shadow-sm transition-[width,background-color,box-shadow] duration-150 ease-out motion-reduce:transition-none ${
-                  sheetDragging
-                    ? "w-[46px] bg-foreground/45 shadow-foreground/10"
-                    : "w-10 bg-foreground/25 shadow-transparent"
+                className={`h-[5px] rounded-full transition-[width,background-color] duration-150 ease-out motion-reduce:transition-none ${
+                  sheetDragging ? "w-10 bg-foreground/45" : "w-9 bg-foreground/30"
                 }`}
               />
             </button>
@@ -2231,6 +2261,8 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           opacity: chipOpacity,
           y: chipY,
           visibility: chipVisibility,
+          // Above the app's tab bar, like the sheet it stands in for.
+          ...(floating ? { bottom: bottomInset } : null),
         }}
         className={`stacks-chip fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex h-11 w-fit max-w-[80vw] items-center gap-2 overflow-hidden rounded-full border px-4 font-serif text-sm font-semibold text-foreground ${
           active && chipActive ? "pointer-events-auto" : "pointer-events-none"

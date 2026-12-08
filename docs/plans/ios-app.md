@@ -269,6 +269,14 @@ Headers: every bar title is Georgia Bold, large or small
 2026-12-07: "We don't want that ever anywhere with any header"). Search's
 title is pinned at the top left and never folds.
 
+Home's bottom card (Owner, 2026-12-07, yes to both): the site's sheet takes
+iOS's grabber (36 by 5, flat, 5px down) and 30px corners on the website and
+in the app. In the app, Home sets `--app-bottom-inset` on the page (the tab
+bar's safe-area inset plus 8pt), and the sheet rests above the tab bar as a
+card rounded on all corners, its content clipped to that outline, the
+dismissed chip above the bar too. Pull to refresh is off on Home: a drag
+down on the card also pulled the page and reloaded the room.
+
 Type scale (Owner, 2026-12-07: text "a little bit too small" on Books,
 Lifts and Systems): native text uses iOS's text styles at their standard
 sizes (`BooksInk.serif(.style)`), checked by `src/lib/ios/typeScale.test.ts`;

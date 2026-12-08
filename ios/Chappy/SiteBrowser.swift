@@ -67,12 +67,19 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             self, selector: #selector(textSizeChanged),
             name: UIContentSizeCategory.didChangeNotification, object: nil
         )
-        let refresh = UIRefreshControl()
-        refresh.addTarget(self, action: #selector(pullToRefresh(_:)), for: .valueChanged)
-        webView.scrollView.refreshControl = refresh
+        // Not on Home: a downward drag on the room's bottom card would also
+        // pull the page down and reload the whole room.
+        if tab != .home {
+            let refresh = UIRefreshControl()
+            refresh.addTarget(self, action: #selector(pullToRefresh(_:)), for: .valueChanged)
+            webView.scrollView.refreshControl = refresh
+        }
+        if tab == .home {
+            // The room's bottom card rests above the floating tab bar.
+            view.bottomInsetChanged = { [weak self] inset in self?.setBottomInset(inset) }
+        }
     }
 
-    /// Loads the tab's first page once. Later calls do nothing.
     /// Loads the tab's first page, or loads it again when the first try
     /// failed without a page (an offline launch preloads every tab, and a
     /// request that never commits leaves nothing to reload).
@@ -330,9 +337,28 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     // MARK: Navigation
 
+    /// The tab bar's room plus a gap, which the room's sheet keeps clear
+    /// (`--app-bottom-inset` in PlacardLayer); the page re-measures on resize.
+    private var bottomInset: CGFloat = 0
+
+    private func setBottomInset(_ inset: CGFloat) {
+        bottomInset = inset
+        applyBottomInset()
+    }
+
+    private func applyBottomInset() {
+        guard bottomInset > 0 else { return }
+        let px = Int((bottomInset + 8).rounded())
+        webView.evaluateJavaScript("""
+        document.documentElement.style.setProperty("--app-bottom-inset", "\(px)px");
+        window.dispatchEvent(new Event("resize")); null
+        """)
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.scrollView.refreshControl?.endRefreshing()
         if tab != .home { TextSize.update(webView) }
+        if tab == .home { applyBottomInset() }
         // The room needs its scripts and the network, so a copy of it is no use.
         if offlineCopy == nil, tab != .home, let url = webView.url, url.scheme == "https" {
             OfflinePages.save(webView, for: url)
@@ -472,6 +498,9 @@ final class BrowserView: UIView {
     private var coverImage: ((CGSize, UIUserInterfaceStyle) -> UIImage?)?
 
     var isCovered: Bool { !cover.isHidden && cover.alpha > 0 }
+    /// Called with the room the floating tab bar takes at the bottom.
+    var bottomInsetChanged: ((CGFloat) -> Void)?
+    private var bottomInset: CGFloat = -1
 
     init(webView: WKWebView) {
         self.webView = webView
@@ -488,10 +517,19 @@ final class BrowserView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         webView.frame = bounds
         cover.frame = bounds
+        if safeAreaInsets.bottom != bottomInset, window != nil {
+            bottomInset = safeAreaInsets.bottom
+            bottomInsetChanged?(bottomInset)
+        }
         if let coverImage, window != nil, bounds.size != .zero {
             self.coverImage = nil
             cover.image = coverImage(bounds.size, traitCollection.userInterfaceStyle)
