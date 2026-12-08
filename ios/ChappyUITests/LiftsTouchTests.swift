@@ -11,6 +11,12 @@ final class LiftsTouchTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// The next launch hung waiting for the app to idle when the last test
+    /// left the Add sheet's keyboard up, and the runner was killed.
+    override func tearDown() {
+        XCUIApplication().terminate()
+    }
+
     private func launch(section: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ChappyLiftsURL", Self.dashboard]
