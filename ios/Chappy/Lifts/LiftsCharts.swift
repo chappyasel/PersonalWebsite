@@ -607,7 +607,7 @@ private struct ProgressionChart: View {
     private var dateAxis: some AxisContent {
         AxisMarks(values: .automatic(desiredCount: 4)) { value in
             AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3])).foregroundStyle(LiftsInk.edge)
-            AxisValueLabel(centered: false, collisionResolution: .greedy(minimumSpacing: 8)) {
+            AxisValueLabel(centered: false, anchor: .top, collisionResolution: .greedy(minimumSpacing: 8)) {
                 if let day = value.as(Date.self) {
                     Text(StrengthProgression.shortDate(StrengthProgression.isoDay(day))).font(.caption2)
                 }
