@@ -4939,7 +4939,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/quality.ts",
-      "sha256": "ee44f3b9043882ccb95cb7753c4e38423e51430edb3d298cb88bb5a6d85e8a5a",
+      "sha256": "845c605b1670542acbf442ac26c1b025ef5b41a63177fdf4de63d0849e0ea0ff",
       "archivedSha256": "ee44f3b9043882ccb95cb7753c4e38423e51430edb3d298cb88bb5a6d85e8a5a"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "6f320a41723d37ad59edf87e4f138758b16e7d52eb021a412001828a74cbb108",
+  "sourceFingerprint": "212b8e2238e67dc3c798df8f355ca1aef0bf7df63ee4aa6fd27337993484c572",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -5843,6 +5843,18 @@
           "path": "src/app/components/stacks/scene/units/VineyardSign.tsx",
           "previousSha256": "abb6456de9456334d59b9ab1104c03556a0de05f6bba8977c0862b6166bb9627",
           "sha256": "89023e3b6395dcd90e1106dc4991957be2442c969691aaa6e1992880f0e48bca"
+        }
+      ]
+    },
+    {
+      "reason": "quality.ts: QUALITY_STORAGE_VERSION 11 to 12 and its note; no geometry or drawing change",
+      "previousFingerprint": "6f320a41723d37ad59edf87e4f138758b16e7d52eb021a412001828a74cbb108",
+      "sourceFingerprint": "212b8e2238e67dc3c798df8f355ca1aef0bf7df63ee4aa6fd27337993484c572",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/quality.ts",
+          "previousSha256": "ee44f3b9043882ccb95cb7753c4e38423e51430edb3d298cb88bb5a6d85e8a5a",
+          "sha256": "845c605b1670542acbf442ac26c1b025ef5b41a63177fdf4de63d0849e0ea0ff"
         }
       ]
     }
