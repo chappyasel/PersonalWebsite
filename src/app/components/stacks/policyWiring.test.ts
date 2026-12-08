@@ -292,7 +292,7 @@ describe("golf suspense wiring", () => {
     // The pan fades by the pivot's weight and the rig rotation blends in by
     // the same weight, which is the depth of field's own rack clock.
     expect(cameraRig).toMatch(
-      /parallaxLookOffset\(pointerX, composition\) \*\s*calm \*\s*\(1 - golfPivotWeight\)/,
+      /parallaxLookOffset\(pointerX, composition\) \*\s*aimSwing \*\s*calm \*\s*\(1 - golfPivotWeight\)/,
     );
     expect(cameraRig).toContain("golfFocusPullWeight(golfPivot.current)");
     expect(cameraRig).toMatch(
