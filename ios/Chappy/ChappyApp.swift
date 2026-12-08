@@ -42,6 +42,16 @@ final class AppNavigation {
     var selection: Destination = .site(.home)
     var searchPath: [Page] = []
 
+    #if DEBUG
+    /// Debug builds launched with `-ChappyLiftsURL` start on Lifts, set
+    /// before the tab view first draws so nothing switches it back.
+    private init() {
+        if UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["ChappyLiftsURL"] != nil {
+            selection = .site(.lifts)
+        }
+    }
+    #endif
+
     func showWeight() { showOnSearch(.weight) }
 
     /// Shows a site tab, or Musings on Search's stack.
