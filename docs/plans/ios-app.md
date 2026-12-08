@@ -360,7 +360,8 @@ decisions and the gaps. Parity: `src/lib/systems/parity/` (systems-
 prefixed fixture, manifest and vectors, `pnpm generate:systems-parity`) and
 `ios/ChappyTests/SystemsParityTests.swift`; the app reads the manifest at
 run time, so the site's labels, glyphs and colours reach it with each build.
-## Tilt to Look (2026-12-08, build 30, PR #178)
+
+## Tilt to Look (2026-12-08, build 34, PR #178)
 
 The phone's gyroscope moves the page the way a mouse does on a desktop, an
 app-only feature for Guideline 4.2.
@@ -377,7 +378,9 @@ app-only feature for Guideline 4.2.
   envelope; pitch orbits toward the top only, since a lower eye found the
   front line at 0.7 to 0.75 aspect.
 - `HeroParallax` slides the daylight hero's stars, birds and cloud tile by
-  depth (`--dl-tiltx`, `--dl-tilty`).
+  depth (`--dl-tiltx`, `--dl-tilty`) on Musings and the manual. The native
+  Systems sky does the same through `TiltParallax` and `DeviceTilt.eased`
+  (`ios/Chappy/Systems/DaylightSky.swift`).
 - Not yet felt on a phone by an agent: headless captures inject the calls.
 
 ## Known gaps

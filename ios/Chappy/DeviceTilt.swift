@@ -4,7 +4,8 @@ import WebKit
 
 /// Tilt to Look: the phone's gyroscope moves the page that shows, as a mouse
 /// does on a desktop. The room on Home moves like a window held in the hand,
-/// and a daylight page's sky drifts behind its skyline.
+/// and a daylight page's sky drifts behind its skyline: the site's own hero
+/// on Musings and the manual, and the native one on Systems (`TiltParallax`).
 ///
 /// The page receives `window.__chappyTilt(x, y)` about 60 times a second
 /// (`src/lib/ios/deviceTilt.ts`). Each runs from -1 to 1: x is positive with
@@ -35,6 +36,13 @@ final class DeviceTilt {
     private var lastTimestamp: TimeInterval?
     private var lastSent: [ObjectIdentifier: (x: Double, y: Double, at: TimeInterval)] = [:]
     private var running = false
+    /// Native views on screen that read `eased` (`TiltParallax`).
+    private var nativeViewers = 0
+
+    /// The tilt for native views, eased toward each reading as the site
+    /// eases it (`HeroParallax`'s 8 per second), so both skies move alike.
+    private(set) var eased = (x: 0.0, y: 0.0)
+    private static let easeRate = 8.0
     private var appActive = UIApplication.shared.applicationState == .active
 
     var isEnabled: Bool {
@@ -72,6 +80,17 @@ final class DeviceTilt {
         refresh()
     }
 
+    /// A native view that reads `eased` came on screen, or went.
+    func addViewer() {
+        nativeViewers += 1
+        refresh()
+    }
+
+    func removeViewer() {
+        nativeViewers = max(0, nativeViewers - 1)
+        refresh()
+    }
+
     /// A web view whose pages may hear the tilt while it's on screen.
     func track(_ webView: WKWebView) {
         pages.add(webView)
@@ -85,7 +104,7 @@ final class DeviceTilt {
             && !UIAccessibility.isReduceMotionEnabled
             && appActive
             && motion.isDeviceMotionAvailable
-            && !visiblePages.isEmpty
+            && (!visiblePages.isEmpty || nativeViewers > 0)
         if wanted == running { return }
         running = wanted
         if wanted {
@@ -98,6 +117,7 @@ final class DeviceTilt {
         } else {
             motion.stopDeviceMotionUpdates()
             angle = (0, 0)
+            eased = (0, 0)
             for page in pages.allObjects { send(0, 0, to: page, at: .infinity) }
             lastSent.removeAll()
         }
@@ -113,8 +133,10 @@ final class DeviceTilt {
         angle = Self.step(angle, rate: (data.rotationRate.x, data.rotationRate.y), dt: dt)
         let x = angle.y / Self.fullTurn
         let y = angle.x / Self.fullTurn
+        let ease = 1 - exp(-Self.easeRate * dt)
+        eased = (eased.x + (x - eased.x) * ease, eased.y + (y - eased.y) * ease)
         let visible = visiblePages
-        if visible.isEmpty {
+        if visible.isEmpty, nativeViewers == 0 {
             refresh()
             return
         }

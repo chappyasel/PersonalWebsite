@@ -27,6 +27,7 @@ struct DaylightSky: View {
                 if scheme == .dark {
                     Stars(reduceMotion: reduceMotion)
                         .frame(height: size.height * 0.7)
+                        .modifier(TiltParallax(x: 14, y: 10))
                         .frame(maxHeight: .infinity, alignment: .top)
                 } else {
                     Clouds(width: size.width, reduceMotion: reduceMotion)
@@ -116,15 +117,21 @@ private struct Clouds: View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { context in
             let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
             let shift = CGFloat((t / 241).truncatingRemainder(dividingBy: 1)) * width
+            // Tilt to Look slides the tile sideways only, as daylight.css
+            // does, so a tile starts a screen to the left to cover the slide.
+            let tilt = reduceMotion ? 0 : -CGFloat(DeviceTilt.shared.eased.x) * 6
             HStack(spacing: 0) {
-                Image("daylight.clouds").resizable().frame(width: width, height: height)
-                Image("daylight.clouds").resizable().frame(width: width, height: height)
+                ForEach(0 ..< 3, id: \.self) { _ in
+                    Image("daylight.clouds").resizable().frame(width: width, height: height)
+                }
             }
-            .offset(x: -shift)
+            .offset(x: -shift - width + tilt)
         }
         .frame(width: width, height: height, alignment: .leading)
         .clipped()
         .offset(y: 1)
+        .onAppear { if !reduceMotion { DeviceTilt.shared.addViewer() } }
+        .onDisappear { if !reduceMotion { DeviceTilt.shared.removeViewer() } }
     }
 }
 
@@ -188,5 +195,27 @@ struct Skyline: View {
                 .frame(width: r * 2, height: r * 2)
         }
         .position(x: Self.moon.x * scale, y: Self.moon.y * scale - moonLift)
+    }
+}
+
+/// Slides a sky layer against the phone's tilt, `x` and `y` points at full
+/// tilt, as daylight.css slides the site's hero (`--dl-tiltx`, `--dl-tilty`):
+/// the farther the layer, the farther it goes, as behind a window.
+struct TiltParallax: ViewModifier {
+    let x: CGFloat
+    let y: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if reduceMotion {
+            content
+        } else {
+            TimelineView(.animation) { _ in
+                let tilt = DeviceTilt.shared.eased
+                content.offset(x: -CGFloat(tilt.x) * x, y: -CGFloat(tilt.y) * y)
+            }
+            .onAppear { DeviceTilt.shared.addViewer() }
+            .onDisappear { DeviceTilt.shared.removeViewer() }
+        }
     }
 }
