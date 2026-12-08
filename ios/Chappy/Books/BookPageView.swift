@@ -366,6 +366,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         content.addUserScript(BookChrome.script)
         if isBook { content.addUserScript(BookChrome.rise) }
         content.addUserScript(TextSize.script)
+        if let font = SiteFont.script { content.addUserScript(font) }
         content.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         content.add(self, contentWorld: .defaultClient, name: BookLinks.handler)
         webView.navigationDelegate = self
@@ -495,7 +496,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
 
     func setFont(_ font: String) {
         state.font = font
-        SiteFont.set(font, on: webView)
+        SiteFont.choose(font)
     }
 
     func setTheme(_ theme: String) {

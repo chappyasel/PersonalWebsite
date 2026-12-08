@@ -70,7 +70,7 @@ struct SettingsView: View {
 
     private func setFont(_ value: String) {
         font = value
-        for page in SiteAppearance.openPages { SiteFont.set(value, on: page) }
+        SiteFont.choose(value)
     }
 
     private func setTheme(_ value: String) {
@@ -104,14 +104,42 @@ private struct SettingLabel: View {
 }
 
 /// The site's reading font (`FontProvider`): the page's CSS reads the
-/// attribute, and the next page reads the stored choice.
+/// attribute, and the next page reads the stored choice. The choice lives
+/// in each origin's own storage, and book pages are on books.chappyasel.com,
+/// so the app keeps it too and hands it to every page as it starts.
+@MainActor
 enum SiteFont {
-    static func set(_ font: String, on webView: WKWebView) {
-        webView.evaluateJavaScript("""
-        (() => { try {
+    private static let key = "siteFont"
+
+    /// The app's choice, once one was made in the app.
+    static var current: String? { UserDefaults.standard.string(forKey: key) }
+
+    /// A choice made in the app: every open page now, every new one later.
+    static func choose(_ font: String) {
+        UserDefaults.standard.set(font, forKey: key)
+        for page in SiteAppearance.openPages { apply(font, on: page) }
+    }
+
+    /// Writes the choice into a page that has started, on its own origin.
+    static func apply(_ font: String, on webView: WKWebView) {
+        webView.evaluateJavaScript("(\(source(font)))(); null")
+    }
+
+    /// Writes the app's choice into each page before the site reads it.
+    static var script: WKUserScript? {
+        guard let font = current else { return nil }
+        return WKUserScript(
+            source: "(\(source(font)))();",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page
+        )
+    }
+
+    private static func source(_ font: String) -> String {
+        """
+        () => { try {
           document.documentElement.dataset.bookFont = "\(font)";
           localStorage.setItem("font-preference", "\(font)");
-        } catch (_) {} })(); null
-        """)
+        } catch (_) {} }
+        """
     }
 }

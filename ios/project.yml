@@ -9,7 +9,7 @@ settings:
     DEVELOPMENT_TEAM: Q82S7VERUD
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: '0.1'
-    CURRENT_PROJECT_VERSION: '27'
+    CURRENT_PROJECT_VERSION: '28'
 targets:
   Chappy:
     type: application

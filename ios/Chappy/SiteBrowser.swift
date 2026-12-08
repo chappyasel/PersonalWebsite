@@ -52,6 +52,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         // The room sizes itself to the screen, so only the other tabs follow
         // the phone's text size.
         if tab != .home { config.userContentController.addUserScript(TextSize.script) }
+        if let font = SiteFont.script { config.userContentController.addUserScript(font) }
         config.userContentController.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         webView.navigationDelegate = self
         webView.uiDelegate = self
