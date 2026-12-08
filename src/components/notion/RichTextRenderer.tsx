@@ -3,9 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 
-import { bookSlugFromUrl, humanizeSlug } from "~/lib/books/inlineFacts";
-import { localMusingHref } from "~/lib/musings/links";
-import { SITE_PAGES, isBareUrl, sitePageForHref } from "~/lib/site/pages";
+import { humanizeSlug } from "~/lib/books/inlineFacts";
 
 import BookLink from "~/components/books/BookLink";
 import SectionLink from "~/components/daylight/SectionLink";
@@ -14,6 +12,8 @@ import {
   sectionIcon,
 } from "~/components/daylight/sectionIcons";
 import type { BookLookup, RichText } from "~/components/notion/types";
+
+import { classifyRun } from "./runs";
 import SiteLink from "~/components/site/SiteLink";
 import {
   Tooltip,
@@ -30,7 +30,7 @@ import {
  * highlighter block sitting on top of the page; a 500-level hue at ~14% tints
  * the same words without breaking the column of text.
  */
-const notionColorMap: Record<string, string> = {
+export const notionColorMap: Record<string, string> = {
   yellow_background: "bg-amber-500/[0.14] dark:bg-amber-400/[0.14]",
   blue_background: "bg-blue-500/[0.14] dark:bg-blue-400/[0.14]",
   green_background: "bg-emerald-500/[0.14] dark:bg-emerald-400/[0.14]",
@@ -115,10 +115,6 @@ function renderMBTIInline(text: string): React.ReactNode {
   );
 }
 
-// The TL;DR hooks end in a "Read more →" link; the words give way to the
-// section's glyph and a bent arrow.
-const READ_MORE = /^\s*read more\s*(?:→|->)?\s*$/i;
-
 export default function RichTextRenderer({
   content,
   bookLookup,
@@ -147,72 +143,56 @@ export default function RichTextRenderer({
           );
         }
 
+        const view = classifyRun(rt, (id) => sectionIcon(id) !== null, secondary);
+
         // Replace MBTI type strings with colored letters + tooltips
-        const mbtiRendered = renderMBTIInline(rt.text);
-        if (mbtiRendered) {
-          return <React.Fragment key={i}>{mbtiRendered}</React.Fragment>;
+        if (view.kind === "mbti") {
+          return (
+            <React.Fragment key={i}>{renderMBTIInline(view.text)}</React.Fragment>
+          );
         }
 
         // Any run that points at a library book becomes the shared book
-        // link: cover, title, hover card. A bare URL shows the library's
-        // title; words the owner wrote ("7 Habits of Highly Effective
-        // People") stay as written. Annotations on the run are ignored; the
-        // link owns its own styling.
-        const slug =
-          bookSlugFromUrl(rt.text) ??
-          (rt.link ? bookSlugFromUrl(rt.link) : null);
-        if (slug) {
+        // link: cover, title, hover card (classifyRun says which words show).
+        if (view.kind === "book") {
           return (
             <BookLink
               key={i}
-              href={rt.link ?? rt.text}
-              slug={slug}
-              book={bookLookup?.[slug]}
-              label={isBareUrl(rt.text) ? undefined : rt.text}
+              href={view.href}
+              slug={view.slug}
+              book={bookLookup?.[view.slug]}
+              label={view.label ?? undefined}
             />
           );
         }
 
+        if (view.kind !== "text") return null;
+
         // Same-page section references ("See ☕ Caffeine") swap their leading
-        // emoji for the section's Phosphor glyph at render time; links to
-        // the site's own pages get that page's glyph, and a pasted URL gets
-        // the page's title instead of the address. The title, not the short
-        // label: the manual and routine arrive from Notion as page mentions
-        // carrying their full titles ("Chappy's …"), so a bare link to the
-        // library reads the same way, with the possessive typeset the way
-        // Notion's own titles are.
-        const XrefIcon = rt.link?.startsWith("#")
-          ? sectionIcon(rt.link.slice(1))
-          : null;
-        const page = !XrefIcon && rt.link ? sitePageForHref(rt.link) : null;
-        let displayText = rt.text;
-        if (XrefIcon) {
-          displayText = rt.text.replace(/^\p{Extended_Pictographic}️?\s*/u, "");
-        } else if (page && isBareUrl(rt.text)) {
-          displayText = SITE_PAGES[page].title.replace(/'/g, "\u2019");
-        }
+        // emoji for the section's Phosphor glyph; links to the site's own
+        // pages get that page's glyph, and a pasted URL gets the page's
+        // title instead of the address (classifyRun).
+        let el: React.ReactNode = view.text;
 
-        let el: React.ReactNode = displayText;
-
-        if (rt.bold) el = <strong className="font-semibold">{el}</strong>;
-        if (rt.italic) el = <em>{el}</em>;
-        if (rt.code)
+        if (view.bold) el = <strong className="font-semibold">{el}</strong>;
+        if (view.italic) el = <em>{el}</em>;
+        if (view.code)
           el = (
             <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em]">
               {el}
             </code>
           );
 
-        if (secondary && !rt.bold && (!rt.color || rt.color === "default")) {
+        if (view.soft) {
           el = <span className="text-foreground/75">{el}</span>;
         }
 
-        if (rt.color) {
-          const cls = notionColorMap[rt.color] ?? "";
+        if (view.color) {
+          const cls = notionColorMap[view.color] ?? "";
           if (cls) {
             el = (
               <span
-                className={`${cls} ${rt.color.includes("background") ? "rounded-[3px] px-0.5" : ""}`}
+                className={`${cls} ${view.color.includes("background") ? "rounded-[3px] px-0.5" : ""}`}
               >
                 {el}
               </span>
@@ -220,21 +200,20 @@ export default function RichTextRenderer({
           }
         }
 
-        if (rt.link) {
-          const href = localMusingHref(rt.link);
-          const isExternal = href.startsWith("http") || href.startsWith("//");
+        const link = view.link;
+        if (link) {
           // Every link shares one underline. Section references and site
           // pages add the target's glyph in front of the words; that, not a
           // different underline, is what marks them as wayfinding.
           const linkClass =
             "underline decoration-muted-foreground/15 underline-offset-2 transition-colors hover:decoration-muted-foreground/30";
-          if (XrefIcon) {
-            const sectionId = rt.link.slice(1);
-            const accent = sectionAccentClass(sectionId) ?? "";
-            el = READ_MORE.test(rt.text) ? (
+          if (link.kind === "section") {
+            const XrefIcon = sectionIcon(link.id)!;
+            const accent = sectionAccentClass(link.id) ?? "";
+            el = link.readMore ? (
               <SectionLink
-                id={sectionId}
-                aria-label={`Read more in ${humanizeSlug(sectionId)}`}
+                id={link.id}
+                aria-label={`Read more in ${humanizeSlug(link.id)}`}
                 className="ml-0.5 inline-flex items-center gap-0.5 align-baseline opacity-80 transition-opacity hover:opacity-100"
               >
                 <XrefIcon
@@ -250,7 +229,7 @@ export default function RichTextRenderer({
               </SectionLink>
             ) : (
               <SectionLink
-                id={sectionId}
+                id={link.id}
                 className={`whitespace-nowrap ${linkClass}`}
               >
                 <XrefIcon
@@ -263,18 +242,18 @@ export default function RichTextRenderer({
                 {el}
               </SectionLink>
             );
-          } else if (page) {
+          } else if (link.kind === "site") {
             el = (
-              <SiteLink href={rt.link} page={page}>
+              <SiteLink href={link.href} page={link.page}>
                 {el}
               </SiteLink>
             );
           } else {
             el = (
               <Link
-                href={href}
-                target={isExternal ? "_blank" : undefined}
-                rel={isExternal ? "noopener noreferrer" : undefined}
+                href={link.href}
+                target={link.external ? "_blank" : undefined}
+                rel={link.external ? "noopener noreferrer" : undefined}
                 className={linkClass}
               >
                 {el}

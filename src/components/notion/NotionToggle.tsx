@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRightIcon } from "@phosphor-icons/react";
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import AnchorLink from "~/components/daylight/AnchorLink";
 import { releaseHash } from "~/components/daylight/hashTarget";
@@ -23,13 +23,12 @@ import NotionBlockRenderer from "./NotionBlockRenderer";
 import RichTextRenderer from "./RichTextRenderer";
 import { STATUS_DOT_GLUE, statusDotClassName } from "./StatusDot";
 import { SYSTEM_STATUS_LABEL, type SystemStatus } from "./systemStatus";
-
-const LEADING_ARROW = /^\s*→\s*/u;
+import { splitToggleTitle } from "./toggleTitle";
 
 /**
  * The title's runs, with the arrow run's "→" drawn as an icon. A status dot
  * sits right after the system's name: before the arrow when the title has
- * one, else after the last run.
+ * one, else after the last run (splitToggleTitle).
  */
 function ToggleTitle({
   title,
@@ -40,46 +39,29 @@ function ToggleTitle({
   bookLookup?: BookLookup;
   status?: SystemStatus;
 }) {
-  const arrowAt = title.findIndex((run) => LEADING_ARROW.test(run.text));
-  const dot = status ? <StatusDot status={status} /> : null;
-  const runs = title.map((run, index) => {
-    const match = LEADING_ARROW.exec(run.text);
-    if (!match) {
-      return (
-        <RichTextRenderer
-          key={index}
-          content={[run]}
-          bookLookup={bookLookup}
-          secondary={arrowAt !== -1 && index > arrowAt}
-        />
-      );
-    }
-
-    const remaining = run.text.slice(match[0].length);
-    return (
-      <Fragment key={index}>
-        {index === arrowAt && dot}
-        <ArrowRightIcon
-          aria-hidden="true"
-          data-notion-toggle-arrow=""
-          size={15}
-          weight="bold"
-          className="mx-1 inline-block -translate-y-px text-muted-foreground/55"
-        />
-        {remaining && (
-          <RichTextRenderer
-            content={[{ ...run, text: remaining }]}
-            bookLookup={bookLookup}
-            secondary
-          />
-        )}
-      </Fragment>
-    );
-  });
   return (
     <>
-      {runs}
-      {arrowAt === -1 && dot}
+      {splitToggleTitle(title, status).map((segment, index) =>
+        segment.kind === "dot" ? (
+          <StatusDot key={index} status={segment.status} />
+        ) : segment.kind === "arrow" ? (
+          <ArrowRightIcon
+            key={index}
+            aria-hidden="true"
+            data-notion-toggle-arrow=""
+            size={15}
+            weight="bold"
+            className="mx-1 inline-block -translate-y-px text-muted-foreground/55"
+          />
+        ) : (
+          <RichTextRenderer
+            key={index}
+            content={[segment.run]}
+            bookLookup={bookLookup}
+            secondary={segment.soft}
+          />
+        ),
+      )}
     </>
   );
 }

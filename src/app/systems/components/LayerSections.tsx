@@ -11,12 +11,10 @@ import { NotionBlockRenderer } from "~/components/notion";
 import type { BookLookup } from "~/components/notion/types";
 import { DisclosureCaret } from "~/components/ui/disclosure";
 
+import { LAYERS_FOLDED_BY_DEFAULT } from "../lib/outline";
+
 /** Tailwind's `sm` breakpoint, the width at which the layers stop folding. */
 const WIDE = "(min-width: 640px)";
-
-/** Layers that stay folded at every width until opened (owner's call: the
- * Domain Systems layer is 19 dropdowns long). A deep link still opens them. */
-const FOLDED_BY_DEFAULT = new Set(["domain-systems"]);
 
 /**
  * A layer with no explicit choice is "auto": open from `sm` up, folded on a
@@ -98,7 +96,7 @@ export default function LayerSections({
   const toggle = (id: string) => {
     releaseHash(); // drop the deep-link target so it stops forcing the fold
     setChoice((current) => {
-      const isOpen = current[id] ?? (wide && !FOLDED_BY_DEFAULT.has(id));
+      const isOpen = current[id] ?? (wide && !LAYERS_FOLDED_BY_DEFAULT.has(id));
       if (wide) return { ...current, [id]: !isOpen };
       // Accordion: an explicit choice for this layer alone, every other
       // layer back to auto (folded at this width).
@@ -110,7 +108,7 @@ export default function LayerSections({
     <div className="space-y-4">
       {layers.map((layer) => {
         const state = choice[layer.id];
-        const folded = FOLDED_BY_DEFAULT.has(layer.id);
+        const folded = LAYERS_FOLDED_BY_DEFAULT.has(layer.id);
         const expanded = state ?? (wide && !folded);
         return (
           <section

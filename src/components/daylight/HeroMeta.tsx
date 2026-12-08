@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import SheetReturnLink from "~/components/modal-sheet/SheetReturnLink";
 import { ThemeToggle } from "~/components/ui/theme-toggle";
 
+import { lastUpdatedLabel } from "./lastUpdated";
+
 /**
  * The wayfinding line under a daylight hero: back to the site, the theme
  * toggle, and when the page was last touched. Shared by /routine and /manual
@@ -83,13 +85,7 @@ export default function DaylightHeroMeta({
           <span aria-hidden data-hero-sep="" className="opacity-60">
             ·
           </span>
-          <span className="opacity-60">
-            Last updated{" "}
-            {new Date(lastUpdated).toLocaleDateString("en-US", {
-              month: "long",
-              year: "numeric",
-            })}
-          </span>
+          <span className="opacity-60">{lastUpdatedLabel(lastUpdated)}</span>
         </>
       ) : null}
     </div>

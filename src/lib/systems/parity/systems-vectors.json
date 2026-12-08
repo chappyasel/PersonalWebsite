@@ -1,0 +1,2341 @@
+{
+  "runs": [
+    {
+      "run": {
+        "text": "I close the gap between "
+      },
+      "plain": {
+        "kind": "text",
+        "text": "I close the gap between ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "I close the gap between ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "my life purpose",
+        "link": "https://www.chappyasel.com/manual"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "my life purpose",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "site",
+          "page": "manual",
+          "href": "https://www.chappyasel.com/manual"
+        }
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "my life purpose",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": {
+          "kind": "site",
+          "page": "manual",
+          "href": "https://www.chappyasel.com/manual"
+        }
+      }
+    },
+    {
+      "run": {
+        "text": " and my days."
+      },
+      "plain": {
+        "kind": "text",
+        "text": " and my days.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " and my days.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Start with the "
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Start with the ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Start with the ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "https://www.chappyasel.com/routine",
+        "link": "https://www.chappyasel.com/routine"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Chappy’s Core Daily Routine",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "site",
+          "page": "routine",
+          "href": "https://www.chappyasel.com/routine"
+        }
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Chappy’s Core Daily Routine",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": {
+          "kind": "site",
+          "page": "routine",
+          "href": "https://www.chappyasel.com/routine"
+        }
+      }
+    },
+    {
+      "run": {
+        "text": " and the "
+      },
+      "plain": {
+        "kind": "text",
+        "text": " and the ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " and the ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "tips for getting started",
+        "link": "#tips-for-getting-started"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "tips for getting started",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "section",
+          "id": "tips-for-getting-started",
+          "readMore": false
+        }
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "tips for getting started",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": {
+          "kind": "section",
+          "id": "tips-for-getting-started",
+          "readMore": false
+        }
+      }
+    },
+    {
+      "run": {
+        "text": "."
+      },
+      "plain": {
+        "kind": "text",
+        "text": ".",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": ".",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "“Keep the larger goals in mind.”",
+        "italic": true
+      },
+      "plain": {
+        "kind": "text",
+        "text": "“Keep the larger goals in mind.”",
+        "bold": false,
+        "italic": true,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "“Keep the larger goals in mind.”",
+        "bold": false,
+        "italic": true,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "\n~ "
+      },
+      "plain": {
+        "kind": "text",
+        "text": "\n~ ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "\n~ ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Richard W. Hamming",
+        "link": "https://books.chappyasel.com/the-art-of-doing-science-and-engineering"
+      },
+      "plain": {
+        "kind": "book",
+        "slug": "the-art-of-doing-science-and-engineering",
+        "href": "https://books.chappyasel.com/the-art-of-doing-science-and-engineering",
+        "label": "Richard W. Hamming"
+      },
+      "secondary": {
+        "kind": "book",
+        "slug": "the-art-of-doing-science-and-engineering",
+        "href": "https://books.chappyasel.com/the-art-of-doing-science-and-engineering",
+        "label": "Richard W. Hamming"
+      }
+    },
+    {
+      "run": {
+        "text": "Origin story:",
+        "italic": true
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Origin story:",
+        "bold": false,
+        "italic": true,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Origin story:",
+        "bold": false,
+        "italic": true,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "It started with "
+      },
+      "plain": {
+        "kind": "text",
+        "text": "It started with ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "It started with ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "https://books.chappyasel.com/7-habits-of-highly-effective-people",
+        "link": "https://books.chappyasel.com/7-habits-of-highly-effective-people"
+      },
+      "plain": {
+        "kind": "book",
+        "slug": "7-habits-of-highly-effective-people",
+        "href": "https://books.chappyasel.com/7-habits-of-highly-effective-people",
+        "label": null
+      },
+      "secondary": {
+        "kind": "book",
+        "slug": "7-habits-of-highly-effective-people",
+        "href": "https://books.chappyasel.com/7-habits-of-highly-effective-people",
+        "label": null
+      }
+    },
+    {
+      "run": {
+        "text": ". "
+      },
+      "plain": {
+        "kind": "text",
+        "text": ". ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": ". ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Some parts are experimental.",
+        "bold": true
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Some parts are experimental.",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Some parts are experimental.",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "🧱 Foundations:",
+        "bold": true,
+        "link": "#foundations"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Foundations:",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "section",
+          "id": "foundations",
+          "readMore": false
+        }
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Foundations:",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "section",
+          "id": "foundations",
+          "readMore": false
+        }
+      }
+    },
+    {
+      "run": {
+        "text": " who I am."
+      },
+      "plain": {
+        "kind": "text",
+        "text": " who I am.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " who I am.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "🗂️ Domain Systems:",
+        "bold": true,
+        "link": "#domain-systems"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Domain Systems:",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "section",
+          "id": "domain-systems",
+          "readMore": false
+        }
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Domain Systems:",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "section",
+          "id": "domain-systems",
+          "readMore": false
+        }
+      }
+    },
+    {
+      "run": {
+        "text": " the rest of life. "
+      },
+      "plain": {
+        "kind": "text",
+        "text": " the rest of life. ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " the rest of life. ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Read more →",
+        "link": "#domain-systems"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Read more →",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "section",
+          "id": "domain-systems",
+          "readMore": true
+        }
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Read more →",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": {
+          "kind": "section",
+          "id": "domain-systems",
+          "readMore": true
+        }
+      }
+    },
+    {
+      "run": {
+        "text": "An anchor with no glyph",
+        "link": "#knowledge"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "An anchor with no glyph",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "link",
+          "href": "#knowledge",
+          "external": false
+        }
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "An anchor with no glyph",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": {
+          "kind": "link",
+          "href": "#knowledge",
+          "external": false
+        }
+      }
+    },
+    {
+      "run": {
+        "text": "Who I am and what I believe."
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Who I am and what I believe.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Who I am and what I believe.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Mission statement",
+        "bold": true
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Mission statement",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Mission statement",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": " → the one-page why"
+      },
+      "plain": {
+        "kind": "text",
+        "text": " → the one-page why",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " → the one-page why",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Reviewed yearly."
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Reviewed yearly.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Reviewed yearly.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Values"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Values",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Values",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Five of them."
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Five of them.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Five of them.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Habit cues",
+        "bold": true
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Habit cues",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Habit cues",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": " "
+      },
+      "plain": {
+        "kind": "text",
+        "text": " ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "→ "
+      },
+      "plain": {
+        "kind": "text",
+        "text": "→ ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "→ ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "phone, watch, desk"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "phone, watch, desk",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "phone, watch, desk",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Small and visible."
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Small and visible.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Small and visible.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Note on intensity",
+        "italic": true
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Note on intensity",
+        "bold": false,
+        "italic": true,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Note on intensity",
+        "bold": false,
+        "italic": true,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Less is more."
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Less is more.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Less is more.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Live system"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Live system",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Live system",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "No dot."
+      },
+      "plain": {
+        "kind": "text",
+        "text": "No dot.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "No dot.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "🧠 Knowledge"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "🧠 Knowledge",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "🧠 Knowledge",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Reading pipeline",
+        "bold": true
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Reading pipeline",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Reading pipeline",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": " → "
+      },
+      "plain": {
+        "kind": "text",
+        "text": " → ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " → ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": ":sunsama:",
+        "customEmoji": {
+          "name": "sunsama",
+          "src": "/images/systems/emoji/sunsama.png"
+        }
+      },
+      "plain": {
+        "kind": "emoji",
+        "src": "/images/systems/emoji/sunsama.png",
+        "name": "sunsama"
+      },
+      "secondary": {
+        "kind": "emoji",
+        "src": "/images/systems/emoji/sunsama.png",
+        "name": "sunsama"
+      }
+    },
+    {
+      "run": {
+        "text": " Sunsama"
+      },
+      "plain": {
+        "kind": "text",
+        "text": " Sunsama",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " Sunsama",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Tracked in "
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Tracked in ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Tracked in ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Sunsama",
+        "link": "https://www.sunsama.com/"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Sunsama",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "link",
+          "href": "https://www.sunsama.com/",
+          "external": true
+        }
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Sunsama",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": {
+          "kind": "link",
+          "href": "https://www.sunsama.com/",
+          "external": true
+        }
+      }
+    },
+    {
+      "run": {
+        "text": " with "
+      },
+      "plain": {
+        "kind": "text",
+        "text": " with ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " with ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "weekly review",
+        "code": true
+      },
+      "plain": {
+        "kind": "text",
+        "text": "weekly review",
+        "bold": false,
+        "italic": false,
+        "code": true,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "weekly review",
+        "bold": false,
+        "italic": false,
+        "code": true,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "."
+      },
+      "plain": {
+        "kind": "text",
+        "text": ".",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": ".",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Deep think weeks"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Deep think weeks",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Deep think weeks",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Twice a year."
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Twice a year.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Twice a year.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Lifting lives on "
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Lifting lives on ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Lifting lives on ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "https://weightlifting.chappyasel.com",
+        "link": "https://weightlifting.chappyasel.com"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Chappy’s Weightlifting",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "site",
+          "page": "weightlifting",
+          "href": "https://weightlifting.chappyasel.com"
+        }
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Chappy’s Weightlifting",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": {
+          "kind": "site",
+          "page": "weightlifting",
+          "href": "https://weightlifting.chappyasel.com"
+        }
+      }
+    },
+    {
+      "run": {
+        "text": " and the shelf on "
+      },
+      "plain": {
+        "kind": "text",
+        "text": " and the shelf on ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " and the shelf on ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Book Notes",
+        "link": "https://books.chappyasel.com"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Book Notes",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "site",
+          "page": "books",
+          "href": "https://books.chappyasel.com"
+        }
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Book Notes",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": {
+          "kind": "site",
+          "page": "books",
+          "href": "https://books.chappyasel.com"
+        }
+      }
+    },
+    {
+      "run": {
+        "text": "."
+      },
+      "plain": {
+        "kind": "text",
+        "text": ".",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": ".",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "A highlighted idea",
+        "color": "yellow_background"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "A highlighted idea",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": "yellow_background",
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "A highlighted idea",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": "yellow_background",
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": " and a "
+      },
+      "plain": {
+        "kind": "text",
+        "text": " and a ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " and a ",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "plain",
+        "color": "default_background"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "plain",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": "default_background",
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "plain",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": "default_background",
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": " run."
+      },
+      "plain": {
+        "kind": "text",
+        "text": " run.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " run.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Nested point with an old post",
+        "link": "https://medium.com/@chappy/some-post-0123456789ab"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Nested point with an old post",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": {
+          "kind": "link",
+          "href": "https://medium.com/@chappy/some-post-0123456789ab",
+          "external": true
+        }
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Nested point with an old post",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": {
+          "kind": "link",
+          "href": "https://medium.com/@chappy/some-post-0123456789ab",
+          "external": true
+        }
+      }
+    },
+    {
+      "run": {
+        "text": "♾️ DTW26 RAPID RECAP ♾️"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "♾️ DTW26 RAPID RECAP ♾️",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "♾️ DTW26 RAPID RECAP ♾️",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "The recap.",
+        "bold": true
+      },
+      "plain": {
+        "kind": "text",
+        "text": "The recap.",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "The recap.",
+        "bold": true,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "A pinned aside."
+      },
+      "plain": {
+        "kind": "text",
+        "text": "A pinned aside.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "A pinned aside.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "My type is ENTJ-A, for what it's worth."
+      },
+      "plain": {
+        "kind": "mbti",
+        "text": "My type is ENTJ-A, for what it's worth."
+      },
+      "secondary": {
+        "kind": "mbti",
+        "text": "My type is ENTJ-A, for what it's worth."
+      }
+    },
+    {
+      "run": {
+        "text": "⚙️ The system becomes the work"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "⚙️ The system becomes the work",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "⚙️ The system becomes the work",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "🌀 Reflection becomes rumination"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "🌀 Reflection becomes rumination",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "🌀 Reflection becomes rumination",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Start small."
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Start small.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Start small.",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Habits + learning"
+      },
+      "plain": {
+        "kind": "text",
+        "text": "Habits + learning",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": "Habits + learning",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "Atomic Habits",
+        "link": "https://books.chappyasel.com/atomic-habits"
+      },
+      "plain": {
+        "kind": "book",
+        "slug": "atomic-habits",
+        "href": "https://books.chappyasel.com/atomic-habits",
+        "label": "Atomic Habits"
+      },
+      "secondary": {
+        "kind": "book",
+        "slug": "atomic-habits",
+        "href": "https://books.chappyasel.com/atomic-habits",
+        "label": "Atomic Habits"
+      }
+    },
+    {
+      "run": {
+        "text": " by James Clear"
+      },
+      "plain": {
+        "kind": "text",
+        "text": " by James Clear",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": false,
+        "color": null,
+        "link": null
+      },
+      "secondary": {
+        "kind": "text",
+        "text": " by James Clear",
+        "bold": false,
+        "italic": false,
+        "code": false,
+        "soft": true,
+        "color": null,
+        "link": null
+      }
+    },
+    {
+      "run": {
+        "text": "https://books.chappyasel.com/unknown-book-slug",
+        "link": "https://books.chappyasel.com/unknown-book-slug"
+      },
+      "plain": {
+        "kind": "book",
+        "slug": "unknown-book-slug",
+        "href": "https://books.chappyasel.com/unknown-book-slug",
+        "label": null
+      },
+      "secondary": {
+        "kind": "book",
+        "slug": "unknown-book-slug",
+        "href": "https://books.chappyasel.com/unknown-book-slug",
+        "label": null
+      }
+    }
+  ],
+  "toggleTitles": [
+    {
+      "title": [
+        {
+          "text": "Origin story:",
+          "italic": true
+        }
+      ],
+      "status": null,
+      "segments": [
+        {
+          "kind": "run",
+          "run": {
+            "text": "Origin story:",
+            "italic": true
+          },
+          "soft": false
+        }
+      ]
+    },
+    {
+      "title": [
+        {
+          "text": "Mission statement",
+          "bold": true
+        },
+        {
+          "text": " → the one-page why"
+        }
+      ],
+      "status": "partial",
+      "segments": [
+        {
+          "kind": "run",
+          "run": {
+            "text": "Mission statement",
+            "bold": true
+          },
+          "soft": false
+        },
+        {
+          "kind": "dot",
+          "status": "partial"
+        },
+        {
+          "kind": "arrow"
+        },
+        {
+          "kind": "run",
+          "run": {
+            "text": "the one-page why"
+          },
+          "soft": true
+        }
+      ]
+    },
+    {
+      "title": [
+        {
+          "text": "Values"
+        }
+      ],
+      "status": null,
+      "segments": [
+        {
+          "kind": "run",
+          "run": {
+            "text": "Values"
+          },
+          "soft": false
+        }
+      ]
+    },
+    {
+      "title": [
+        {
+          "text": "Habit cues",
+          "bold": true
+        },
+        {
+          "text": " "
+        },
+        {
+          "text": "→ "
+        },
+        {
+          "text": "phone, watch, desk"
+        }
+      ],
+      "status": "implementing",
+      "segments": [
+        {
+          "kind": "run",
+          "run": {
+            "text": "Habit cues",
+            "bold": true
+          },
+          "soft": false
+        },
+        {
+          "kind": "run",
+          "run": {
+            "text": " "
+          },
+          "soft": false
+        },
+        {
+          "kind": "dot",
+          "status": "implementing"
+        },
+        {
+          "kind": "arrow"
+        },
+        {
+          "kind": "run",
+          "run": {
+            "text": "phone, watch, desk"
+          },
+          "soft": true
+        }
+      ]
+    },
+    {
+      "title": [
+        {
+          "text": "Note on intensity",
+          "italic": true
+        }
+      ],
+      "status": null,
+      "segments": [
+        {
+          "kind": "run",
+          "run": {
+            "text": "Note on intensity",
+            "italic": true
+          },
+          "soft": false
+        }
+      ]
+    },
+    {
+      "title": [
+        {
+          "text": "Live system"
+        }
+      ],
+      "status": null,
+      "segments": [
+        {
+          "kind": "run",
+          "run": {
+            "text": "Live system"
+          },
+          "soft": false
+        }
+      ]
+    },
+    {
+      "title": [
+        {
+          "text": "Reading pipeline",
+          "bold": true
+        },
+        {
+          "text": " → "
+        },
+        {
+          "text": ":sunsama:",
+          "customEmoji": {
+            "name": "sunsama",
+            "src": "/images/systems/emoji/sunsama.png"
+          }
+        },
+        {
+          "text": " Sunsama"
+        }
+      ],
+      "status": "next",
+      "segments": [
+        {
+          "kind": "run",
+          "run": {
+            "text": "Reading pipeline",
+            "bold": true
+          },
+          "soft": false
+        },
+        {
+          "kind": "dot",
+          "status": "next"
+        },
+        {
+          "kind": "arrow"
+        },
+        {
+          "kind": "run",
+          "run": {
+            "text": ":sunsama:",
+            "customEmoji": {
+              "name": "sunsama",
+              "src": "/images/systems/emoji/sunsama.png"
+            }
+          },
+          "soft": true
+        },
+        {
+          "kind": "run",
+          "run": {
+            "text": " Sunsama"
+          },
+          "soft": true
+        }
+      ]
+    },
+    {
+      "title": [
+        {
+          "text": "Deep think weeks"
+        }
+      ],
+      "status": "not-yet",
+      "segments": [
+        {
+          "kind": "run",
+          "run": {
+            "text": "Deep think weeks"
+          },
+          "soft": false
+        },
+        {
+          "kind": "dot",
+          "status": "not-yet"
+        }
+      ]
+    }
+  ],
+  "reveal": [
+    {
+      "id": "at-a-glance",
+      "path": [
+        "at-a-glance"
+      ]
+    },
+    {
+      "id": "the-seven-layers",
+      "path": [
+        "the-seven-layers"
+      ]
+    },
+    {
+      "id": "foundations",
+      "path": [
+        "the-seven-layers",
+        "foundations"
+      ]
+    },
+    {
+      "id": "domain-systems",
+      "path": [
+        "the-seven-layers",
+        "domain-systems"
+      ]
+    },
+    {
+      "id": "considerations",
+      "path": [
+        "considerations"
+      ]
+    },
+    {
+      "id": "tips-for-getting-started",
+      "path": [
+        "tips-for-getting-started"
+      ]
+    },
+    {
+      "id": "further-reading",
+      "path": [
+        "further-reading"
+      ]
+    },
+    {
+      "id": "origin-story",
+      "path": [
+        "at-a-glance",
+        "origin-story"
+      ]
+    },
+    {
+      "id": "mission-statement",
+      "path": [
+        "the-seven-layers",
+        "foundations",
+        "mission-statement"
+      ]
+    },
+    {
+      "id": "values",
+      "path": [
+        "the-seven-layers",
+        "foundations",
+        "mission-statement",
+        "values"
+      ]
+    },
+    {
+      "id": "habit-cues",
+      "path": [
+        "the-seven-layers",
+        "foundations",
+        "habit-cues"
+      ]
+    },
+    {
+      "id": "note-on-intensity",
+      "path": [
+        "the-seven-layers",
+        "foundations",
+        "note-on-intensity"
+      ]
+    },
+    {
+      "id": "live-system",
+      "path": [
+        "the-seven-layers",
+        "foundations",
+        "live-system"
+      ]
+    },
+    {
+      "id": "knowledge",
+      "path": [
+        "the-seven-layers",
+        "domain-systems"
+      ]
+    },
+    {
+      "id": "reading-pipeline",
+      "path": [
+        "the-seven-layers",
+        "domain-systems",
+        "reading-pipeline"
+      ]
+    },
+    {
+      "id": "deep-think-weeks",
+      "path": [
+        "the-seven-layers",
+        "domain-systems",
+        "reading-pipeline",
+        "deep-think-weeks"
+      ]
+    },
+    {
+      "id": "dtw26-rapid-recap",
+      "path": [
+        "the-seven-layers",
+        "domain-systems"
+      ]
+    },
+    {
+      "id": "habits-learning",
+      "path": [
+        "further-reading"
+      ]
+    },
+    {
+      "id": "not-on-the-page",
+      "path": []
+    }
+  ],
+  "toc": [
+    {
+      "id": "at-a-glance",
+      "label": "At a Glance",
+      "emoji": "🗺️"
+    },
+    {
+      "id": "the-seven-layers",
+      "label": "The Seven Layers",
+      "emoji": "🥞"
+    },
+    {
+      "id": "foundations",
+      "label": "Foundations",
+      "emoji": "🧱",
+      "depth": 1
+    },
+    {
+      "id": "domain-systems",
+      "label": "Domain Systems",
+      "emoji": "🗂️",
+      "depth": 1
+    },
+    {
+      "id": "considerations",
+      "label": "Considerations",
+      "emoji": "⚖️"
+    },
+    {
+      "id": "tips-for-getting-started",
+      "label": "Tips for Getting Started",
+      "emoji": "💡"
+    },
+    {
+      "id": "further-reading",
+      "label": "Further Reading",
+      "emoji": "📚"
+    }
+  ],
+  "shareUrls": [
+    {
+      "id": "at-a-glance",
+      "url": "https://www.chappyasel.com/systems?section=at-a-glance#at-a-glance"
+    },
+    {
+      "id": "the-seven-layers",
+      "url": "https://www.chappyasel.com/systems?section=the-seven-layers#the-seven-layers"
+    },
+    {
+      "id": "foundations",
+      "url": "https://www.chappyasel.com/systems?section=foundations#foundations"
+    },
+    {
+      "id": "domain-systems",
+      "url": "https://www.chappyasel.com/systems?section=domain-systems#domain-systems"
+    },
+    {
+      "id": "considerations",
+      "url": "https://www.chappyasel.com/systems?section=considerations#considerations"
+    },
+    {
+      "id": "tips-for-getting-started",
+      "url": "https://www.chappyasel.com/systems?section=tips-for-getting-started#tips-for-getting-started"
+    },
+    {
+      "id": "further-reading",
+      "url": "https://www.chappyasel.com/systems?section=further-reading#further-reading"
+    },
+    {
+      "id": "origin-story",
+      "url": "https://www.chappyasel.com/systems?section=origin-story#origin-story"
+    },
+    {
+      "id": "mission-statement",
+      "url": "https://www.chappyasel.com/systems?section=mission-statement#mission-statement"
+    },
+    {
+      "id": "values",
+      "url": "https://www.chappyasel.com/systems?section=values#values"
+    },
+    {
+      "id": "habit-cues",
+      "url": "https://www.chappyasel.com/systems?section=habit-cues#habit-cues"
+    },
+    {
+      "id": "note-on-intensity",
+      "url": "https://www.chappyasel.com/systems?section=note-on-intensity#note-on-intensity"
+    },
+    {
+      "id": "live-system",
+      "url": "https://www.chappyasel.com/systems?section=live-system#live-system"
+    },
+    {
+      "id": "knowledge",
+      "url": "https://www.chappyasel.com/systems?section=knowledge#knowledge"
+    },
+    {
+      "id": "reading-pipeline",
+      "url": "https://www.chappyasel.com/systems?section=reading-pipeline#reading-pipeline"
+    },
+    {
+      "id": "deep-think-weeks",
+      "url": "https://www.chappyasel.com/systems?section=deep-think-weeks#deep-think-weeks"
+    },
+    {
+      "id": "dtw26-rapid-recap",
+      "url": "https://www.chappyasel.com/systems?section=dtw26-rapid-recap#dtw26-rapid-recap"
+    },
+    {
+      "id": "habits-learning",
+      "url": "https://www.chappyasel.com/systems?section=habits-learning#habits-learning"
+    }
+  ],
+  "lastUpdated": [
+    {
+      "iso": "2026-09-11T16:01:00.000Z",
+      "label": "Last updated September 2026"
+    },
+    {
+      "iso": "2026-01-31T23:30:00.000Z",
+      "label": "Last updated January 2026"
+    },
+    {
+      "iso": "2025-12-01T00:15:00.000Z",
+      "label": "Last updated December 2025"
+    }
+  ],
+  "printWidths": [
+    {
+      "width": 2400,
+      "height": 1200,
+      "cssWidth": 832
+    },
+    {
+      "width": 800,
+      "height": 2000,
+      "cssWidth": 166
+    },
+    {
+      "width": 600,
+      "height": 400,
+      "cssWidth": 300
+    },
+    {
+      "width": 3000,
+      "height": 500,
+      "cssWidth": 1500
+    }
+  ]
+}

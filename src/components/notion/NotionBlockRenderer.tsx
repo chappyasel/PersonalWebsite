@@ -10,6 +10,7 @@ import type { BookLookup, NotionBlock } from "~/components/notion/types";
 import AnchorHeading from "./AnchorHeading";
 import NotionCallout from "./NotionCallout";
 import NotionToggle from "./NotionToggle";
+import { printWidth } from "./printSize";
 import RichTextRenderer from "./RichTextRenderer";
 
 function ListItem({
@@ -206,9 +207,7 @@ export default function NotionBlockRenderer({
       // 26rem, never wider than the column. The width is fixed and the height
       // follows, so a cap never squashes the picture; `sizes` tells the
       // optimizer the column is the most it will ever need.
-      const MAX_HEIGHT = 26 * 16;
-      const aspect = width / height;
-      const cssWidth = Math.round(Math.min(width / 2, MAX_HEIGHT * aspect));
+      const cssWidth = printWidth(width, height);
       return (
         <figure className="flex justify-center">
           <ZoomableImage

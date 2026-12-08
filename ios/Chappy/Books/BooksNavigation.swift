@@ -37,11 +37,11 @@ enum BooksLink {
 }
 
 /// One screen pushed on a native tab's stack: a book's page, an exercise
-/// or workout page on Lifts, or another site page opened from one that has
-/// no tab of its own.
+/// or workout page on Lifts, a page Systems links to, or another site page
+/// opened from one that has no tab of its own.
 struct BooksPage: Hashable {
     /// The native tab whose stack the page is on: its links push there.
-    enum Stack: Hashable { case books, lifts }
+    enum Stack: Hashable { case books, lifts, systems }
 
     let url: URL
     var stack: Stack = .books

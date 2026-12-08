@@ -49,10 +49,21 @@ enum ShelfAnalytics {
         let path: String
 
         static let shelf = Page(url: ShelfURL.origin + "/", host: "books.chappyasel.com", path: "/")
+
+        init(url: String, host: String, path: String) {
+            self.url = url
+            self.host = host
+            self.path = path
+        }
+
+        /// A site page by its URL, as posthog-js reads `location`.
+        init(_ page: URL) {
+            self.init(url: page.absoluteString, host: page.host ?? "", path: page.path.isEmpty ? "/" : page.path)
+        }
     }
 
     /// Sends an event as the site's client would on `page`. Other native
-    /// tabs (`LiftsAnalytics`) send theirs through here.
+    /// tabs (`LiftsAnalytics`, `SystemsAnalytics`) send theirs through here.
     static func send(_ event: String, _ properties: [String: String], page: Page = .shelf) {
         #if targetEnvironment(simulator)
         // Simulator and test runs stay out of the site's numbers.

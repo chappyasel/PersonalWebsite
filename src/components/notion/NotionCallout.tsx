@@ -21,7 +21,7 @@ import NotionBlockRenderer from "./NotionBlockRenderer";
  * is enough to separate a warning from an aside without turning the page into
  * a set of highlighter blocks.
  */
-const calloutColorMap: Record<string, string> = {
+export const calloutColorMap: Record<string, string> = {
   blue: "border-blue-500/30",
   blue_background: "border-blue-500/30",
   yellow: "border-amber-500/35",
@@ -47,13 +47,17 @@ const calloutColorMap: Record<string, string> = {
  * itself. The raw emoji (a red ‼️ against the muted palette) was the loudest
  * thing on the page.
  */
-const calloutIconMap: Record<string, { glyph: Icon; className: string }> = {
+export const calloutIconMap: Record<string, { glyph: Icon; className: string }> = {
   "‼️": { glyph: WarningIcon, className: "text-[hsl(var(--dl-ic-coral))]" },
   "⚠️": { glyph: WarningIcon, className: "text-[hsl(var(--dl-ic-coral))]" },
   "📌": { glyph: PushPinIcon, className: "text-[hsl(var(--dl-ic-coral))]" },
   "💡": { glyph: LightbulbIcon, className: "text-[hsl(var(--dl-am))]" },
   ℹ️: { glyph: InfoIcon, className: "text-[hsl(var(--dl-pm))]" },
 };
+
+/** The callout whose first block is this heading drops its icon and takes a
+ * double border (the DTW26 recap on /systems). */
+export const RAPID_RECAP_ID = "dtw26-rapid-recap";
 
 export default function NotionCallout({
   icon,
@@ -70,7 +74,7 @@ export default function NotionCallout({
   const mapped = calloutIconMap[icon.trim()];
   const title = content[0];
   const isRapidRecap =
-    title?.type === "heading" && title.id === "dtw26-rapid-recap";
+    title?.type === "heading" && title.id === RAPID_RECAP_ID;
 
   return (
     <div

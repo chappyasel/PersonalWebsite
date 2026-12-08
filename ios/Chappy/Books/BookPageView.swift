@@ -573,6 +573,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         switch stack {
         case .books: navigation.push(link)
         case .lifts: LiftsNavigation.shared.push(link)
+        case .systems: SystemsNavigation.shared.push(link)
         }
     }
 

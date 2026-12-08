@@ -7,8 +7,15 @@
 // controls and Command palette draw them bold at 16 to 18px), plus
 // `ph.<Name>.fill` for a selected control state.
 //
+// `ph.<Name>.duotone` is the weight the Daylight pages draw their section,
+// page and callout glyphs in (SectionIcon, SiteLink, NotionCallout); a
+// template image keeps the duotone's 20% layer as alpha, so one tint draws
+// both tones. The `Daylight` folder holds the native Systems page's sky: the
+// SF skyline's layers (skylineGeometry.ts, one template per paint) and the
+// cloud tile.
+//
 // Run `pnpm generate:ios-icons` after changing a list below; the asset
-// catalog is committed. `--check` exits 1 when the catalog is stale.
+// catalogs are committed. `--check` exits 1 when a catalog is stale.
 
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,8 +24,14 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as Phosphor from "@phosphor-icons/react/dist/ssr";
 
+import {
+  SKYLINE_SHAPES,
+  SKYLINE_VIEWBOX,
+} from "../../src/components/daylight/skylineGeometry.ts";
+
 const ROOT = new URL("../../", import.meta.url).pathname;
-const CATALOG = join(ROOT, "ios/Chappy/Assets.xcassets/Phosphor");
+const ASSETS = join(ROOT, "ios/Chappy/Assets.xcassets");
+const FOLDERS = ["Phosphor", "Daylight"];
 
 /** Navigation: the tab bar's sections, in the site's outlined weight. */
 const NAV = ["House", "Books", "Barbell", "Gear", "MagnifyingGlass"];
@@ -46,8 +59,23 @@ const CONTROLS = [
   "Trophy", "ChartLineUp", "CalendarDots", "Plus", "WarningCircle",
   // The room's scene sound (SoundToggle).
   "SpeakerHigh", "SpeakerSlash",
+  // The Systems page: a dropdown title's arrow, a "Read more" link, the
+  // Sections menu (NotionToggle, RichTextRenderer, DaylightTOC).
+  "ArrowRight", "ArrowBendRightDown", "ListBullets",
 ];
 const CONTROL_SIZE = 18;
+
+/** The Daylight pages' glyphs, duotone as SectionIcon draws them: the
+ * Systems page's sections and layers (sectionIcons.tsx), the site pages a
+ * link can name (SitePageHoverCard SITE_PAGE_GLYPH), and the callout icons
+ * (NotionCallout). SystemsParityTests fails when the manifest names one this
+ * list lacks. */
+const DUOTONE = [
+  "MapTrifold", "Stack", "Scales", "Lightbulb", "Books", "Wall", "Compass",
+  "CalendarCheck", "RocketLaunch", "ChatsCircle", "FolderOpen", "Wrench",
+  "Gear", "BookOpenText", "SunHorizon", "Barbell", "Warning", "PushPin", "Info",
+];
+const DUOTONE_SIZE = 22;
 
 /** Selected control states, filled as AGENTS.md allows. */
 const FILLED = ["SlidersHorizontal"];
@@ -74,35 +102,74 @@ function brandSvg(name, size) {
     .replace("<svg", `<svg width="${width}" height="${height}"`);
 }
 
-function imageSet(svgName) {
+function imageSet(filename, template = true) {
   return `${JSON.stringify(
     {
-      images: [{ filename: svgName, idiom: "universal" }],
+      images: [{ filename, idiom: "universal" }],
       info: { author: "xcode", version: 1 },
-      properties: {
-        "preserves-vector-representation": true,
-        "template-rendering-intent": "template",
-      },
+      properties: template
+        ? {
+            "preserves-vector-representation": true,
+            "template-rendering-intent": "template",
+          }
+        : { "template-rendering-intent": "original" },
     },
     null,
     2,
   )}\n`;
 }
 
+/** One paint of the skyline strip as a template SVG (Skyline.tsx). */
+function skylineSvg(tone) {
+  const body = SKYLINE_SHAPES.filter((shape) => shape.tone === tone)
+    .map((shape) => {
+      const opacity = shape.opacity === undefined ? "" : ` opacity="${shape.opacity}"`;
+      if (shape.kind === "rect") {
+        return `<rect x="${shape.x}" y="${shape.y}" width="${shape.w}" height="${shape.h}" fill="#000000"${opacity}/>`;
+      }
+      if (shape.kind === "stroke") {
+        return `<path d="${shape.d}" fill="none" stroke="#000000" stroke-width="${shape.width}"${opacity}/>`;
+      }
+      return `<path d="${shape.d}" fill="#000000"${opacity}/>`;
+    })
+    .join("");
+  const [, , w, h] = SKYLINE_VIEWBOX.split(" ");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SKYLINE_VIEWBOX}" width="${w}" height="${h}">${body}</svg>`;
+}
+
 function build() {
   const files = new Map();
-  const add = (asset, svg) => {
-    files.set(`${asset}.imageset/${asset}.svg`, `${svg}\n`);
-    files.set(`${asset}.imageset/Contents.json`, imageSet(`${asset}.svg`));
+  const add = (asset, svg, folder = "Phosphor") => {
+    files.set(`${folder}/${asset}.imageset/${asset}.svg`, `${svg}\n`);
+    files.set(`${folder}/${asset}.imageset/Contents.json`, imageSet(`${asset}.svg`));
   };
   for (const name of NAV) add(`ph.${name}`, phosphorSvg(name, "regular", NAV_SIZE));
   for (const name of CONTROLS) add(`ph.${name}.bold`, phosphorSvg(name, "bold", CONTROL_SIZE));
   for (const name of FILLED) add(`ph.${name}.fill`, phosphorSvg(name, "fill", CONTROL_SIZE));
+  for (const name of DUOTONE) add(`ph.${name}.duotone`, phosphorSvg(name, "duotone", DUOTONE_SIZE));
   for (const name of BRANDS) add(`brand.${name}`, brandSvg(name, CONTROL_SIZE));
+  for (const [asset, tone] of [
+    ["skyline.base", undefined],
+    ["skyline.ggb", "ggb"],
+    ["skyline.sutro-red", "sutro-red"],
+    ["skyline.sutro-white", "sutro-white"],
+  ]) {
+    add(asset, skylineSvg(tone), "Daylight");
+  }
   files.set(
-    "Contents.json",
-    `${JSON.stringify({ info: { author: "xcode", version: 1 } }, null, 2)}\n`,
+    "Daylight/daylight.clouds.imageset/daylight-clouds.png",
+    readFileSync(join(ROOT, "public/images/daylight-clouds.png")),
   );
+  files.set(
+    "Daylight/daylight.clouds.imageset/Contents.json",
+    imageSet("daylight-clouds.png", false),
+  );
+  for (const folder of FOLDERS) {
+    files.set(
+      `${folder}/Contents.json`,
+      `${JSON.stringify({ info: { author: "xcode", version: 1 } }, null, 2)}\n`,
+    );
+  }
   return files;
 }
 
@@ -120,14 +187,16 @@ const files = build();
 if (process.argv.includes("--check")) {
   let stale = [];
   try {
-    const present = listCatalog(CATALOG);
+    const present = FOLDERS.flatMap((folder) =>
+      listCatalog(join(ASSETS, folder), folder),
+    );
     stale = present.filter((path) => !files.has(path));
     for (const [path, body] of files) {
       let current = null;
       try {
-        current = readFileSync(join(CATALOG, path), "utf8");
+        current = readFileSync(join(ASSETS, path));
       } catch {}
-      if (current !== body) stale.push(path);
+      if (!current || !current.equals(Buffer.from(body))) stale.push(path);
     }
   } catch {
     stale = ["(missing catalog)"];
@@ -138,10 +207,12 @@ if (process.argv.includes("--check")) {
   }
   console.log(`iOS icons fresh (${files.size} files)`);
 } else {
-  rmSync(CATALOG, { recursive: true, force: true });
-  for (const [path, body] of files) {
-    mkdirSync(join(CATALOG, path, ".."), { recursive: true });
-    writeFileSync(join(CATALOG, path), body);
+  for (const folder of FOLDERS) {
+    rmSync(join(ASSETS, folder), { recursive: true, force: true });
   }
-  console.log(`Wrote ${files.size} files to ${CATALOG}`);
+  for (const [path, body] of files) {
+    mkdirSync(join(ASSETS, path, ".."), { recursive: true });
+    writeFileSync(join(ASSETS, path), body);
+  }
+  console.log(`Wrote ${files.size} files to ${ASSETS}`);
 }

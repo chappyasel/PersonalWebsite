@@ -349,6 +349,17 @@ Owner's answers and the gaps are in `docs/plans/ios-native-lifts.md`. The
 site's logic lives in pure modules under `src/app/weightlifting/lib/`, and
 `ios/ChappyTests/LiftsParityTests.swift` checks the port against
 `src/lib/weightlifting/parity/`.
+## Native Systems tab (Owner, 2026-12-07)
+
+The Systems tab draws chappyasel.com/systems in SwiftUI (`ios/Chappy/Systems/`)
+in the Daylight design: the sky band, the five folding sections, the Seven
+Layers accordion, dropdowns with status dots, and one bar button with the
+Sections list, Share and Copy Link. Books and site pages it links to open
+live on its stack. `docs/plans/ios-native-systems.md` has the design, the
+decisions and the gaps. Parity: `src/lib/systems/parity/` (systems-
+prefixed fixture, manifest and vectors, `pnpm generate:systems-parity`) and
+`ios/ChappyTests/SystemsParityTests.swift`; the app reads the manifest at
+run time, so the site's labels, glyphs and colours reach it with each build.
 
 ## Known gaps
 

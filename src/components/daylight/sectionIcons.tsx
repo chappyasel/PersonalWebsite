@@ -34,7 +34,7 @@ import {
  * emoji upstream cannot silently swap a glyph, then by emoji so a brand-new
  * section degrades to something sensible before it earns a dedicated entry.
  */
-const iconById: Record<string, Icon> = {
+export const iconById: Record<string, Icon> = {
   // routine
   "why-early": AlarmIcon,
   morning: SunIcon,
@@ -66,7 +66,7 @@ const iconById: Record<string, Icon> = {
   "tools-infrastructure": WrenchIcon,
 };
 
-const iconByEmoji: Record<string, Icon> = {
+export const iconByEmoji: Record<string, Icon> = {
   "⏰": AlarmIcon,
   "🌅": SunIcon,
   "🌆": MoonStarsIcon,
@@ -108,7 +108,7 @@ export type Accent =
   | "indigo"
   | "plum";
 
-const accentById: Record<string, Accent> = {
+export const accentById: Record<string, Accent> = {
   // routine
   "why-early": "am", // dawn
   morning: "am", // the axis's own ochre

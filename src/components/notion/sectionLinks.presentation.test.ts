@@ -17,8 +17,8 @@ const SOURCE = readFileSync(
 );
 
 describe("section references in running text", () => {
-  const start = SOURCE.indexOf("if (XrefIcon) {");
-  const end = SOURCE.indexOf("} else if (page) {", start);
+  const start = SOURCE.indexOf('if (link.kind === "section") {');
+  const end = SOURCE.indexOf('} else if (link.kind === "site") {', start);
   const branch = SOURCE.slice(start, end);
 
   it("render through SectionLink, never next/link", () => {
@@ -29,6 +29,6 @@ describe("section references in running text", () => {
   });
 
   it("hand SectionLink the section id, not the raw href", () => {
-    expect(branch.match(/id=\{sectionId\}/g)).toHaveLength(2);
+    expect(branch.match(/id=\{link\.id\}/g)).toHaveLength(2);
   });
 });
