@@ -356,33 +356,27 @@ private struct CoverSky: View {
     }
 }
 
-/// The skyline at the cover's foot, anchored bottom-left so a narrow cover
-/// shows the bridge and lets downtown run off the right edge.
+/// The skyline at the cover's foot: the whole city across the cover's
+/// width, as DocSkyline's symbol fits its strip (`xMinYMax meet`).
 private struct CoverSkyline: View {
     let sky: SystemsManifest.Cards.Sky
-    private static let aspect = 1440.0 / 149.2
 
     var body: some View {
-        GeometryReader { proxy in
-            let height = proxy.size.height
-            let width = max(proxy.size.width, height * Self.aspect)
-            let lights = SystemsCards.manifest.lights
-            ZStack(alignment: .bottomLeading) {
-                layer("skyline.base", sky.silhouette)
-                layer("skyline.ggb", sky.ggb)
-                if let opacity = sky.lights {
-                    Group {
-                        layer("skyline.windows", lights.windows)
-                        layer("skyline.beacons", lights.beacons)
-                        layer("skyline.crown", lights.crown)
-                        layer("skyline.lamps", lights.lamps)
-                    }
-                    .opacity(opacity)
+        let lights = SystemsCards.manifest.lights
+        ZStack(alignment: .bottomLeading) {
+            layer("skyline.base", sky.silhouette)
+            layer("skyline.ggb", sky.ggb)
+            if let opacity = sky.lights {
+                Group {
+                    layer("skyline.windows", lights.windows)
+                    layer("skyline.beacons", lights.beacons)
+                    layer("skyline.crown", lights.crown)
+                    layer("skyline.lamps", lights.lamps)
                 }
+                .opacity(opacity)
             }
-            .frame(width: min(width, height * Self.aspect), height: height, alignment: .bottomLeading)
-            .frame(width: proxy.size.width, height: height, alignment: .bottomLeading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         .allowsHitTesting(false)
     }
 
@@ -443,7 +437,6 @@ private struct RowGrid: View {
                     SectionGlyph(id: row.id, emoji: row.emoji, size: 15, style: .subheadline)
                     Text(row.label)
                         .font(DaylightInk.serif(.subheadline))
-                        .fontWeight(.medium)
                         .foregroundStyle(DaylightInk.foreground)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -493,7 +486,6 @@ private struct BeatLine: View {
                             .foregroundStyle(tint(beat.isMorning))
                         Text(beat.label)
                             .font(DaylightInk.serif(.footnote))
-                            .fontWeight(.medium)
                             .foregroundStyle(DaylightInk.foreground)
                     }
                     .frame(width: step)
