@@ -34,6 +34,7 @@ export type AppCardMessage =
   | { ready: true }
   | { unit: string; height: number }
   | { open: string }
+  | { section: string }
   | { action: "vision-ride" };
 
 /** What the app calls on the room page. */
@@ -49,6 +50,9 @@ export type NativeCardControls = {
   setDismissed(dismissed: boolean): void;
   /** The card's Vision Pro entry, which needs the room's scene. */
   visionRide(): void;
+  /** A section link in the card (`#talks`): travel there, as
+   * `StacksSectionLink` does in the room. */
+  goTo(hash: string): void;
 };
 
 declare global {

@@ -38,12 +38,18 @@ export default function AppCard({
   // Nothing shows until the app names a unit, so a section change during
   // the load can't leave the wrong cards under the app's title.
   const [shown, setShown] = useState<string | null>(null);
+  // A unit's cards mount the first time it's shown, not all seven while the
+  // room is starting (the room's own `usePreparedUnitSet` does the same).
+  const [visited, setVisited] = useState<ReadonlySet<string>>(new Set());
   const shownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const show = (slug: string) => {
       if (!UNITS.some((unit) => unit.slug === slug)) return;
       setShown(slug);
+      setVisited((previous) =>
+        previous.has(slug) ? previous : new Set(previous).add(slug),
+      );
       window.scrollTo(0, 0);
     };
     window.chappyCardShow = show;
@@ -53,13 +59,20 @@ export default function AppCard({
     };
   }, []);
 
-  // Links leave the card: the app opens each one where it belongs. The
-  // default is prevented before React's handlers run, so a Next link skips
-  // its own routing while the cards' analytics still record the tap. A talk
-  // plays full screen from the app rather than in this clipped web view, and
-  // the Vision Pro ride starts in the room, where the scene is.
+  // Taps that leave the card go to the app, which opens each one where it
+  // belongs. A link's default is prevented as the click starts, so neither
+  // WebKit nor a Next link navigates this page, while the cards' own
+  // handlers (analytics, a year bar that keeps its tap) still run. The link
+  // goes to the app only if the click bubbles out: a control inside a link
+  // that stops it, such as a year bar, keeps the tap. A section link
+  // (`#talks`) travels the room. A talk plays full screen from the app
+  // rather than in this clipped web view, and the Vision Pro ride starts in
+  // the room, where the scene is. Whole-card links (`data-placard-href`)
+  // navigate or open a window, which the app's web view hands off itself.
   useEffect(() => {
-    const onClick = (event: MouseEvent) => {
+    let pending: string | null = null;
+    const onCapture = (event: MouseEvent) => {
+      pending = null;
       if (event.button !== 0 || !(event.target instanceof Element)) return;
       const video = event.target.closest<HTMLElement>("[data-video-id]");
       if (video?.dataset.videoId) {
@@ -79,10 +92,24 @@ export default function AppCard({
       const anchor = event.target.closest("a[href]");
       if (!(anchor instanceof HTMLAnchorElement)) return;
       event.preventDefault();
-      postToAppCard({ open: anchor.href });
+      const raw = anchor.getAttribute("href") ?? "";
+      if (raw.startsWith("#")) {
+        event.stopPropagation();
+        postToAppCard({ section: raw });
+        return;
+      }
+      pending = anchor.href;
     };
-    window.addEventListener("click", onClick, true);
-    return () => window.removeEventListener("click", onClick, true);
+    const onBubble = () => {
+      if (pending) postToAppCard({ open: pending });
+      pending = null;
+    };
+    window.addEventListener("click", onCapture, true);
+    window.addEventListener("click", onBubble);
+    return () => {
+      window.removeEventListener("click", onCapture, true);
+      window.removeEventListener("click", onBubble);
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -125,7 +152,7 @@ export default function AppCard({
                 }
                 className="placard-body flex flex-col justify-start"
               >
-                {bodies[unit.slug]}
+                {visited.has(unit.slug) ? bodies[unit.slug] : null}
               </div>
             </div>
           </div>

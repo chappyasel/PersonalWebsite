@@ -9,7 +9,13 @@
 // revealed, the remaining documents become resident one at a time during
 // idle windows so travel never has to reconstruct them.
 import { requestBookPrefetch } from "../bookPrefetch";
-import { type StacksData, type StacksSlots, UNITS } from "../data";
+import {
+  type StacksData,
+  type StacksSlots,
+  UNITS,
+  unitIndexFromHash,
+  unitUrl,
+} from "../data";
 import { isEditableShortcutTarget } from "../input/editableShortcutTarget";
 import { wheelStepGesture } from "../mobile/wheelStepGesture";
 import { PHOTO_SOURCES } from "../photoSources";
@@ -919,6 +925,17 @@ function NativeCardBridge({
           setStacksSheetDismissed(next);
       },
       visionRide: () => void activateVisionRide(),
+      goTo: (hash) => {
+        const index = unitIndexFromHash(hash);
+        const { travelTo, modalOpen } = useStacks.getState();
+        if (index === null || !travelTo || modalOpen) return;
+        window.history.pushState(
+          null,
+          "",
+          unitUrl(index, window.location.search),
+        );
+        travelTo(index);
+      },
     };
     return () => {
       delete window.chappyNativeCard;

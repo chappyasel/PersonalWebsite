@@ -116,9 +116,20 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         content.scrollView.panGestureRecognizer.require(toFail: pan)
         self.pan = pan
         view.onLayout = { [weak self] in self?.relayout() }
+        offsetObservation = content.scrollView.observe(\.contentOffset) { [weak self] scroll, _ in
+            let y = scroll.contentOffset.y
+            MainActor.assumeIsolated {
+                if y > 8 { self?.scrolledSinceExpand = true }
+            }
+        }
     }
 
     private var pan: UIPanGestureRecognizer?
+    private var offsetObservation: NSKeyValueObservation?
+    /// The reader scrolled this expanded card. A pull down from its top then
+    /// collapses only on a deliberate flick, as the site's sheet does
+    /// (`mobileSheetSpentPullCommits`), not on a slow pull that overshot.
+    private var scrolledSinceExpand = false
 
     // MARK: Room
 
@@ -223,9 +234,15 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
               let body = message.body as? [String: Any] else { return }
         if body["ready"] != nil {
             pageReady = true
+            retry?.cancel()
             if let slug = unit?.slug {
                 content.evaluateJavaScript("window.chappyCardShow?.(\(Self.jsString(slug))); null")
             }
+            return
+        }
+        if let hash = body["section"] as? String {
+            if rest == .expanded { settle(to: .peek) }
+            room?.evaluateJavaScript("window.chappyNativeCard?.goTo(\(Self.jsString(hash))); null") { _, _ in }
             return
         }
         if body["action"] as? String == "vision-ride" {
@@ -289,6 +306,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             ) { _, _ in }
         }
         content.scrollView.isScrollEnabled = next == .expanded
+        if next != .expanded || was != .expanded { scrolledSinceExpand = false }
         if next != .expanded { content.scrollView.setContentOffset(.zero, animated: was == .expanded) }
         if next == .dismissed || was == .dismissed {
             UIView.animate(withDuration: 0.22, delay: next == .dismissed ? 0.12 : 0,
@@ -376,7 +394,8 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         let scroll = content.scrollView
         let atTop = scroll.contentOffset.y <= 0.5
         let scrolls = scroll.contentSize.height > scroll.bounds.height + 1
-        return !scrolls || (atTop && v.y > 0)
+        guard !scrolls || atTop, v.y > 0 else { return !scrolls }
+        return !scrolledSinceExpand || v.y > Self.fling * 1.5
     }
 
     @objc private func pan(_ pan: UIPanGestureRecognizer) {
@@ -486,7 +505,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         decidePolicyFor action: WKNavigationAction
     ) async -> WKNavigationActionPolicy {
         guard action.targetFrame?.isMainFrame != false else { return .allow }
-        if action.navigationType == .linkActivated, let url = action.request.url {
+        // The card page itself, and nothing else: a whole-card link that
+        // assigns `location` would otherwise replace it in this small view.
+        if let url = action.request.url, url.path != "/app/card" {
             SiteBrowser.openFromCard(url)
             return .cancel
         }
@@ -511,6 +532,18 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         loadFailed()
     }
 
+    /// A page that loads but never says `ready` (an error page, a script that
+    /// failed) is retried like one that didn't load.
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard !pageReady else { return }
+        retry?.cancel()
+        retry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(10))
+            guard let self, !Task.isCancelled, !self.pageReady else { return }
+            self.loadFailed()
+        }
+    }
+
     func webView(
         _ webView: WKWebView,
         didFailProvisionalNavigation navigation: WKNavigation!,
@@ -524,7 +557,6 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private func loadFailed() {
         loaded = false
         pageReady = false
-        retry?.cancel()
         retry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(5))
             guard let self, !Task.isCancelled, !self.loaded, let slug = self.unit?.slug else { return }
@@ -605,6 +637,7 @@ final class HomeCardView: UIView {
         backgroundColor = .clear
         // The dim is lighter at night, as the room's was.
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: HomeCardView, _) in
+            view.matchContentAppearance()
             view.onLayout?()
         }
     }
@@ -653,6 +686,7 @@ final class HomeCardView: UIView {
         glass.contentView.addSubview(closeButton)
 
         glass.contentView.addSubview(content)
+        matchContentAppearance()
 
         let pillEffect = UIGlassEffect(style: .regular)
         pillEffect.tintColor = UIColor(white: 0.08, alpha: 0.35)
@@ -682,6 +716,13 @@ final class HomeCardView: UIView {
         let base = UIFont(name: "Georgia-Bold", size: BooksInk.size(of: style))
             ?? .preferredFont(forTextStyle: metrics)
         return UIFontMetrics(forTextStyle: metrics).scaledFont(for: base)
+    }
+
+    /// The glass is dark in both themes, but the cards inside follow the
+    /// room's appearance: a web view under the dark glass would otherwise
+    /// read `prefers-color-scheme: dark` on a light phone.
+    func matchContentAppearance() {
+        content?.overrideUserInterfaceStyle = traitCollection.userInterfaceStyle
     }
 
     func setTitle(_ label: String, icon: String) {
