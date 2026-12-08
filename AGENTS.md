@@ -73,9 +73,9 @@ ID or the quality-bar test that ruled it out.
 
 The iOS app (`ios/`) and the site move in lockstep (Owner, 2026-12-07): "we make sure that the mobile app and the web page stay in lockstep, but that we're okay with having the implementations be pretty bifurcated so we can make one more and more native But still maintain parity in terms of functionality and consistently consistency in design language and functionality."
 
-- A change to a feature the app draws natively (the Books shelf, its search, sort, filters, sizes, stats, the book page's controls) ships its app side in the same PR: the same functions, words and order, drawn with iOS controls. Implementations may differ; features and design language may not.
+- A change to a feature the app draws natively (the Books shelf, its search, sort, filters, sizes, stats, the book page's controls, the Command palette's search) ships its app side in the same PR: the same functions, words and order, drawn with iOS controls. Implementations may differ; features and design language may not.
 - Where the app wraps the live site (every other tab, each book's page), the site change reaches the app with no app work, but check it at phone width in the app if it touches controls the app hides or moves (`BookChrome` in `ios/Chappy/Books/BookPageView.swift` hides the book page's close button and its row of controls).
-- Parity checks: the shelf's controls manifest and golden vectors in `src/lib/books/parity/` are recomputed from the TypeScript by a test in `pnpm verify`, and `ios/ChappyTests` checks the Swift against the same files. Change the shelf's logic or options and regenerate them; the Swift must then match. Anything parity can't cover by vectors is listed in `docs/plans/ios-app.md`.
+- Parity checks: the shelf's controls manifest and golden vectors in `src/lib/books/parity/`, and Search's in `src/lib/universal-search/parity/`, are recomputed from the TypeScript by tests in `pnpm verify`, and `ios/ChappyTests` checks the Swift against the same files. Change the shelf's logic or options and regenerate them; the Swift must then match. Anything parity can't cover by vectors is listed in `docs/plans/ios-app.md`.
 - A feature the app can't match yet is a listed gap in `docs/plans/ios-app.md`, never a silent difference.
 
 ## Book Notes skill
