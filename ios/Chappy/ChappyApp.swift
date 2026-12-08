@@ -39,7 +39,13 @@ final class AppNavigation {
         case site(URL)
     }
 
-    var selection: Destination = .site(.home)
+    var selection: Destination = .site(.home) {
+        didSet {
+            #if DEBUG
+            NSLog("ChappyNav %@ -> %@ %@", "\(oldValue)", "\(selection)", Thread.callStackSymbols.prefix(14).joined(separator: " | "))
+            #endif
+        }
+    }
     var searchPath: [Page] = []
 
     #if DEBUG
