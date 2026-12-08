@@ -75,6 +75,8 @@ struct RootView: View {
                             SiteMenu(webView: SiteBrowser.of(tab).webView, sound: tab == .home)
                                 .padding(.trailing, 16)
                         }
+                        // A tab whose first load failed (offline) tries again.
+                        .onAppear { SiteBrowser.of(tab).start() }
                     }
                 }
             }

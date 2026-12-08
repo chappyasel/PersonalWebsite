@@ -72,8 +72,11 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     }
 
     /// Loads the tab's first page once. Later calls do nothing.
+    /// Loads the tab's first page, or loads it again when the first try
+    /// failed without a page (an offline launch preloads every tab, and a
+    /// request that never commits leaves nothing to reload).
     func start() {
-        guard !started else { return }
+        guard !started || (webView.url == nil && !webView.isLoading) else { return }
         started = true
         load(Self.testRoot(for: tab) ?? tab.rootURL)
     }
@@ -143,7 +146,12 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             load(copy)
             return
         }
-        if let url = webView.url { coverIfRoom(url) }
+        guard let url = webView.url else {
+            // Nothing committed yet: start over from the tab's first page.
+            load(Self.testRoot(for: tab) ?? tab.rootURL)
+            return
+        }
+        coverIfRoom(url)
         webView.reload()
     }
 
