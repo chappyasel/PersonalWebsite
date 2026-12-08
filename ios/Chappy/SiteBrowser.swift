@@ -67,12 +67,19 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             self, selector: #selector(textSizeChanged),
             name: UIContentSizeCategory.didChangeNotification, object: nil
         )
-        let refresh = UIRefreshControl()
-        refresh.addTarget(self, action: #selector(pullToRefresh(_:)), for: .valueChanged)
-        webView.scrollView.refreshControl = refresh
+        // Not on Home: a downward drag on the room's bottom card would also
+        // pull the page down and reload the whole room.
+        if tab != .home {
+            let refresh = UIRefreshControl()
+            refresh.addTarget(self, action: #selector(pullToRefresh(_:)), for: .valueChanged)
+            webView.scrollView.refreshControl = refresh
+        }
+        if tab == .home {
+            // The room's bottom card rests above the floating tab bar.
+            view.bottomInsetChanged = { [weak self] inset in self?.setBottomInset(inset) }
+        }
     }
 
-    /// Loads the tab's first page once. Later calls do nothing.
     /// Loads the tab's first page, or loads it again when the first try
     /// failed without a page (an offline launch preloads every tab, and a
     /// request that never commits leaves nothing to reload).
@@ -283,10 +290,40 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         coverTimeout?.cancel()
         coverTimeout = nil
         view.hideCover()
-        loadOtherTabs()
+        // The room learns its quality from its first seconds live and keeps
+        // what it learns, so a burst of the app's own work then (three pages
+        // loading beside it) could cost it the grass on every later visit.
+        // Home loads the others when it's left instead (`left()`).
+        if tab != .home { loadOtherTabs() }
+    }
+
+    /// The tab is on screen again. The room pauses while its page lacks
+    /// focus, and WKWebView doesn't take focus back on its own after
+    /// another tab or Search was in front.
+    func appeared() {
+        start()
+        if tab == .home, started { refocus() }
+    }
+
+    /// The tab went off screen.
+    func left() {
+        if tab == .home { loadOtherTabs() }
     }
 
     private static var othersLoaded = false
+    private var snapshotTask: Task<Void, Never>?
+
+    /// The next launch's cover, taken once the room has settled rather than
+    /// in its first seconds live, while it is still learning its quality.
+    private func snapshotLater(_ url: URL) {
+        snapshotTask?.cancel()
+        snapshotTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(20))
+            guard let self, !Task.isCancelled, self.view.window != nil,
+                  self.webView.url == url else { return }
+            RoomSnapshot.capture(self.webView, for: url, style: self.view.traitCollection.userInterfaceStyle)
+        }
+    }
 
     /// Once the first tab's page is on screen (the room live, or another
     /// tab's page loaded), loads every other tab's first page off screen, so
@@ -294,7 +331,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// a page laid out at zero width would measure itself wrong. Books is
     /// native, so it fetches its list instead.
     private func loadOtherTabs() {
-        guard !Self.othersLoaded, view.window != nil, view.bounds.size != .zero else { return }
+        guard !Self.othersLoaded, view.bounds.size != .zero else { return }
         Self.othersLoaded = true
         Task { await BooksStore.shared.refreshIfStale() }
         for other in SiteTab.allCases where other != tab && other != .books {
@@ -322,17 +359,34 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             roomAnnounced = true
             return
         }
-        if boot == "live", let url = webView.url, isRoom(url) {
-            RoomSnapshot.capture(webView, for: url, style: view.traitCollection.userInterfaceStyle)
-        }
         liftCover()
+        if boot == "live", let url = webView.url, isRoom(url) { snapshotLater(url) }
     }
 
     // MARK: Navigation
 
+    /// The tab bar's room plus a gap, which the room's sheet keeps clear
+    /// (`--app-bottom-inset` in PlacardLayer); the page re-measures on resize.
+    private var bottomInset: CGFloat = 0
+
+    private func setBottomInset(_ inset: CGFloat) {
+        bottomInset = inset
+        applyBottomInset()
+    }
+
+    private func applyBottomInset() {
+        guard bottomInset > 0 else { return }
+        let px = Int((bottomInset + 8).rounded())
+        webView.evaluateJavaScript("""
+        document.documentElement.style.setProperty("--app-bottom-inset", "\(px)px");
+        window.dispatchEvent(new Event("resize")); null
+        """)
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.scrollView.refreshControl?.endRefreshing()
         if tab != .home { TextSize.update(webView) }
+        if tab == .home { applyBottomInset() }
         // The room needs its scripts and the network, so a copy of it is no use.
         if offlineCopy == nil, tab != .home, let url = webView.url, url.scheme == "https" {
             OfflinePages.save(webView, for: url)
@@ -472,6 +526,9 @@ final class BrowserView: UIView {
     private var coverImage: ((CGSize, UIUserInterfaceStyle) -> UIImage?)?
 
     var isCovered: Bool { !cover.isHidden && cover.alpha > 0 }
+    /// Called with the room the floating tab bar takes at the bottom.
+    var bottomInsetChanged: ((CGFloat) -> Void)?
+    private var bottomInset: CGFloat = -1
 
     init(webView: WKWebView) {
         self.webView = webView
@@ -488,10 +545,19 @@ final class BrowserView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         webView.frame = bounds
         cover.frame = bounds
+        if safeAreaInsets.bottom != bottomInset, window != nil {
+            bottomInset = safeAreaInsets.bottom
+            bottomInsetChanged?(bottomInset)
+        }
         if let coverImage, window != nil, bounds.size != .zero {
             self.coverImage = nil
             cover.image = coverImage(bounds.size, traitCollection.userInterfaceStyle)
@@ -551,10 +617,16 @@ enum RoomSnapshot {
         let size = webView.bounds.size
         guard size != .zero else { return }
         let target = file(for: url, size: size, style: style)
+        let folder = directory
         webView.takeSnapshot(with: nil) { image, _ in
-            guard let data = image?.jpegData(compressionQuality: 0.8) else { return }
-            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try? data.write(to: target, options: .atomic)
+            guard let image else { return }
+            // Encoding a full-screen JPEG takes the main thread long enough
+            // to drop the room's frames.
+            Task.detached(priority: .utility) {
+                guard let data = image.jpegData(compressionQuality: 0.8) else { return }
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try? data.write(to: target, options: .atomic)
+            }
         }
     }
 }

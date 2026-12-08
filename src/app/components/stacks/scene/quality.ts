@@ -855,7 +855,11 @@ export const QUALITY_DOWNGRADE_DROP_IMPROVEMENT = 0.03;
 //
 // v10 treated a visible-but-unfocused iOS page as foreground evidence, so an
 // app switch could persist a false survival result and suppress the meadow.
-const QUALITY_STORAGE_VERSION = 11;
+//
+// v11 learned in the iOS app while the app snapshotted the room and loaded
+// its other tabs the moment the room went live, so a phone could save its
+// floors from that burst and start every later visit there without grass.
+const QUALITY_STORAGE_VERSION = 12;
 
 export type SceneQualityMetrics = Readonly<{
   targetFrameMs: number;

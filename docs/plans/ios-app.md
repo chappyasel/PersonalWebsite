@@ -269,6 +269,26 @@ Headers: every bar title is Georgia Bold, large or small
 2026-12-07: "We don't want that ever anywhere with any header"). Search's
 title is pinned at the top left and never folds.
 
+Home's bottom card (Owner, 2026-12-07, yes to both): the site's sheet takes
+iOS's grabber (36 by 5, flat, 5px down) and 30px corners on the website and
+in the app. In the app, Home sets `--app-bottom-inset` on the page (the tab
+bar's safe-area inset plus 8pt), and the sheet rests above the tab bar as a
+card rounded on all corners, its content clipped to that outline, the
+dismissed chip 16px above the bar. Pull to refresh is off on Home: a drag
+down on the card also pulled the page and reloaded the room. Home's tab bar
+is dark glass with white items in both themes (Owner, 2026-12-08: the chip
+and the bar ran together).
+
+The room's grass (Owner, 2026-12-08: the app "keeps losing the grass"): the
+room learns its quality in its first seconds live and keeps what it learns
+(a survival result, no meadow, for 24 hours). The app used to snapshot the
+room for its launch cover and load its other tabs at that moment, which could
+read as dropped frames. Home now loads the other tabs when it's left, takes
+the snapshot 20 seconds after the room is live and encodes it off the main
+thread, and gives the page focus back whenever Home appears (without focus
+the room drops its samples and can't recover). The room's storage moved to
+v12 and its survival lease to v3, which clears what earlier builds learned.
+
 Type scale (Owner, 2026-12-07: text "a little bit too small" on Books,
 Lifts and Systems): native text uses iOS's text styles at their standard
 sizes (`BooksInk.serif(.style)`), checked by `src/lib/ios/typeScale.test.ts`;
