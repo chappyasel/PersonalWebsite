@@ -91,7 +91,12 @@ struct RootView: View {
             }
         }
         .modifier(SystemSearch(query: $search.query))
-        .task { SiteAppearance.start() }
+        .task {
+            SiteAppearance.start()
+            #if DEBUG
+            _ = LiftsNavigation.shared // reads `-ChappyLiftsURL` at launch
+            #endif
+        }
         .onOpenURL { url in
             if url.scheme == "chappy", url.host == "weight" {
                 navigation.showWeight()

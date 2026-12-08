@@ -44,15 +44,22 @@ final class LiftsNavigation {
     var path: [BooksPage] = []
     /// Bumped to scroll the dashboard to its top (`LiftsView`).
     private(set) var scrollToTopRequests = 0
+    /// Debug builds launched with `-ChappyLiftsSection <id>` scroll to that
+    /// section once it draws, for simulator captures.
+    private(set) var debugSection: String?
 
     private init() {
         #if DEBUG
-        // `-ChappyLiftsURL <url>` opens that address once the tab first
-        // shows, for simulator checks (a simulator sends https to Safari).
+        // `-ChappyLiftsURL <url>` switches to Lifts at launch and opens that
+        // address, for simulator checks (a simulator sends https to Safari).
         let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
         if let value = arguments["ChappyLiftsURL"] as? String, let url = URL(string: value) {
-            DispatchQueue.main.async { self.open(url) }
+            DispatchQueue.main.async {
+                AppNavigation.shared.show(.lifts)
+                self.open(url)
+            }
         }
+        debugSection = arguments["ChappyLiftsSection"] as? String
         #endif
     }
 

@@ -110,6 +110,13 @@ private struct LiftsDashboardView: View {
             .onChange(of: navigation.scrollToTopRequests) {
                 withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
             }
+            #if DEBUG
+            .task(id: store.snapshot == nil) {
+                guard store.snapshot != nil, let section = navigation.debugSection else { return }
+                try? await Task.sleep(for: .seconds(1))
+                proxy.scrollTo(section, anchor: .top)
+            }
+            #endif
             .onScrollGeometryChange(for: Bool.self) { scroll in
                 scroll.contentOffset.y + scroll.contentInsets.top > 40
             } action: { _, now in
@@ -274,6 +281,7 @@ private struct LiftsSection<Content: View>: View {
             }
         }
         .sensoryFeedback(.selection, trigger: open)
+        .id(section.rawValue)
     }
 }
 
