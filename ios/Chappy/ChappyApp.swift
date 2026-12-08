@@ -39,11 +39,7 @@ final class AppNavigation {
         case site(URL)
     }
 
-    var selection: Destination = .site(.home) {
-        didSet { if case let .site(tab) = selection { lastSite = tab } }
-    }
-    /// The site tab shown before Search, which Search's bottom row leads back to.
-    private(set) var lastSite: SiteTab = .home
+    var selection: Destination = .site(.home)
     var searchPath: [Page] = []
 
     func showWeight() { showOnSearch(.weight) }
@@ -83,7 +79,7 @@ struct RootView: View {
                     }
                 }
             }
-            Tab("Search", image: Icon.nav("MagnifyingGlass"), value: AppNavigation.Destination.search, role: Self.searchRole) {
+            Tab("Search", image: Icon.nav("MagnifyingGlass"), value: AppNavigation.Destination.search, role: .search) {
                 SearchView(musingsLink: binding(for: .musings))
             }
         }
@@ -106,13 +102,6 @@ struct RootView: View {
             }
             navigation.show(tab)
         }
-    }
-
-    /// Search in its own circle beside the tab bar. iOS 26 does that for the
-    /// search role; iOS 27 draws the search role as a plain tab and gives the
-    /// circle to the prominent role.
-    private static var searchRole: TabRole {
-        if #available(iOS 27.0, *) { .prominent } else { .search }
     }
 
     /// Tapping the tab that shows sets the same value again: that takes the

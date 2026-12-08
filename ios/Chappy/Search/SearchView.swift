@@ -17,7 +17,6 @@ struct SearchView: View {
     var body: some View {
         NavigationStack(path: $navigation.searchPath) {
             SearchList(store: store, open: open)
-                .modifier(BottomSearchBar(query: $store.query))
                 .navigationTitle("Search")
                 .navigationBarTitleDisplayMode(.inline)
                 // The title stays put at the top left, large and serif,

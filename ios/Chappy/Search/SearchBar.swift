@@ -1,87 +1,27 @@
 import SwiftUI
 
-/// iOS 26's search tab: picking Search folds the tab bar into one circle
-/// (the tab you came from) beside a search field, both at the bottom
-/// (Owner, 2026-12-07: "I really like the separate circle"). iOS 26 draws
-/// that itself from `.searchable` on the TabView. iOS 27 puts the field at
-/// the top instead, so there the app draws the same bottom row itself.
+/// Search's field, in the tab bar's own circle (Owner, 2026-12-07: "I
+/// really like the separate circle"). `.searchable` sits on the TabView:
+/// picking Search folds the tab bar into one circle beside a bottom field,
+/// all drawn and animated by iOS. iOS 26 does that by default. iOS 27 draws
+/// the search role as a plain tab with its field at the top unless Search
+/// activates the field when it's picked, so there the field opens on
+/// selection (with the keyboard), and cancelling leaves the bottom row.
 struct SystemSearch: ViewModifier {
     @Binding var query: String
 
     func body(content: Content) -> some View {
         if #available(iOS 27.0, *) {
-            content
+            searchable(content).tabViewSearchActivation(.searchTabSelection)
         } else {
-            content
-                .searchable(text: $query, prompt: SearchLayout.Copy.placeholder)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
+            searchable(content)
         }
     }
-}
 
-/// The bottom row on iOS 27, on Search's list in place of the tab bar.
-struct BottomSearchBar: ViewModifier {
-    @Binding var query: String
-
-    func body(content: Content) -> some View {
-        if #available(iOS 27.0, *) {
-            content
-                .toolbar(.hidden, for: .tabBar)
-                .safeAreaInset(edge: .bottom) { SearchBarRow(query: $query) }
-        } else {
-            content
-        }
-    }
-}
-
-private struct SearchBarRow: View {
-    @Binding var query: String
-    @State private var navigation = AppNavigation.shared
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        HStack(spacing: 10) {
-            if !focused {
-                let tab = navigation.lastSite
-                Button { navigation.selection = .site(tab) } label: {
-                    Image(tab.icon).frame(width: 48, height: 48)
-                }
-                .glassEffect(.regular.interactive(), in: .circle)
-                .accessibilityLabel(tab.title)
-            }
-            HStack(spacing: 8) {
-                Image(Icon.bold("MagnifyingGlass")).foregroundStyle(.secondary)
-                TextField(SearchLayout.Copy.placeholder, text: $query)
-                    .focused($focused)
-                    .submitLabel(.search)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                if !query.isEmpty {
-                    Button { query = "" } label: {
-                        Image(Icon.bold("X")).foregroundStyle(.secondary)
-                    }
-                    .accessibilityLabel("Clear text")
-                }
-            }
-            .padding(.horizontal, 16)
-            .frame(height: 48)
-            .glassEffect(.regular.interactive(), in: .capsule)
-            .onTapGesture { focused = true }
-            if focused {
-                Button {
-                    query = ""
-                    focused = false
-                } label: {
-                    Image(Icon.bold("X")).frame(width: 48, height: 48)
-                }
-                .glassEffect(.regular.interactive(), in: .circle)
-                .accessibilityLabel("Cancel Search")
-            }
-        }
-        .tint(.primary)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 6)
-        .animation(.snappy(duration: 0.2), value: focused)
+    private func searchable(_ content: Content) -> some View {
+        content
+            .searchable(text: $query, prompt: SearchLayout.Copy.placeholder)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
     }
 }
