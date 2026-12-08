@@ -245,7 +245,9 @@ private struct SectionView: View {
                     if let layers = section.layers {
                         LayersView(layers: layers)
                     } else {
-                        BlockList(blocks: section.blocks ?? [], relaxedLists: true).padding(.top, 20)
+                        // Only Systems' sections space their list rows out
+                        // (SystemsSection passes relaxedLists); the manual's don't.
+                        BlockList(blocks: section.blocks ?? [], relaxedLists: doc == .systems).padding(.top, 20)
                     }
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
