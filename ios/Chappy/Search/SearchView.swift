@@ -76,6 +76,7 @@ private struct SearchList: View {
             // destinations).
             if store.normalizedQuery.isEmpty {
                 Section {
+                    SectionHeading(text: "In the App")
                     NavigationLink(value: AppNavigation.Page.weight) {
                         RowLayout { SlotGlyph(symbol: Icon.bold("Scales")) } text: {
                             Text("Weight Log").font(.subheadline).lineLimit(1)
@@ -92,19 +93,16 @@ private struct SearchList: View {
                     }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                } header: {
-                    SectionHeading(text: "In the App")
                 }
             }
             ForEach(layout.sections) { section in
                 Section {
+                    SectionHeading(text: section.heading)
                     ForEach(section.rows) { row in
                         rowView(row, query: query)
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                     }
-                } header: {
-                    SectionHeading(text: section.heading)
                 }
             }
             if layout.loading {
@@ -180,6 +178,8 @@ private struct SearchList: View {
 }
 
 /// The palette's group heading: small, spaced capitals.
+/// A group's heading, as the first row of its section: the palette's
+/// headings scroll with their rows, so these don't pin over them.
 private struct SectionHeading: View {
     let text: String
 
@@ -188,6 +188,10 @@ private struct SectionHeading: View {
             .font(.caption2.weight(.semibold))
             .tracking(1.3)
             .foregroundStyle(.secondary)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 18, leading: 16, bottom: 2, trailing: 16))
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
