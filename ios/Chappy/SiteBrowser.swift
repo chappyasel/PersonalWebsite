@@ -64,6 +64,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
+        // No fade at the top of a page (Owner, 2026-12-08: "or anywhere
+        // really"); the tab bar keeps its own at the bottom.
+        webView.scrollView.topEdgeEffect.isHidden = true
         NotificationCenter.default.addObserver(
             self, selector: #selector(textSizeChanged),
             name: UIContentSizeCategory.didChangeNotification, object: nil

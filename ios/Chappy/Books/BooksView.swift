@@ -151,8 +151,10 @@ private struct ShelfView: View {
                 .onChange(of: navigation.scrollToTopRequests) {
                     withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
                 }
-                // Covers blur away under the bar's buttons, never a hard edge.
-                .scrollEdgeEffectStyle(.soft, for: .all)
+                // No fade under the bar's buttons (Owner, 2026-12-08); covers
+                // blur softly into the tab bar at the bottom.
+                .scrollEdgeEffectHidden(true, for: .top)
+                .scrollEdgeEffectStyle(.soft, for: .bottom)
             }
             .navigationTitle(Self.title(width: geometry.size.width))
         }

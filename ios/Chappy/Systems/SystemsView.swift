@@ -21,8 +21,6 @@ struct SystemsView: View {
 private struct SystemsPageView: View {
     @State private var store = SystemsStore.shared
     @State private var navigation = SystemsNavigation.shared
-    /// Whether the hero's title has scrolled under the bar.
-    @State private var folded = false
     /// The status bar and nav bar's height over the page, which the sky
     /// reaches up behind.
     @State private var topInset: CGFloat = 0
@@ -55,16 +53,10 @@ private struct SystemsPageView: View {
                 }
             }
             .scrollIndicators(.hidden)
-            // Text fades into a blur under the bar and tab bar, never a hard
-            // edge. Over the sky at the top there's nothing to blur, so the
-            // bar shows only once the hero's title has gone under it.
-            .scrollEdgeEffectStyle(.soft, for: .all)
-            .scrollEdgeEffectHidden(!folded, for: .top)
-            .onScrollGeometryChange(for: Bool.self) { scroll in
-                scroll.contentOffset.y + scroll.contentInsets.top > 150
-            } action: { _, now in
-                withAnimation(.easeInOut(duration: 0.2)) { folded = now }
-            }
+            // No fade at the top (Owner, 2026-12-08: "No need for the top
+            // fade"); text blurs softly into the tab bar at the bottom.
+            .scrollEdgeEffectHidden(true, for: .top)
+            .scrollEdgeEffectStyle(.soft, for: .bottom)
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, now in
                 topInset = now
             }

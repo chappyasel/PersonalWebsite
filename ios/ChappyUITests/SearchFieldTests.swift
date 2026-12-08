@@ -53,5 +53,16 @@ final class SearchFieldTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         keep("search-tab")
         XCTAssertEqual(app.searchFields.count, 1, "Search shows other than one field")
+
+        // A site page from Search, scrolled: no fade at the top either.
+        let manual = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Personal Operating Manual'")).firstMatch
+        if manual.waitForExistence(timeout: 5) {
+            if !manual.isHittable { app.swipeDown(velocity: .fast) }
+            manual.tap()
+            Thread.sleep(forTimeInterval: 6)
+            app.swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 1.5)
+            keep("manual-scrolled")
+        }
     }
 }

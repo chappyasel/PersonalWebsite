@@ -116,7 +116,10 @@ private struct LiftsDashboardView: View {
                 proxy.scrollTo(section, anchor: .top)
             }
             #endif
-            .scrollEdgeEffectStyle(.soft, for: .all)
+            // No fade under the clock (Owner, 2026-12-08); a soft one into
+            // the tab bar.
+            .scrollEdgeEffectHidden(true, for: .top)
+            .scrollEdgeEffectStyle(.soft, for: .bottom)
         }
         .background(LiftsInk.background.ignoresSafeArea())
         // The title names the screen in Back's history. The page draws its
