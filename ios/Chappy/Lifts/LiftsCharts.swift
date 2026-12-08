@@ -452,7 +452,31 @@ private struct ProgressionChart: View {
             linesChart(points, keys: keys)
         case .aggregate(let points, let trendline):
             aggregateChart(points, trendline: trendline)
+            aggregateLegend(trendline != nil)
         }
+    }
+
+    /// The site's chart config names each mark: the total, the PR bars, and
+    /// with a fit, the trendline and its target.
+    private func aggregateLegend(_ fitted: Bool) -> some View {
+        let labels = StrengthProgression.Labels.self
+        var items: [(String, Color, Bool)] = [(labels.total, Self.blue, false), (labels.prCount, Self.prBars.opacity(0.5), false)]
+        if fitted { items += [(labels.trendline, Self.red, true), (labels.target, Self.green, false)] }
+        return FlowLayout(spacing: 12, alignment: .center) {
+            ForEach(items, id: \.0) { item in
+                HStack(spacing: 5) {
+                    if item.2 {
+                        Capsule().stroke(item.1, style: StrokeStyle(lineWidth: 2, dash: [3, 2])).frame(width: 12, height: 2)
+                    } else {
+                        RoundedRectangle(cornerRadius: 1.5).fill(item.1).frame(width: 12, height: 3)
+                    }
+                    Text(item.0)
+                }
+                .font(.caption2)
+                .foregroundStyle(LiftsInk.muted)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func yearRules(through last: Date) -> some ChartContent {
@@ -461,7 +485,7 @@ private struct ProgressionChart: View {
                 .foregroundStyle(LiftsInk.faint.opacity(0.5))
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 .annotation(position: .top, alignment: .center, spacing: 0) {
-                    Text(String(year)).font(.caption2).foregroundStyle(LiftsInk.faint)
+                    Text(String(year)).font(.caption2).foregroundStyle(LiftsInk.muted)
                 }
         }
     }
@@ -583,7 +607,7 @@ private struct ProgressionChart: View {
     private var dateAxis: some AxisContent {
         AxisMarks(values: .automatic(desiredCount: 4)) { value in
             AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 3])).foregroundStyle(LiftsInk.edge)
-            AxisValueLabel(collisionResolution: .greedy(minimumSpacing: 8)) {
+            AxisValueLabel(centered: false, collisionResolution: .greedy(minimumSpacing: 8)) {
                 if let day = value.as(Date.self) {
                     Text(StrengthProgression.shortDate(StrengthProgression.isoDay(day))).font(.caption2)
                 }

@@ -417,7 +417,7 @@ private struct WorkoutCalendarCard: View {
             .sensoryFeedback(.selection, trigger: store.year)
 
             if let days = store.calendarDays {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 16, alignment: .top), GridItem(.flexible(), spacing: 16, alignment: .top)], spacing: 16) {
                     ForEach(0..<12, id: \.self) { month in
                         MonthGrid(year: store.year, month: month, days: days) { date in
                             navigation.push(navigation.workoutURL(date))
