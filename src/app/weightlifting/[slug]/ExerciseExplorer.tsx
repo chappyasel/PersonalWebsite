@@ -13,7 +13,7 @@ import {
 } from "../lib/wlaFormat";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Area,
   CartesianGrid,
@@ -188,7 +188,9 @@ function chipText(set: ExerciseInstance["sets"][number]): string {
 /**
  * BTSegmentedControl `.custom`: equal segments on a rounded track, the
  * selection a sliding box filled with the category color's pastel
- * (toBackgroundColor) carrying its darkened text (toTextColor).
+ * (toBackgroundColor) carrying its darkened text (toTextColor). Labels stay
+ * on one line: when they don't fit (a phone), the track scrolls sideways and
+ * fades at whichever edge has more to show.
  */
 function SegmentedControl<T extends string>({
   options,
@@ -204,10 +206,37 @@ function SegmentedControl<T extends string>({
   const layoutGroup = useId();
   const bg = toBackgroundColor(color);
   const text = toTextColor(color);
+  const track = useRef<HTMLDivElement>(null);
+  const [fade, setFade] = useState({ start: false, end: false });
+
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const update = () => {
+      const start = el.scrollLeft > 1;
+      const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setFade((f) => (f.start === start && f.end === end ? f : { start, end }));
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      observer?.disconnect();
+    };
+  }, []);
+
+  const fadeWidth = "24px";
+  const mask =
+    fade.start || fade.end
+      ? `linear-gradient(to right, ${fade.start ? "transparent" : "#000"}, #000 ${fadeWidth}, #000 calc(100% - ${fadeWidth}), ${fade.end ? "transparent" : "#000"})`
+      : undefined;
 
   return (
     <div
-      className="flex w-full overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-800"
+      className="w-full overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-800"
       style={
         {
           "--seg-bg": bg.light,
@@ -217,33 +246,46 @@ function SegmentedControl<T extends string>({
         } as React.CSSProperties
       }
     >
-      {options.map((option) => {
-        const selected = value === option.key;
-        return (
-          <button
-            key={option.key}
-            onClick={() => onChange(option.key)}
-            className="relative flex-1 px-1 py-2.5 text-[13px] font-semibold"
-          >
-            {selected && (
-              <motion.span
-                layoutId={layoutGroup}
-                className="absolute inset-0 bg-[var(--seg-bg)] dark:bg-[var(--seg-bg-d)]"
-                transition={{ type: "spring", stiffness: 500, damping: 40 }}
-              />
-            )}
-            <span
-              className={
-                selected
-                  ? "relative text-[var(--seg-tx)] dark:text-[var(--seg-tx-d)]"
-                  : "relative text-neutral-500 transition-colors hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200"
-              }
+      <div
+        ref={track}
+        className="flex overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{ maskImage: mask, WebkitMaskImage: mask }}
+      >
+        {options.map((option) => {
+          const selected = value === option.key;
+          return (
+            <button
+              key={option.key}
+              onClick={(event) => {
+                onChange(option.key);
+                event.currentTarget.scrollIntoView({
+                  behavior: "smooth",
+                  block: "nearest",
+                  inline: "nearest",
+                });
+              }}
+              className="relative flex-1 shrink-0 whitespace-nowrap px-3 py-2.5 text-[13px] font-semibold"
             >
-              {option.label}
-            </span>
-          </button>
-        );
-      })}
+              {selected && (
+                <motion.span
+                  layoutId={layoutGroup}
+                  className="absolute inset-0 bg-[var(--seg-bg)] dark:bg-[var(--seg-bg-d)]"
+                  transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                />
+              )}
+              <span
+                className={
+                  selected
+                    ? "relative text-[var(--seg-tx)] dark:text-[var(--seg-tx-d)]"
+                    : "relative text-neutral-500 transition-colors hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200"
+                }
+              >
+                {option.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

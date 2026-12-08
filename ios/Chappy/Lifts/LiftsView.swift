@@ -508,20 +508,58 @@ private struct DayView: View {
         .padding(.vertical, 2)
         .contentShape(Rectangle())
         .onTapGesture { if !rows.isEmpty { open(cell.date) } }
-        .contextMenu(rows.isEmpty ? nil : ContextMenu {
-            Section(LiftsDashboard.dayLabel(cell.date, categories)?.components(separatedBy: ":").first ?? cell.date) {
-                ForEach(rows, id: \.category) { row in
-                    Text("\(row.category): \(row.count)")
-                }
-            }
-            Button { open(cell.date) } label: { Label("Open", image: Icon.bold("ArrowUpRight")) }
-            ShareLink(item: LiftsNavigation.shared.workoutURL(cell.date)) {
-                Label("Share\u{2026}", image: Icon.bold("Export"))
-            }
-        })
+        .modifier(DayMenu(date: cell.date, categories: categories, rows: rows, open: open))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LiftsDashboard.dayLabel(cell.date, categories) ?? (cell.day > 0 ? String(cell.day) : ""))
         .accessibilityAddTraits(rows.isEmpty ? [] : .isButton)
+    }
+}
+
+/// A day's long press: the site's tooltip (the date, then each category's
+/// count) as the lifted preview, with Open and Share below it.
+private struct DayMenu: ViewModifier {
+    let date: String
+    let categories: [String: Int]?
+    let rows: [(category: String, count: Int)]
+    let open: (String) -> Void
+
+    func body(content: Content) -> some View {
+        if rows.isEmpty {
+            content
+        } else {
+            content.contextMenu {
+                Button { open(date) } label: { Label("Open", image: Icon.bold("ArrowUpRight")) }
+                ShareLink(item: LiftsNavigation.shared.workoutURL(date)) {
+                    Label("Share\u{2026}", image: Icon.bold("Export"))
+                }
+            } preview: {
+                preview
+            }
+        }
+    }
+
+    private var preview: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(LiftsDashboard.dayLabel(date, categories)?.components(separatedBy: ":").first ?? date)
+                .font(.headline)
+                .fontDesign(.rounded)
+                .foregroundStyle(LiftsInk.heading)
+            ForEach(rows, id: \.category) { row in
+                HStack(spacing: 8) {
+                    CategoryDot(category: row.category)
+                    Text(row.category)
+                        .foregroundStyle(LiftsInk.text)
+                    Spacer(minLength: 16)
+                    Text(String(row.count))
+                        .monospacedDigit()
+                        .foregroundStyle(LiftsInk.muted)
+                }
+                .font(.subheadline)
+            }
+        }
+        .padding(16)
+        .frame(width: 220, alignment: .leading)
+        .background(LiftsInk.card)
     }
 }
 
