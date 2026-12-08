@@ -19,10 +19,7 @@ export function useSheetNavigation() {
       )
         return false;
       const target = state.activeUnit + direction;
-      if (target === -1) {
-        openSearchFromEdge();
-        return true;
-      }
+      if (target === -1) return openSearchFromEdge();
       return target >= 0 && target < UNIT_COUNT ? navigate(target) : false;
     },
     [navigate],

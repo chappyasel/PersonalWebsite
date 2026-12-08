@@ -84,7 +84,6 @@ enum LiftsInk {
 private struct LiftsDashboardView: View {
     @State private var store = LiftsStore.shared
     @State private var navigation = LiftsNavigation.shared
-    @State private var folded = false
     @State private var isVisible = false
     @Environment(\.scenePhase) private var scenePhase
     private static let top = "lifts-top"
@@ -117,27 +116,14 @@ private struct LiftsDashboardView: View {
                 proxy.scrollTo(section, anchor: .top)
             }
             #endif
-            .onScrollGeometryChange(for: Bool.self) { scroll in
-                scroll.contentOffset.y + scroll.contentInsets.top > 40
-            } action: { _, now in
-                withAnimation(.easeInOut(duration: 0.2)) { folded = now }
-            }
+            .scrollEdgeEffectStyle(.soft, for: .all)
         }
         .background(LiftsInk.background.ignoresSafeArea())
+        // The title names the screen in Back's history. The page draws its
+        // own, and with no buttons the bar would only take room, so it's
+        // hidden: the tab bar says where you are (Owner, 2026-12-08).
         .navigationTitle(LiftsDashboard.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            // The page draws its own title, as the site does; the bar's
-            // shows once it has scrolled away, in the same SF Rounded.
-            ToolbarItem(placement: .principal) {
-                Text(LiftsDashboard.title)
-                    .font(LiftsInk.rounded(.headline, .semibold))
-                    .foregroundStyle(LiftsInk.text)
-                    .lineLimit(1)
-                    .opacity(folded ? 1 : 0)
-                    .accessibilityHidden(!folded)
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .refreshable { await store.refresh() }
         .task { if store.load == .idle { await store.refresh() } }
         .onAppear {

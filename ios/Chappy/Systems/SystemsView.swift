@@ -84,17 +84,13 @@ private struct SystemsPageView: View {
         .refreshable { await store.refresh() }
         .environment(\.openURL, OpenURLAction { SystemsLinks.open($0) })
         .tint(DaylightInk.foreground)
-        // The title names the screen in Back's history; the bar shows it,
-        // in the serif, only once the hero's own title has scrolled away.
+        // The title names the screen in Back's history. The bar never shows
+        // it: the hero names the page and the tab bar says where you are
+        // (Owner, 2026-12-08).
         .navigationTitle(manifest.page.shortTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text(manifest.page.shortTitle)
-                    .font(DaylightInk.serif(.headline, bold: true))
-                    .foregroundStyle(DaylightInk.foreground)
-                    .opacity(folded ? 1 : 0)
-            }
+            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
             ToolbarItem(placement: .topBarTrailing) {
                 SectionsMenu(items: store.data.map(SystemsRules.toc) ?? [])
             }

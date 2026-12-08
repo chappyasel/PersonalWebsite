@@ -128,8 +128,6 @@ private struct ShelfView: View {
     @State private var statsScope: StatsScope?
     @State private var isVisible = false
     @State private var searching = false
-    /// Whether the large title has folded into the bar.
-    @State private var folded = false
     @Environment(\.scenePhase) private var scenePhase
     private static let top = "shelf-top"
 
@@ -153,11 +151,8 @@ private struct ShelfView: View {
                 .onChange(of: navigation.scrollToTopRequests) {
                     withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
                 }
-                .onScrollGeometryChange(for: Bool.self) { scroll in
-                    scroll.contentOffset.y + scroll.contentInsets.top > 44
-                } action: { _, now in
-                    withAnimation(.easeInOut(duration: 0.2)) { folded = now }
-                }
+                // Covers blur away under the bar's buttons, never a hard edge.
+                .scrollEdgeEffectStyle(.soft, for: .all)
             }
             .navigationTitle(Self.title(width: geometry.size.width))
         }
@@ -171,20 +166,9 @@ private struct ShelfView: View {
                     Label("Reading Stats", image: Icon.bold("ChartBar"))
                 }
             }
-            // The bar's own small title would be the system sans; this one
-            // stays in the large title's serif, with the short name when the
-            // full one doesn't fit between the buttons.
-            ToolbarItem(placement: .principal) {
-                ViewThatFits(in: .horizontal) {
-                    Text("Chappy\u{2019}s Book Notes")
-                    Text("Book Notes")
-                }
-                .font(BooksInk.serif(.headline, bold: true))
-                .foregroundStyle(BooksInk.foreground)
-                .lineLimit(1)
-                .opacity(folded ? 1 : 0)
-                .accessibilityHidden(!folded)
-            }
+            // The large title scrolls away and nothing takes its place: the
+            // tab bar already says where you are (Owner, 2026-12-08).
+            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
             // One group, packed closer than the bar's default spacing.
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 2) {

@@ -217,9 +217,19 @@ export function createRoomEdgeMotion() {
 
 export const roomEdgeMotion = createRoomEdgeMotion();
 
+/** The iOS app searches from its own tab bar, so its room never opens the
+ * site's palette from an edge (Owner, 2026-12-08: "I'd rather that it just
+ * doesn't activate"). The site keeps the gesture. */
+export function edgeSearchAllowed() {
+  return typeof navigator === "undefined" || !isNativeShell(navigator.userAgent);
+}
+
+/** Opens Search past the first shelf. False where the edge doesn't search. */
 export function openSearchFromEdge(initialOffset?: number) {
+  if (!edgeSearchAllowed()) return false;
   roomEdgeMotion.play(initialOffset);
   openUniversalSearch();
+  return true;
 }
 
 /** The offset is already eased. Apply it after the normal camera pose so

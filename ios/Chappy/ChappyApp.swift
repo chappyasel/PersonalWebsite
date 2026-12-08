@@ -90,9 +90,10 @@ struct RootView: View {
             }
             Tab("Search", image: Icon.nav("MagnifyingGlass"), value: AppNavigation.Destination.search, role: .search) {
                 SearchView(musingsLink: binding(for: .musings))
+                    .modifier(SearchTabField(query: $search.query))
             }
         }
-        .modifier(SystemSearch(query: $search.query))
+        .modifier(SystemSearch())
         .task {
             SiteAppearance.start()
             #if DEBUG
