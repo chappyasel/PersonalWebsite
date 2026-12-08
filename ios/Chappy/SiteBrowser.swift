@@ -290,10 +290,40 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         coverTimeout?.cancel()
         coverTimeout = nil
         view.hideCover()
-        loadOtherTabs()
+        // The room learns its quality from its first seconds live and keeps
+        // what it learns, so a burst of the app's own work then (three pages
+        // loading beside it) could cost it the grass on every later visit.
+        // Home loads the others when it's left instead (`left()`).
+        if tab != .home { loadOtherTabs() }
+    }
+
+    /// The tab is on screen again. The room pauses while its page lacks
+    /// focus, and WKWebView doesn't take focus back on its own after
+    /// another tab or Search was in front.
+    func appeared() {
+        start()
+        if tab == .home, started { refocus() }
+    }
+
+    /// The tab went off screen.
+    func left() {
+        if tab == .home { loadOtherTabs() }
     }
 
     private static var othersLoaded = false
+    private var snapshotTask: Task<Void, Never>?
+
+    /// The next launch's cover, taken once the room has settled rather than
+    /// in its first seconds live, while it is still learning its quality.
+    private func snapshotLater(_ url: URL) {
+        snapshotTask?.cancel()
+        snapshotTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(20))
+            guard let self, !Task.isCancelled, self.view.window != nil,
+                  self.webView.url == url else { return }
+            RoomSnapshot.capture(self.webView, for: url, style: self.view.traitCollection.userInterfaceStyle)
+        }
+    }
 
     /// Once the first tab's page is on screen (the room live, or another
     /// tab's page loaded), loads every other tab's first page off screen, so
@@ -301,7 +331,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// a page laid out at zero width would measure itself wrong. Books is
     /// native, so it fetches its list instead.
     private func loadOtherTabs() {
-        guard !Self.othersLoaded, view.window != nil, view.bounds.size != .zero else { return }
+        guard !Self.othersLoaded, view.bounds.size != .zero else { return }
         Self.othersLoaded = true
         Task { await BooksStore.shared.refreshIfStale() }
         for other in SiteTab.allCases where other != tab && other != .books {
@@ -329,10 +359,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             roomAnnounced = true
             return
         }
-        if boot == "live", let url = webView.url, isRoom(url) {
-            RoomSnapshot.capture(webView, for: url, style: view.traitCollection.userInterfaceStyle)
-        }
         liftCover()
+        if boot == "live", let url = webView.url, isRoom(url) { snapshotLater(url) }
     }
 
     // MARK: Navigation
@@ -589,10 +617,16 @@ enum RoomSnapshot {
         let size = webView.bounds.size
         guard size != .zero else { return }
         let target = file(for: url, size: size, style: style)
+        let folder = directory
         webView.takeSnapshot(with: nil) { image, _ in
-            guard let data = image?.jpegData(compressionQuality: 0.8) else { return }
-            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try? data.write(to: target, options: .atomic)
+            guard let image else { return }
+            // Encoding a full-screen JPEG takes the main thread long enough
+            // to drop the room's frames.
+            Task.detached(priority: .utility) {
+                guard let data = image.jpegData(compressionQuality: 0.8) else { return }
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try? data.write(to: target, options: .atomic)
+            }
         }
     }
 }

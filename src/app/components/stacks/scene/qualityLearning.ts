@@ -70,9 +70,11 @@ export function learningAvailable() {
   return store() !== null;
 }
 
+// v3 drops the leases v2 wrote in the iOS app during its live-room burst
+// (QUALITY_STORAGE_VERSION 11's note); a lease outlives the entry's version.
 const survivalLeaseKey = (bucket: string) => {
   const pixelBucket = bucket.split(":").at(-1) ?? "unknown";
-  return `stacks-quality:survival:v2:${pixelBucket}`;
+  return `stacks-quality:survival:v3:${pixelBucket}`;
 };
 
 /** Read before WebGL capability evidence exists, so a recent survival result

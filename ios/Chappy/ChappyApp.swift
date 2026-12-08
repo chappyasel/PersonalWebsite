@@ -79,7 +79,8 @@ struct RootView: View {
                             // pill above it (Owner, 2026-12-08).
                             .toolbarColorScheme(tab == .home ? .dark : nil, for: .tabBar)
                             // A tab whose first load failed (offline) tries again.
-                            .onAppear { SiteBrowser.of(tab).start() }
+                            .onAppear { SiteBrowser.of(tab).appeared() }
+                            .onDisappear { SiteBrowser.of(tab).left() }
                     }
                 }
             }

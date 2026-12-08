@@ -133,6 +133,15 @@ describe("cross-visit quality learning", () => {
     ).toBeNull();
   });
 
+  it("ignores a survival lease written under the previous key", () => {
+    const pixelBucket = bucket().split(":").at(-1);
+    window.localStorage.setItem(
+      `stacks-quality:survival:v2:${pixelBucket}`,
+      JSON.stringify({ survivalUntil: 2_000_000 }),
+    );
+    expect(readLearnedSurvivalUntil(bucket(), 1_000_000)).toBeNull();
+  });
+
   it("clears the opening survival lease with the learned quality", () => {
     writeLearnedQuality(bucket(), { ...axes, survival: true }, null, 1_000_000);
     clearLearnedQuality(bucket());
@@ -165,14 +174,14 @@ describe("cross-visit quality learning", () => {
   });
 
   it("keys the entry by the versioned bucket", () => {
-    expect(bucket()).toContain("stacks-quality:v11:");
+    expect(bucket()).toContain("stacks-quality:v12:");
   });
 
   it("ignores an entry written under the previous format version", () => {
-    // v10 could learn survival from visible-but-unfocused iOS frames.
-    const v10Key = bucket().replace(":v11:", ":v10:");
+    // v11 could learn its floors from the iOS app's live-room burst.
+    const v11Key = bucket().replace(":v12:", ":v11:");
     window.localStorage.setItem(
-      v10Key,
+      v11Key,
       JSON.stringify({
         resolutionStep: 2,
         effects: "lean",
