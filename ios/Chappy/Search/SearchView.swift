@@ -25,7 +25,7 @@ struct SearchView: View {
                     ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
                     ToolbarItem(placement: .topBarLeading) {
                         Text("Search")
-                            .font(BooksInk.serif(28, bold: true, relativeTo: .largeTitle))
+                            .font(BooksInk.serif(.title, bold: true))
                             .foregroundStyle(BooksInk.foreground)
                             .fixedSize()
                             .accessibilityAddTraits(.isHeader)
@@ -309,7 +309,7 @@ private struct ResultRow: View {
         var text = AttributedString()
         if result.group == .books, result.matchKind == .body {
             var label = AttributedString(SearchLayout.Copy.inNotes.uppercased() + "  ")
-            label.font = BooksInk.serif(9, bold: true, relativeTo: .caption2)
+            label.font = BooksInk.serif(.caption2, bold: true)
             label.kern = 0.9
             label.foregroundColor = .secondary.opacity(0.7)
             text += label

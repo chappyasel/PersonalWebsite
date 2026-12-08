@@ -269,6 +269,12 @@ Headers: every bar title is Georgia Bold, large or small
 2026-12-07: "We don't want that ever anywhere with any header"). Search's
 title is pinned at the top left and never folds.
 
+Type scale (Owner, 2026-12-07: text "a little bit too small" on Books,
+Lifts and Systems): native text uses iOS's text styles at their standard
+sizes (`BooksInk.serif(.style)`), checked by `src/lib/ios/typeScale.test.ts`;
+site pages other than Home scale the site's text by 1.08
+(`TextSize.siteScale`), so its 12/14/16px read as 13/15/17pt.
+
 Search's tab (Owner, 2026-12-07: "I really like the separate circle"):
 `.searchable` sits on the TabView with the search role, so iOS folds the
 tab bar into one circle beside a bottom field and animates it. iOS 26 does
