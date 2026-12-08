@@ -69,8 +69,12 @@ struct RootView: View {
                     if tab == .books {
                         BooksView()
                     } else {
-                        SiteWebView(tab: tab, pending: binding(for: tab))
-                            .ignoresSafeArea()
+                        ZStack(alignment: .topTrailing) {
+                            SiteWebView(tab: tab, pending: binding(for: tab))
+                                .ignoresSafeArea()
+                            SiteMenu(webView: SiteBrowser.of(tab).webView, sound: tab == .home)
+                                .padding(.trailing, 16)
+                        }
                     }
                 }
             }

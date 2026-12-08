@@ -17,6 +17,9 @@ struct AppPageView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        SiteMenu(webView: SiteBrowser.of(.musings).webView, floating: false)
+                    }
                 }
         case .weight:
             WeightLogView()

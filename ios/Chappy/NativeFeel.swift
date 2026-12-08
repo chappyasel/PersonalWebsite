@@ -23,6 +23,14 @@ enum NativeLook {
               -webkit-touch-callout: none;
             }
             :focus:not(:focus-visible) { outline: none !important; }
+            /* What the app does natively: the room's section rail and search
+               (the tab bar, the Search tab), the theme and sound buttons and
+               the header rows' back link and theme toggle (the app's menu).
+               The site tags them data-app-chrome; a header separator beside
+               a hidden item goes with it. */
+            [data-app-chrome] { display: none !important; }
+            [data-app-chrome] + [data-hero-sep],
+            [data-hero-sep]:has(+ [data-app-chrome]:last-child) { display: none !important; }
           `);
           document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
           // Pinch zoom off. Next can replace the viewport tag on a client

@@ -629,6 +629,8 @@ export default function UnitRail() {
       <nav
         ref={mobileRailRef}
         aria-label="Sections"
+        // The iOS app's tab bar and Search tab replace it (`data-app-chrome`).
+        data-app-chrome=""
         className="stacks-unit-rail-mobile pointer-events-none absolute inset-x-0 z-30 flex justify-center min-[1200px]:hidden"
       >
         <div

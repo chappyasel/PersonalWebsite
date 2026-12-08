@@ -80,13 +80,18 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     /// Debug builds launched with `-ChappyHomeRoot <url>` (devicectl or the
     /// simulator) open Home on that URL, a local build served over the tailnet,
-    /// for timing the room boot inside the app. Only the launch argument
-    /// counts: a saved value would leave the tab on a server that's gone.
+    /// for timing the room boot inside the app. `-ChappySiteOrigin <origin>`
+    /// opens every web tab on that origin instead, such as a PR's preview
+    /// deploy. Only the launch argument counts: a saved value would leave the
+    /// tab on a server that's gone.
     private static func testRoot(for tab: SiteTab) -> URL? {
         #if DEBUG
         let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-        guard tab == .home, let value = arguments["ChappyHomeRoot"] as? String else { return nil }
-        return URL(string: value)
+        if tab == .home, let value = arguments["ChappyHomeRoot"] as? String { return URL(string: value) }
+        guard let origin = arguments["ChappySiteOrigin"] as? String,
+              var parts = URLComponents(string: origin) else { return nil }
+        parts.path = tab.rootURL.path
+        return parts.url
         #else
         return nil
         #endif

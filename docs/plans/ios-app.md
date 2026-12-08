@@ -254,6 +254,16 @@ fixture, manifest and vectors, `pnpm generate:search-parity`) and
   cached rows when a provider times out, "Show N more" animation, live-region
   announcements, and ICU regex edge cases (`\b`, case folding outside ASCII).
 
+Site chrome in the app (Owner, 2026-12-07: tabs and search at the bottom,
+one control at the top, the rest in a menu): the site tags what the app does
+natively `data-app-chrome` (the room's mobile section rail and search
+buttons, its theme and sound corner, and the daylight header row's back
+link and theme toggle, with `data-hero-sep` on that row's separators), and
+`NativeLook` hides them in every web view. One native ••• (`SiteMenu`) sits
+top right on Home, Lifts and Systems, and in Musings' bar: Font, Theme, and
+on Home the scene sound, which clicks the room's hidden button. Debug builds
+take `-ChappySiteOrigin <origin>` to open every web tab on a preview deploy.
+
 Theme is app-wide (`SiteAppearance` in `NativeFeel.swift`): the app reads
 the site's shared `theme` cookie, sets its windows to match (native screens
 and the tab bar included), and tells every open page through a `storage`

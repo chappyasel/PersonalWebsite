@@ -495,14 +495,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
 
     func setFont(_ font: String) {
         state.font = font
-        // What the site's FontProvider does: the page's CSS reads the
-        // attribute, and the next page reads the stored choice.
-        webView.evaluateJavaScript("""
-        (() => { try {
-          document.documentElement.dataset.bookFont = "\(font)";
-          localStorage.setItem("font-preference", "\(font)");
-        } catch (_) {} })(); null
-        """)
+        SiteFont.set(font, on: webView)
     }
 
     func setTheme(_ theme: String) {

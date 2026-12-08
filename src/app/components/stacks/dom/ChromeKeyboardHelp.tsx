@@ -43,7 +43,10 @@ export default function ChromeKeyboardHelp({
           </TooltipProvider>
         )}
         {fieldNotes}
-        <ChromeSearchButton />
+        {/* The iOS app has a Search tab (`data-app-chrome`). */}
+        <span data-app-chrome="" className="contents">
+          <ChromeSearchButton />
+        </span>
       </div>
     </div>
   );

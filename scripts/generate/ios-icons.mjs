@@ -41,6 +41,8 @@ const CONTROLS = [
   // Search rows (UniversalSearchPalette ICONS and source glyphs).
   "House", "Books", "Barbell", "Gear", "User", "Code", "PenNib", "DiceFive",
   "CaretDown", "Scales",
+  // The room's scene sound (SoundToggle).
+  "SpeakerHigh", "SpeakerSlash",
 ];
 const CONTROL_SIZE = 18;
 
