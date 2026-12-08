@@ -9,6 +9,9 @@ import Observation
 final class LiftsStore {
     static let shared = LiftsStore()
 
+    /// The progression endpoint takes at most this many exercises.
+    static let selectionLimit = 20
+
     enum Load: Equatable {
         case idle, loading, failed
     }
@@ -56,7 +59,7 @@ final class LiftsStore {
             .flatMap(TrainingHistory.Metric.init(rawValue:)) ?? TrainingHistory.defaultMetric
         mode = defaults.string(forKey: TrainingHistory.storagePrefix + "mode")
             .flatMap(TrainingHistory.Mode.init(rawValue:)) ?? TrainingHistory.defaultMode
-        year = Calendar.current.component(.year, from: Date())
+        year = StrengthProgression.local.component(.year, from: Date())
         snapshot = Self.readCache()
     }
 
@@ -83,7 +86,7 @@ final class LiftsStore {
             }
             snapshot = fresh
             load = .idle
-            Self.writeCache(fresh)
+            save()
         } catch {
             load = .failed
         }
@@ -92,7 +95,7 @@ final class LiftsStore {
     func loadProgression() async {
         guard snapshot != nil else { return }
         let asked = selected
-        guard !asked.isEmpty, asked.count <= 20 else {
+        guard !asked.isEmpty, asked.count <= Self.selectionLimit else {
             snapshot?.progression = []
             snapshot?.progressionFor = asked
             return
@@ -105,7 +108,7 @@ final class LiftsStore {
             snapshot?.progression = rows
             snapshot?.progressionFor = asked
             progressionLoad = .idle
-            if let snapshot { Self.writeCache(snapshot) }
+            save()
         } catch {
             if selected == asked { progressionLoad = .failed }
         }
@@ -118,6 +121,7 @@ final class LiftsStore {
         do {
             let days = try await LiftsAPI.calendar(year: asked)
             snapshot?.calendars[String(asked)] = days
+            save()
             if year == asked { calendarLoad = .idle }
         } catch {
             if year == asked { calendarLoad = .failed }
@@ -146,16 +150,31 @@ final class LiftsStore {
         snapshot?.directory.first { $0.slug == slug }?.displayName
     }
 
-    /// Sets the controls a dashboard link carries (`?exercises=…`).
-    func apply(_ params: LiftsDashboard.Params, query: String?) {
-        let names = Set(ShelfURL.searchParams(query ?? "").map(\.0))
-        if names.contains("exercises") { selected = params.exercises }
-        if names.contains("mode") { chartModeChoice = params.mode }
-        if names.contains("range") { range = params.range }
-        if names.contains("year"), let year = params.year { self.year = year }
+    /// Sets the controls a dashboard link carries (`?exercises=…`). The
+    /// site leaves defaults out of its addresses, so a link with any
+    /// parameter sets every control, a missing one to its default.
+    /// `LiftsNavigation.open` leaves the controls alone for a bare link.
+    func apply(_ params: LiftsDashboard.Params) {
+        selected = params.exercises
+        chartModeChoice = params.mode
+        range = params.range
+        year = params.year ?? StrengthProgression.local.component(.year, from: Date())
     }
 
     // MARK: Cache
+
+    /// Saves the snapshot, keeping the default selection's progression
+    /// rows: a launch starts on the defaults, so those are the rows an
+    /// offline launch needs, whatever was picked last.
+    private func save() {
+        guard var copy = snapshot else { return }
+        let defaults = LiftsDashboard.defaultExercises
+        if copy.progressionFor != defaults, let saved = Self.readCache(), saved.progressionFor == defaults {
+            copy.progression = saved.progression
+            copy.progressionFor = defaults
+        }
+        Self.writeCache(copy)
+    }
 
     private static var cacheURL: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

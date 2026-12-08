@@ -185,7 +185,7 @@ enum LiftsDashboard {
     }
 
     /// `calendarYearBounds`: the first workout's year through this year.
-    static func calendarBounds(earliest: String?, now: Date = Date(), calendar: Calendar = .current) -> (min: Int, max: Int) {
+    static func calendarBounds(earliest: String?, now: Date = Date(), calendar: Calendar = StrengthProgression.local) -> (min: Int, max: Int) {
         let max = calendar.component(.year, from: now)
         guard let earliest else { return (max, max) }
         // `new Date("YYYY-MM-DD")` is UTC midnight; getFullYear reads it locally.

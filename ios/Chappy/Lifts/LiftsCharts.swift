@@ -655,6 +655,9 @@ private struct AddLiftSheet: View {
                         .frame(maxWidth: .infinity)
                 }
                 ForEach(rows) { exercise in
+                    let fits = StrengthProgression.toggle(
+                        store.selected, exercise.displayName, exercises: store.snapshot?.topExercises ?? []
+                    ).count <= LiftsStore.selectionLimit
                     Button {
                         store.toggle(exercise.displayName)
                         dismiss()
@@ -668,7 +671,14 @@ private struct AddLiftSheet: View {
                                 .monospacedDigit()
                         }
                         .font(.subheadline)
+                        .opacity(fits ? 1 : 0.4)
                     }
+                    .disabled(!fits)
+                }
+                if store.selected.count >= LiftsStore.selectionLimit {
+                    Text("Up to \(LiftsStore.selectionLimit) lifts at a time. Remove one to add another.")
+                        .font(.caption)
+                        .foregroundStyle(LiftsInk.faint)
                 }
             }
             .searchable(

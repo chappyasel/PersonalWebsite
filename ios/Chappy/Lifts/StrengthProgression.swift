@@ -184,6 +184,15 @@ enum StrengthProgression {
         return calendar
     }()
 
+    /// The phone's zone on the Gregorian calendar, as JS's local `Date`
+    /// reads it: a Buddhist or Japanese calendar setting would otherwise
+    /// ask for workouts in 2569.
+    static var local: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }
+
     /// `new Date("YYYY-MM-DD")`: UTC midnight, in ms.
     static func dayMs(_ date: String) -> Double {
         let p = date.split(separator: "-").compactMap { Int($0) }
@@ -259,7 +268,7 @@ enum StrengthProgression {
     /// `buildProgressionSeries`
     static func series(
         _ rows: [ProgressionRow], selected: [String], range: Int, mode: Mode,
-        now: Date = Date(), calendar: Calendar = .current
+        now: Date = Date(), calendar: Calendar = StrengthProgression.local
     ) -> Series {
         if rows.isEmpty { return mode == .aggregate ? .aggregate(points: [], trendline: nil) : .lines(points: [], keys: []) }
         let cutoff = rangeCutoff(range, now: now, calendar: calendar)

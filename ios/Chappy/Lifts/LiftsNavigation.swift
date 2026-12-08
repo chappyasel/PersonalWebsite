@@ -76,7 +76,7 @@ final class LiftsNavigation {
             path = []
             let query = parts.percentEncodedQuery
             if LiftsDashboard.hasParams(query) {
-                LiftsStore.shared.apply(LiftsDashboard.params(fromQuery: query), query: query)
+                LiftsStore.shared.apply(LiftsDashboard.params(fromQuery: query))
             }
         case .page(let url):
             push(url)

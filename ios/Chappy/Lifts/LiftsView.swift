@@ -173,19 +173,24 @@ private struct LiftsHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Image("WeightliftingApp")
-                    .resizable()
-                    .frame(width: 28, height: 28)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .accessibilityHidden(true)
-                Text(LiftsDashboard.title)
-                    .font(LiftsInk.rounded(.title2, .semibold))
-                    .foregroundStyle(LiftsInk.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityAddTraits(.isHeader)
+            // The site links its icon and title to Home
+            Button { AppNavigation.shared.show(.home) } label: {
+                HStack(spacing: 8) {
+                    Image("WeightliftingApp")
+                        .resizable()
+                        .frame(width: 28, height: 28)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .accessibilityHidden(true)
+                    Text(LiftsDashboard.title)
+                        .font(LiftsInk.rounded(.title2, .semibold))
+                        .foregroundStyle(LiftsInk.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
             }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHint("Opens Home")
             if let snapshot = store.snapshot, let sync = LiftsDashboard.syncText(snapshot.syncStatus) {
                 Button { showsSync = true } label: {
                     HStack(spacing: 6) {
@@ -466,7 +471,7 @@ private struct MonthGrid: View {
     }
 
     private static var todayString: String {
-        let p = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        let p = StrengthProgression.local.dateComponents([.year, .month, .day], from: Date())
         return String(format: "%04d-%02d-%02d", p.year!, p.month!, p.day!)
     }
 }
