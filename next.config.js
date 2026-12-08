@@ -59,6 +59,9 @@ const config = {
   // Production is unaffected by Strict effects; opting out keeps the local
   // WebGL lifecycle equivalent to production.
   reactStrictMode: false,
+  // The iOS app's debug builds can open a dev server served over the tailnet
+  // (`-ChappySiteOrigin`); dev-only, so production ignores it.
+  allowedDevOrigins: ["*.ts.net"],
   outputFileTracingIncludes: {
     "/weightlifting/**": ["./src/fonts/weightlifting/*.otf"],
     "/meet/**": ["./src/fonts/meet/*.otf", "./public/images/about/profile.jpg"],
