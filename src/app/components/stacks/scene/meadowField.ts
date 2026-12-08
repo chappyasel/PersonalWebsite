@@ -524,6 +524,29 @@ export function nearGrassHeight(depth: number, variation: number) {
   return base * (1 + 0.48 * smoothstep(4.8, 14, depth));
 }
 
+/** The narrow lens (phones, portrait tablets) stands at z 7.6 and the shelves
+ * about 7.6 out. On a phone (fov 32.5, pitched 2.8° down at the shelf) the
+ * frame bottom meets the lawn near z 3.4, about 4.2 out, so the grass across
+ * the bottom of the screen crosses it nearly twice as fast as the shelves when
+ * the camera trucks between them, and is drawn at its largest (Owner,
+ * 2026-12-08: "moving way too fast when we're panning"). From in front of the
+ * shelves to the camera it eases to half height, so that band reads as lawn
+ * rather than blades. The furniture mask still raises the tufts that hide the
+ * shelves' feet. The desktop lens's frame bottom stops at z 2.64 and the
+ * seated pose is wide, so only the narrow lens builds with this. */
+export const NARROW_LENS_NEAR_GRASS = {
+  /** Full height at and behind this z, just in front of the shelves. */
+  fullZ: 1,
+  /** The lowest scale, from this z (the phone's frame bottom) forward. */
+  lowZ: 3.4,
+  scale: 0.5,
+} as const;
+
+export function narrowLensNearGrassScale(z: number) {
+  const { fullZ, lowZ, scale } = NARROW_LENS_NEAR_GRASS;
+  return 1 - (1 - scale) * smoothstep(fullZ, lowZ, z);
+}
+
 export function midGrassHeight(depth: number, variation: number) {
   return (
     (0.16 + 0.3 * smoothstep(10, 22, depth)) *
@@ -1667,6 +1690,8 @@ export const GRASS_STILL_ENVELOPE = Object.freeze({
 export type GrassBuildOptions = Readonly<{
   furniture?: MeadowFurniture;
   still?: GrassStillProfile;
+  /** The narrow lens's lower near lawn (`NARROW_LENS_NEAR_GRASS`). */
+  narrowLens?: boolean;
 }>;
 
 export function buildGrassInstances(
@@ -1803,6 +1828,8 @@ export function buildGrassInstances(
         height = nearGrassHeight(d, rand(i, 44));
         width = nearGrassWidth(d, rand(i, 45));
       }
+      if (options.narrowLens && (band.id === 0 || band.id === 4))
+        height *= narrowLensNearGrassScale(z);
       const f =
         band.id === 4
           ? smoothstep(FLING_GRASS_APRON.minZ, FLING_GRASS_APRON.minZ + 1.5, z)

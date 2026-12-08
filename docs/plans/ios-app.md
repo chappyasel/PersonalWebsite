@@ -289,6 +289,12 @@ thread, and gives the page focus back whenever Home appears (without focus
 the room drops its samples and can't recover). The room's storage moved to
 v12 and its survival lease to v3, which clears what earlier builds learned.
 
+Near grass on phones (Owner, 2026-12-08: the grass at the bottom moved "way
+too fast" when panning): on the narrow lens the lawn from just in front of
+the shelves (z 1) to the phone's frame bottom (z 3.4) eases to half height
+(`NARROW_LENS_NEAR_GRASS` in meadowField.ts), so it reads as lawn while the
+camera trucks. Desktop and screenshot captures build the lawn as before.
+
 Type scale (Owner, 2026-12-07: text "a little bit too small" on Books,
 Lifts and Systems): native text uses iOS's text styles at their standard
 sizes (`BooksInk.serif(.style)`), checked by `src/lib/ios/typeScale.test.ts`;
