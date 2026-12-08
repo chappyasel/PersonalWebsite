@@ -6,14 +6,6 @@ import UIKit
 struct BooksView: View {
     @State private var navigation = BooksNavigation.shared
 
-    init() {
-        // Large titles in the site's serif (Books and More).
-        UINavigationBar.appearance().largeTitleTextAttributes = [
-            .font: BooksInk.largeTitleFont,
-            .foregroundColor: UIColor(BooksInk.foreground),
-        ]
-    }
-
     var body: some View {
         NavigationStack(path: $navigation.path) {
             ShelfView()
@@ -42,6 +34,21 @@ enum BooksInk {
     static var largeTitleFont: UIFont {
         let font = UIFont(name: "Georgia-Bold", size: 34) ?? .boldSystemFont(ofSize: 34)
         return UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font)
+    }
+
+    /// The bar's small title: Georgia Bold at the headline's size.
+    static var titleFont: UIFont {
+        let font = UIFont(name: "Georgia-Bold", size: 17) ?? .boldSystemFont(ofSize: 17)
+        return UIFontMetrics(forTextStyle: .headline).scaledFont(for: font)
+    }
+
+    /// Every bar title in the site's serif, large or small, so a header
+    /// never turns sans as it folds (Owner, 2026-12-07: "We don't want that
+    /// ever anywhere with any header").
+    static func styleBars() {
+        let ink = UIColor(foreground)
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: largeTitleFont, .foregroundColor: ink]
+        UINavigationBar.appearance().titleTextAttributes = [.font: titleFont, .foregroundColor: ink]
     }
 
     static func serif(_ size: CGFloat, bold: Bool = false, relativeTo style: Font.TextStyle) -> Font {

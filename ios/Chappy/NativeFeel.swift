@@ -222,6 +222,9 @@ enum SiteAppearance {
 
     static func track(_ webView: WKWebView) { pages.add(webView) }
 
+    /// Every open site page, for a setting that should reach them all.
+    static var openPages: [WKWebView] { pages.allObjects }
+
     static func start() {
         guard !started else { return }
         started = true

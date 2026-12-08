@@ -259,9 +259,15 @@ one control at the top, the rest in a menu): the site tags what the app does
 natively `data-app-chrome` (the room's mobile section rail and search
 buttons, its theme and sound corner, and the daylight header row's back
 link and theme toggle, with `data-hero-sep` on that row's separators), and
-`NativeLook` hides them in every web view. One native ••• (`SiteMenu`) sits
-top right on Home, Lifts and Systems, and in Musings' bar: Font, Theme, and
-on Home the scene sound, which clicks the room's hidden button. Debug builds
+`NativeLook` hides them in every web view. Their jobs move to Settings,
+a row under Search's "In the App" (`SettingsView`): Theme, Font, and the
+room's scene sound, which clicks Home's hidden button. A floating ••• on each
+page was tried and dropped (Owner, 2026-12-07: "should not be persistent").
+
+Headers: every bar title is Georgia Bold, large or small
+(`BooksInk.styleBars`), so nothing turns sans as it folds (Owner,
+2026-12-07: "We don't want that ever anywhere with any header"). Search's
+title is pinned at the top left and never folds. Debug builds
 take `-ChappySiteOrigin <origin>` to open every web tab on a preview deploy.
 
 Theme is app-wide (`SiteAppearance` in `NativeFeel.swift`): the app reads

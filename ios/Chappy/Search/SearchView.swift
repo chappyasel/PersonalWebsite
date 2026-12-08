@@ -18,6 +18,20 @@ struct SearchView: View {
         NavigationStack(path: $navigation.searchPath) {
             SearchList(store: store, open: open)
                 .navigationTitle("Search")
+                .navigationBarTitleDisplayMode(.inline)
+                // The title stays put at the top left, large and serif,
+                // instead of folding into the bar as the list scrolls.
+                .toolbar {
+                    ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+                    ToolbarItem(placement: .topBarLeading) {
+                        Text("Search")
+                            .font(BooksInk.serif(28, bold: true, relativeTo: .largeTitle))
+                            .foregroundStyle(BooksInk.foreground)
+                            .fixedSize()
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
                 .searchable(text: $store.query, prompt: SearchLayout.Copy.placeholder)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
@@ -57,13 +71,23 @@ private struct SearchList: View {
         let layout = store.layout
         let query = store.normalizedQuery
         List {
-            // What the app adds to the site's list: its own Weight Log,
-            // which has no tab (Musings is among the site's destinations).
+            // What the app adds to the site's list: its own Weight Log and
+            // Settings, which have no tab (Musings is among the site's
+            // destinations).
             if store.normalizedQuery.isEmpty {
                 Section {
                     NavigationLink(value: AppNavigation.Page.weight) {
                         RowLayout { SlotGlyph(symbol: Icon.bold("Scales")) } text: {
                             Text("Weight Log").font(.subheadline).lineLimit(1)
+                        }
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                    // Theme, font and the room's sound: the site's corner
+                    // controls, which the app hides.
+                    NavigationLink(value: AppNavigation.Page.settings) {
+                        RowLayout { SlotGlyph(symbol: Icon.bold("SlidersHorizontal")) } text: {
+                            Text("Settings").font(.subheadline).lineLimit(1)
                         }
                     }
                     .listRowBackground(Color.clear)
