@@ -41,8 +41,11 @@ export function getTimeAgo(pubDate: string) {
 }
 
 /** Compact "how long ago" for freshness indicators: 42m ago, 3h ago, 6d ago. */
-export function formatRelativeTime(date: Date | string) {
-  const diffMs = Date.now() - new Date(date).getTime();
+export function formatRelativeTime(
+  date: Date | string,
+  now: Date | number = Date.now(),
+) {
+  const diffMs = new Date(now).getTime() - new Date(date).getTime();
   const minutes = Math.floor(diffMs / 60_000);
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes}m ago`;

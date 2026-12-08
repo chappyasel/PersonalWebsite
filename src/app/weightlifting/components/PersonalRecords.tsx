@@ -1,6 +1,12 @@
 "use client";
 
 import { useWlPath } from "../lib/paths";
+import {
+  FEATURED_LABELS,
+  SECTION_ERROR_LABELS,
+  featuredRecords,
+  featuredRowText,
+} from "../lib/dashboard";
 import { QUERY_STALE_TIME, categoryColor } from "../lib/utils";
 
 import { recordModalOrigin } from "~/lib/originFlight";
@@ -40,28 +46,25 @@ export function PersonalRecords({ selectedExercises }: PersonalRecordsProps) {
   if (isError) {
     return (
       <QueryErrorFallback
-        label="personal records"
+        label={SECTION_ERROR_LABELS.featured}
         onRetry={() => void refetch()}
       />
     );
   }
 
   if (!records || records.length === 0) {
-    return <p className="text-sm text-neutral-500">No records found.</p>;
+    return <p className="text-sm text-neutral-500">{FEATURED_LABELS.empty}</p>;
   }
 
-  const filtered = records.filter((r) =>
-    selectedExercises.includes(r.exerciseName),
-  );
-  const sorted = [...filtered].sort((a, b) => b.bestOneRM - a.bestOneRM);
+  const sorted = featuredRecords(records, selectedExercises);
 
   return (
     <div className="-mb-4 overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-neutral-200 text-left text-neutral-500 dark:border-neutral-700 dark:text-neutral-400">
-            <th className="pb-2 pr-4 font-medium">Exercise</th>
-            <th className="pb-2 pr-4 text-right font-medium">Est. 1RM</th>
+            <th className="pb-2 pr-4 font-medium">{FEATURED_LABELS.exercise}</th>
+            <th className="pb-2 pr-4 text-right font-medium">{FEATURED_LABELS.oneRM}</th>
           </tr>
         </thead>
         <tbody>
@@ -103,16 +106,15 @@ export function PersonalRecords({ selectedExercises }: PersonalRecordsProps) {
                   </span>
                 )}
                 <span className="ml-[18px] text-xs text-neutral-400 dark:text-neutral-500">
-                  {record.instanceCount} instance
-                  {record.instanceCount !== 1 ? "s" : ""}
+                  {featuredRowText(record).instances}
                 </span>
               </td>
               <td className="py-2 pr-4 text-right tabular-nums">
                 <div className="text-neutral-600 dark:text-neutral-300">
-                  {Math.round(record.bestOneRM)} lbs
+                  {featuredRowText(record).oneRM}
                 </div>
                 <div className="text-xs text-neutral-400 dark:text-neutral-500">
-                  {record.reps}x{Math.round(record.weight)}
+                  {featuredRowText(record).set}
                 </div>
               </td>
             </tr>

@@ -3,6 +3,14 @@
 import { useWlPath } from "../lib/paths";
 import { wlSearchParams } from "../lib/searchParams";
 import { QUERY_STALE_TIME, categoryColor } from "../lib/utils";
+import {
+  CALENDAR_DAY_HEADERS,
+  CALENDAR_MONTH_NAMES,
+  calendarYearBounds,
+  dayBreakdown,
+  dayLabel,
+  monthCells,
+} from "../lib/yearCalendar";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
 import { useQueryState } from "nuqs";
@@ -21,36 +29,6 @@ import {
 } from "~/components/ui/tooltip";
 
 import { QueryErrorFallback } from "./QueryErrorFallback";
-
-const MONTH_NAMES = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-const MONTH_NAMES_FULL = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-const DAY_HEADERS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function DayCell({
   day,
@@ -80,17 +58,9 @@ function DayCell({
     );
     router.prefetch(wlPath(`/workout/${dateStr}`));
   };
-  const sorted = hasWorkout
-    ? Object.entries(categories).sort(([a], [b]) => a.localeCompare(b))
-    : [];
-  const total = sorted.reduce((sum, [, n]) => sum + n, 0);
-
-  // e.g. "March 5: Chest 4, Triceps 2" — category names are the non-color cue
-  const ariaLabel = hasWorkout
-    ? `${MONTH_NAMES_FULL[parseInt(dateStr.slice(5, 7)) - 1]} ${day}: ${sorted
-        .map(([cat, n]) => `${cat} ${n}`)
-        .join(", ")}`
-    : undefined;
+  const sorted = dayBreakdown(categories);
+  const total = sorted.reduce((sum, { count }) => sum + count, 0);
+  const ariaLabel = hasWorkout ? (dayLabel(dateStr, categories) ?? undefined) : undefined;
 
   const cell = (
     <div
@@ -129,7 +99,7 @@ function DayCell({
       </span>
       {hasWorkout && total > 0 ? (
         <div className="mt-0.5 flex h-1.5 w-2/3 overflow-hidden rounded-full">
-          {sorted.map(([cat, count]) => (
+          {sorted.map(({ category: cat, count }) => (
             <div
               key={cat}
               style={{
@@ -151,7 +121,7 @@ function DayCell({
       <TooltipTrigger asChild>{cell}</TooltipTrigger>
       <TooltipContent sideOffset={6}>
         <p className="mb-1 font-medium">{ariaLabel?.split(":")[0]}</p>
-        {sorted.map(([category, count]) => (
+        {sorted.map(({ category, count }) => (
           <p key={category} className="text-muted-foreground">
             {category}: <span className="text-foreground">{count}</span>
           </p>
@@ -178,22 +148,15 @@ function MonthMiniCalendar({
       ? today.getDate()
       : -1;
 
-  const firstDay = new Date(year, month, 1);
-  const startOffset = (firstDay.getDay() + 6) % 7;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const cells: { day: number; inMonth: boolean }[] = [];
-  for (let i = 0; i < startOffset; i++) cells.push({ day: 0, inMonth: false });
-  for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d, inMonth: true });
-  while (cells.length % 7 !== 0) cells.push({ day: 0, inMonth: false });
+  const cells = monthCells(year, month);
 
   return (
     <div>
       <p className="mb-1.5 text-center text-xs font-medium text-neutral-600 dark:text-neutral-300">
-        {MONTH_NAMES[month]}
+        {CALENDAR_MONTH_NAMES[month]}
       </p>
       <div className="grid grid-cols-7 gap-x-0.5">
-        {DAY_HEADERS.map((d) => (
+        {CALENDAR_DAY_HEADERS.map((d) => (
           <span
             key={d}
             className="text-center text-[9px] text-neutral-400 dark:text-neutral-500"
@@ -202,9 +165,7 @@ function MonthMiniCalendar({
           </span>
         ))}
         {cells.map((cell, i) => {
-          const dateStr = cell.inMonth
-            ? `${year}-${String(month + 1).padStart(2, "0")}-${String(cell.day).padStart(2, "0")}`
-            : "";
+          const dateStr = cell.date;
           return (
             <DayCell
               key={i}
@@ -212,7 +173,7 @@ function MonthMiniCalendar({
               dateStr={dateStr}
               categories={dateStr ? dayMap[dateStr] : undefined}
               isToday={cell.day === todayStr}
-              isCurrentMonth={cell.inMonth}
+              isCurrentMonth={cell.day > 0}
               onDayClick={onDayClick}
             />
           );
@@ -248,9 +209,7 @@ export function YearCalendar() {
     { staleTime: QUERY_STALE_TIME },
   );
 
-  const minYear = stats?.earliestWorkout
-    ? new Date(stats.earliestWorkout).getFullYear()
-    : currentYear;
+  const { min: minYear } = calendarYearBounds(stats?.earliestWorkout);
 
   const dayMap: Record<string, Record<string, number>> = {};
   if (calendarData) {
