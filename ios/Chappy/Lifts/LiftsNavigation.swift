@@ -50,11 +50,16 @@ final class LiftsNavigation {
 
     private init() {
         #if DEBUG
-        // `-ChappyLiftsURL <url>` starts on Lifts (`AppNavigation`) and opens
-        // that address, for simulator checks (a simulator sends https to Safari).
+        // `-ChappyLiftsURL <url>` switches to Lifts at launch and opens that
+        // address, for simulator checks (a simulator sends https to Safari).
         let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
         if let value = arguments["ChappyLiftsURL"] as? String, let url = URL(string: value) {
-            DispatchQueue.main.async { self.open(url) }
+            // Set after the tab view first draws: a selection set before
+            // that holds, but the tab view still shows Home.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                AppNavigation.shared.show(.lifts)
+                self.open(url)
+            }
         }
         debugSection = arguments["ChappyLiftsSection"] as? String
         #endif

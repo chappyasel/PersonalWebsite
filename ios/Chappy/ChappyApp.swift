@@ -39,24 +39,8 @@ final class AppNavigation {
         case site(URL)
     }
 
-    var selection: Destination = .site(.home) {
-        didSet {
-            #if DEBUG
-            NSLog("ChappyNav %@ -> %@ %@", "\(oldValue)", "\(selection)", Thread.callStackSymbols.prefix(14).joined(separator: " | "))
-            #endif
-        }
-    }
+    var selection: Destination = .site(.home)
     var searchPath: [Page] = []
-
-    #if DEBUG
-    /// Debug builds launched with `-ChappyLiftsURL` start on Lifts, set
-    /// before the tab view first draws so nothing switches it back.
-    private init() {
-        if UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["ChappyLiftsURL"] != nil {
-            selection = .site(.lifts)
-        }
-    }
-    #endif
 
     func showWeight() { showOnSearch(.weight) }
 
