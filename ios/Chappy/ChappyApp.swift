@@ -73,6 +73,8 @@ struct RootView: View {
                         BooksView()
                     } else if tab == .lifts {
                         LiftsView()
+                    } else if tab == .systems {
+                        SystemsView()
                     } else {
                         SiteWebView(tab: tab, pending: binding(for: tab))
                             .ignoresSafeArea()
@@ -96,6 +98,7 @@ struct RootView: View {
             #if DEBUG
             _ = LiftsNavigation.shared // reads `-ChappyLiftsURL` at launch
             #endif
+            SystemsNavigation.openLaunchArgument()
         }
         .onOpenURL { url in
             if url.scheme == "chappy", url.host == "weight" {
@@ -111,6 +114,8 @@ struct RootView: View {
                 BooksNavigation.shared.open(url)
             } else if tab == .lifts {
                 LiftsNavigation.shared.open(url)
+            } else if tab == .systems {
+                SystemsNavigation.shared.open(url)
             } else {
                 pending[tab] = url
             }
@@ -131,6 +136,8 @@ struct RootView: View {
                         BooksNavigation.shared.returnToTop()
                     } else if tab == .lifts {
                         LiftsNavigation.shared.returnToTop()
+                    } else if tab == .systems {
+                        SystemsNavigation.shared.returnToTop()
                     } else {
                         SiteBrowser.of(tab).returnToTop()
                     }

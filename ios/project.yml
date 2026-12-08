@@ -9,7 +9,7 @@ settings:
     DEVELOPMENT_TEAM: Q82S7VERUD
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: '0.1'
-    CURRENT_PROJECT_VERSION: '32'
+    CURRENT_PROJECT_VERSION: '33'
 targets:
   Chappy:
     type: application
@@ -17,6 +17,12 @@ targets:
     sources:
       - Chappy
       - Shared
+      # The Systems tab's rules (`pnpm generate:systems-parity`) and the
+      # page's data as of this build, its first-launch fallback.
+      - path: ../src/lib/systems/parity/systems-manifest.json
+        buildPhase: resources
+      - path: ../public/data/systems.json
+        buildPhase: resources
     dependencies:
       - target: ChappyWidget
     scheme:
@@ -68,8 +74,9 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Chappy
   # The native tabs against the site: the tests read the JSON that
-  # `pnpm generate:books-parity`, `generate:lifts-parity` and the search
-  # generator write from the site's own modules.
+  # `pnpm generate:books-parity`, `generate:lifts-parity`,
+  # `generate:systems-parity` and the search generator write from the
+  # site's own modules.
   ChappyTests:
     type: bundle.unit-test
     platform: iOS
@@ -94,6 +101,10 @@ targets:
       - path: ../src/lib/weightlifting/parity/lifts-vectors.json
         buildPhase: resources
       - path: ../src/lib/weightlifting/parity/lifts-fixture.json
+        buildPhase: resources
+      - path: ../src/lib/systems/parity/systems-vectors.json
+        buildPhase: resources
+      - path: ../src/lib/systems/parity/systems-fixture.json
         buildPhase: resources
     dependencies:
       - target: Chappy

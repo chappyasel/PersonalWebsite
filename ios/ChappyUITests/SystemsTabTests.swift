@@ -1,0 +1,128 @@
+import XCTest
+
+/// The native Systems tab's taps: the layer accordion, a dropdown, a link
+/// inside a dropdown's title, the Sections menu, a section's long press and
+/// a book link. Each step keeps a screenshot for the Verify page.
+final class SystemsTabTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = true
+        app = XCUIApplication()
+        app.launch()
+        let tab = app.tabBars.buttons["Systems"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        tab.tap()
+        let title = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Personal Systems'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 15), "the Systems page never showed")
+        Thread.sleep(forTimeInterval: 2)
+    }
+
+    private func keep(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func button(_ text: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func scrollTo(_ element: XCUIElement, limit: Int = 12) {
+        var tries = 0
+        while !element.isHittable && tries < limit {
+            app.swipeUp(velocity: .slow)
+            tries += 1
+        }
+    }
+
+    func testAccordionDropdownAndTitleLink() {
+        let foundations = button("Foundations")
+        scrollTo(foundations)
+        foundations.tap()
+        Thread.sleep(forTimeInterval: 1)
+        keep("1-foundations-open")
+
+        // Opening another layer closes Foundations (the phone accordion).
+        let execution = button("Execution Systems")
+        scrollTo(execution)
+        execution.tap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(button("World Model").exists, "Foundations stayed open")
+        keep("2-execution-open")
+
+        // A tap on the row's caret side opens the dropdown.
+        let routine = button("Core Daily Routine")
+        scrollTo(routine)
+        routine.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3)).tap()
+        Thread.sleep(forTimeInterval: 1)
+        keep("3-dropdown-open")
+
+        // A tap on the link in its title pushes the routine page instead.
+        routine.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.3)).tap()
+        Thread.sleep(forTimeInterval: 6)
+        keep("4-title-link-pushed")
+        XCTAssertTrue(app.navigationBars.buttons.firstMatch.exists)
+
+        // The routine's link to the manual opens on this same stack, not the
+        // hidden Books stack: the manual shows, and Back returns to the routine.
+        let manual = app.webViews.links.matching(NSPredicate(format: "label CONTAINS 'Operating Manual'")).firstMatch
+        XCTAssertTrue(manual.waitForExistence(timeout: 10), "no manual link on the routine page")
+        manual.tap()
+        // The manual's own opening line, which the routine page doesn't have.
+        let manualLead = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'I wrote this for anyone'")).firstMatch
+        XCTAssertTrue(manualLead.waitForExistence(timeout: 12), "the manual never showed on the Systems stack")
+        XCTAssertTrue(app.tabBars.buttons["Systems"].isSelected)
+        keep("4b-manual-pushed")
+        app.navigationBars.buttons.firstMatch.tap()
+        let routineLead = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'infamously early'")).firstMatch
+        XCTAssertTrue(routineLead.waitForExistence(timeout: 8), "Back didn't return to the routine")
+    }
+
+    func testSectionsMenuAndBookLink() {
+        app.buttons["Sections"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        keep("5-sections-menu")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Further Reading'")).firstMatch.tap()
+        Thread.sleep(forTimeInterval: 2)
+        keep("6-further-reading")
+
+        let book = app.links.matching(NSPredicate(format: "label CONTAINS 'Atomic Habits'")).firstMatch
+        if book.waitForExistence(timeout: 3) {
+            scrollTo(book)
+            book.tap()
+            Thread.sleep(forTimeInterval: 7)
+            keep("7-book-pushed")
+        } else {
+            XCTFail("No Atomic Habits link")
+        }
+    }
+
+    func testLongPressAndStatusDot() {
+        let considerations = button("Considerations")
+        scrollTo(considerations)
+        considerations.press(forDuration: 1.2)
+        Thread.sleep(forTimeInterval: 1)
+        keep("8-long-press")
+        XCTAssertTrue(app.buttons["Copy Link"].exists)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+
+        // World Model's title ends in a status dot that explains itself.
+        app.swipeDown(velocity: .fast)
+        let foundations = button("Foundations")
+        scrollTo(foundations)
+        foundations.tap()
+        Thread.sleep(forTimeInterval: 1)
+        let dot = app.links.matching(NSPredicate(format: "label CONTAINS '●'")).firstMatch
+        if dot.waitForExistence(timeout: 3) {
+            scrollTo(dot)
+            dot.tap()
+            Thread.sleep(forTimeInterval: 1)
+            keep("9-status-popover")
+        } else {
+            keep("9-status-row")
+            XCTFail("No status dot link")
+        }
+    }
+}

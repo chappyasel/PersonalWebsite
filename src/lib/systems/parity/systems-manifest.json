@@ -1,0 +1,916 @@
+{
+  "page": {
+    "title": "Chappy's Personal Systems",
+    "shortTitle": "Personal Systems",
+    "path": "/systems",
+    "origin": "https://www.chappyasel.com",
+    "data": "/data/systems.json",
+    "heroGlyph": "Gear"
+  },
+  "analytics": {
+    "visit": {
+      "event": "deep_page_entered",
+      "properties": {
+        "page": "systems"
+      }
+    }
+  },
+  "folds": {
+    "sectionsFolded": [
+      "further-reading"
+    ],
+    "layersFolded": [
+      "domain-systems"
+    ],
+    "phoneLayers": "accordion"
+  },
+  "tocShortLabels": {
+    "planning-review-cycles": "P & R Cycles"
+  },
+  "glyphs": {
+    "byId": {
+      "why-early": "Alarm",
+      "morning": "Sun",
+      "evening": "MoonStars",
+      "supp-stacks": "Pill",
+      "sinusoidal-vs-square-wave-alertness": "Pulse",
+      "caffeine": "Coffee",
+      "sleep-duration": "Moon",
+      "getting-back-on-track": "ArrowsClockwise",
+      "tl-dr": "PushPin",
+      "personality-strengths-blind-spots": "Dna",
+      "how-we-collaborate": "Handshake",
+      "communication": "Megaphone",
+      "feedback": "ChatCircleText",
+      "hobbies": "Barbell",
+      "at-a-glance": "MapTrifold",
+      "the-seven-layers": "Stack",
+      "considerations": "Scales",
+      "tips-for-getting-started": "Lightbulb",
+      "further-reading": "Books",
+      "foundations": "Wall",
+      "direction-strategy": "Compass",
+      "planning-review-cycles": "CalendarCheck",
+      "execution-systems": "RocketLaunch",
+      "feedback-counsel": "ChatsCircle",
+      "domain-systems": "FolderOpen",
+      "tools-infrastructure": "Wrench"
+    },
+    "byEmoji": {
+      "⏰": "Alarm",
+      "🌅": "Sun",
+      "🌆": "MoonStars",
+      "💊": "Pill",
+      "📈": "Pulse",
+      "☕": "Coffee",
+      "💤": "Moon",
+      "🔄": "ArrowsClockwise",
+      "🧬": "Dna",
+      "🤝": "Handshake",
+      "📣": "Megaphone",
+      "💬": "ChatCircleText",
+      "💪": "Barbell",
+      "🗺️": "MapTrifold",
+      "🥞": "Stack",
+      "💡": "Lightbulb",
+      "📚": "Books",
+      "🧱": "Wall",
+      "🧭": "Compass",
+      "📆": "CalendarCheck",
+      "🚀": "RocketLaunch",
+      "🗂️": "FolderOpen",
+      "🛠️": "Wrench"
+    },
+    "accents": {
+      "why-early": "am",
+      "morning": "am",
+      "evening": "pm",
+      "supp-stacks": "moss",
+      "sinusoidal-vs-square-wave-alertness": "coral",
+      "caffeine": "coffee",
+      "sleep-duration": "indigo",
+      "getting-back-on-track": "plum",
+      "tl-dr": "indigo",
+      "personality-strengths-blind-spots": "plum",
+      "how-we-collaborate": "am",
+      "communication": "pm",
+      "feedback": "moss",
+      "hobbies": "coral",
+      "at-a-glance": "indigo",
+      "the-seven-layers": "am",
+      "considerations": "pm",
+      "tips-for-getting-started": "moss",
+      "further-reading": "coffee",
+      "foundations": "plum",
+      "direction-strategy": "indigo",
+      "planning-review-cycles": "am",
+      "execution-systems": "coral",
+      "feedback-counsel": "moss",
+      "domain-systems": "coffee",
+      "tools-infrastructure": "pm"
+    },
+    "sitePages": {
+      "manual": {
+        "glyph": "BookOpenText",
+        "accent": "plum",
+        "title": "Chappy's Personal Operating Manual",
+        "path": "/manual",
+        "host": "manual.chappyasel.com"
+      },
+      "routine": {
+        "glyph": "SunHorizon",
+        "accent": "am",
+        "title": "Chappy's Core Daily Routine",
+        "path": "/routine",
+        "host": "routine.chappyasel.com"
+      },
+      "systems": {
+        "glyph": "Gear",
+        "accent": "indigo",
+        "title": "Chappy's Personal Systems",
+        "path": "/systems",
+        "host": "chappyasel.com"
+      },
+      "weightlifting": {
+        "glyph": "Barbell",
+        "accent": "coral",
+        "title": "Chappy's Weightlifting",
+        "path": "/weightlifting",
+        "host": "weightlifting.chappyasel.com"
+      },
+      "books": {
+        "glyph": "Books",
+        "accent": "moss",
+        "title": "Chappy's Book Notes",
+        "path": "/books",
+        "host": "books.chappyasel.com"
+      }
+    }
+  },
+  "callouts": {
+    "icons": {
+      "‼️": {
+        "glyph": "Warning",
+        "accent": "coral"
+      },
+      "⚠️": {
+        "glyph": "Warning",
+        "accent": "coral"
+      },
+      "📌": {
+        "glyph": "PushPin",
+        "accent": "coral"
+      },
+      "💡": {
+        "glyph": "Lightbulb",
+        "accent": "am"
+      },
+      "ℹ️": {
+        "glyph": "Info",
+        "accent": "pm"
+      }
+    },
+    "borders": {
+      "blue": {
+        "light": {
+          "hex": "#3b82f6",
+          "alpha": 0.3
+        },
+        "dark": {
+          "hex": "#3b82f6",
+          "alpha": 0.3
+        }
+      },
+      "blue_background": {
+        "light": {
+          "hex": "#3b82f6",
+          "alpha": 0.3
+        },
+        "dark": {
+          "hex": "#3b82f6",
+          "alpha": 0.3
+        }
+      },
+      "yellow": {
+        "light": {
+          "hex": "#f59e0b",
+          "alpha": 0.35
+        },
+        "dark": {
+          "hex": "#f59e0b",
+          "alpha": 0.35
+        }
+      },
+      "yellow_background": {
+        "light": {
+          "hex": "#f59e0b",
+          "alpha": 0.35
+        },
+        "dark": {
+          "hex": "#f59e0b",
+          "alpha": 0.35
+        }
+      },
+      "green": {
+        "light": {
+          "hex": "#10b981",
+          "alpha": 0.3
+        },
+        "dark": {
+          "hex": "#10b981",
+          "alpha": 0.3
+        }
+      },
+      "green_background": {
+        "light": {
+          "hex": "#10b981",
+          "alpha": 0.3
+        },
+        "dark": {
+          "hex": "#10b981",
+          "alpha": 0.3
+        }
+      },
+      "pink": {
+        "light": {
+          "hex": "#ec4899",
+          "alpha": 0.3
+        },
+        "dark": {
+          "hex": "#ec4899",
+          "alpha": 0.3
+        }
+      },
+      "pink_background": {
+        "light": {
+          "hex": "#ec4899",
+          "alpha": 0.3
+        },
+        "dark": {
+          "hex": "#ec4899",
+          "alpha": 0.3
+        }
+      },
+      "purple": {
+        "light": {
+          "hex": "#a855f7",
+          "alpha": 0.3
+        },
+        "dark": {
+          "hex": "#a855f7",
+          "alpha": 0.3
+        }
+      },
+      "purple_background": {
+        "light": {
+          "hex": "#a855f7",
+          "alpha": 0.3
+        },
+        "dark": {
+          "hex": "#a855f7",
+          "alpha": 0.3
+        }
+      },
+      "red": {
+        "light": {
+          "hex": "#ef4444",
+          "alpha": 0.35
+        },
+        "dark": {
+          "hex": "#ef4444",
+          "alpha": 0.35
+        }
+      },
+      "red_background": {
+        "light": {
+          "hex": "#ef4444",
+          "alpha": 0.35
+        },
+        "dark": {
+          "hex": "#ef4444",
+          "alpha": 0.35
+        }
+      },
+      "orange": {
+        "light": {
+          "hex": "#f97316",
+          "alpha": 0.35
+        },
+        "dark": {
+          "hex": "#f97316",
+          "alpha": 0.35
+        }
+      },
+      "orange_background": {
+        "light": {
+          "hex": "#f97316",
+          "alpha": 0.35
+        },
+        "dark": {
+          "hex": "#f97316",
+          "alpha": 0.35
+        }
+      },
+      "gray": null,
+      "gray_background": null,
+      "default": null
+    },
+    "recapId": "dtw26-rapid-recap"
+  },
+  "statuses": [
+    {
+      "status": "implementing",
+      "label": "New, implementing now",
+      "color": {
+        "light": {
+          "hex": "#10b981",
+          "alpha": 0.75
+        },
+        "dark": {
+          "hex": "#34d399",
+          "alpha": 0.75
+        }
+      }
+    },
+    {
+      "status": "partial",
+      "label": "Partially implemented",
+      "color": {
+        "light": {
+          "hex": "#3b82f6",
+          "alpha": 0.75
+        },
+        "dark": {
+          "hex": "#60a5fa",
+          "alpha": 0.75
+        }
+      }
+    },
+    {
+      "status": "next",
+      "label": "Next to implement",
+      "color": {
+        "light": {
+          "hex": "#f59e0b",
+          "alpha": 0.8
+        },
+        "dark": {
+          "hex": "#fbbf24",
+          "alpha": 0.8
+        }
+      }
+    },
+    {
+      "status": "not-yet",
+      "label": "Not implemented yet",
+      "color": {
+        "light": {
+          "hex": "#ef4444",
+          "alpha": 0.7
+        },
+        "dark": {
+          "hex": "#f87171",
+          "alpha": 0.7
+        }
+      }
+    }
+  ],
+  "notionColors": {
+    "yellow_background": {
+      "kind": "wash",
+      "color": {
+        "light": {
+          "hex": "#f59e0b",
+          "alpha": 0.14
+        },
+        "dark": {
+          "hex": "#fbbf24",
+          "alpha": 0.14
+        }
+      }
+    },
+    "blue_background": {
+      "kind": "wash",
+      "color": {
+        "light": {
+          "hex": "#3b82f6",
+          "alpha": 0.14
+        },
+        "dark": {
+          "hex": "#60a5fa",
+          "alpha": 0.14
+        }
+      }
+    },
+    "green_background": {
+      "kind": "wash",
+      "color": {
+        "light": {
+          "hex": "#10b981",
+          "alpha": 0.14
+        },
+        "dark": {
+          "hex": "#34d399",
+          "alpha": 0.14
+        }
+      }
+    },
+    "pink_background": {
+      "kind": "wash",
+      "color": {
+        "light": {
+          "hex": "#ec4899",
+          "alpha": 0.14
+        },
+        "dark": {
+          "hex": "#f472b6",
+          "alpha": 0.14
+        }
+      }
+    },
+    "purple_background": {
+      "kind": "wash",
+      "color": {
+        "light": {
+          "hex": "#a855f7",
+          "alpha": 0.14
+        },
+        "dark": {
+          "hex": "#c084fc",
+          "alpha": 0.14
+        }
+      }
+    },
+    "red_background": {
+      "kind": "wash",
+      "color": {
+        "light": {
+          "hex": "#ef4444",
+          "alpha": 0.14
+        },
+        "dark": {
+          "hex": "#f87171",
+          "alpha": 0.14
+        }
+      }
+    },
+    "orange_background": {
+      "kind": "wash",
+      "color": {
+        "light": {
+          "hex": "#f97316",
+          "alpha": 0.14
+        },
+        "dark": {
+          "hex": "#fb923c",
+          "alpha": 0.14
+        }
+      }
+    },
+    "gray_background": {
+      "kind": "wash",
+      "color": null
+    },
+    "brown_background": {
+      "kind": "wash",
+      "color": {
+        "light": {
+          "hex": "#b45309",
+          "alpha": 0.14
+        },
+        "dark": {
+          "hex": "#d97706",
+          "alpha": 0.14
+        }
+      }
+    },
+    "yellow": {
+      "kind": "ink",
+      "color": {
+        "light": {
+          "hex": "#d97706",
+          "alpha": 1
+        },
+        "dark": {
+          "hex": "#fbbf24",
+          "alpha": 1
+        }
+      }
+    },
+    "blue": {
+      "kind": "ink",
+      "color": {
+        "light": {
+          "hex": "#2563eb",
+          "alpha": 1
+        },
+        "dark": {
+          "hex": "#60a5fa",
+          "alpha": 1
+        }
+      }
+    },
+    "green": {
+      "kind": "ink",
+      "color": {
+        "light": {
+          "hex": "#059669",
+          "alpha": 1
+        },
+        "dark": {
+          "hex": "#34d399",
+          "alpha": 1
+        }
+      }
+    },
+    "pink": {
+      "kind": "ink",
+      "color": {
+        "light": {
+          "hex": "#db2777",
+          "alpha": 1
+        },
+        "dark": {
+          "hex": "#f472b6",
+          "alpha": 1
+        }
+      }
+    },
+    "purple": {
+      "kind": "ink",
+      "color": {
+        "light": {
+          "hex": "#9333ea",
+          "alpha": 1
+        },
+        "dark": {
+          "hex": "#c084fc",
+          "alpha": 1
+        }
+      }
+    },
+    "red": {
+      "kind": "ink",
+      "color": {
+        "light": {
+          "hex": "#dc2626",
+          "alpha": 1
+        },
+        "dark": {
+          "hex": "#f87171",
+          "alpha": 1
+        }
+      }
+    },
+    "orange": {
+      "kind": "ink",
+      "color": {
+        "light": {
+          "hex": "#ea580c",
+          "alpha": 1
+        },
+        "dark": {
+          "hex": "#fb923c",
+          "alpha": 1
+        }
+      }
+    },
+    "gray": {
+      "kind": "ink",
+      "color": {
+        "light": {
+          "hex": "#6b7280",
+          "alpha": 1
+        },
+        "dark": {
+          "hex": "#9ca3af",
+          "alpha": 1
+        }
+      }
+    },
+    "brown": {
+      "kind": "ink",
+      "color": {
+        "light": {
+          "hex": "#92400e",
+          "alpha": 1
+        },
+        "dark": {
+          "hex": "#f59e0b",
+          "alpha": 1
+        }
+      }
+    }
+  },
+  "colors": {
+    "accents": {
+      "am": {
+        "light": [
+          35,
+          48,
+          38
+        ],
+        "dark": [
+          38,
+          48,
+          66
+        ]
+      },
+      "pm": {
+        "light": [
+          228,
+          20,
+          44
+        ],
+        "dark": [
+          228,
+          30,
+          74
+        ]
+      },
+      "plum": {
+        "light": [
+          288,
+          16,
+          46
+        ],
+        "dark": [
+          288,
+          20,
+          68
+        ]
+      },
+      "moss": {
+        "light": [
+          150,
+          26,
+          34
+        ],
+        "dark": [
+          150,
+          22,
+          62
+        ]
+      },
+      "coral": {
+        "light": [
+          10,
+          46,
+          46
+        ],
+        "dark": [
+          10,
+          52,
+          70
+        ]
+      },
+      "coffee": {
+        "light": [
+          24,
+          44,
+          32
+        ],
+        "dark": [
+          26,
+          36,
+          64
+        ]
+      },
+      "indigo": {
+        "light": [
+          256,
+          24,
+          50
+        ],
+        "dark": [
+          256,
+          30,
+          74
+        ]
+      }
+    },
+    "ink": {
+      "background": {
+        "light": [
+          60,
+          9,
+          98
+        ],
+        "dark": [
+          24,
+          10,
+          6
+        ]
+      },
+      "foreground": {
+        "light": [
+          25,
+          7,
+          24
+        ],
+        "dark": [
+          24,
+          6,
+          83
+        ]
+      },
+      "muted-foreground": {
+        "light": [
+          24,
+          6,
+          32
+        ],
+        "dark": [
+          24,
+          5,
+          75
+        ]
+      },
+      "border": {
+        "light": [
+          20,
+          6,
+          88
+        ],
+        "dark": [
+          12,
+          6,
+          15
+        ]
+      }
+    },
+    "daylight": {
+      "dl-sky-top": {
+        "light": [
+          206,
+          81,
+          38
+        ],
+        "dark": [
+          225,
+          47,
+          21
+        ]
+      },
+      "dl-sky-mid": {
+        "light": [
+          205,
+          40,
+          51
+        ],
+        "dark": [
+          223,
+          38,
+          29
+        ]
+      },
+      "dl-sky-low": {
+        "light": [
+          204,
+          37,
+          57
+        ],
+        "dark": [
+          230,
+          30,
+          24
+        ]
+      },
+      "dl-sky-glow": {
+        "light": [
+          33,
+          84,
+          76
+        ],
+        "dark": [
+          23,
+          72,
+          56
+        ]
+      },
+      "dl-sky-ink": {
+        "light": [
+          40,
+          30,
+          96
+        ],
+        "dark": [
+          220,
+          25,
+          90
+        ]
+      },
+      "dl-sil": {
+        "light": [
+          209,
+          20,
+          45
+        ],
+        "dark": [
+          240,
+          25,
+          13
+        ]
+      },
+      "dl-ggb": {
+        "light": [
+          8,
+          36,
+          42
+        ],
+        "dark": [
+          352,
+          48,
+          44
+        ]
+      },
+      "dl-sutro-red": {
+        "light": [
+          333,
+          5,
+          44
+        ],
+        "dark": [
+          240,
+          25,
+          13
+        ]
+      },
+      "dl-sutro-white": {
+        "light": [
+          206,
+          6,
+          48
+        ],
+        "dark": [
+          240,
+          25,
+          13
+        ]
+      },
+      "dl-arc0": {
+        "light": [
+          26,
+          24,
+          93
+        ],
+        "dark": [
+          18,
+          20,
+          8
+        ]
+      },
+      "dl-arc1": {
+        "light": [
+          46,
+          30,
+          95.5
+        ],
+        "dark": [
+          30,
+          15,
+          7.5
+        ]
+      },
+      "dl-arc2": {
+        "light": [
+          60,
+          9,
+          98
+        ],
+        "dark": [
+          24,
+          10,
+          6
+        ]
+      },
+      "dl-mat": {
+        "light": [
+          40,
+          30,
+          96
+        ],
+        "dark": [
+          30,
+          6,
+          15
+        ]
+      },
+      "dl-frame": {
+        "light": [
+          28,
+          12,
+          46
+        ],
+        "dark": [
+          28,
+          10,
+          32
+        ]
+      }
+    }
+  },
+  "print": {
+    "maxHeight": 416
+  }
+}

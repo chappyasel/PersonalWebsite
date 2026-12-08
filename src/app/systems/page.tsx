@@ -11,10 +11,8 @@ import {
 
 import SystemsHero from "./components/SystemsHero";
 import SystemsSection from "./components/SystemsSection";
-import {
-  DaylightTOCSidebar,
-  type TOCItem,
-} from "~/components/daylight/DaylightTOC";
+import { systemsToc } from "./lib/outline";
+import { DaylightTOCSidebar } from "~/components/daylight/DaylightTOC";
 import SkyFooter from "~/components/daylight/SkyFooter";
 import { DocumentGallery } from "~/components/images/DocumentGallery";
 import { SitePageCardsProvider } from "~/components/site/SitePageCards";
@@ -39,18 +37,7 @@ export default async function SystemsPage() {
     loadSitePageCards("systems"),
   ]);
 
-  // The sidebar lists every section, with the seven layers nested under
-  // theirs so a reader can land on one layer without opening the fold.
-  const tocItems: TOCItem[] = data.sections.flatMap((section) => [
-    { id: section.id, label: section.title, emoji: section.icon },
-    ...(section.layers ?? []).map((layer) => ({
-      id: layer.id,
-      label:
-        layer.id === "planning-review-cycles" ? "P & R Cycles" : layer.title,
-      emoji: layer.icon,
-      depth: 1 as const,
-    })),
-  ]);
+  const tocItems = systemsToc(data);
 
   return (
     <SitePageCardsProvider cards={cards}>

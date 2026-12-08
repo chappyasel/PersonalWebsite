@@ -1,0 +1,623 @@
+{
+  "lastUpdated": "2026-09-11T16:01:00.000Z",
+  "intro": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "I close the gap between "
+        },
+        {
+          "text": "my life purpose",
+          "link": "https://www.chappyasel.com/manual"
+        },
+        {
+          "text": " and my days."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "text": "Start with the "
+        },
+        {
+          "text": "https://www.chappyasel.com/routine",
+          "link": "https://www.chappyasel.com/routine"
+        },
+        {
+          "text": " and the "
+        },
+        {
+          "text": "tips for getting started",
+          "link": "#tips-for-getting-started"
+        },
+        {
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "quote",
+      "content": [
+        {
+          "text": "“Keep the larger goals in mind.”",
+          "italic": true
+        },
+        {
+          "text": "\n~ "
+        },
+        {
+          "text": "Richard W. Hamming",
+          "link": "https://books.chappyasel.com/the-art-of-doing-science-and-engineering"
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "id": "at-a-glance",
+      "title": "At a Glance",
+      "icon": "🗺️",
+      "blocks": [
+        {
+          "type": "toggle",
+          "title": [
+            {
+              "text": "Origin story:",
+              "italic": true
+            }
+          ],
+          "id": "origin-story",
+          "children": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "It started with "
+                },
+                {
+                  "text": "https://books.chappyasel.com/7-habits-of-highly-effective-people",
+                  "link": "https://books.chappyasel.com/7-habits-of-highly-effective-people"
+                },
+                {
+                  "text": ". "
+                },
+                {
+                  "text": "Some parts are experimental.",
+                  "bold": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "numbered_list",
+          "items": [
+            [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "🧱 Foundations:",
+                    "bold": true,
+                    "link": "#foundations"
+                  },
+                  {
+                    "text": " who I am."
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "🗂️ Domain Systems:",
+                    "bold": true,
+                    "link": "#domain-systems"
+                  },
+                  {
+                    "text": " the rest of life. "
+                  },
+                  {
+                    "text": "Read more →",
+                    "link": "#domain-systems"
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "An anchor with no glyph",
+                    "link": "#knowledge"
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "the-seven-layers",
+      "title": "The Seven Layers",
+      "icon": "🥞",
+      "layers": [
+        {
+          "id": "foundations",
+          "number": 1,
+          "title": "Foundations",
+          "icon": "🧱",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Who I am and what I believe."
+                }
+              ]
+            },
+            {
+              "type": "toggle",
+              "title": [
+                {
+                  "text": "Mission statement",
+                  "bold": true
+                },
+                {
+                  "text": " → the one-page why"
+                }
+              ],
+              "status": "partial",
+              "id": "mission-statement",
+              "children": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "text": "Reviewed yearly."
+                    }
+                  ]
+                },
+                {
+                  "type": "toggle",
+                  "title": [
+                    {
+                      "text": "Values"
+                    }
+                  ],
+                  "id": "values",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "text": "Five of them."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "toggle",
+              "title": [
+                {
+                  "text": "Habit cues",
+                  "bold": true
+                },
+                {
+                  "text": " "
+                },
+                {
+                  "text": "→ "
+                },
+                {
+                  "text": "phone, watch, desk"
+                }
+              ],
+              "status": "implementing",
+              "id": "habit-cues",
+              "children": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "text": "Small and visible."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "toggle",
+              "title": [
+                {
+                  "text": "Note on intensity",
+                  "italic": true
+                }
+              ],
+              "variant": "note",
+              "id": "note-on-intensity",
+              "children": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "text": "Less is more."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "toggle",
+              "title": [
+                {
+                  "text": "Live system"
+                }
+              ],
+              "id": "live-system",
+              "children": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "text": "No dot."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "domain-systems",
+          "number": 6,
+          "title": "Domain Systems",
+          "icon": "🗂️",
+          "blocks": [
+            {
+              "type": "heading",
+              "level": 3,
+              "content": [
+                {
+                  "text": "🧠 Knowledge"
+                }
+              ],
+              "id": "knowledge"
+            },
+            {
+              "type": "bulleted_list",
+              "items": [
+                [
+                  {
+                    "type": "toggle",
+                    "title": [
+                      {
+                        "text": "Reading pipeline",
+                        "bold": true
+                      },
+                      {
+                        "text": " → "
+                      },
+                      {
+                        "text": ":sunsama:",
+                        "customEmoji": {
+                          "name": "sunsama",
+                          "src": "/images/systems/emoji/sunsama.png"
+                        }
+                      },
+                      {
+                        "text": " Sunsama"
+                      }
+                    ],
+                    "status": "next",
+                    "id": "reading-pipeline",
+                    "children": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "text": "Tracked in "
+                          },
+                          {
+                            "text": "Sunsama",
+                            "link": "https://www.sunsama.com/"
+                          },
+                          {
+                            "text": " with "
+                          },
+                          {
+                            "text": "weekly review",
+                            "code": true
+                          },
+                          {
+                            "text": "."
+                          }
+                        ]
+                      },
+                      {
+                        "type": "toggle",
+                        "title": [
+                          {
+                            "text": "Deep think weeks"
+                          }
+                        ],
+                        "status": "not-yet",
+                        "id": "deep-think-weeks",
+                        "children": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "text": "Twice a year."
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "text": "Lifting lives on "
+                      },
+                      {
+                        "text": "https://weightlifting.chappyasel.com",
+                        "link": "https://weightlifting.chappyasel.com"
+                      },
+                      {
+                        "text": " and the shelf on "
+                      },
+                      {
+                        "text": "Book Notes",
+                        "link": "https://books.chappyasel.com"
+                      },
+                      {
+                        "text": "."
+                      }
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "text": "A highlighted idea",
+                        "color": "yellow_background"
+                      },
+                      {
+                        "text": " and a "
+                      },
+                      {
+                        "text": "plain",
+                        "color": "default_background"
+                      },
+                      {
+                        "text": " run."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "bulleted_list",
+                    "items": [
+                      [
+                        {
+                          "type": "paragraph",
+                          "content": [
+                            {
+                              "text": "Nested point with an old post",
+                              "link": "https://medium.com/@chappy/some-post-0123456789ab"
+                            }
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "type": "callout",
+              "icon": "💡",
+              "color": "red_background",
+              "content": [
+                {
+                  "type": "heading",
+                  "level": 3,
+                  "content": [
+                    {
+                      "text": "♾️ DTW26 RAPID RECAP ♾️"
+                    }
+                  ],
+                  "id": "dtw26-rapid-recap"
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "text": "The recap.",
+                      "bold": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "icon": "📌",
+              "color": "blue_background",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "text": "A pinned aside."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "considerations",
+      "title": "Considerations",
+      "icon": "⚖️",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "My type is ENTJ-A, for what it's worth."
+            }
+          ]
+        },
+        {
+          "type": "numbered_list",
+          "start": 9,
+          "items": [
+            [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "⚙️ The system becomes the work"
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "🌀 Reflection becomes rumination"
+                  }
+                ]
+              }
+            ]
+          ]
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "image",
+          "src": "/images/systems/wide.jpg",
+          "alt": "Image",
+          "width": 2400,
+          "height": 1200
+        },
+        {
+          "type": "image",
+          "src": "/images/systems/tall.png",
+          "alt": "Diagram",
+          "width": 800,
+          "height": 2000,
+          "invert": true
+        },
+        {
+          "type": "image",
+          "src": "/images/systems/old.png",
+          "alt": "Old"
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Tool",
+            "Use"
+          ],
+          "rows": [
+            {
+              "Tool": {
+                "text": "Linear",
+                "link": "https://linear.app"
+              },
+              "Use": {
+                "text": "Projects"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tips-for-getting-started",
+      "title": "Tips for Getting Started",
+      "icon": "💡",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "Start small."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "further-reading",
+      "title": "Further Reading",
+      "icon": "📚",
+      "blocks": [
+        {
+          "type": "heading",
+          "level": 2,
+          "content": [
+            {
+              "text": "Habits + learning"
+            }
+          ],
+          "id": "habits-learning"
+        },
+        {
+          "type": "bulleted_list",
+          "items": [
+            [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "Atomic Habits",
+                    "link": "https://books.chappyasel.com/atomic-habits"
+                  },
+                  {
+                    "text": " by James Clear"
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "text": "https://books.chappyasel.com/unknown-book-slug",
+                    "link": "https://books.chappyasel.com/unknown-book-slug"
+                  }
+                ]
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
