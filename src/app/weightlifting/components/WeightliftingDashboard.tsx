@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  DASHBOARD_SECTIONS,
+  DASHBOARD_STORY,
+  DASHBOARD_TITLE,
+} from "../lib/dashboard";
 import { wlSearchParams } from "../lib/searchParams";
 import {
   BarbellIcon,
@@ -82,9 +87,7 @@ export function WeightliftingDashboard() {
                 )}
               </AnimatePresence>
             </span>
-            <span className="truncate font-rounded">
-              Chappy&apos;s Weightlifting
-            </span>
+            <span className="truncate font-rounded">{DASHBOARD_TITLE}</span>
           </Link>
           {/* Align with the title text (icon width + gap) */}
           <div className="pl-9 md:pl-11">
@@ -95,24 +98,22 @@ export function WeightliftingDashboard() {
 
       {/* Story */}
       <p className="-mt-4 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
-        Every workout and every set since 2017 &ndash; all logged in{" "}
+        {DASHBOARD_STORY.before}
         <a
-          href="https://apps.apple.com/us/app/id1266077653"
+          href={DASHBOARD_STORY.href}
           target="_blank"
           rel="noopener noreferrer"
           className="underline decoration-neutral-300 underline-offset-2 transition-colors hover:text-neutral-700 dark:decoration-neutral-600 dark:hover:text-neutral-200"
         >
-          an app I originally built in high school
+          {DASHBOARD_STORY.link}
         </a>
-        ! I&apos;m a competitive natural bodybuilder and nerding out over the
-        data is half the fun: everything on this page comes straight from that
-        log and learnings over the years!
+        {DASHBOARD_STORY.after}
       </p>
 
       {/* Training history */}
       <CollapsibleSection
         icon={<ChartBarIcon className="h-5 w-5" weight="bold" />}
-        title="Training History"
+        title={DASHBOARD_SECTIONS[0].title}
       >
         <TrainingOverYears />
       </CollapsibleSection>
@@ -120,7 +121,7 @@ export function WeightliftingDashboard() {
       {/* Featured Lifts PRs */}
       <CollapsibleSection
         icon={<TrophyIcon className="h-5 w-5" weight="bold" />}
-        title="Featured Lifts"
+        title={DASHBOARD_SECTIONS[1].title}
       >
         <PersonalRecords selectedExercises={selectedExercises} />
       </CollapsibleSection>
@@ -128,7 +129,7 @@ export function WeightliftingDashboard() {
       {/* Strength Progression */}
       <CollapsibleSection
         icon={<ChartLineUpIcon className="h-5 w-5" weight="bold" />}
-        title="Strength Progression"
+        title={DASHBOARD_SECTIONS[2].title}
       >
         <StrengthProgressionChart
           selectedExercises={selectedExercises}
@@ -139,14 +140,14 @@ export function WeightliftingDashboard() {
       {/* All Workouts Calendar */}
       <CollapsibleSection
         icon={<CalendarDotsIcon className="h-5 w-5" weight="bold" />}
-        title="All Workouts"
+        title={DASHBOARD_SECTIONS[3].title}
       >
         <YearCalendar />
       </CollapsibleSection>
 
       <CollapsibleSection
         icon={<BarbellIcon aria-hidden className="h-5 w-5" />}
-        title="All Exercises"
+        title={DASHBOARD_SECTIONS[4].title}
       >
         <AllExercises />
       </CollapsibleSection>

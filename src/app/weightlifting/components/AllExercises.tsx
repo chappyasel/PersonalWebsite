@@ -6,6 +6,16 @@ import {
   exerciseLastUsed,
   filterExerciseDirectory,
 } from "../lib/exerciseDirectory";
+import {
+  DIRECTORY_DEFAULT_SORT,
+  DIRECTORY_LABELS,
+  DIRECTORY_PAGE_SIZE,
+  EXERCISE_SORT_LABELS,
+  SECTION_ERROR_LABELS,
+  directoryCategories,
+  directoryCountLabel,
+  directoryInstancesLabel,
+} from "../lib/dashboard";
 import { useWlPath } from "../lib/paths";
 import { categoryColor } from "../lib/utils";
 import { CaretRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
@@ -27,11 +37,6 @@ import { Skeleton } from "~/components/ui/skeleton";
 
 import { QueryErrorFallback } from "./QueryErrorFallback";
 
-const SORT_LABELS: Record<ExerciseSort, string> = {
-  recent: "Most recent",
-  instances: "Most instances",
-  name: "Name",
-};
 
 export function AllExercises() {
   const path = useWlPath();
@@ -39,10 +44,10 @@ export function AllExercises() {
     api.weightlifting.getExerciseDirectory.useQuery();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
-  const [sort, setSort] = useState<ExerciseSort>("recent");
-  const [visible, setVisible] = useState(25);
+  const [sort, setSort] = useState<ExerciseSort>(DIRECTORY_DEFAULT_SORT);
+  const [visible, setVisible] = useState(DIRECTORY_PAGE_SIZE);
   const categories = useMemo(
-    () => [...new Set(data?.map((e) => e.category) ?? [])].sort(),
+    () => directoryCategories(data ?? []),
     [data],
   );
   const filtered = useMemo(
@@ -50,7 +55,7 @@ export function AllExercises() {
     [data, query, category, sort],
   );
   const reset = () => {
-    setVisible(25);
+    setVisible(DIRECTORY_PAGE_SIZE);
   };
 
   if (isLoading)
@@ -62,12 +67,12 @@ export function AllExercises() {
     );
   if (isError)
     return (
-      <QueryErrorFallback label="exercises" onRetry={() => void refetch()} />
+      <QueryErrorFallback label={SECTION_ERROR_LABELS.exercises} onRetry={() => void refetch()} />
     );
   if (!data?.length)
     return (
       <p className="py-6 text-center text-sm text-muted-foreground">
-        No exercises logged yet.
+        {DIRECTORY_LABELS.empty}
       </p>
     );
 
@@ -80,8 +85,8 @@ export function AllExercises() {
             className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground"
           />
           <Input
-            aria-label="Search exercises"
-            placeholder="Search exercises"
+            aria-label={DIRECTORY_LABELS.search}
+            placeholder={DIRECTORY_LABELS.search}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -99,13 +104,13 @@ export function AllExercises() {
             }}
           >
             <SelectTrigger
-              aria-label="Exercise category"
+              aria-label={DIRECTORY_LABELS.category}
               className="w-full sm:w-36"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All categories</SelectItem>
+              <SelectItem value="all">{DIRECTORY_LABELS.allCategories}</SelectItem>
               {categories.map((c) => (
                 <SelectItem key={c} value={c}>
                   <span className="flex items-center gap-2">
@@ -129,7 +134,7 @@ export function AllExercises() {
             }}
           >
             <SelectTrigger
-              aria-label="Sort exercises"
+              aria-label={DIRECTORY_LABELS.sort}
               className="w-full sm:w-40"
             >
               <SelectValue />
@@ -137,7 +142,7 @@ export function AllExercises() {
             <SelectContent>
               {EXERCISE_SORTS.map((s) => (
                 <SelectItem key={s} value={s}>
-                  {SORT_LABELS[s]}
+                  {EXERCISE_SORT_LABELS[s]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -145,11 +150,11 @@ export function AllExercises() {
         </div>
       </div>
       <p className="mb-1 mt-3 text-xs text-muted-foreground" aria-live="polite">
-        {filtered.length} {filtered.length === 1 ? "exercise" : "exercises"}
+        {directoryCountLabel(filtered.length)}
       </p>
       {filtered.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
-          No exercises match your search.
+          {DIRECTORY_LABELS.noMatches}
         </p>
       ) : (
         <div className="divide-y divide-neutral-200 dark:divide-neutral-700">
@@ -178,8 +183,7 @@ export function AllExercises() {
               </span>
               <span className="shrink-0 text-right text-xs font-normal tabular-nums">
                 <span className="block">
-                  {exercise.instanceCount.toLocaleString("en-US")}{" "}
-                  {exercise.instanceCount === 1 ? "instance" : "instances"}
+                  {directoryInstancesLabel(exercise.instanceCount)}
                 </span>
                 <span className="mt-0.5 block text-muted-foreground">
                   Last {exerciseLastUsed(exercise.lastPerformed)}
@@ -197,9 +201,9 @@ export function AllExercises() {
         <Button
           variant="outline"
           className="mt-3 w-full"
-          onClick={() => setVisible(visible + 25)}
+          onClick={() => setVisible(visible + DIRECTORY_PAGE_SIZE)}
         >
-          Show more exercises
+          {DIRECTORY_LABELS.showMore}
         </Button>
       )}
     </div>

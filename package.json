@@ -59,6 +59,7 @@
     "generate:systems": "tsx ./scripts/generate/systems.ts",
     "generate:books-parity": "BOOKS_PARITY_UPDATE=1 vitest run src/lib/books/parity",
     "generate:search-parity": "SEARCH_PARITY_UPDATE=1 vitest run src/lib/universal-search/parity",
+    "generate:lifts-parity": "LIFTS_PARITY_UPDATE=1 vitest run src/lib/weightlifting/parity",
     "generate:ios-icons": "node scripts/generate/ios-icons.mjs",
     "generate:scene-objects": "tsx ./scripts/generate/scene-object-notes.ts",
     "generate:github": "tsx ./scripts/generate/github-activity.ts",
