@@ -11,6 +11,8 @@ struct SettingsView: View {
     /// The room's `data-sound-state`: locked, muted or playing; nil until
     /// the room shows its button (once it's live).
     @State private var soundState: String?
+    @State private var tiltToLook = DeviceTilt.shared.isEnabled
+    @State private var reduceMotion = UIAccessibility.isReduceMotionEnabled
 
     private var home: WKWebView { SiteBrowser.of(.home).webView }
 
@@ -30,6 +32,16 @@ struct SettingsView: View {
                     SettingLabel(title: "Font", icon: Icon.bold("TextAa"))
                 }
             }
+            Section {
+                Toggle(isOn: Binding(get: { tiltToLook }, set: setTiltToLook)) {
+                    SettingLabel(title: "Tilt to Look", icon: Icon.bold("DeviceRotate"))
+                }
+            } footer: {
+                Text(reduceMotion
+                    ? "Off while Reduce Motion is on."
+                    : "Tilt the phone to look around the room on Home, and the sky at the top of Systems, Musings and the manual.")
+            }
+            .disabled(reduceMotion)
             if let soundState {
                 Section {
                     Toggle(isOn: Binding(get: { soundState == "playing" }, set: { _ in toggleSound() })) {
@@ -45,6 +57,11 @@ struct SettingsView: View {
         .task { await read() }
         .onReceive(NotificationCenter.default.publisher(for: SiteAppearance.changed)) { _ in
             theme = SiteAppearance.theme
+        }
+        .onReceive(NotificationCenter.default.publisher(
+            for: UIAccessibility.reduceMotionStatusDidChangeNotification
+        )) { _ in
+            reduceMotion = UIAccessibility.isReduceMotionEnabled
         }
     }
 
@@ -66,6 +83,11 @@ struct SettingsView: View {
         font = object["font"] as? String ?? "georgia"
         soundState = object["sound"] as? String
         theme = SiteAppearance.theme
+    }
+
+    private func setTiltToLook(_ value: Bool) {
+        tiltToLook = value
+        DeviceTilt.shared.isEnabled = value
     }
 
     private func setFont(_ value: String) {

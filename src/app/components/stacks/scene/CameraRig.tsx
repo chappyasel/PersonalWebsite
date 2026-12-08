@@ -3,6 +3,7 @@
 // Drives the camera from the drei scroll offset, publishes per-frame progress
 // to the transient ref, flips activeUnit only on unit-boundary crosses, and
 // registers the scroll element with the store for the DOM bridges.
+import { isNativeShell } from "../boot/nativeShell";
 import { worldBoot } from "../boot/worldBootSession";
 import {
   GOLF_STOP_POSITION,
@@ -36,6 +37,7 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import * as THREE from "three";
 
 import { desktopMotionPreference } from "~/lib/desktopMotionPreference";
+import { deviceTilt, installDeviceTilt } from "~/lib/ios/deviceTilt";
 import { overlayBackgroundMotion } from "~/lib/overlays/backgroundMotion";
 
 import {
@@ -95,6 +97,9 @@ import {
 } from "./pointerArrival";
 import { pointerCameraModeController } from "./pointerCameraMode";
 import {
+  DEVICE_TILT_AIM_SWING,
+  DEVICE_TILT_ORBIT_PITCH_DEGREES,
+  DEVICE_TILT_ORBIT_YAW_DEGREES,
   POINTER_CAMERA_ORBIT_DOWN_DEGREES,
   POINTER_CAMERA_ORBIT_UP_DEGREES,
   aimForHeadTurn,
@@ -388,6 +393,21 @@ export default function CameraRig() {
       window.matchMedia("(hover: hover) and (pointer: fine)").matches,
     [],
   );
+  // In the iOS app a phone's tilt stands in for the pointer it lacks
+  // (src/lib/ios/deviceTilt.ts): the room moves like a window held in the
+  // hand. A finger still taps and swipes; it just no longer steers the
+  // parallax from wherever it last lifted.
+  const tiltDriven = useMemo(
+    () =>
+      typeof window !== "undefined" &&
+      !finePointer &&
+      isNativeShell(window.navigator.userAgent),
+    [finePointer],
+  );
+  useEffect(() => {
+    if (tiltDriven) installDeviceTilt();
+  }, [tiltDriven]);
+  const tiltPointer = useRef(new THREE.Vector2());
 
   // Apply distance/fov when the pose changes (mount, resize, orientation).
   useEffect(() => {
@@ -857,9 +877,17 @@ export default function CameraRig() {
     // the INPUT rather than any one output means the parallax, the truck, the
     // orbit, the head turn, the cup pivot and the seated sway all arrive
     // together.
+    // The phone's tilt reads as a pointer resting at the parallax centre and
+    // pushed from there, so a level phone moves nothing.
+    const tilt = tiltDriven ? deviceTilt.read() : null;
+    const lookPointer = tilt
+      ? tiltPointer.current.set(composition.parallaxCentre + tilt.x, tilt.y)
+      : pointer;
     pointerArrival.current = advancePointerArrival(pointerArrival.current, {
       revealed: bootView.revealed && !illustrationOwnsPose,
-      pointerSeen: pointer.x !== 0 || pointer.y !== 0,
+      pointerSeen: tilt
+        ? deviceTilt.heard()
+        : pointer.x !== 0 || pointer.y !== 0,
       frameSeconds: frame,
     });
     // The room reacts at half strength while a prop is up close.
@@ -873,11 +901,15 @@ export default function CameraRig() {
       ? composition.parallaxCentre
       : neutralPointer
         ? 0
-        : pointerFromRest(pointer.x, composition.parallaxCentre, pointerWeight);
+        : pointerFromRest(
+            lookPointer.x,
+            composition.parallaxCentre,
+            pointerWeight,
+          );
     const pointerY =
       neutralPointer || illustrationOwnsPose
         ? 0
-        : pointerFromRest(pointer.y, 0, pointerWeight);
+        : pointerFromRest(lookPointer.y, 0, pointerWeight);
     // The eye stands this far right of the scroll position at desktop stops
     // so the shelf clears the dock; the look target rides the same offset
     // below, so this is a truck, not a yaw.
@@ -1064,8 +1096,13 @@ export default function CameraRig() {
       composition.z - cameraZoom + (screenshot.enabled ? screenshot.dolly : 0);
     // At the tee the pan hands over to the cup pivot below: the aim must not
     // wander off the green with the pointer while the rig is turning about it.
+    // The tilt swings the aim less and orbits the eye more (DEVICE_TILT_*).
+    const aimSwing = tilt ? DEVICE_TILT_AIM_SWING : 1;
     const pointerSwingTarget =
-      parallaxLookOffset(pointerX, composition) * calm * (1 - golfPivotWeight);
+      parallaxLookOffset(pointerX, composition) *
+      aimSwing *
+      calm *
+      (1 - golfPivotWeight);
     const restingAimX = eyeX + focusX.current + pointerSwingTarget;
     // The pointer's share of the aim swing, damped like the aim itself, so
     // the sky's depth layers can read the head turn without the fling lag.
@@ -1079,7 +1116,7 @@ export default function CameraRig() {
     // be doing to the aim if golf were off. Golf mode is measured on that.
     pointerSwingFull.current = THREE.MathUtils.damp(
       pointerSwingFull.current,
-      parallaxLookOffset(pointerX, composition) * calm,
+      parallaxLookOffset(pointerX, composition) * aimSwing * calm,
       LOOK_X_LAMBDA,
       dt,
     );
@@ -1180,20 +1217,32 @@ export default function CameraRig() {
     const pointerTiltEnabled =
       !screenshot.enabled &&
       !ogCapture &&
-      finePointer &&
-      pointerOrbitEnabledForAspect(size.width / Math.max(1, size.height)) &&
+      (tilt !== null ||
+        (finePointer &&
+          pointerOrbitEnabledForAspect(
+            size.width / Math.max(1, size.height),
+          ))) &&
       !(reducedMotionQuery?.matches ?? false) &&
       pointerCameraTiltController.getSnapshot().enabled;
+    // The tilt orbits the narrow lens the mouse never does: wider in yaw,
+    // and in pitch only toward the top, since a lower eye looking up would
+    // find the meadow's front line (the meadow check poses both).
+    const orbitPitchDown = tilt
+      ? DEVICE_TILT_ORBIT_PITCH_DEGREES
+      : pointerMode.orbitPitch;
+    const orbitPitchUp = tilt
+      ? 0
+      : pointerMode.orbitPitch *
+        (POINTER_CAMERA_ORBIT_UP_DEGREES / POINTER_CAMERA_ORBIT_DOWN_DEGREES);
+    const orbitYaw = tilt
+      ? DEVICE_TILT_ORBIT_YAW_DEGREES
+      : pointerMode.orbitYaw;
+    const headPitchDegrees = tilt ? 0 : pointerMode.headPitch;
+    const headYawDegrees = tilt ? 0 : pointerMode.headYaw;
     if (pointerTiltEnabled) {
       pointerTilt.current = THREE.MathUtils.damp(
         pointerTilt.current,
-        pointerCameraTiltDegrees(
-          pointerY,
-          pointerMode.orbitPitch,
-          pointerMode.orbitPitch *
-            (POINTER_CAMERA_ORBIT_UP_DEGREES /
-              POINTER_CAMERA_ORBIT_DOWN_DEGREES),
-        ) * calm,
+        pointerCameraTiltDegrees(pointerY, orbitPitchDown, orbitPitchUp) * calm,
         LOOK_Y_LAMBDA,
         dt,
       );
@@ -1215,7 +1264,7 @@ export default function CameraRig() {
         pointerCameraYawDegrees(
           pointerX,
           composition.parallaxCentre,
-          pointerMode.orbitYaw,
+          orbitYaw,
         ) *
           calm *
           (1 - flingFraction),
@@ -1230,7 +1279,7 @@ export default function CameraRig() {
     if (pointerTiltEnabled) {
       headPitch.current = THREE.MathUtils.damp(
         headPitch.current,
-        pointerCameraTiltDegrees(pointerY, pointerMode.headPitch) * calm,
+        pointerCameraTiltDegrees(pointerY, headPitchDegrees) * calm,
         LOOK_Y_LAMBDA,
         dt,
       );
@@ -1239,7 +1288,7 @@ export default function CameraRig() {
         pointerCameraYawDegrees(
           pointerX,
           composition.parallaxCentre,
-          pointerMode.headYaw,
+          headYawDegrees,
         ) *
           calm *
           (1 - flingFraction),

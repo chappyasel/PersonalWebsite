@@ -3,6 +3,17 @@ export const POINTER_CAMERA_ORBIT_DOWN_DEGREES = 4;
 export const POINTER_CAMERA_ORBIT_UP_DEGREES = 7;
 export const POINTER_CAMERA_YAW_MAX_DEGREES = 3;
 
+/** The phone's tilt in the iOS app (`src/lib/deviceTilt.ts`) stands in for
+ * the pointer on a phone, and moves the camera like a window into the room:
+ * the eye orbits the shelf, so the shelf holds its place on the glass while
+ * the skyline slides behind it and the near meadow slides the other way.
+ * The aim swings less than the mouse's, or the turn would carry the shelf
+ * along with the world and flatten the depth. The meadow check poses this
+ * envelope on every portrait lens (`scripts/stacks-meadow-check.ts`). */
+export const DEVICE_TILT_AIM_SWING = 0.4;
+export const DEVICE_TILT_ORBIT_YAW_DEGREES = 6;
+export const DEVICE_TILT_ORBIT_PITCH_DEGREES = 4;
+
 export type PointerCameraTiltState = Readonly<{
   enabled: boolean;
 }>;

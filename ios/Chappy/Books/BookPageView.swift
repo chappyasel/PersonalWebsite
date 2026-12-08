@@ -285,6 +285,12 @@ final class BookPageContainer: UIView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// A daylight page pushed here (the manual, the routine) tilts its sky.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        DeviceTilt.shared.refresh()
+    }
+
     override func safeAreaInsetsDidChange() {
         super.safeAreaInsetsDidChange()
         setNeedsLayout()
@@ -379,6 +385,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         webView.uiDelegate = self
         webView.isInspectable = true
         SiteAppearance.track(webView)
+        DeviceTilt.shared.track(webView)
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear

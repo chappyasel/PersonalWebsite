@@ -59,6 +59,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         webView.allowsBackForwardNavigationGestures = true
         webView.isInspectable = true
         SiteAppearance.track(webView)
+        DeviceTilt.shared.track(webView)
         // Clear until the page paints, so the site's background shows, never white.
         webView.isOpaque = false
         webView.backgroundColor = .clear
@@ -578,6 +579,8 @@ final class BrowserView: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         setNeedsLayout()
+        // A tab coming or going starts or stops the gyroscope.
+        DeviceTilt.shared.refresh()
     }
 
     func showCover(_ image: @escaping (CGSize, UIUserInterfaceStyle) -> UIImage?) {
