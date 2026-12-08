@@ -289,6 +289,7 @@ describe("scene quality policy", () => {
       meadow: true,
       meadowDensity: 1,
       meadowRung: 3,
+      habitat: true,
       contentTier: "full",
       petals: 84,
       dust: true,
@@ -1431,6 +1432,18 @@ describe("the resolution axis inside the plan", () => {
     }).environment;
     expect(survived.meadow).toBe(true);
     expect(survived.meadowRung).toBe(MEADOW_SURVIVAL_RUNG);
+    // Habitat frame loops stay off, so a CPU-bound phone keeps that relief.
+    expect(survived.habitat).toBe(false);
+    expect(plan("safety").environment.habitat).toBe(true);
+    const preview = resolveSceneQualityPlan({
+      ...narrow,
+      mode: "auto",
+      profile: "showcase",
+      overrides: { survivalLawn: true },
+    });
+    expect(preview.environment.meadowRung).toBe(MEADOW_SURVIVAL_RUNG);
+    expect(preview.environment.habitat).toBe(false);
+    expect(preview.customOverrides).toBe(true);
     expect(MEADOW_SURVIVAL_RUNG).toBe(0);
     expect(plan("safety").environment.meadow).toBe(true);
     expect(plan("safety").environment.meadowRung).toBe(3);

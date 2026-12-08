@@ -2201,6 +2201,7 @@ export default function StacksCanvas({
           )
             ? performanceSettings.simplifiedFarMeadow
             : undefined,
+          survivalLawn: performanceSettings.survivalLawn || undefined,
         },
         hasCustomOverrides:
           qualityControls.depthOfFieldBokehMultiplier != null ||

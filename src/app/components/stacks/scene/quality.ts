@@ -252,6 +252,10 @@ export type SceneQualityPlan = Readonly<{
     meadow: boolean;
     meadowDensity: number;
     meadowRung: 0 | 1 | 2 | 3;
+    /** Butterflies, petals and wildlife. Survival turns them off with the
+     * grass thinned, which keeps the CPU relief the old meadow-off state gave
+     * a main-thread-bound phone. */
+    habitat: boolean;
     /** What the meadow actually draws. Automatic mode drives this from the
      * content axis; a forced preset pins it to that preset's tier. */
     contentTier: SceneContentTier;
@@ -508,6 +512,8 @@ export type SceneQualityAdvancedOverrides = Readonly<{
   depthOfFieldBokehMultiplier?: number;
   depthOfFieldResolutionScale?: number;
   simplifiedFarMeadow?: boolean;
+  /** Diagnostics preview of the survival lawn. Changes the plan only. */
+  survivalLawn?: boolean;
   suspendSettledPropWork?: boolean;
   pausePrewarmDuringTravel?: boolean;
   suspendSettledHoverWork?: boolean;
@@ -598,6 +604,7 @@ export function resolveSceneQualityPlan({
   resolutionCeiling?: number | null;
 }): SceneQualityPlan {
   const definition = SCENE_QUALITY_DEFINITIONS[profile];
+  const survivalLawn = survival || overrides?.survivalLawn === true;
   const useProfileDpr = overrides?.effectiveDprLadder !== false;
   const dprDefinition = useProfileDpr
     ? definition
@@ -701,6 +708,7 @@ export function resolveSceneQualityPlan({
           overrides.depthOfFieldBokehMultiplier != null ||
           overrides.depthOfFieldResolutionScale != null ||
           overrides.simplifiedFarMeadow != null ||
+          overrides.survivalLawn === true ||
           overrides.suspendSettledPropWork === false ||
           overrides.pausePrewarmDuringTravel === false ||
           overrides.suspendSettledHoverWork === false ||
@@ -754,7 +762,8 @@ export function resolveSceneQualityPlan({
     environment: {
       meadow: true,
       meadowDensity: definition.meadowDensity,
-      meadowRung: survival ? MEADOW_SURVIVAL_RUNG : definition.meadowRung,
+      meadowRung: survivalLawn ? MEADOW_SURVIVAL_RUNG : definition.meadowRung,
+      habitat: !survivalLawn,
       contentTier: resolvedContentTier,
       petals: definition.petals,
       dust: definition.dust,

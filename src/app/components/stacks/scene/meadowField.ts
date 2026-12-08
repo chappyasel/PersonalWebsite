@@ -708,6 +708,20 @@ export function meadowTileTransitionCount(
   return Math.round(from + (to - from) * eased);
 }
 
+/** When a new rung change should count as having started. A change that
+ * reverses one still in flight (thin, then fill before it finishes) starts
+ * at the mirrored point, so the count continues from what is on screen:
+ * smoothstep(1 - t) = 1 - smoothstep(t). Any other change starts now. */
+export function meadowRungTransitionRestart(
+  current: Readonly<{ from: number; to: number; startedAt: number }>,
+  nextRung: number,
+  now: number,
+) {
+  const progress = (now - current.startedAt) / MEADOW_RUNG_TRANSITION_MS;
+  if (nextRung !== current.from || progress >= 1 || progress <= 0) return now;
+  return now - (1 - progress) * MEADOW_RUNG_TRANSITION_MS;
+}
+
 // ---------------------------------------------------------------------------
 // Content tiers. The rung dial above answers "how many tufts"; a content tier
 // answers "how many triangles inside one", and the two must not be confused.

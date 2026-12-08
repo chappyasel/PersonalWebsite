@@ -2083,6 +2083,26 @@ const descriptors: readonly MutableDescriptor[] = Object.freeze([
     },
   }),
   performanceBoolean({
+    id: "render.survival-lawn",
+    panel: "render",
+    group: "render.scene-effects",
+    label: "Full lawn",
+    help: "Uncheck to preview the room's last-resort state: the thinnest grass rung, with butterflies, petals, and wildlife off. Learned quality is untouched; resets on reload.",
+    key: "survivalLawn",
+    inverted: true,
+    experimental: false,
+    productionCost: {
+      activeValues: [true],
+      enabled:
+        "Every grass rung the quality plan allows, plus butterfly, petal, and wildlife frame work.",
+      offPath: {
+        renderTargetAllocations: 0,
+        textureSamples: 0,
+        perFrameWork: false,
+      },
+    },
+  }),
+  performanceBoolean({
     id: "render.high-resolution-photos",
     panel: "render",
     group: "render.scene-effects",

@@ -4819,7 +4819,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/meadowField.ts",
-      "sha256": "7a9fcbcd1f994cf978c8ceb712a4354894a90f8a0650049a56b19153ad2a0d16",
+      "sha256": "697602d51e31d6beaf38bc8711cd2e0a7e8c4b772ef503c3cd81610fe3c9dff7",
       "archivedSha256": "fff202380d55bf07b94add5363503d02c08422e531f4d009804552aa67cee3d0"
     },
     {
@@ -4939,7 +4939,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/quality.ts",
-      "sha256": "21ebd17c769e65ea7390b3ab703c657ab30328edbf8cc072bd2b14855ff24dd3",
+      "sha256": "56bad9dbe59380cea725eff52cf68f7ee328d5a0a968dd79820a11073017896a",
       "archivedSha256": "ee44f3b9043882ccb95cb7753c4e38423e51430edb3d298cb88bb5a6d85e8a5a"
     },
     {
@@ -4989,7 +4989,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/scenePerformance.ts",
-      "sha256": "4b55ee8d85cdc59a7589168594562eea43cd4b8732527a88160d5fb50c41043e",
+      "sha256": "ac65b03cc042c83a1f0bee8fb61743522dc661abdff8300ff4886c068d1ed444",
       "archivedSha256": "268f889384cc3a696264eaa929b2f0d1575e8f6db453b70bf419871567c21225"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "0d913c5b322c56d436481574e8fa99ae738ff7f9f14691be7d867b1934269132",
+  "sourceFingerprint": "b3c0f2f130142d7bbe86840e0fd20229208587da5f6ef5a6f7a68235af953c78",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -5908,6 +5908,28 @@
           "path": "src/app/components/stacks/scene/quality.ts",
           "previousSha256": "845c605b1670542acbf442ac26c1b025ef5b41a63177fdf4de63d0849e0ea0ff",
           "sha256": "21ebd17c769e65ea7390b3ab703c657ab30328edbf8cc072bd2b14855ff24dd3"
+        }
+      ]
+    },
+    {
+      "reason": "Survival keeps the lawn at rung 0 with habitat off, plus a diagnostics preview and reversible rung easing. Default plans and every forced profile draw what they drew before, so the drawings are unchanged",
+      "previousFingerprint": "0d913c5b322c56d436481574e8fa99ae738ff7f9f14691be7d867b1934269132",
+      "sourceFingerprint": "b3c0f2f130142d7bbe86840e0fd20229208587da5f6ef5a6f7a68235af953c78",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/meadowField.ts",
+          "previousSha256": "7a9fcbcd1f994cf978c8ceb712a4354894a90f8a0650049a56b19153ad2a0d16",
+          "sha256": "697602d51e31d6beaf38bc8711cd2e0a7e8c4b772ef503c3cd81610fe3c9dff7"
+        },
+        {
+          "path": "src/app/components/stacks/scene/quality.ts",
+          "previousSha256": "21ebd17c769e65ea7390b3ab703c657ab30328edbf8cc072bd2b14855ff24dd3",
+          "sha256": "56bad9dbe59380cea725eff52cf68f7ee328d5a0a968dd79820a11073017896a"
+        },
+        {
+          "path": "src/app/components/stacks/scene/scenePerformance.ts",
+          "previousSha256": "4b55ee8d85cdc59a7589168594562eea43cd4b8732527a88160d5fb50c41043e",
+          "sha256": "ac65b03cc042c83a1f0bee8fb61743522dc661abdff8300ff4886c068d1ed444"
         }
       ]
     }

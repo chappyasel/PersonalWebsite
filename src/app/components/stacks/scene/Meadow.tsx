@@ -85,6 +85,7 @@ import {
   grassTuftNormalizationScale,
   meadowContentPlan,
   meadowHeight,
+  meadowRungTransitionRestart,
   meadowTileTransitionCount,
   nextTerrainBuildGate,
   shadeScale,
@@ -2230,14 +2231,18 @@ export default function Meadow({
     for (; li < MEADOW_LAMP_MAX; li++) shared.uLampGlow.value[li] = 0;
     const density = densityRef.current;
     const rungTransition = rungTransitionRef.current;
+    const rungNow = performance.now();
     if (rungTransition.to !== rung) {
+      rungTransition.startedAt = meadowRungTransitionRestart(
+        rungTransition,
+        rung,
+        rungNow,
+      );
       rungTransition.from = rungTransition.to;
       rungTransition.to = rung;
-      rungTransition.startedAt = performance.now();
     }
     const rungProgress =
-      (performance.now() - rungTransition.startedAt) /
-      MEADOW_RUNG_TRANSITION_MS;
+      (rungNow - rungTransition.startedAt) / MEADOW_RUNG_TRANSITION_MS;
     const countFor = (table: readonly number[]) =>
       meadowTileTransitionCount(
         table,

@@ -288,6 +288,9 @@ the snapshot 20 seconds after the room is live and encodes it off the main
 thread, and gives the page focus back whenever Home appears (without focus
 the room drops its samples and can't recover). The room's storage moved to
 v12 and its survival lease to v3, which clears what earlier builds learned.
+Survival no longer removes the grass (#183): it thins the meadow to 40% of its
+tufts and turns off butterflies, petals, and wildlife. The app doesn't send
+`?perf-report=1`, so PostHog has no record of a phone's survival session.
 
 Near grass on phones (Owner, 2026-12-08: the grass at the bottom moved "way
 too fast" when panning): on the narrow lens the lawn from just in front of
