@@ -14,6 +14,40 @@ function isPlainPrimaryClick(event: MouseEvent<HTMLAnchorElement>) {
   );
 }
 
+/**
+ * Travels the live room to a shelf the way a section link does: it closes an
+ * open panel, records the shelf's URL, and animates the camera there. False
+ * when there is no live world to travel (WebGL off, a modal open, a panel
+ * mid-close), so a link can fall back to its fragment.
+ */
+export function travelToSection(unitIndex: number): boolean {
+  const { modalOpen, panelState, travelTo } = useStacks.getState();
+  if (!travelTo || modalOpen || panelState === "closing") return false;
+
+  useStacks.getState().setFocusedInteraction(null);
+  const pushSectionHistory = () => {
+    const { pathname, search, hash } = window.location;
+    const url = unitUrl(unitIndex, search);
+    const here = `${pathname}${search}${hash}`;
+    if (url !== here) window.history.pushState(null, "", url);
+  };
+
+  if (panelState === "open" || panelState === "opening") {
+    closeStacksPanel();
+    travelTo(unitIndex);
+    const unsubscribe = useStacks.subscribe((state) => {
+      if (state.panelState !== "closed") return;
+      unsubscribe();
+      pushSectionHistory();
+    });
+    return true;
+  }
+
+  pushSectionHistory();
+  travelTo(unitIndex);
+  return true;
+}
+
 export function StacksSectionLink({
   children,
   unit: unitSlug,
@@ -28,35 +62,7 @@ export function StacksSectionLink({
   const href = `#${unit.urlSlug ?? unit.slug}`;
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.defaultPrevented || !isPlainPrimaryClick(event)) return;
-
-    const { modalOpen, panelState, travelTo } = useStacks.getState();
-    // With no live world, leave the native fragment link alone. It scrolls the
-    // semantic flat page and remains useful when WebGL is unavailable.
-    if (!travelTo || modalOpen || panelState === "closing") return;
-
-    event.preventDefault();
-    useStacks.getState().setFocusedInteraction(null);
-    const pushSectionHistory = () => {
-      window.history.pushState(
-        null,
-        "",
-        unitUrl(unitIndex, window.location.search),
-      );
-    };
-
-    if (panelState === "open" || panelState === "opening") {
-      closeStacksPanel();
-      travelTo(unitIndex);
-      const unsubscribe = useStacks.subscribe((state) => {
-        if (state.panelState !== "closed") return;
-        unsubscribe();
-        pushSectionHistory();
-      });
-      return;
-    }
-
-    pushSectionHistory();
-    travelTo(unitIndex);
+    if (travelToSection(unitIndex)) event.preventDefault();
   };
 
   return (
