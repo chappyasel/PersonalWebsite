@@ -74,6 +74,10 @@ struct RootView: View {
                     } else {
                         SiteWebView(tab: tab, pending: binding(for: tab))
                             .ignoresSafeArea()
+                            // Home's tab bar is dark glass with white items,
+                            // so it stands apart from the room's card and
+                            // pill above it (Owner, 2026-12-08).
+                            .toolbarColorScheme(tab == .home ? .dark : nil, for: .tabBar)
                             // A tab whose first load failed (offline) tries again.
                             .onAppear { SiteBrowser.of(tab).start() }
                     }

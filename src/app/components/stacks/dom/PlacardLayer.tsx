@@ -2261,8 +2261,9 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           opacity: chipOpacity,
           y: chipY,
           visibility: chipVisibility,
-          // Above the app's tab bar, like the sheet it stands in for.
-          ...(floating ? { bottom: bottomInset } : null),
+          // Above the app's tab bar, like the sheet it stands in for, with
+          // room enough that the two pills read as separate controls.
+          ...(floating ? { bottom: bottomInset + 8 } : null),
         }}
         className={`stacks-chip fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex h-11 w-fit max-w-[80vw] items-center gap-2 overflow-hidden rounded-full border px-4 font-serif text-sm font-semibold text-foreground ${
           active && chipActive ? "pointer-events-auto" : "pointer-events-none"
