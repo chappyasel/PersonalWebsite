@@ -134,14 +134,17 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         return Self.show(url)
     }
 
-    /// Switches to the tab a link belongs to and shows it there. Books is
-    /// native: its list or a pushed book page (`BooksNavigation`). False when
+    /// Switches to the tab a link belongs to and shows it there. Books and
+    /// Lifts are native: their first screen or a pushed page
+    /// (`BooksNavigation`, `LiftsNavigation`). False when
     /// the link has no tab of its own.
     @discardableResult
     static func show(_ url: URL) -> Bool {
         guard let destination = SiteTab.destination(url) else { return false }
         if destination == .books {
             BooksNavigation.shared.open(url)
+        } else if destination == .lifts {
+            LiftsNavigation.shared.open(url)
         } else {
             SiteBrowser.of(destination).open(url)
         }
@@ -328,13 +331,14 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// Once the first tab's page is on screen (the room live, or another
     /// tab's page loaded), loads every other tab's first page off screen, so
     /// a tap on one usually finds it ready. Each gets this view's size first:
-    /// a page laid out at zero width would measure itself wrong. Books is
-    /// native, so it fetches its list instead.
+    /// a page laid out at zero width would measure itself wrong. Books and
+    /// Lifts are native, so they fetch their data instead.
     private func loadOtherTabs() {
         guard !Self.othersLoaded, view.bounds.size != .zero else { return }
         Self.othersLoaded = true
         Task { await BooksStore.shared.refreshIfStale() }
-        for other in SiteTab.allCases where other != tab && other != .books {
+        Task { await LiftsStore.shared.refresh() }
+        for other in SiteTab.allCases where other != tab && other != .books && other != .lifts {
             let browser = SiteBrowser.of(other)
             if browser.view.window == nil {
                 browser.view.frame = view.bounds

@@ -67,8 +67,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.chappyasel.site.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Chappy
-  # The native shelf against the web shelf: the tests read the JSON that
-  # `pnpm generate:books-parity` writes from the site's own modules.
+  # The native tabs against the site: the tests read the JSON that
+  # `pnpm generate:books-parity`, `generate:lifts-parity` and the search
+  # generator write from the site's own modules.
   ChappyTests:
     type: bundle.unit-test
     platform: iOS
@@ -87,6 +88,12 @@ targets:
       - path: ../src/lib/universal-search/parity/search-fixture.json
         buildPhase: resources
       - path: ../src/lib/universal-search/parity/search-server-fixture.json
+        buildPhase: resources
+      - path: ../src/lib/weightlifting/parity/lifts-manifest.json
+        buildPhase: resources
+      - path: ../src/lib/weightlifting/parity/lifts-vectors.json
+        buildPhase: resources
+      - path: ../src/lib/weightlifting/parity/lifts-fixture.json
         buildPhase: resources
     dependencies:
       - target: Chappy

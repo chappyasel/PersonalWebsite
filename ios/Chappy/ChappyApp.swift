@@ -71,6 +71,8 @@ struct RootView: View {
                 Tab(tab.title, image: tab.icon, value: AppNavigation.Destination.site(tab)) {
                     if tab == .books {
                         BooksView()
+                    } else if tab == .lifts {
+                        LiftsView()
                     } else {
                         SiteWebView(tab: tab, pending: binding(for: tab))
                             .ignoresSafeArea()
@@ -102,6 +104,8 @@ struct RootView: View {
             guard let tab = SiteTab.owning(url) else { return }
             if tab == .books {
                 BooksNavigation.shared.open(url)
+            } else if tab == .lifts {
+                LiftsNavigation.shared.open(url)
             } else {
                 pending[tab] = url
             }
@@ -120,6 +124,8 @@ struct RootView: View {
                 } else if next == navigation.selection, case let .site(tab) = next {
                     if tab == .books {
                         BooksNavigation.shared.returnToTop()
+                    } else if tab == .lifts {
+                        LiftsNavigation.shared.returnToTop()
                     } else {
                         SiteBrowser.of(tab).returnToTop()
                     }

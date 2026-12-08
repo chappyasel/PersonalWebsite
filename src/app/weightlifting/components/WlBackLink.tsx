@@ -14,7 +14,8 @@ import { InModalSheetContext } from "~/components/modal-sheet/ModalSheet";
  * both the root domain and the subdomain. Inside a sheet (visible only in
  * the expanded takeover) it pops history instead: a push to the slot's root
  * would strand the sheet, since slots keep their previous content on soft
- * navigation and a catch-all cannot claim the root path. */
+ * navigation and a catch-all cannot claim the root path. The iOS app hides
+ * it (`data-app-chrome`): its pages sit on a stack with a Back button. */
 export function WlBackLink({ className }: { className?: string }) {
   const wlPath = useWlPath();
   const router = useRouter();
@@ -38,6 +39,7 @@ export function WlBackLink({ className }: { className?: string }) {
     <Link
       href={wlPath()}
       onClick={onClick}
+      data-app-chrome=""
       className={cn(
         "text-sm text-neutral-500 transition-colors hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200",
         className,

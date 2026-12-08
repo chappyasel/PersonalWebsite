@@ -339,6 +339,17 @@ Text size uses `-webkit-text-size-adjust`. `pageZoom` scaled each page
 without reflowing it, so large sizes ran past the right edge. At the largest
 sizes the Lifts title truncates, since the site styles it as one line.
 
+## Native Lifts tab (Owner, 2026-12-07)
+
+The Lifts tab draws the weightlifting dashboard natively
+(`ios/Chappy/Lifts/`), in the site's order: Training History, Featured
+Lifts, Strength Progression, All Workouts and All Exercises. Exercise and
+workout pages stay the live site, pushed on the Lifts stack. The plan, the
+Owner's answers and the gaps are in `docs/plans/ios-native-lifts.md`. The
+site's logic lives in pure modules under `src/app/weightlifting/lib/`, and
+`ios/ChappyTests/LiftsParityTests.swift` checks the port against
+`src/lib/weightlifting/parity/`.
+
 ## Known gaps
 
 - App icon is the site's 512 px tile upscaled to 1024. Needs a real 1024 render.

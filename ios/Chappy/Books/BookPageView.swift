@@ -12,7 +12,7 @@ struct BookPageView: View {
     @State private var holder = BookPageHolder()
 
     var body: some View {
-        let browser = holder.browser(for: page.url)
+        let browser = holder.browser(for: page)
         BookWebView(browser: browser)
             .ignoresSafeArea()
             .background(Color("LaunchBackground").ignoresSafeArea())
@@ -30,6 +30,9 @@ struct BookPageView: View {
     }
 
     private var title: String {
+        if page.stack == .lifts {
+            return LiftsLink.slug(page.url).flatMap { LiftsStore.shared.displayName(slug: $0) } ?? ""
+        }
         guard case .book = BooksLink(page.url) else { return "" }
         let id = page.url.path.split(separator: "/").first.map(String.init) ?? ""
         return BooksStore.shared.book(id: id)?.title ?? ""
@@ -41,9 +44,9 @@ struct BookPageView: View {
 private final class BookPageHolder {
     private var made: BookPageBrowser?
 
-    func browser(for url: URL) -> BookPageBrowser {
+    func browser(for page: BooksPage) -> BookPageBrowser {
         if let made { return made }
-        let browser = BookPageBrowser(url: url)
+        let browser = BookPageBrowser(url: page.url, stack: page.stack)
         made = browser
         return browser
     }
@@ -340,6 +343,8 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
     let webView: WKWebView
     let state = BookPageState()
     private let url: URL
+    /// The native stack this page is on, where a page with no tab pushes.
+    private let stack: BooksPage.Stack
     /// Until the first page commits, its redirects load here.
     private var committed = false
     private var offlineCopy: URL?
@@ -352,8 +357,9 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         return false
     }
 
-    init(url: URL) {
+    init(url: URL, stack: BooksPage.Stack = .books) {
         self.url = url
+        self.stack = stack
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
         config.applicationNameForUserAgent = "ChappyApp/1"
@@ -411,7 +417,13 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
     /// another book goes back here and opens on its own screen.
     private func addressChanged() {
         guard committed, offlineCopy == nil, let current = webView.url,
-              current.path != url.path, let link = BooksLink(current) else { return }
+              current.path != url.path else { return }
+        if stack == .lifts, LiftsLink(current) != nil {
+            if webView.canGoBack { webView.goBack() }
+            LiftsNavigation.shared.open(current)
+            return
+        }
+        guard let link = BooksLink(current) else { return }
         switch link {
         case .shelf:
             BooksNavigation.shared.open(current)
@@ -554,9 +566,14 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
             present(link)
             return
         }
-        // Another section switches to its tab; a page with none (the
-        // manual, the routine) opens on this stack.
-        if !SiteBrowser.show(link) { navigation.push(link) }
+        // Another section switches to its tab (an exercise or workout pushes
+        // on Lifts); a page with none (the manual, the routine) opens on
+        // this stack.
+        if SiteBrowser.show(link) { return }
+        switch stack {
+        case .books: navigation.push(link)
+        case .lifts: LiftsNavigation.shared.push(link)
+        }
     }
 
     private func present(_ link: URL) {

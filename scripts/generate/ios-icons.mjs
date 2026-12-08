@@ -41,6 +41,9 @@ const CONTROLS = [
   // Search rows (UniversalSearchPalette ICONS and source glyphs).
   "House", "Books", "Barbell", "Gear", "User", "Code", "PenNib", "DiceFive",
   "CaretDown", "Scales",
+  // The Lifts dashboard's section headers and Add (WeightliftingDashboard,
+  // StrengthProgressionChart).
+  "Trophy", "ChartLineUp", "CalendarDots", "Plus", "WarningCircle",
   // The room's scene sound (SoundToggle).
   "SpeakerHigh", "SpeakerSlash",
 ];

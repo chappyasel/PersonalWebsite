@@ -189,4 +189,37 @@ selection or PostHog delivery.
 
 ## Gaps and decisions
 
-Filled in after the Owner's answers.
+The Owner's answers (2026-12-07, "yes" to all three):
+
+1. Exercise and workout pages stay the live site, pushed on the Lifts stack
+   the way book pages are. Their native versions are later work.
+2. Headers use SF Rounded, as the site's Lifts page does, not Georgia.
+3. The app adds touch versions of three desktop-only features: the
+   Strength Progression Add picker as a searchable sheet, the sync details
+   on a tap of "Synced 3h ago", and a long press on a calendar day for its
+   categories with Open and Share. The site at phone width is unchanged.
+
+Decided while building:
+
+- One tRPC batch request for the first draw, saved to
+  `Caches/lifts-dashboard.json`, so the tab draws at launch and offline.
+  Pull to refresh. The app fetches it in the background once the first
+  tab is up, instead of preloading the Lifts web view.
+- No ••• menu: Share and Copy Link sit on each row's long press.
+- `deep_page_entered {page: "weightlifting"}` is sent once each time the
+  app comes to the front with Lifts showing, as the site sends it once per
+  visit.
+- All Exercises shows 25 rows, then "Show more exercises" adds 25.
+- Training History's chips light their segments on a tap (the site
+  reacts to the pointer). The touched bar's numbers sit above the chart, so
+  a finger doesn't cover them.
+- The exercise page's `← Chappy's Weightlifting` link carries
+  `data-app-chrome`, so the app hides it behind its own Back button.
+
+Known gaps:
+
+- Exercise and workout pages are web pages (Q1).
+- Swift Charts' axis ticks and padding are close to Recharts', not equal:
+  the vectors check the numbers and words, not the pixels.
+- The PR-count axis on Aggregate is drawn on a scaled share of the value
+  axis, since Swift Charts has one y scale per chart.

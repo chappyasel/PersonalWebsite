@@ -42,14 +42,25 @@ enum ShelfAnalytics {
 
     // MARK: Sending
 
-    private static func send(_ event: String, _ properties: [String: String]) {
+    /// Where an event happened, as posthog-js records the page.
+    struct Page: Sendable {
+        let url: String
+        let host: String
+        let path: String
+
+        static let shelf = Page(url: ShelfURL.origin + "/", host: "books.chappyasel.com", path: "/")
+    }
+
+    /// Sends an event as the site's client would on `page`. Other native
+    /// tabs (`LiftsAnalytics`) send theirs through here.
+    static func send(_ event: String, _ properties: [String: String], page: Page = .shelf) {
         #if targetEnvironment(simulator)
         // Simulator and test runs stay out of the site's numbers.
         if ProcessInfo.processInfo.environment["CHAPPY_ANALYTICS"] != "1" { return }
         #endif
         Task {
             let id = await distinctID()
-            let body = payload(event: event, properties: properties, distinctID: id, now: Date())
+            let body = payload(event: event, properties: properties, distinctID: id, now: Date(), page: page)
             guard let data = try? JSONSerialization.data(withJSONObject: body) else { return }
             var request = URLRequest(url: host)
             request.httpMethod = "POST"
@@ -62,11 +73,13 @@ enum ShelfAnalytics {
 
     /// The capture body: the event, its properties, and the properties
     /// posthog-js adds to every event, with the shelf's address as the page.
-    static func payload(event: String, properties: [String: String], distinctID: String, now: Date) -> [String: Any] {
+    static func payload(
+        event: String, properties: [String: String], distinctID: String, now: Date, page: Page = .shelf
+    ) -> [String: Any] {
         var all: [String: Any] = properties
-        all["$current_url"] = ShelfURL.origin + "/"
-        all["$host"] = "books.chappyasel.com"
-        all["$pathname"] = "/"
+        all["$current_url"] = page.url
+        all["$host"] = page.host
+        all["$pathname"] = page.path
         all["$lib"] = "chappy-ios"
         all["$lib_version"] = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         all["$app_build"] = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
