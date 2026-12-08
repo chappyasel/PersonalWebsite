@@ -267,7 +267,16 @@ page was tried and dropped (Owner, 2026-12-07: "should not be persistent").
 Headers: every bar title is Georgia Bold, large or small
 (`BooksInk.styleBars`), so nothing turns sans as it folds (Owner,
 2026-12-07: "We don't want that ever anywhere with any header"). Search's
-title is pinned at the top left and never folds. Debug builds
+title is pinned at the top left and never folds.
+
+Search's tab (Owner, 2026-12-07: "I really like the separate circle"): on
+iOS 26 the search role draws Search as a circle beside the tab bar, and
+`.searchable` on the TabView folds the bar into one circle beside a bottom
+field. iOS 27 draws the search role as a plain tab with the field at the
+top, so there Search takes the prominent role (the circle), and
+`BottomSearchBar` hides the tab bar on Search and draws the same bottom row
+(the last tab's circle, the field, a cancel circle while typing). The phone
+runs iOS 27.3; check Search on an iOS 27 simulator as well as 26. Debug builds
 take `-ChappySiteOrigin <origin>` to open every web tab on a preview deploy.
 
 Theme is app-wide (`SiteAppearance` in `NativeFeel.swift`): the app reads

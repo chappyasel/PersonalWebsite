@@ -17,6 +17,7 @@ struct SearchView: View {
     var body: some View {
         NavigationStack(path: $navigation.searchPath) {
             SearchList(store: store, open: open)
+                .modifier(BottomSearchBar(query: $store.query))
                 .navigationTitle("Search")
                 .navigationBarTitleDisplayMode(.inline)
                 // The title stays put at the top left, large and serif,
@@ -32,9 +33,6 @@ struct SearchView: View {
                     }
                     .sharedBackgroundVisibility(.hidden)
                 }
-                .searchable(text: $store.query, prompt: SearchLayout.Copy.placeholder)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
                 .navigationDestination(for: AppNavigation.Page.self) {
                     AppPageView(page: $0, musingsLink: $musingsLink)
                 }
