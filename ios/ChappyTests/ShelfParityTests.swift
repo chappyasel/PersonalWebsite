@@ -229,6 +229,9 @@ struct Vectors: Decodable {
         let server: Server
         let modes: [Mode]
         let icons: [String: String]
+        let badges: [String: Badge]
+        struct Badge: Decodable { let light, dark: Colors }
+        struct Colors: Decodable { let bg, fg: [Double] }
     }
 
     struct URLVectors: Decodable {
@@ -381,6 +384,14 @@ struct ShelfVectorTests {
         for (tag, icon) in vectors.tags.icons {
             #expect(ShelfLayout.tagIcon(tag) == icon, "\(tag)")
             #expect(UIImage(named: Icon.bold(icon)) != nil, "no asset for \(icon)")
+        }
+        // And its badge's colours in both themes.
+        let hsl = { (c: TagBadge.HSL) in [c.hue, c.saturation, c.lightness] }
+        for (tag, badge) in vectors.tags.badges {
+            for (dark, want) in [(false, badge.light), (true, badge.dark)] {
+                let got = TagBadge.colors(tag, dark: dark)
+                #expect(hsl(got.bg) == want.bg && hsl(got.fg) == want.fg, "\(tag) dark: \(dark)")
+            }
         }
     }
 

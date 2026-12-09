@@ -129,6 +129,7 @@ private struct ShelfView: View {
     @State private var isVisible = false
     @State private var searching = false
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
     private static let top = "shelf-top"
 
     /// The site's name for the shelf when the large title has room for it
@@ -444,8 +445,8 @@ private struct ShelfView: View {
                     .menuActionDismissBehavior(.disabled)
                 }
                 Section {
-                    // Each row is the site's badge: its icon and the tag,
-                    // with the count on its own line so a long tag fits.
+                    // Each row is the site's badge: its colours and icon as a
+                    // tile, then the tag, with the count on its own line.
                     ForEach(store.filterTags, id: \.tag) { item in
                         Toggle(isOn: Binding(
                             get: { store.filters.tags.contains(item.tag) },
@@ -455,7 +456,7 @@ private struct ShelfView: View {
                         )) {
                             Text(item.tag)
                             if let count = item.count { Text(count) }
-                            Image(item.icon)
+                            Image(uiImage: TagBadge.tile(item.tag, dark: colorScheme == .dark))
                         }
                         .menuActionDismissBehavior(.disabled)
                     }

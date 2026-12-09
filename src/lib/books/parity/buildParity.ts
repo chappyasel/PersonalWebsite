@@ -11,7 +11,11 @@ import {
   UNKNOWN_COLOR_LABEL,
   coverColorLabel,
 } from "~/lib/books/coverColor";
-import { defaultTagOrder, getTagIconName } from "~/lib/books/tagColors";
+import {
+  defaultTagOrder,
+  getTagBadgeHsl,
+  getTagIconName,
+} from "~/lib/books/tagColors";
 
 import { yearHeatmapGrid } from "~/components/ui/yearHeatmapGrid";
 
@@ -451,12 +455,21 @@ export function buildVectors() {
           countLabel: tagCountLabel(tagStats.categoryBreakdown[tag] ?? 0),
         })),
       })),
-      // Every curated tag's badge icon, plus the fallback for one the
-      // curated list lacks.
+      // Every curated tag's badge icon and colours, plus the fallback for
+      // one the curated list lacks.
       icons: Object.fromEntries(
         [...defaultTagOrder, "Unlisted Tag"].map((tag) => [
           tag,
           getTagIconName(tag),
+        ]),
+      ),
+      badges: Object.fromEntries(
+        [...defaultTagOrder, "Unlisted Tag"].map((tag) => [
+          tag,
+          {
+            light: getTagBadgeHsl(tag, "light"),
+            dark: getTagBadgeHsl(tag, "dark"),
+          },
         ]),
       ),
     },
