@@ -1,5 +1,7 @@
+import CoreSpotlight
 import Observation
 import SwiftUI
+import UIKit
 
 @main
 struct ChappyApp: App {
@@ -49,6 +51,17 @@ final class AppNavigation {
     var searchPath: [Page] = []
 
     func showWeight() { showOnSearch(.weight) }
+
+    /// Opens a link from outside the app, such as a Spotlight result, as a
+    /// tap in Search would: its tab, a site page on Search's stack, or Safari.
+    func open(_ url: URL) {
+        if SiteBrowser.show(url) { return }
+        if let host = url.host?.lowercased(), SiteTab.isSiteHost(host) {
+            showOnSearch(.site(url))
+        } else {
+            UIApplication.shared.open(url)
+        }
+    }
 
     /// Shows a site tab, or Musings on Search's stack.
     func show(_ tab: SiteTab) {
@@ -226,6 +239,14 @@ struct RootView: View {
             _ = LiftsNavigation.shared // reads `-ChappyLiftsURL` at launch
             #endif
             SystemsNavigation.openLaunchArgument()
+            // After the room's first load, which the covers would slow.
+            try? await Task.sleep(for: .seconds(10))
+            await SpotlightIndex.refresh()
+        }
+        .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            guard let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+                  let url = SpotlightIndex.link(fromIdentifier: identifier) else { return }
+            navigation.open(url)
         }
         .onOpenURL { url in
             if url.scheme == "chappy", url.host == "weight" {

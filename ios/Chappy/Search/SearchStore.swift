@@ -314,8 +314,8 @@ final class SearchStore {
     }
 
     /// The index, fetched once per launch under the site's cache headers; a
-    /// failed fetch is tried again on the next query.
-    private func loadIndex() async throws -> PublicSearchIndex {
+    /// failed fetch is tried again on the next query. Spotlight shares it.
+    func loadIndex() async throws -> PublicSearchIndex {
         if let indexTask { return try await indexTask.value }
         let task = Task.detached(priority: .userInitiated) { () throws -> PublicSearchIndex in
             let (data, response) = try await URLSession.shared.data(from: SearchLayout.indexURL)
