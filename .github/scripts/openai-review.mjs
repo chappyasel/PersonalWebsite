@@ -12,6 +12,10 @@ const MAX_REVIEWS = Number(process.env.MAX_REVIEWS || 3);
 const FILE_BYTES = 60 * 1024;
 const INPUT_CHARS = 150_000 * 4;
 const MARK = '<!-- openai-review';
+// GitHub refuses a comment over 65,536 characters.
+const COMMENT_CHARS = 60_000;
+// Both tries share this, well under the job's 15-minute timeout.
+const DEADLINE = Date.now() + 9 * 60_000;
 const PRICE = { input: 2, cached: 0.10, output: 10 };
 const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['verdict', 'findings'],
@@ -86,9 +90,10 @@ async function ask(input) {
   let trouble = '';
   for (let attempt = 1; attempt <= 2; attempt++) {
     if (attempt > 1) await new Promise(resolve => setTimeout(resolve, 5_000));
+    if (Date.now() > DEADLINE - 30_000) break;
     let response, text;
     try {
-      response = await fetch('https://api.openai.com/v1/responses', { method: 'POST', body, signal: AbortSignal.timeout(5 * 60_000),
+      response = await fetch('https://api.openai.com/v1/responses', { method: 'POST', body, signal: AbortSignal.timeout(Math.max(1_000, DEADLINE - Date.now())),
         headers: { authorization: `Bearer ${KEY}`, 'content-type': 'application/json' } });
       text = await response.text();
     } catch (error) { trouble = `the request failed: ${error?.message || error}`; continue; }
@@ -97,11 +102,11 @@ async function ask(input) {
     if (response.ok) return json;
     const code = String(json?.error?.code || json?.error?.type || '');
     if (/quota|billing|limit/i.test(code) && response.status === 429 && !/rate_limit/i.test(code))
-      warn(`OpenAI says this key's monthly limit or the credits are spent (${code}); #${PR} not reviewed`);
+      throw new Error(`OpenAI says this key's monthly limit or the credits are spent (${code}).`);
     trouble = `OpenAI answered ${response.status}: ${String(json?.error?.message || text).split('\n')[0].slice(0, 200)}`;
     if (response.status !== 429 && response.status < 500) break;
   }
-  warn(`${trouble}; #${PR} not reviewed`);
+  throw new Error(`${trouble}.`);
 }
 
 function comment(verdict, usage, whole, round) {
@@ -114,22 +119,34 @@ function comment(verdict, usage, whole, round) {
     lines.push(`**${index + 1}. P${f.priority} · \`${f.path}:${f.line}\` · ${f.title}**`, '', f.body, '');
   }
   if (usage) lines.push('', `<sub>${usage.input} input tokens (${usage.cached} cached), ${usage.output} output, about $${cost.toFixed(3)}</sub>`);
-  return redact(lines.join('\n'));
+  let body = redact(lines.join('\n'));
+  if (body.length > COMMENT_CHARS) body = `${body.slice(0, COMMENT_CHARS)}\n\n_The review was longer than a comment holds; the rest is cut._`;
+  return body;
 }
 
 if (!KEY) warn('OPENAI_REVIEW_KEY is not set for this repository; not reviewed');
 const prior = await priorReviews().catch(error => warn(`couldn't read the PR's comments: ${error.message}`));
 if (prior.includes(HEAD)) { console.log(`${HEAD.slice(0, 9)} already has a review`); process.exit(0); }
 if (prior.length >= MAX_REVIEWS) { console.log(`#${PR} already has ${prior.length} reviews, the most a PR gets`); process.exit(0); }
-const built = reviewInput(randomBytes(12).toString('hex'));
+let built;
+try { built = reviewInput(randomBytes(12).toString('hex')); } catch (error) { warn(`git couldn't build the review input: ${String(error?.message || error).split('\n')[0]}`); }
 if (!built.input) { console.log('The PR changes nothing to review'); process.exit(0); }
-const json = await ask(built.input);
-if (json?.status !== 'completed') warn(`OpenAI's answer is ${json?.status ?? 'not a response'}; #${PR} not reviewed`);
+// The comment goes up before the paid call, so a run that fails or stops mid-call still counts toward the cap.
+const round = prior.length + 1;
+const heading = `${MARK} head=${HEAD} -->\n**OpenAI review** (${MODEL}) of ${HEAD.slice(0, 9)}, review ${round} of ${MAX_REVIEWS} for this PR`;
+const placeholder = await github(`/repos/${REPO}/issues/${PR}/comments`, { method: 'POST', body: JSON.stringify({ body: `${heading}: reviewing…` }) })
+  .catch(error => warn(`couldn't post the review comment: ${error.message}`));
+const finish = (/** @type {string} */ body) => github(`/repos/${REPO}/issues/comments/${placeholder.id}`, { method: 'PATCH', body: JSON.stringify({ body }) });
+const fail = async (/** @type {string} */ why) => {
+  await finish(`${heading}: not reviewed. ${redact(why)}`).catch(() => {});
+  warn(why);
+};
+const json = await ask(built.input).catch(error => fail(String(error?.message || error)));
+if (json?.status !== 'completed') await fail(`OpenAI's answer is ${json?.status ?? 'not a response'}.`);
 const text = (json.output || []).filter(item => item?.type === 'message').flatMap(item => item.content || [])
   .filter(part => part?.type === 'output_text').map(part => part.text).join('');
 let verdict;
-try { verdict = JSON.parse(text); } catch { warn(`OpenAI's verdict isn't JSON; #${PR} not reviewed`); }
+try { verdict = JSON.parse(text); } catch { await fail("OpenAI's verdict isn't JSON."); }
 const usage = json.usage ? { input: json.usage.input_tokens || 0, cached: json.usage.input_tokens_details?.cached_tokens || 0, output: json.usage.output_tokens || 0 } : null;
-await github(`/repos/${REPO}/issues/${PR}/comments`, { method: 'POST', body: JSON.stringify({ body: comment(verdict, usage, built.whole, prior.length + 1) }) })
-  .catch(error => warn(`couldn't post the review: ${error.message}`));
+await finish(comment(verdict, usage, built.whole, round)).catch(error => warn(`couldn't post the review: ${error.message}`));
 console.log(`Posted: ${verdict.verdict}, ${verdict.findings?.length || 0} findings${usage ? `, ${usage.input} input tokens (${usage.cached} cached)` : ''}`);

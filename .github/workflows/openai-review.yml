@@ -9,13 +9,14 @@ permissions:
   issues: write
 concurrency:
   group: openai-review-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  # A review under way finishes; only the newest push waits behind it.
+  cancel-in-progress: false
 jobs:
   review:
     # Drafts wait until they're ready. A fork's PR gets no secrets, so it isn't reviewed.
     if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
