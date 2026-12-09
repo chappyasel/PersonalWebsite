@@ -80,9 +80,20 @@ enum TabCrossfade {
     private static var current: Fade?
 
     static func run() {
-        guard let (tabs, pages) = pagesView(),
-              let still = pages.snapshotView(afterScreenUpdates: false) else { return }
+        guard let (tabs, pages) = pagesView(), pages.bounds.size != .zero else { return }
         current?.finish()
+        // A bitmap, not `snapshotView`: that view mirrors the pages live, so
+        // it showed the new page the moment it swapped in.
+        #if DEBUG
+        let drawStart = CACurrentMediaTime()
+        #endif
+        let image = UIGraphicsImageRenderer(bounds: pages.bounds).image { _ in
+            pages.drawHierarchy(in: pages.bounds, afterScreenUpdates: false)
+        }
+        #if DEBUG
+        NSLog("TabCrossfade still drawn in %.1f ms", (CACurrentMediaTime() - drawStart) * 1000)
+        #endif
+        let still = UIImageView(image: image)
         still.frame = pages.frame
         still.isUserInteractionEnabled = false
         tabs.view.insertSubview(still, aboveSubview: pages)
