@@ -10,7 +10,8 @@ import WebKit
 /// the room says it is on screen. The site skips its drawing handoff in this
 /// app (`src/app/components/stacks/boot/nativeShell.ts`) and posts
 /// `{boot: "live" | "fallback"}` to the `chappyRoom` handler when the boot
-/// settles. The cover shows the room as it looked the last time it went live,
+/// settles, with the boot's `failure` on a fallback that failed, which reloads
+/// the page once (`reloadFailedRoom`). The cover shows the room as it looked the last time it went live,
 /// or the site's background before there is one.
 @MainActor
 final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler,
@@ -328,6 +329,27 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         }
     }
 
+    /// When the room's boot last failed and reloaded.
+    private var failedRoomReloadedAt: ContinuousClock.Instant?
+    /// A second failure this soon after a reload stays on the flat page, so a
+    /// slow network or a broken deploy can't reload the room in a loop.
+    private static let failedRoomRetryGap: Duration = .seconds(120)
+
+    /// The room's boot hung, threw, or lost its GPU for good, and the page fell
+    /// back to its flat document. Loads it again behind the cover (Owner,
+    /// 2026-12-08: a Back swipe left Home flat after its 3D never loaded). A
+    /// room that was never going to run (no WebGL, reduced motion) reports no
+    /// failure and isn't reloaded.
+    private func reloadFailedRoom() -> Bool {
+        guard let url = webView.url, isRoom(url) else { return false }
+        let now = ContinuousClock.now
+        if let last = failedRoomReloadedAt, now - last < Self.failedRoomRetryGap { return false }
+        failedRoomReloadedAt = now
+        coverIfRoom(url)
+        webView.reload()
+        return true
+    }
+
     private func liftCover() {
         coverTimeout?.cancel()
         coverTimeout = nil
@@ -410,6 +432,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             roomAnnounced = true
             return
         }
+        if boot == "fallback", body["failure"] is String, message.frameInfo.isMainFrame,
+           reloadFailedRoom() { return }
         liftCover()
         if boot == "live", let url = webView.url, isRoom(url) { snapshotLater(url) }
     }

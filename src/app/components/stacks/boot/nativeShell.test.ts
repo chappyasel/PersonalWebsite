@@ -5,6 +5,7 @@ import {
   installNativeHomeTravel,
   isNativeShell,
   nativeShellAnnounceScript,
+  tellNativeShell,
 } from "./nativeShell";
 
 const APP_AGENT = "Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 ChappyApp/1";
@@ -48,6 +49,31 @@ describe("native shell", () => {
   it("never throws without the app's handler", () => {
     expect(() => runInline(APP_AGENT)).not.toThrow();
     expect(() => runInline(APP_AGENT, { messageHandlers: {} })).not.toThrow();
+  });
+
+  it("tells the app why a fallback has no room, so it can reload a failed boot", () => {
+    const target = globalThis as typeof globalThis & { window?: unknown };
+    const saved = target.window;
+    try {
+      const app = handler();
+      Object.defineProperty(globalThis, "window", {
+        value: { webkit: app.webkit },
+        configurable: true,
+      });
+      tellNativeShell("fallback", 1, "hang");
+      tellNativeShell("fallback", 2);
+      tellNativeShell("live", 3);
+      expect(app.postMessage.mock.calls).toEqual([
+        [{ boot: "fallback", epoch: 1, failure: "hang" }],
+        [{ boot: "fallback", epoch: 2 }],
+        [{ boot: "live", epoch: 3 }],
+      ]);
+    } finally {
+      Object.defineProperty(globalThis, "window", {
+        value: saved,
+        configurable: true,
+      });
+    }
   });
 
   it("offers the Home tab's travel to the app only, until unmounted", () => {
