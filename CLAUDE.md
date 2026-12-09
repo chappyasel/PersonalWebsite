@@ -169,8 +169,8 @@ Schema changes workflow:
 
 - Plans live in `docs/plans/<topic>.md`, and each build review lives beside its
   plan as `docs/plans/<topic>-build-review.md`.
-- Devin reviews every PR automatically, and the lead answers each finding
-  before merge. The deep review is Codex, then a fresh Claude reviewer.
+- The OpenAI review Action (`.github/workflows/openai-review.yml`) comments on
+  every PR, and the lead answers each finding before merge. The deep review is Codex, then a fresh Claude reviewer.
 - A slice waits for the deep review when it touches access control, database
   migrations or imports, or writes to an outside service. Otherwise it is
   on-screen.
