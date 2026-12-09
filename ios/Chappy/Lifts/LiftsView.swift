@@ -126,6 +126,9 @@ private struct LiftsDashboardView: View {
         // own, and with no buttons the bar would only take room, so it's
         // hidden: the tab bar says where you are (Owner, 2026-12-08).
         .navigationTitle(LiftsDashboard.title)
+        // Inline, though hidden: a hidden large title still holds room open
+        // during a bounce, so the page hung low and then snapped up.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .refreshable { await store.refresh() }
         .task { if store.load == .idle { await store.refresh() } }

@@ -364,10 +364,31 @@ Owner's answers and the gaps are in `docs/plans/ios-native-lifts.md`. The
 site's logic lives in pure modules under `src/app/weightlifting/lib/`, and
 `ios/ChappyTests/LiftsParityTests.swift` checks the port against
 `src/lib/weightlifting/parity/`.
+
+## Search fields and bars (Owner, 2026-12-08; #179)
+
+These replace what the older sections above say.
+
+- Search fields: "a few too many places to search". Only the Search tab
+  and Books' magnifying glass have one. `.searchable` sits on the Search
+  tab's content, because on the TabView iOS pins its field atop every tab.
+  `SearchFieldTests` checks each tab.
+- Home: a swipe past the first shelf does nothing in the app ("I'd rather
+  that it just doesn't activate"); the site keeps it (`edgeSearchAllowed`).
+- Bars: Books, Lifts and Systems show no title once scrolled, and no
+  screen but Search fades at the top ("No need for the top fade"). The tab
+  bar keeps its soft fade.
+- A screen that hides its bar still sets
+  `.navigationBarTitleDisplayMode(.inline)`. Without it iOS holds the large
+  title's room open during a bounce, and the page hangs low, then snaps up.
+
 ## Native Systems tab (Owner, 2026-12-07)
 
-The Systems tab draws chappyasel.com/systems in SwiftUI (`ios/Chappy/Systems/`)
-in the Daylight design: the sky band, the five folding sections, the Seven
+The tab opens on the homepage's three Personal Systems cards, and the
+Manual and the Routine are native too (Owner, 2026-12-08; #185). `/manual`,
+`/routine` and their subdomains belong to this tab. Personal Systems draws
+chappyasel.com/systems in SwiftUI (`ios/Chappy/Systems/`) in the Daylight
+design: the sky band, the five folding sections, the Seven
 Layers accordion, dropdowns with status dots, and one bar button with the
 Sections list, Share and Copy Link. Books and site pages it links to open
 live on its stack. `docs/plans/ios-native-systems.md` has the design, the

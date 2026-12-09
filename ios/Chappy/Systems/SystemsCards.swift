@@ -157,36 +157,48 @@ struct SystemsCardsView: View {
     @State private var routine = DocumentStores.routine
     @ScaledMetric(relativeTo: .title) private var glyph: CGFloat = 28
 
+    @State private var navigation = SystemsNavigation.shared
+    private static let top = "cards-top"
+
     private var cards: SystemsManifest.Cards { SystemsCards.manifest }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Image("ph.\(cards.glyph).duotone").resizable()
-                        .frame(width: glyph, height: glyph)
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] * 0.85 }
-                    Text(cards.title)
-                        .font(DaylightInk.serif(.title, bold: true))
-                        .accessibilityAddTraits(.isHeader)
-                }
-                .foregroundStyle(DaylightInk.foreground)
-                .padding(.bottom, 4)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image("ph.\(cards.glyph).duotone").resizable()
+                            .frame(width: glyph, height: glyph)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] * 0.85 }
+                        Text(cards.title)
+                            .font(DaylightInk.serif(.title, bold: true))
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    .foregroundStyle(DaylightInk.foreground)
+                    .padding(.bottom, 4)
 
-                ForEach(cards.order.compactMap(SystemsCards.Key.init(rawValue:)), id: \.self) { key in
-                    Button { SystemsNavigation.shared.show(key) } label: { card(key) }
-                        .buttonStyle(CardPress())
+                    ForEach(cards.order.compactMap(SystemsCards.Key.init(rawValue:)), id: \.self) { key in
+                        Button { SystemsNavigation.shared.show(key) } label: { card(key) }
+                            .buttonStyle(CardPress())
+                    }
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
+                .id(Self.top)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 32)
+            .onChange(of: navigation.cardsToTopRequests) {
+                withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
+            }
         }
         .scrollEdgeEffectHidden(true, for: .top)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .background(GroundWash().ignoresSafeArea())
         // Back's history names the tab; the bar draws nothing (Owner, 2026-12-08).
         .navigationTitle(cards.title)
+        // Inline, though hidden: a hidden large title still holds room open
+        // during a bounce, so the page hung low and then snapped up.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .refreshable {
             async let a: Void = systems.refresh()
@@ -458,7 +470,7 @@ private struct BeatLine: View {
                         colors: [tint(beats[i].isMorning), tint(beats[i + 1].isMorning)],
                         startPoint: .leading, endPoint: .trailing
                     )
-                    .frame(width: step - 16, height: 2)
+                    .frame(width: max(step - 16, 0), height: 2)
                     .offset(x: step * (CGFloat(i) + 0.5) + 8, y: 7)
                 }
                 ForEach(Array(beats.enumerated()), id: \.offset) { i, beat in

@@ -139,10 +139,11 @@ final class DaylightFolds {
     /// An anchor asked for before the page's data was there.
     private var pendingAnchor: String?
     private var seen: Set<String>
-    private let folded: Set<String>
+    private let doc: DaylightDoc
 
     @MainActor init(doc: DaylightDoc, data: SystemsData?) {
-        folded = Set(doc.sectionsFolded)
+        self.doc = doc
+        let folded = Set(doc.sectionsFolded)
         let ids = data?.sections.map(\.id) ?? []
         openSections = Set(ids).subtracting(folded)
         seen = Set(ids)
@@ -158,6 +159,8 @@ final class DaylightFolds {
     /// Sections the data names that nobody has folded or opened yet start in
     /// their default state (a section added in Notion after launch).
     func adopt(_ data: SystemsData) {
+        // Read now, not at launch: the routine folds every essay it has.
+        let folded = Set(doc.sectionsFolded)
         let known = openSections.union(seen)
         for section in data.sections where !known.contains(section.id) && !folded.contains(section.id) {
             openSections.insert(section.id)
