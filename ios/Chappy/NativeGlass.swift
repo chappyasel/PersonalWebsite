@@ -344,11 +344,12 @@ final class GlassSurfaceView: UIView {
 
     private func configure(_ view: UIView, _ part: GlassSurface.Part) {
         switch part {
-        case let .text(_, text):
+        case let .text(rect, text):
             guard let label = view as? UILabel else { return }
             label.numberOfLines = text.wraps ? 0 : 1
             label.lineBreakMode = text.wraps ? .byWordWrapping : .byClipping
-            label.attributedText = Self.attributed(text)
+            let line = text.lineHeight ?? text.size * 1.3
+            label.attributedText = Self.attributed(text, multiline: rect.height > line * 1.5)
         case let .icon(_, name, color):
             guard let image = view as? UIImageView else { return }
             image.image = Icon.image(Icon.bold(name))?.withRenderingMode(.alwaysTemplate)
@@ -372,9 +373,10 @@ final class GlassSurfaceView: UIView {
         }
         switch part {
         case let .text(rect, text):
-            // Native text runs a hair wider than WebKit's at times; the
-            // spare room keeps a single line from clipping.
-            var frame = scaled(rect)
+            // Native text runs a hair wider and taller than WebKit's at
+            // times; the spare room keeps it from clipping, and the label
+            // centres its text in the extra height.
+            var frame = scaled(rect).insetBy(dx: 0, dy: -4)
             let spare: CGFloat = 6
             frame.size.width += spare
             switch text.align {
@@ -388,7 +390,7 @@ final class GlassSurfaceView: UIView {
         }
     }
 
-    private static func attributed(_ text: GlassSurface.GlassText) -> NSAttributedString {
+    private static func attributed(_ text: GlassSurface.GlassText, multiline: Bool) -> NSAttributedString {
         let font = font(text.font, size: text.size, weight: text.weight)
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = text.align
@@ -398,7 +400,9 @@ final class GlassSurfaceView: UIView {
             .foregroundColor: text.color,
             .kern: text.letterSpacing,
         ]
-        if let lineHeight = text.lineHeight, lineHeight > 0 {
+        // One line centres itself in the label, as CSS centres it in its
+        // line box. Only wrapped lines need the page's spacing between them.
+        if multiline, let lineHeight = text.lineHeight, lineHeight > 0 {
             paragraph.minimumLineHeight = lineHeight
             paragraph.maximumLineHeight = lineHeight
             // CSS centres the glyphs in the line; UIKit sits them on its floor.

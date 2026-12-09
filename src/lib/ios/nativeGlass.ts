@@ -158,10 +158,17 @@ function readParts(
   const visit = (element: Element, opacity: number) => {
     for (const child of Array.from(element.childNodes)) {
       if (child.nodeType === Node.TEXT_NODE) {
-        const text = (child.textContent ?? "").replace(/\s+/g, " ").trim();
-        if (!text) continue;
+        // React writes `{index} / {total}` as three text nodes; a run of
+        // them is one piece of text, drawn as one label.
+        if (child.previousSibling?.nodeType === Node.TEXT_NODE) continue;
+        let last: ChildNode = child;
+        while (last.nextSibling?.nodeType === Node.TEXT_NODE)
+          last = last.nextSibling;
         const range = document.createRange();
-        range.selectNodeContents(child);
+        range.setStartBefore(child);
+        range.setEndAfter(last);
+        const text = range.toString().replace(/\s+/g, " ").trim();
+        if (!text) continue;
         const rect = range.getBoundingClientRect();
         if (rect.width < 0.5 || rect.height < 0.5) continue;
         const style = getComputedStyle(element);

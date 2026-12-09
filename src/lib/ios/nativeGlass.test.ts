@@ -137,6 +137,18 @@ describe("native glass", () => {
     ]);
   });
 
+  it("draws a run of text nodes as one label", () => {
+    document.body.innerHTML = `<span data-glass-surface style="color: rgb(255, 255, 255)"></span>`;
+    const span = document.querySelector("span")!;
+    span.append("6", " / ", "6");
+    place(span, rect(0, 0, 60, 44));
+    textAt(rect(10, 12, 40, 18));
+    const [surface] = readGlass(createGlassReader()).surfaces;
+    expect(surface!.parts).toEqual([
+      expect.objectContaining({ kind: "text", text: "6 / 6" }),
+    ]);
+  });
+
   it("skips a surface that is fully transparent", () => {
     document.body.innerHTML = `<div style="opacity: 0"><div data-glass-surface>Hi</div></div>`;
     place(document.querySelector("[data-glass-surface]")!, rect(0, 0, 50, 20));
