@@ -1,5 +1,4 @@
 import Observation
-import QuartzCore
 import SwiftUI
 
 @main
@@ -68,32 +67,41 @@ final class AppNavigation {
 
 /// Crossfades the tabs' pages when the tab changes (Owner, 2026-12-09: "the
 /// page should have a smooth animation between them"). TabView swaps pages in
-/// one frame. A fade added to the view that holds the pages, in the same
-/// commit as the swap, blends the old page into the new one. The tab bar sits
-/// outside that view, so its own selection animation runs as before.
+/// one frame, a frame or more after the selection changes, so a Core
+/// Animation transition added here often missed the swap. Instead a still of
+/// the old page goes over the pages and fades out as the new page arrives
+/// under it. It sits below the tab bar, so the bar's own animation runs as
+/// before.
 @MainActor
 enum TabCrossfade {
-    static let duration: CFTimeInterval = 0.22
+    static let duration: TimeInterval = 0.22
+    private static weak var still: UIView?
 
     static func run() {
-        guard let pages = pagesView() else { return }
-        let fade = CATransition()
-        fade.type = .fade
-        fade.duration = duration
-        fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        pages.layer.add(fade, forKey: "chappyTabCrossfade")
+        guard let (tabs, pages) = pagesView() else { return }
+        still?.removeFromSuperview()
+        guard let next = pages.snapshotView(afterScreenUpdates: false) else { return }
+        next.frame = pages.frame
+        next.isUserInteractionEnabled = false
+        tabs.view.insertSubview(next, aboveSubview: pages)
+        still = next
+        UIView.animate(withDuration: duration, delay: 0, options: [.curveEaseInOut]) {
+            next.alpha = 0
+        } completion: { _ in
+            next.removeFromSuperview()
+        }
     }
 
     /// The child of the tab bar controller's view that holds the selected
     /// page: UIKit's transition view, which swaps one page for the next.
-    private static func pagesView() -> UIView? {
+    private static func pagesView() -> (UITabBarController, UIView)? {
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             for window in scene.windows {
                 guard let tabs = tabBarController(in: window.rootViewController),
                       var page = tabs.selectedViewController?.view else { continue }
                 while let parent = page.superview, parent !== tabs.view { page = parent }
                 guard page.superview === tabs.view, !tabs.tabBar.isDescendant(of: page) else { return nil }
-                return page
+                return (tabs, page)
             }
         }
         return nil
