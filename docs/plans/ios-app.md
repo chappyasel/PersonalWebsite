@@ -378,6 +378,11 @@ These replace what the older sections above say.
 - Bars: Books, Lifts and Systems show no title once scrolled, and no
   screen but Search fades at the top ("No need for the top fade"). The tab
   bar keeps its soft fade.
+- Reading stats is a glass card as tall as its content: the year stepper
+  heads it, with no title, Done button or larger size; a tap outside
+  dismisses it ("you just press elsewhere to dismiss", 2026-12-08).
+- The Daylight pages end on their last section, with no skyline footer:
+  the tab bar is the page's foot (2026-12-08).
 - A screen that hides its bar still sets
   `.navigationBarTitleDisplayMode(.inline)`. Without it iOS holds the large
   title's room open during a bounce, and the page hangs low, then snaps up.

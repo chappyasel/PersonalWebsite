@@ -158,6 +158,7 @@ private struct StatsBody: View {
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
+            .tint(BooksInk.foreground)
             .accessibilityAddTraits(.isHeader)
             if let delta = summary.delta, let text = ReadingStats.deltaText(summary) {
                 Button(text) { scope = delta.prevYear }
