@@ -10,6 +10,7 @@ import {
 import { expandAndClipTouchHalo, resolveTouchHalo } from "../mobile/halos";
 import { listenForLeftEdgeSearch } from "../mobile/leftEdgeSearch";
 import { haptic } from "../mobile/liveness";
+import { edgeSearchAllowed } from "../mobile/roomEdgeMotion";
 import {
   touchSwipeDestination,
   touchSwipeScrollBounds,
@@ -417,6 +418,7 @@ export default function TouchInteractionLayer() {
       const element = state.scrollEl;
       return Boolean(
         element &&
+          edgeSearchAllowed() &&
           state.activeUnit === 0 &&
           !state.dragging &&
           !state.modalOpen &&

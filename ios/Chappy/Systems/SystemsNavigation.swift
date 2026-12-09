@@ -1,8 +1,8 @@
 import Observation
 import SwiftUI
 
-/// A screen pushed on the Systems stack: a book's page or another site page
-/// with no tab of its own (the manual, the routine), live from the site.
+/// A screen pushed on the Systems stack: the manual, the routine, a book's
+/// page, or another site page, live from the site.
 struct SystemsPage: Hashable {
     let url: URL
 }
@@ -76,8 +76,19 @@ final class SystemsNavigation {
 
     private var seen: Set<String> = []
 
-    /// Shows a /systems address: back to the page, then to its anchor.
+    /// Shows a /systems address: back to the page, then to its anchor. The
+    /// manual and the routine open over it; from a page already on this
+    /// stack (the manual's link to the routine) they push, so Back returns.
     func open(_ url: URL) {
+        if SiteTab.isSystemsCompanion(url) {
+            let page = SystemsPage(url: url)
+            if AppNavigation.shared.selection == .site(.systems), !path.isEmpty {
+                path.append(page)
+            } else {
+                path = [page]
+            }
+            return
+        }
         path = []
         guard let anchor = url.fragment, !anchor.isEmpty else {
             scrollToTopRequests += 1
