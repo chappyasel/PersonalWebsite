@@ -42,7 +42,9 @@ struct ReadingStatsSheet: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 20)
-            .padding(.bottom, 24)
+            // The card adds the bottom safe area itself; this evens the
+            // room under the content with the room over the heading.
+            .padding(.bottom, 4)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
         // Scrolls only when larger text makes it taller than the screen.
