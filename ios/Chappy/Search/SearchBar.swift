@@ -11,11 +11,22 @@ import SwiftUI
 /// bottom row.
 struct SystemSearch: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(iOS 27.0, *) {
+        if #available(iOS 27.0, *), !Self.debugNoKeyboard {
             content.tabViewSearchActivation(.searchTabSelection)
         } else {
             content
         }
+    }
+
+    /// `-ChappySearchKeyboard NO` leaves the field closed when Search shows,
+    /// so a simulator capture shows the whole list. Debug builds only.
+    private static var debugNoKeyboard: Bool {
+        #if DEBUG
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        return (arguments["ChappySearchKeyboard"] as? String) == "NO"
+        #else
+        return false
+        #endif
     }
 }
 

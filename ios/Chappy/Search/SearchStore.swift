@@ -187,6 +187,13 @@ final class SearchStore {
             query = value
             schedule()
         }
+        // `-ChappySearchTab YES` opens on the Search tab. It's set after the
+        // tab view first draws, or the tab view still shows Home.
+        if arguments["ChappySearchTab"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                AppNavigation.shared.selection = .search
+            }
+        }
         #endif
     }
 
