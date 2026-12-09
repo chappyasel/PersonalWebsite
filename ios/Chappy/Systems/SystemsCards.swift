@@ -166,17 +166,6 @@ struct SystemsCardsView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Image("ph.\(cards.glyph).duotone").resizable()
-                            .frame(width: glyph, height: glyph)
-                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] * 0.85 }
-                        Text(cards.title)
-                            .font(DaylightInk.serif(.title, bold: true))
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                    .foregroundStyle(DaylightInk.foreground)
-                    .padding(.bottom, 4)
-
                     ForEach(cards.order.compactMap(SystemsCards.Key.init(rawValue:)), id: \.self) { key in
                         Button { SystemsNavigation.shared.show(key) } label: { card(key) }
                             .buttonStyle(CardPress())
@@ -194,12 +183,28 @@ struct SystemsCardsView: View {
         .scrollEdgeEffectHidden(true, for: .top)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .background(GroundWash().ignoresSafeArea())
-        // Back's history names the tab; the bar draws nothing (Owner, 2026-12-08).
+        // The section's heading sits in the bar, large and serif, as Search's
+        // does. A hidden bar here split the bar apart on a swipe back from a
+        // document: its Sections button slid away with the page while the
+        // back button stayed at the screen's edge (Owner, 2026-12-09).
         .navigationTitle(cards.title)
-        // Inline, though hidden: a hidden large title still holds room open
-        // during a bounce, so the page hung low and then snapped up.
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+            ToolbarItem(placement: .topBarLeading) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Image("ph.\(cards.glyph).duotone").resizable()
+                        .frame(width: glyph, height: glyph)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] * 0.85 }
+                    Text(cards.title)
+                        .font(DaylightInk.serif(.title, bold: true))
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .foregroundStyle(DaylightInk.foreground)
+                .fixedSize()
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
         .refreshable {
             async let a: Void = systems.refresh()
             async let b: Void = manual.refresh()

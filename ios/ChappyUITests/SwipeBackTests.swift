@@ -15,9 +15,9 @@ final class SwipeBackTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Personal Systems"].firstMatch.waitForExistence(timeout: 15))
         Thread.sleep(forTimeInterval: 3)
         for _ in 0..<2 {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).press(
-                forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.5)),
-                withVelocity: 120, thenHoldForDuration: 2.5)
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5)).press(
+                forDuration: 0.01, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)),
+                withVelocity: .slow, thenHoldForDuration: 3)
             Thread.sleep(forTimeInterval: 3)
             if !app.navigationBars.buttons.firstMatch.exists { card.tap(); Thread.sleep(forTimeInterval: 3) }
         }
