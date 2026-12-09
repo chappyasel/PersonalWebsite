@@ -367,30 +367,36 @@ final class GlassSurfaceView: UIView {
         }
     }
 
-    /// The page swapped this glass's element for the next one: the old text
-    /// and icons move to a layer of their own and fade out where they stood,
-    /// while the glass springs to the new element's shape (`place`) and the
-    /// new text fades in with the page. (A snapshot of views inside glass
-    /// comes out blank, so the views themselves move.)
+    /// The page swapped this glass's element for the next one: copies of the
+    /// old text and icons fade out where they stood, above the glass, while
+    /// the glass springs to the new element's shape (`place`) and its own
+    /// labels take the new text as the page fades it in. (A snapshot of views
+    /// inside glass comes out blank, and labels added to glass mid-spring
+    /// don't draw until it settles, so the labels stay and copies leave.)
     private func swap() {
         holdGlassUntil = CACurrentMediaTime() + 0.5
-        let old = partViews
-        partViews = []
-        guard let host = superview, scroll.alpha > 0.01 else {
-            old.forEach { $0.removeFromSuperview() }
-            return
-        }
+        guard let host = superview, scroll.alpha > 0.01 else { return }
         let fading = UIView(frame: scroll.convert(scroll.bounds, to: host))
         fading.isUserInteractionEnabled = false
         fading.alpha = scroll.alpha
-        for view in old {
-            guard !(view is GlassPress) else {
-                view.removeFromSuperview()
+        for view in partViews {
+            let copy: UIView
+            if let label = view as? UILabel {
+                let text = UILabel()
+                text.numberOfLines = label.numberOfLines
+                text.lineBreakMode = label.lineBreakMode
+                text.attributedText = label.attributedText
+                copy = text
+            } else if let image = view as? UIImageView {
+                let icon = UIImageView(image: image.image)
+                icon.tintColor = image.tintColor
+                icon.contentMode = image.contentMode
+                copy = icon
+            } else {
                 continue
             }
-            let frame = view.frame.offsetBy(dx: -scroll.contentOffset.x, dy: -scroll.contentOffset.y)
-            fading.addSubview(view)
-            view.frame = frame
+            copy.frame = view.frame.offsetBy(dx: -scroll.contentOffset.x, dy: -scroll.contentOffset.y)
+            fading.addSubview(copy)
         }
         host.insertSubview(fading, aboveSubview: self)
         UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut]) {
