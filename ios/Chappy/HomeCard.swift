@@ -55,6 +55,10 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private var stale = false
     /// The card page has installed `chappyCardShow` and said so.
     private var pageReady = false
+    /// The room's `sheetDismissed` as last heard or set, and a value the card
+    /// set that the room hasn't echoed yet.
+    private var roomKnowsDismissed = false
+    private var toldRoomDismissed: Bool?
     private var retry: Task<Void, Never>?
 
     // MARK: Geometry
@@ -158,6 +162,14 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         }
         setAway(false)
         // The room's home button and keyboard share the dismissed state.
+        // A message the room sent before it heard the card's own change
+        // still carries the old value; wait for the room to catch up.
+        if let told = toldRoomDismissed, roomDismissed != told {
+            if previous?.peek != peek || previous?.slug != slug { settle(to: rest) }
+            return
+        }
+        toldRoomDismissed = nil
+        roomKnowsDismissed = roomDismissed
         if previous != nil, roomDismissed != (rest == .dismissed) {
             if roomDismissed { settle(to: .dismissed) } else { restore() }
         } else if previous?.peek != peek || previous?.slug != slug {
@@ -169,6 +181,8 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     /// and the card's contents reload with it, so they stay as fresh as the room.
     func roomNavigated() {
         stale = true
+        roomKnowsDismissed = false
+        toldRoomDismissed = nil
         setAway(true)
         publish(force: true)
     }
@@ -235,6 +249,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         if body["ready"] != nil {
             pageReady = true
             retry?.cancel()
+            #if DEBUG
+            runDemoIfAsked()
+            #endif
             if let slug = unit?.slug {
                 content.evaluateJavaScript("window.chappyCardShow?.(\(Self.jsString(slug))); null")
             }
@@ -300,7 +317,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private func settle(to next: Rest) {
         let was = rest
         rest = next
-        if (next == .dismissed) != (was == .dismissed) {
+        if (next == .dismissed) != roomKnowsDismissed {
+            roomKnowsDismissed = next == .dismissed
+            toldRoomDismissed = roomKnowsDismissed
             room?.evaluateJavaScript(
                 "window.chappyNativeCard?.setDismissed(\(next == .dismissed)); null"
             ) { _, _ in }
@@ -567,6 +586,32 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     // MARK: Helpers
 
     #if DEBUG
+    private var demoStarted = false
+
+    /// Debug builds launched with `-ChappyCardDemo YES` run the card through
+    /// its moves once the page is ready, for a screen recording: expand,
+    /// collapse, two swipes to the next sections, dismiss, and back.
+    private func runDemoIfAsked() {
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        guard !demoStarted, arguments["ChappyCardDemo"] != nil else { return }
+        demoStarted = true
+        Task { [weak self] in
+            let steps: [(Double, (HomeCard) -> Void)] = [
+                (4, { $0.settle(to: .expanded) }),
+                (3, { $0.settle(to: .peek) }),
+                (2.5, { _ = $0.travel(1) }),
+                (3, { _ = $0.travel(1) }),
+                (3, { $0.settle(to: .dismissed) }),
+                (2.5, { $0.restore() }),
+            ]
+            for (wait, step) in steps {
+                try? await Task.sleep(for: .seconds(wait))
+                guard let self else { return }
+                step(self)
+            }
+        }
+    }
+
     /// Debug builds launched with `-ChappyCardRest expanded|dismissed` open
     /// the card at that rest, for captures without a scripted drag.
     private static var launchRest: Rest? {
