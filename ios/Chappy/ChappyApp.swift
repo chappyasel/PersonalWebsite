@@ -1,4 +1,5 @@
 import Observation
+import QuartzCore
 import SwiftUI
 
 @main
@@ -39,7 +40,9 @@ final class AppNavigation {
         case site(URL)
     }
 
-    var selection: Destination = .site(.home)
+    var selection: Destination = .site(.home) {
+        didSet { if selection != oldValue { TabCrossfade.run() } }
+    }
     var searchPath: [Page] = []
 
     func showWeight() { showOnSearch(.weight) }
@@ -56,6 +59,49 @@ final class AppNavigation {
     private func showOnSearch(_ page: Page) {
         if searchPath != [page] { searchPath = [page] }
         selection = .search
+    }
+}
+
+/// Crossfades the tabs' pages when the tab changes (Owner, 2026-12-09: "the
+/// page should have a smooth animation between them"). TabView swaps pages in
+/// one frame. A fade added to the view that holds the pages, in the same
+/// commit as the swap, blends the old page into the new one. The tab bar sits
+/// outside that view, so its own selection animation runs as before.
+@MainActor
+enum TabCrossfade {
+    static let duration: CFTimeInterval = 0.22
+
+    static func run() {
+        guard let pages = pagesView() else { return }
+        let fade = CATransition()
+        fade.type = .fade
+        fade.duration = duration
+        fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        pages.layer.add(fade, forKey: "chappyTabCrossfade")
+    }
+
+    /// The child of the tab bar controller's view that holds the selected
+    /// page: UIKit's transition view, which swaps one page for the next.
+    private static func pagesView() -> UIView? {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows {
+                guard let tabs = tabBarController(in: window.rootViewController),
+                      var page = tabs.selectedViewController?.view else { continue }
+                while let parent = page.superview, parent !== tabs.view { page = parent }
+                guard page.superview === tabs.view, !tabs.tabBar.isDescendant(of: page) else { return nil }
+                return page
+            }
+        }
+        return nil
+    }
+
+    private static func tabBarController(in controller: UIViewController?) -> UITabBarController? {
+        guard let controller else { return nil }
+        if let tabs = controller as? UITabBarController { return tabs }
+        for child in controller.children {
+            if let tabs = tabBarController(in: child) { return tabs }
+        }
+        return nil
     }
 }
 
