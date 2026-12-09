@@ -62,6 +62,7 @@
     "generate:lifts-parity": "LIFTS_PARITY_UPDATE=1 vitest run src/lib/weightlifting/parity",
     "generate:systems-parity": "SYSTEMS_PARITY_UPDATE=1 vitest run src/lib/systems/parity",
     "generate:ios-icons": "node scripts/generate/ios-icons.mjs",
+    "ios:phone": "zsh scripts/ios/install-phone.sh",
     "generate:scene-objects": "tsx ./scripts/generate/scene-object-notes.ts",
     "generate:github": "tsx ./scripts/generate/github-activity.ts",
     "generate:hdr-accent": "tsx ./scripts/generate/hdr-accent.ts",

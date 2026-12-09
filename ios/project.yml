@@ -9,7 +9,10 @@ settings:
     DEVELOPMENT_TEAM: Q82S7VERUD
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: '0.1'
-    CURRENT_PROJECT_VERSION: '42'
+    # Don't bump this: `pnpm ios:phone` numbers a phone build by main's commit
+    # count and sets CHAPPY_COMMIT. Any other build carries neither.
+    CURRENT_PROJECT_VERSION: '1'
+    CHAPPY_COMMIT: ''
 targets:
   Chappy:
     type: application
@@ -43,6 +46,8 @@ targets:
     info:
       path: Chappy/Info.plist
       properties:
+        # The main commit this was built from; `ota` refuses a build without it.
+        ChappyCommit: $(CHAPPY_COMMIT)
         CFBundleURLTypes:
           - CFBundleURLName: com.chappyasel.site
             CFBundleURLSchemes: [chappy]
