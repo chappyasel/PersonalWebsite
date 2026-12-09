@@ -118,7 +118,7 @@ final class SystemsTabTests: XCTestCase {
 
         // The routine's link to the manual opens on this same stack, not the
         // hidden Books stack: the manual shows, and Back returns to the routine.
-        let manual = app.webViews.links.matching(NSPredicate(format: "label CONTAINS 'Operating Manual'")).firstMatch
+        let manual = app.links.matching(NSPredicate(format: "label CONTAINS 'Operating Manual'")).firstMatch
         XCTAssertTrue(manual.waitForExistence(timeout: 10), "no manual link on the routine page")
         manual.tap()
         // The manual's own opening line, which the routine page doesn't have.
@@ -127,7 +127,7 @@ final class SystemsTabTests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Systems"].isSelected)
         keep("4b-manual-pushed")
         app.navigationBars.buttons.firstMatch.tap()
-        let routineLead = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'infamously early'")).firstMatch
+        let routineLead = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'infamously early'")).firstMatch
         XCTAssertTrue(routineLead.waitForExistence(timeout: 8), "Back didn't return to the routine")
     }
 
