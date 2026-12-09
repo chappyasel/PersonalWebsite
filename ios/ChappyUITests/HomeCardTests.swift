@@ -43,6 +43,26 @@ final class HomeCardTests: XCTestCase {
         XCTAssertEqual(top(title), peekTop, accuracy: 4, "a drag up leaves the pinned card in place")
         keep(app, "2-after-drag-up")
 
+        // A drag on the contents scrolls them inside the still card.
+        let greeting = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS 'taught myself to code'")
+        ).firstMatch
+        if greeting.waitForExistence(timeout: 5) {
+            let before = greeting.frame.minY
+            let body = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 4))
+            body.press(forDuration: 0.05, thenDragTo: body.withOffset(CGVector(dx: 0, dy: -80)),
+                       withVelocity: 300, thenHoldForDuration: 0.3)
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertLessThan(greeting.frame.minY, before - 20, "the contents scroll")
+            XCTAssertEqual(top(title), peekTop, accuracy: 4, "the card stays put while they do")
+            keep(app, "2b-contents-scrolled")
+            body.press(forDuration: 0.05, thenDragTo: body.withOffset(CGVector(dx: 0, dy: 120)),
+                       withVelocity: 600, thenHoldForDuration: 0)
+            Thread.sleep(forTimeInterval: 1)
+        } else {
+            XCTFail("the About card's text isn't in the accessibility tree")
+        }
+
         // Sideways: the next section.
         let before = title.label
         let middle = title.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
