@@ -88,13 +88,29 @@ final class SystemsTabTests: XCTestCase {
         keep("0-routine-stacks")
     }
 
-    /// A flick past the top bounces over more sky, never a strip of paper.
-    func testTopBounceShowsSky() {
-        app.swipeDown(velocity: .fast)
-        keep("bounce-1")
-        keep("bounce-2")
+    /// A flick to the top, and a pull held past it, leave the title where
+    /// it was: on Personal Systems, then on the cards.
+    func testTopBounceSettles() {
+        settles("Personal Systems")
+        app.navigationBars.buttons.firstMatch.tap()
         Thread.sleep(forTimeInterval: 2)
-        keep("bounce-settled")
+        settles("the cards")
+    }
+
+    private func settles(_ screen: String) {
+        let title = app.staticTexts["Personal Systems"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 8))
+        let rest = title.frame.minY
+        app.swipeUp(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertEqual(title.frame.minY, rest, accuracy: 1, "\(screen) settled off its top after a flick")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).press(
+            forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)),
+            withVelocity: .slow, thenHoldForDuration: 1.5)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertEqual(title.frame.minY, rest, accuracy: 1, "\(screen) settled off its top after a pull")
     }
 
     func testAccordionDropdownAndTitleLink() {

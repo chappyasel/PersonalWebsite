@@ -94,8 +94,12 @@ final class SystemsNavigation {
         }
     }
 
-    /// The tab's button tapped while it shows: back to the cards.
+    /// Bumped to scroll the cards back to their top.
+    private(set) var cardsToTopRequests = 0
+
+    /// The tab's button tapped while it shows: back to the cards, then to
+    /// their top.
     func returnToTop() {
-        path = []
+        if path.isEmpty { cardsToTopRequests += 1 } else { path = [] }
     }
 }
