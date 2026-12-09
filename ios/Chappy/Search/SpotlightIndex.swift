@@ -37,15 +37,19 @@ enum SpotlightIndex {
         let digest = digest(books: books, sourceDigest: index.sourceDigest)
         if UserDefaults.standard.string(forKey: digestKey) == digest { return }
 
-        let covers = await coverThumbnails(books)
-        let pictures = await pictureThumbnails(index.documents)
-        let items = books.map { bookItem($0, thumbnail: covers[$0.id]) }
-            + index.documents.compactMap { siteItem($0, thumbnail: $0.image.flatMap { pictures[$0] }) }
+        func items(covers: [String: Data], pictures: [String: Data]) -> [CSSearchableItem] {
+            books.map { bookItem($0, thumbnail: covers[$0.id]) }
+                + index.documents.compactMap { siteItem($0, thumbnail: $0.image.flatMap { pictures[$0] }) }
+        }
 
         let spotlight = CSSearchableIndex.default()
         do {
             try await spotlight.deleteSearchableItems(withDomainIdentifiers: [booksDomain, siteDomain])
-            try await spotlight.indexSearchableItems(items)
+            // Text first: a new install's 340 covers take over a minute.
+            try await spotlight.indexSearchableItems(items(covers: [:], pictures: [:]))
+            let covers = await coverThumbnails(books)
+            let pictures = await pictureThumbnails(index.documents)
+            try await spotlight.indexSearchableItems(items(covers: covers, pictures: pictures))
             UserDefaults.standard.set(digest, forKey: digestKey)
         } catch {
             // The next launch tries again: the digest stays unwritten.
