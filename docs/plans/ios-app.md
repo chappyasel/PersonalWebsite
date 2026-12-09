@@ -445,7 +445,9 @@ natively later, one at a time.
   below the title and blur and fade into the glass at both ends: iOS's soft
   scroll edge under the site's scroll-fade mask (Owner, 2026-12-08: "real
   progressive blur at the top"; 2026-12-09: the title flipped dark with text
-  behind it, and the bottom should fade to match), and a drag down closes it (Owner, 2026-12-08: pinning
+  behind it, and the bottom should fade to match; the fades are 48 deep,
+  not 72, matching the site's sheet, and start 24 up in the header), and a
+  drag down closes it (Owner, 2026-12-08: pinning
   it "defeats the whole purpose"). Tilt never moves it. A sideways swipe
   travels the room, and the X leaves a glass pill that brings it back.
   `HomeCard.pinned` holds it still at peek instead, as #182 does for the
