@@ -733,7 +733,7 @@ final class HomeCardView: UIView {
 
         var close = UIButton.Configuration.plain()
         close.image = Icon.image(Icon.bold("X"))?.withRenderingMode(.alwaysTemplate)
-        close.baseForegroundColor = .secondaryLabel
+        close.baseForegroundColor = .label
         closeButton.configuration = close
         closeButton.accessibilityLabel = "Close"
         closeButton.accessibilityIdentifier = "homeCardClose"
