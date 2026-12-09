@@ -5,7 +5,7 @@
 // The key is OPENAI_REVIEW_KEY, a service-account key with a $50 monthly hard limit in OpenAI's "PR review Action"
 // project, which allows gpt-6.2-sol only. Nothing here prints it.
 import { execFileSync } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 
 const MODEL = process.env.REVIEW_MODEL || 'gpt-6.2-sol';
 const MAX_REVIEWS = Number(process.env.MAX_REVIEWS || 3);
@@ -87,8 +87,9 @@ function reviewInput(token) {
 }
 
 async function ask(input) {
-  const body = JSON.stringify({ model: MODEL, instructions: INSTRUCTIONS, input, store: false,
-    prompt_cache_key: `pr-review:${createHash('sha256').update(`${REPO}#${PR}`).digest('hex').slice(0, 32)}`,
+  // Caching is off: gpt-6.2-sol's implicit cache writes each prompt at 1.25 times the input price and reads it back only
+  // when the whole prompt repeats, which a review never does (Owner, 2026-12-09: 0 cached tokens in 53 land reviews).
+  const body = JSON.stringify({ model: MODEL, instructions: INSTRUCTIONS, input, store: false, prompt_cache_options: { mode: 'explicit' },
     text: { format: { type: 'json_schema', name: 'pr_review', strict: true, schema: SCHEMA } } });
   let trouble = '';
   for (let attempt = 1; attempt <= 2; attempt++) {
