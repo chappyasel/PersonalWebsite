@@ -53,6 +53,7 @@ final class BooksFiltersTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         XCTAssertTrue(first.exists, "the tag list closed after a tap")
         XCTAssertTrue(first.isSelected, "the tapped tag isn't checked")
+        XCTAssertFalse(first.label.contains("ph."), "VoiceOver reads an icon's asset name: \(first.label)")
         keep("2-tag-on")
 
         // Drag the list from below the first row, so the gesture can't land as a tap.

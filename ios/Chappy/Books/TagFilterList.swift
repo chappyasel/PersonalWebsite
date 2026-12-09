@@ -80,6 +80,8 @@ private struct TagFilterRow: View {
                     .frame(width: check, height: check)
                     .foregroundStyle(BooksInk.foreground)
                     .opacity(isOn ? 1 : 0)
+                    // The row says it's selected; the check is only drawn.
+                    .accessibilityHidden(true)
                 TagPill(tag: tag)
                 if let count {
                     // The count keeps its width; a long tag wraps instead.
@@ -114,6 +116,7 @@ struct TagPill: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: glyph, height: glyph)
+                .accessibilityHidden(true)
             // Wraps at large Text Sizes, so "History (Pre-WWII)" keeps the
             // part that tells it from "History (Post-WWII)".
             Text(tag)
