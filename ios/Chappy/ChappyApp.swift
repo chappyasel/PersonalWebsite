@@ -80,9 +80,6 @@ enum TabCrossfade {
     private static var current: Fade?
 
     static func run() {
-        #if DEBUG
-        debugLog("run called: tabs \(pagesView().map { String(describing: type(of: $0.1)) } ?? "none")")
-        #endif
         guard let (tabs, pages) = pagesView(), let page = shownPage(in: pages),
               let still = page.snapshotView(afterScreenUpdates: false) else { return }
         current?.finish()
@@ -173,27 +170,17 @@ enum TabCrossfade {
         }
     }
 
-    /// The child of the tab bar controller's view that holds the selected
-    /// page: UIKit's transition view, which swaps one page for the next.
+    /// The tab bar controller's child that holds the pages (UIKit's
+    /// transition view), the one without the tab bar. When the selection
+    /// changes, UIKit has already made the new tab its selected controller,
+    /// but the old page is still the one in this view.
     private static func pagesView() -> (UITabBarController, UIView)? {
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             for window in scene.windows {
                 guard let tabs = tabBarController(in: window.rootViewController),
-                      var page = tabs.selectedViewController?.view else {
-                    #if DEBUG
-                    debugLog("no tab bar controller under \(String(describing: window.rootViewController.map { type(of: $0) }))")
-                    #endif
-                    continue
-                }
-                #if DEBUG
-                var chain: [String] = []
-                var v: UIView? = page
-                while let x = v { chain.append(String(describing: type(of: x))); v = x.superview }
-                debugLog("chain \(chain.joined(separator: " < ")); tabs.view \(type(of: tabs.view!)) \(tabs.view.subviews.map { String(describing: type(of: $0)) }); tabBar super \(String(describing: tabs.tabBar.superview.map { type(of: $0) })) vc \(type(of: tabs))")
-                #endif
-                while let parent = page.superview, parent !== tabs.view { page = parent }
-                guard page.superview === tabs.view, !tabs.tabBar.isDescendant(of: page) else { return nil }
-                return (tabs, page)
+                      let root = tabs.viewIfLoaded else { continue }
+                guard let pages = root.subviews.first(where: { !tabs.tabBar.isDescendant(of: $0) }) else { return nil }
+                return (tabs, pages)
             }
         }
         return nil
