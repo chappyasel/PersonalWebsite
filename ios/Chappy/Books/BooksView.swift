@@ -180,16 +180,13 @@ private struct ShelfView: View {
                     }
                     if !store.zoomOut {
                         filtersMenu
-                            .popover(isPresented: $showingTags, arrowEdge: .top) {
-                                TagFilterList(store: store)
-                                    .presentationCompactAdaptation(.popover)
-                            }
                     }
                     sortMenu
                     viewMenu
                 }
             }
         }
+        .sheet(isPresented: $showingTags) { TagFilterSheet(store: store) }
         .sheet(item: $statsScope) { scope in
             ReadingStatsSheet(initialScope: scope.id)
         }
@@ -436,10 +433,12 @@ private struct ShelfView: View {
 
     private var filtersMenu: some View {
         Menu {
-            // The tags open as their own list, where each badge fits
-            // beside its count (`TagFilterList`).
+            // The tags open as their own sheet, where each badge fits
+            // beside its count (`TagFilterSheet`). A menu draws its chevron
+            // only on a submenu, so the row ends in the ellipsis Apple uses
+            // for an item that opens another view.
             Button { showingTags = true } label: {
-                Label(ShelfFilterWords.tags, image: Icon.bold("Tag"))
+                Label("\(ShelfFilterWords.tags)\u{2026}", image: Icon.bold("Tag"))
                 if !store.filters.tags.isEmpty { Text(store.filters.tags.joined(separator: ", ")) }
             }
             ForEach(ShelfSwitch.allCases) { toggle in

@@ -26,18 +26,20 @@ final class BooksFiltersTests: XCTestCase {
         add(shot)
     }
 
-    func testTagsSubmenu() {
+    func testTagsSheet() {
+        keep("0-shelf")
         let filters = app.buttons["Filters"].firstMatch
         XCTAssertTrue(filters.waitForExistence(timeout: 15), "no Filters button")
         filters.tap()
         Thread.sleep(forTimeInterval: 1)
-        keep("0-filters")
+        keep("1-filters")
 
-        let tags = app.buttons["Tags"].firstMatch
+        let tags = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tags'")).firstMatch
         XCTAssertTrue(tags.waitForExistence(timeout: 5), "no Tags row")
         tags.tap()
-        Thread.sleep(forTimeInterval: 1)
-        keep("1-tags")
+        Thread.sleep(forTimeInterval: 1.5)
+        keep("2-tags")
+        XCTAssertTrue(app.navigationBars["Tags"].waitForExistence(timeout: 3), "the Tags sheet didn't open")
 
         // The shelf keeps its filters between launches; start with none.
         let clear = app.buttons["Clear Tags"].firstMatch
@@ -46,7 +48,7 @@ final class BooksFiltersTests: XCTestCase {
             Thread.sleep(forTimeInterval: 1)
         }
 
-        // Turning a tag on keeps the list open and checks the row.
+        // Turning a tag on keeps the sheet open and checks the row.
         let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Business Strategy'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5), "no Business Strategy row")
         first.tap()
@@ -54,18 +56,30 @@ final class BooksFiltersTests: XCTestCase {
         XCTAssertTrue(first.exists, "the tag list closed after a tap")
         XCTAssertTrue(first.isSelected, "the tapped tag isn't checked")
         XCTAssertFalse(first.label.contains("ph."), "VoiceOver reads an icon's asset name: \(first.label)")
-        keep("2-tag-on")
+        keep("3-tag-on")
 
-        // Drag the list from below the first row, so the gesture can't land as a tap.
-        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 3))
-            .press(forDuration: 0.1, thenDragTo: first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -2)))
+        // Scrolling the list moves only the list.
+        app.swipeUp()
         Thread.sleep(forTimeInterval: 1)
-        keep("3-tags-scrolled")
+        keep("4-tags-scrolled")
 
         let order = app.buttons["Tag Order"].firstMatch
         XCTAssertTrue(order.waitForExistence(timeout: 3), "no Tag Order control")
         order.tap()
         Thread.sleep(forTimeInterval: 1)
-        keep("4-tag-order")
+        keep("5-tag-order")
+        app.buttons["Natural"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+
+        // Swiping the sheet down closes it, as any sheet does.
+        let bar = app.navigationBars["Tags"]
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05,
+                   thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)),
+                   withVelocity: .slow,
+                   thenHoldForDuration: 0)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertFalse(bar.exists, "the sheet didn't swipe away")
+        keep("6-closed")
     }
 }
