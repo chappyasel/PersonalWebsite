@@ -31,10 +31,13 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     enum Rest { case peek, expanded, dismissed }
 
-    /// The card keeps its resting height in the app, as the room's own card
-    /// does there (`pinned` in PlacardLayer): no vertical drag, no expand.
-    /// The expanded rest stays for a later call to bring it back.
-    static let pinned = true
+    /// Pinned, the card keeps its resting height: no vertical drag, no
+    /// expand, its contents scrolling inside (`pinned` in PlacardLayer, from
+    /// #182). Off, because opening the card with a drag and the spring is the
+    /// point of drawing it natively (Owner, 2026-12-08: "can we not ... open
+    /// it ... that kind of defeats the whole purpose"). Tilt still never moves
+    /// it; only a finger does.
+    static let pinned = false
 
     /// Marks the room page before its scripts run, so it leaves its own sheet
     /// out. A site from before the native card ignores it and keeps its sheet.
@@ -115,6 +118,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         content.isInspectable = true
         SiteAppearance.track(content)
         view.build(content: content)
+        if !Self.pinned { view.titleButton.addTarget(self, action: #selector(toggle), for: .touchUpInside) }
         view.closeButton.addTarget(self, action: #selector(dismiss), for: .touchUpInside)
         view.pill.addTarget(self, action: #selector(restore), for: .touchUpInside)
         view.dim.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(collapse)))
@@ -330,9 +334,11 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             ) { _, _ in }
         }
         // Pinned, the card's contents scroll inside it at its resting height.
-        content.scrollView.isScrollEnabled = next != .dismissed
+        content.scrollView.isScrollEnabled = Self.pinned ? next != .dismissed : next == .expanded
         if next != .expanded || was != .expanded { scrolledSinceExpand = false }
-        if next == .dismissed { content.scrollView.setContentOffset(.zero, animated: false) }
+        if Self.pinned ? next == .dismissed : next != .expanded {
+            content.scrollView.setContentOffset(.zero, animated: was == .expanded)
+        }
         if next == .dismissed || was == .dismissed {
             UIView.animate(withDuration: 0.22, delay: next == .dismissed ? 0.12 : 0,
                            options: [.beginFromCurrentState, .allowUserInteraction]) {
@@ -340,10 +346,13 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
                 if next != .dismissed, !self.away { self.view.card.alpha = 1 }
             }
         }
-        view.titleButton.accessibilityLabel = unit?.label ?? "Section"
+        view.titleButton.accessibilityLabel = Self.pinned
+            ? unit?.label ?? "Section"
+            : "\(next == .expanded ? "Collapse" : "Expand") \(unit?.label ?? "section") section panel"
         animate(to: restingTop(for: next))
     }
 
+    @objc private func toggle() { settle(to: rest == .expanded ? .peek : .expanded) }
     @objc private func collapse() { if rest == .expanded { settle(to: .peek) } }
     @objc private func dismiss() { settle(to: .dismissed) }
     @objc private func restore() {
@@ -598,15 +607,17 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private var demoStarted = false
 
     /// Debug builds launched with `-ChappyCardDemo YES` run the card through
-    /// its moves once the page is ready, for a screen recording: two swipes
-    /// to the next sections, dismiss, and back.
+    /// its moves once the page is ready, for a screen recording: expand,
+    /// collapse, two swipes to the next sections, dismiss, and back.
     private func runDemoIfAsked() {
         let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
         guard !demoStarted, arguments["ChappyCardDemo"] != nil else { return }
         demoStarted = true
         Task { [weak self] in
             let steps: [(Double, (HomeCard) -> Void)] = [
-                (4, { _ = $0.travel(1) }),
+                (4, { $0.settle(to: .expanded) }),
+                (3, { $0.settle(to: .peek) }),
+                (2.5, { _ = $0.travel(1) }),
                 (3, { _ = $0.travel(1) }),
                 (3, { $0.settle(to: .dismissed) }),
                 (2.5, { $0.restore() }),
@@ -619,7 +630,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         }
     }
 
-    /// Debug builds launched with `-ChappyCardRest peek|dismissed` open
+    /// Debug builds launched with `-ChappyCardRest peek|expanded|dismissed` open
     /// the card at that rest, for captures without a scripted drag.
     private static var launchRest: Rest? {
         let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)

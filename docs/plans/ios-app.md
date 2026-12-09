@@ -435,11 +435,13 @@ natively later, one at a time.
 
 - `ios/Chappy/HomeCard.swift`: a `UIGlassEffect` card over Home's web view,
   the tab bar's untinted dark glass in both themes (Owner, 2026-12-08: it
-  read as a different material with a tint). It holds still at its resting
-  height and its contents scroll inside, as #182 made the room's own card do
-  in the app (`HomeCard.pinned`); a sideways swipe travels the room, and the
-  X leaves a glass pill that brings it back. The expanded rest and its drags
-  stay in the code behind `pinned`.
+  read as a different material with a tint). A drag up or a tap on the
+  title opens it with the site sheet's spring; open, its contents scroll and
+  fade under the title, and a drag down closes it (Owner, 2026-12-08: pinning
+  it "defeats the whole purpose"). Tilt never moves it. A sideways swipe
+  travels the room, and the X leaves a glass pill that brings it back.
+  `HomeCard.pinned` holds it still at peek instead, as #182 does for the
+  room's web card in older builds.
 - The room page leaves its own sheet out when `<html>` has
   `data-native-card`, which only this build sets (`HomeCard.script`). Older
   builds and the website keep the web sheet. The room posts
