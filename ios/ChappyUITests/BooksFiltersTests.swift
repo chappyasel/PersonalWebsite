@@ -56,7 +56,7 @@ final class BooksFiltersTests: XCTestCase {
         keep("2-tag-on")
 
         // Drag the list from below the first row, so the gesture can't land as a tap.
-        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 8))
+        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 3))
             .press(forDuration: 0.1, thenDragTo: first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -2)))
         Thread.sleep(forTimeInterval: 1)
         keep("3-tags-scrolled")

@@ -7,6 +7,8 @@ import SwiftUI
 /// the Filters button.
 struct TagFilterList: View {
     @Bindable var store: BooksStore
+    /// Wider at larger Text Sizes, up to what a phone's screen leaves.
+    @ScaledMetric(relativeTo: .footnote) private var width: CGFloat = 300
 
     var body: some View {
         VStack(spacing: 0) {
@@ -58,7 +60,7 @@ struct TagFilterList: View {
                 .padding(.vertical, 10)
             }
         }
-        .frame(width: 300, height: 460)
+        .frame(width: min(width, 370), height: 460)
     }
 }
 
@@ -80,9 +82,11 @@ private struct TagFilterRow: View {
                     .opacity(isOn ? 1 : 0)
                 TagPill(tag: tag)
                 if let count {
+                    // The count keeps its width; a long tag wraps instead.
                     Text(count)
                         .font(BooksInk.serif(.caption))
                         .foregroundStyle(BooksInk.muted)
+                        .fixedSize()
                 }
                 Spacer(minLength: 0)
             }
@@ -110,8 +114,10 @@ struct TagPill: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: glyph, height: glyph)
+            // Wraps at large Text Sizes, so "History (Pre-WWII)" keeps the
+            // part that tells it from "History (Post-WWII)".
             Text(tag)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .font(BooksInk.serif(.footnote))
         .foregroundStyle(fg)
