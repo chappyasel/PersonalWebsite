@@ -1,59 +1,57 @@
 import Charts
 import SwiftUI
 
-/// The site's reading stats popover (`ReadingStatsContent.tsx`) as a sheet:
-/// a year stepper, the year-over-year change, three headline numbers, the
-/// pace line, a bar chart by month or year, and a year's daily heatmap.
-/// The numbers come from `ReadingStats`, a port of the site's.
+/// The site's reading stats popover (`ReadingStatsContent.tsx`) as a glass
+/// card over the shelf: the year stepper heads it, then the year-over-year
+/// change, three headline numbers, the pace line, a bar chart by month or
+/// year, and a year's daily heatmap. The card is as tall as what it shows,
+/// with no title, Done button or larger size (Owner, 2026-12-08: "you just
+/// press elsewhere to dismiss"). The numbers come from `ReadingStats`, a
+/// port of the site's.
 struct ReadingStatsSheet: View {
     @State private var scope: String
     @State private var analytics: ReadingAnalytics?
     @State private var failed = false
     @State private var attempt = 0
-    /// A year opens tall enough for its heatmap.
-    @State private var detent: PresentationDetent
+    /// The card's content height, which sets its one size.
+    @State private var height: CGFloat = 320
     @AppStorage("books-stats-metric") private var metric = ReadingStats.defaultMetric
     @AppStorage("books-stats-mode") private var mode = ReadingStats.defaultMode
-    @Environment(\.dismiss) private var dismiss
 
     init(initialScope: String) {
         _scope = State(initialValue: initialScope)
-        _detent = State(initialValue: initialScope == "all" ? .medium : .large)
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                Group {
-                    if let analytics {
-                        StatsBody(analytics: analytics, scope: $scope, metric: $metric, mode: $mode)
-                    } else if failed {
-                        VStack(spacing: 12) {
-                            Text("Reading stats failed to load.")
-                            Button("Try Again") { attempt += 1 }
-                        }
-                        .font(BooksInk.serif(.body))
-                        .foregroundStyle(BooksInk.muted)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 40)
-                    } else {
-                        ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+        ScrollView {
+            Group {
+                if let analytics {
+                    StatsBody(analytics: analytics, scope: $scope, metric: $metric, mode: $mode)
+                } else if failed {
+                    VStack(spacing: 12) {
+                        Text("Reading stats failed to load.")
+                        Button("Try Again") { attempt += 1 }
                     }
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
-            }
-            .background(BooksInk.background.ignoresSafeArea())
-            .navigationTitle("Reading Stats")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Label("Done", image: Icon.bold("Check")) }
+                    .font(BooksInk.serif(.body))
+                    .foregroundStyle(BooksInk.muted)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 40)
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(.vertical, 60)
                 }
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+            // The card adds the bottom safe area itself; this evens the
+            // room under the content with the room over the heading.
+            .padding(.bottom, 4)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
-        .presentationDetents([.medium, .large], selection: $detent)
-        .presentationBackground(BooksInk.background)
+        // Scrolls only when larger text makes it taller than the screen.
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.hidden)
+        .animation(.easeInOut(duration: 0.25), value: height)
         .task(id: attempt) {
             failed = false
             do {
@@ -135,7 +133,6 @@ private struct StatsBody: View {
                 YearHeatmapView(year: year)
             }
         }
-        .padding(.top, 8)
         .animation(.easeInOut(duration: 0.2), value: scope)
         .sensoryFeedback(.selection, trigger: scope)
         .sensoryFeedback(.selection, trigger: metric)
@@ -145,16 +142,16 @@ private struct StatsBody: View {
     private func header(_ summary: ReadingStats.Summary) -> some View {
         let back = ReadingStats.step(summary.years, scope: scope, forward: false)
         let forward = ReadingStats.step(summary.years, scope: scope, forward: true)
-        return HStack {
+        return VStack(spacing: 4) {
             HStack(spacing: 4) {
                 Button { if let back { scope = back } } label: {
                     Label("Previous Year", image: Icon.bold("CaretLeft"))
                 }
                     .disabled(back == nil)
                 Text(ReadingStats.scopeTitle(scope))
-                    .font(BooksInk.serif(.headline, bold: true))
+                    .font(BooksInk.serif(.title3, bold: true))
                     .foregroundStyle(BooksInk.foreground)
-                    .frame(minWidth: 72)
+                    .frame(minWidth: 88)
                     .contentTransition(.numericText())
                 Button { if let forward { scope = forward } } label: {
                     Label(forward == "all" ? "All Time" : "Next Year", image: Icon.bold("CaretRight"))
@@ -163,7 +160,8 @@ private struct StatsBody: View {
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
-            Spacer()
+            .tint(BooksInk.foreground)
+            .accessibilityAddTraits(.isHeader)
             if let delta = summary.delta, let text = ReadingStats.deltaText(summary) {
                 Button(text) { scope = delta.prevYear }
                     .font(BooksInk.serif(.footnote, bold: true))
