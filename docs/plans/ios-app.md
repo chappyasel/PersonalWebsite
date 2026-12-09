@@ -466,6 +466,29 @@ natively later, one at a time.
   while the room boots, which hasn't been checked against the room's
   quality learning.
 
+## Native glass overlays (Owner, 2026-12-08; #191)
+
+The Owner asked for native glass wherever the site draws CSS glass. The app
+draws each glass control itself above the page, since glass can't sit under
+web text in one web view.
+
+- The app sets `data-native-glass` on <html>. An element marked
+  `data-glass-surface` is hidden there, and `src/lib/ios/nativeGlass.ts` posts
+  its frame, text, icons, fills and tap targets on `chappyGlass` each frame.
+  `ios/Chappy/NativeGlass.swift` draws them in `UIGlassEffect` and clicks the
+  page's element on a tap.
+- New glass opts in with `data-glass-surface`, and each icon in it with
+  `data-glass-icon="<Phosphor name>"`. Add the name to `ios-icons.mjs`; the
+  test fails on a missing icon.
+- Marked so far: the photo viewer (close, caption, link, pager), prop
+  captions and their link, portal and globe labels, the 2D room's notice and
+  object labels.
+- Not yet: hover-only tooltips (rail, Field Notes trigger), glass inside the
+  native card's `/app/card` page (talk cards, stats cards), and sheet
+  controls, which phones never show.
+- `NativeGlassTests` checks the pager and X with real taps. Debug builds take
+  `-ChappyRoomScript <js>`, run once the room is live, to open a state.
+
 ## Known gaps
 
 - App icon is the site's 512 px tile upscaled to 1024. Needs a real 1024 render.

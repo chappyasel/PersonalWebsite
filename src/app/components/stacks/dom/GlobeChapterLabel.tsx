@@ -99,6 +99,7 @@ export default function GlobeChapterLabel() {
           "--portal-label-opacity": visible ? "1" : "0",
         } as React.CSSProperties
       }
+      data-glass-surface=""
       className="field-notes-glass-tooltip pointer-events-none fixed z-30 w-max max-w-[min(300px,calc(100vw-24px))] rounded-2xl border px-3.5 py-2.5 backdrop-blur-xl backdrop-saturate-150"
     >
       <span className="flex min-w-0 items-center gap-2 text-left font-serif text-[14px] leading-[1.25]">
@@ -130,6 +131,7 @@ export default function GlobeChapterLabel() {
         </span>
         {chapter && (
           <ArrowSquareOutIcon
+            data-glass-icon="ArrowSquareOut"
             size={15}
             weight="bold"
             className="shrink-0 self-center"

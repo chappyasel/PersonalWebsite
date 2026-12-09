@@ -71,9 +71,19 @@ export function IllustrationObjectLabel({
       </span>
       {label.action &&
         (label.external ? (
-          <ArrowSquareOutIcon aria-hidden size={15} className="shrink-0" />
+          <ArrowSquareOutIcon
+            aria-hidden
+            data-glass-icon="ArrowSquareOut"
+            size={15}
+            className="shrink-0"
+          />
         ) : (
-          <ArrowsOutIcon aria-hidden size={15} className="shrink-0" />
+          <ArrowsOutIcon
+            aria-hidden
+            data-glass-icon="ArrowsOut"
+            size={15}
+            className="shrink-0"
+          />
         ))}
     </>
   );
@@ -173,6 +183,7 @@ export function IllustrationObjectLabel({
                 )
               : 16,
         }}
+        data-glass-surface=""
         className="field-notes-glass-tooltip room-illustration-object-label z-30 w-max max-w-[240px] rounded-2xl px-3.5 py-2.5 font-serif text-sm leading-[1.25]"
         onInteractOutside={(event) => {
           if (

@@ -70,6 +70,10 @@ const CONTROLS = [
   // Home's room card: each unit's title (stacks/data.ts UNITS) and the
   // collapsed pill's caret (PlacardLayer).
   "MicrophoneStage", "CaretUp",
+  // Glass the app draws natively over the room (data-glass-icon, see
+  // src/lib/ios/nativeGlass.ts): the photo viewer, captions and labels.
+  "X", "ArrowLeft", "ArrowRight", "ArrowUpRight", "ArrowSquareOut",
+  "ArrowsOut", "ArrowClockwise", "WarningCircle",
 ];
 const CONTROL_SIZE = 18;
 
