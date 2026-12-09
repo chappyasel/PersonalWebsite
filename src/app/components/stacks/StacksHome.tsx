@@ -25,11 +25,13 @@ import {
 
 import { type HomepageBootOutcome, captureOnce } from "~/lib/analytics";
 
+import { installNativeHomeTravel } from "./boot/nativeShell";
 import { useWorldBoot } from "./boot/useWorldBoot";
 import { WORLD_BOOT_POLICY } from "./boot/worldBootPolicy";
 import { worldBoot } from "./boot/worldBootSession";
 import { type StacksData, type StacksSlots, UNITS } from "./data";
 import PlacardLayer from "./dom/PlacardLayer";
+import { travelToSection } from "./dom/StacksSectionLink";
 import UnitRail from "./dom/UnitRail";
 import VisionRideControls from "./dom/VisionRideControls";
 import { usePhotoViewerChrome } from "./dom/usePhotoViewerChrome";
@@ -378,6 +380,15 @@ export default function StacksHome({
     ).render?.preload?.();
     void (StacksCanvas as unknown as { preload?: () => void }).preload?.();
   }, []);
+
+  // The app's Home tab, tapped while it shows, travels back to About.
+  useEffect(
+    () =>
+      installNativeHomeTravel(() =>
+        travelToSection(UNITS.findIndex((unit) => unit.slug === "about")),
+      ),
+    [],
+  );
 
   useEffect(() => {
     if (boot.status === "ineligible" && boot.ineligibility) {

@@ -174,6 +174,19 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// The tab's button tapped while it shows: back to the tab's first page,
     /// then to the top, as iOS apps do.
     func returnToTop() {
+        // The room travels back to its first shelf itself, animated, when
+        // it's live (`installNativeHomeTravel` on the site).
+        if let url = webView.url, isRoom(url) {
+            webView.evaluateJavaScript("window.chappyRoomHome?.() === true") { [weak self] result, _ in
+                guard (result as? Bool) != true else { return }
+                self?.returnThroughHistory()
+            }
+            return
+        }
+        returnThroughHistory()
+    }
+
+    private func returnThroughHistory() {
         if let first = webView.backForwardList.backList.first {
             webView.go(to: first)
             return
