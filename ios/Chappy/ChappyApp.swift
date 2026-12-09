@@ -100,6 +100,7 @@ enum TabCrossfade {
         return view === pages ? nil : view
     }
 
+    @MainActor
     private final class Fade: NSObject {
         let still: UIView
         weak var pages: UIView?
