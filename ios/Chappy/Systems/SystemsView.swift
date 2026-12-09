@@ -65,7 +65,9 @@ struct DaylightPageView: View {
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 44)
-                        Horizon().padding(.top, 80)
+                        // No skyline footer (the site's SkyFooter): the tab
+                        // bar is the page's foot in the app (Owner, 2026-12-08).
+                        .padding(.bottom, 48)
                     }
                 } else {
                     ContentUnavailableView {
@@ -204,21 +206,6 @@ struct GroundWash: View {
             ],
             startPoint: .top, endPoint: .bottom
         )
-    }
-}
-
-/// The skyline standing on the ground under the last section (`SkyFooter`),
-/// half a pan cycle out from the hero's.
-private struct Horizon: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        GeometryReader { geometry in
-            Skyline(viewport: geometry.size.width, phase: 200, reduceMotion: reduceMotion, moonLift: 22)
-        }
-        .frame(height: max(UIScreen.main.bounds.width * 1.5, 900) * 149.2 / 1440)
-        .padding(.top, 48)
-        .accessibilityHidden(true)
     }
 }
 

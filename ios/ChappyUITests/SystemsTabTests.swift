@@ -116,6 +116,13 @@ final class SystemsTabTests: XCTestCase {
         XCTAssertEqual(title.frame.minY, rest, accuracy: 1, "\(screen) settled off its top after a pull")
     }
 
+    /// The page ends on its last section, with no skyline footer.
+    func testPageFoot() {
+        for _ in 0..<12 { app.swipeUp(velocity: .fast) }
+        Thread.sleep(forTimeInterval: 1.5)
+        keep("page-foot")
+    }
+
     func testAccordionDropdownAndTitleLink() {
         let foundations = button("Foundations")
         scrollTo(foundations)
