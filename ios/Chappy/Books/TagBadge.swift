@@ -1,7 +1,6 @@
 import UIKit
 
-/// A tag's badge colours and its menu tile: the badge's tint behind the
-/// tag's icon in the darker shade, as the site's `TagBadge` pill draws it
+/// A tag's badge colours, as the site's `TagBadge` pill draws them
 /// (`src/lib/books/tagColors.ts`).
 enum TagBadge {
     /// Hue, saturation and lightness, each as the site writes it (0-360, 0-100, 0-100).
@@ -38,44 +37,6 @@ enum TagBadge {
             HSL(hue: hue, saturation: saturation, lightness: dark ? 87 : 28)
         )
     }
-
-    /// The tag as a menu row's title. A menu hyphenates a long tag it
-    /// wraps ("Clinical Psycholo-gy"), so word joiners between the letters
-    /// leave the spaces as the only breaks. VoiceOver reads the tag as is.
-    static func menuTitle(_ tag: String) -> String {
-        tag.split(separator: " ", omittingEmptySubsequences: false)
-            .map { $0.map(String.init).joined(separator: "\u{2060}") }
-            .joined(separator: " ")
-    }
-
-    /// The tag's menu image: a rounded tile in the badge's background, a
-    /// faint outline in the glyph's colour (the pill's 30% border), and the
-    /// icon. Kept in its own colours, as a menu tints template images.
-    @MainActor
-    static func tile(_ tag: String, dark: Bool) -> UIImage {
-        let key = "\(tag)|\(dark)"
-        if let cached = tiles[key] { return cached }
-        let (bg, fg) = colors(tag, dark: dark)
-        let size = CGSize(width: 24, height: 24)
-        let image = UIGraphicsImageRenderer(size: size).image { _ in
-            let rect = CGRect(origin: .zero, size: size).insetBy(dx: 0.5, dy: 0.5)
-            let tile = UIBezierPath(roundedRect: rect, cornerRadius: 6)
-            bg.color.setFill()
-            tile.fill()
-            fg.color.withAlphaComponent(0.3).setStroke()
-            tile.lineWidth = 1
-            tile.stroke()
-            if let glyph = UIImage(named: Icon.bold(ShelfLayout.tagIcon(tag)))?
-                .withTintColor(fg.color, renderingMode: .alwaysOriginal) {
-                let side = 14.0
-                glyph.draw(in: CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side))
-            }
-        }.withRenderingMode(.alwaysOriginal)
-        tiles[key] = image
-        return image
-    }
-
-    @MainActor private static var tiles: [String: UIImage] = [:]
 
     private static let gray: Set = ["History (Pre-WWII)", "History (Post-WWII)", "Biographies"]
 

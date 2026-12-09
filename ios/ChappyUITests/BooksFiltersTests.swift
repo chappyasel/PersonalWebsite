@@ -1,6 +1,6 @@
 import XCTest
 
-/// The Books shelf's Filters menu and its Tags submenu. Each step keeps a
+/// The Books shelf's Filters menu and its tag list. Each step keeps a
 /// screenshot for the Verify page.
 final class BooksFiltersTests: XCTestCase {
     private var app: XCUIApplication!
@@ -39,24 +39,32 @@ final class BooksFiltersTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         keep("1-tags")
 
-        // Turning a tag on keeps the submenu open and marks the row.
+        // The shelf keeps its filters between launches; start with none.
+        let clear = app.buttons["Clear Tags"].firstMatch
+        if clear.exists {
+            clear.tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+
+        // Turning a tag on keeps the list open and checks the row.
         let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Business Strategy'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5), "no Business Strategy row")
         first.tap()
         Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(first.exists, "the tag list closed after a tap")
+        XCTAssertTrue(first.isSelected, "the tapped tag isn't checked")
         keep("2-tag-on")
 
-        app.swipeUp(velocity: .slow)
+        // Drag the list from below the first row, so the gesture can't land as a tap.
+        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 8))
+            .press(forDuration: 0.1, thenDragTo: first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -2)))
         Thread.sleep(forTimeInterval: 1)
         keep("3-tags-scrolled")
 
-        let order = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tag Order'")).firstMatch
-        app.swipeDown(velocity: .fast)
-        Thread.sleep(forTimeInterval: 0.5)
-        if order.waitForExistence(timeout: 3) {
-            order.tap()
-            Thread.sleep(forTimeInterval: 1)
-            keep("4-tag-order")
-        }
+        let order = app.buttons["Tag Order"].firstMatch
+        XCTAssertTrue(order.waitForExistence(timeout: 3), "no Tag Order control")
+        order.tap()
+        Thread.sleep(forTimeInterval: 1)
+        keep("4-tag-order")
     }
 }

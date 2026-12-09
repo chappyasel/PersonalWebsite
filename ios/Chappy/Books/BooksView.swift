@@ -129,7 +129,7 @@ private struct ShelfView: View {
     @State private var isVisible = false
     @State private var searching = false
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.colorScheme) private var colorScheme
+    @State private var showingTags = false
     private static let top = "shelf-top"
 
     /// The site's name for the shelf when the large title has room for it
@@ -178,7 +178,13 @@ private struct ShelfView: View {
                     Button { searching = true } label: {
                         Label("Search", image: Icon.bold("MagnifyingGlass"))
                     }
-                    if !store.zoomOut { filtersMenu }
+                    if !store.zoomOut {
+                        filtersMenu
+                            .popover(isPresented: $showingTags, arrowEdge: .top) {
+                                TagFilterList(store: store)
+                                    .presentationCompactAdaptation(.popover)
+                            }
+                    }
                     sortMenu
                     viewMenu
                 }
@@ -430,39 +436,11 @@ private struct ShelfView: View {
 
     private var filtersMenu: some View {
         Menu {
-            Menu {
-                Section {
-                    Picker(selection: $store.tagSortMode) {
-                        ForEach(TagSortMode.allCases) { mode in
-                            Label(mode.label, image: mode.icon).tag(mode)
-                        }
-                    } label: {
-                        Text("Tag Order")
-                        Text(store.tagSortMode.label)
-                        Image(store.tagSortMode.icon)
-                    }
-                    .pickerStyle(.menu)
-                    .menuActionDismissBehavior(.disabled)
-                }
-                Section {
-                    // Each row is the site's badge: its colours and icon as a
-                    // tile, then the tag. The site's count stays off: a menu
-                    // can only put it on a second line, which doubles each row.
-                    ForEach(store.filterTags, id: \.self) { tag in
-                        Toggle(isOn: Binding(
-                            get: { store.filters.tags.contains(tag) },
-                            set: { on in
-                                if on != store.filters.tags.contains(tag) { store.filters.toggle(tag) }
-                            }
-                        )) {
-                            Text(TagBadge.menuTitle(tag))
-                            Image(uiImage: TagBadge.tile(tag, dark: colorScheme == .dark))
-                        }
-                        .menuActionDismissBehavior(.disabled)
-                    }
-                }
-            } label: {
+            // The tags open as their own list, where each badge fits
+            // beside its count (`TagFilterList`).
+            Button { showingTags = true } label: {
                 Label(ShelfFilterWords.tags, image: Icon.bold("Tag"))
+                if !store.filters.tags.isEmpty { Text(store.filters.tags.joined(separator: ", ")) }
             }
             ForEach(ShelfSwitch.allCases) { toggle in
                 Toggle(isOn: Binding(

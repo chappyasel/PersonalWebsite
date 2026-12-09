@@ -168,9 +168,10 @@ final class BooksStore {
         ascending = field.defaultAscending
     }
 
-    /// The filter list's tags in the picked order.
-    var filterTags: [String] {
+    /// The filter list's tags in the picked order, each with its count label.
+    var filterTags: [(tag: String, count: String?)] {
         ShelfLayout.filterTags(tagStats.tags, mode: tagSortMode, counts: tagStats.counts)
+            .map { ($0, ShelfLayout.tagCountLabel(tagStats.counts[$0] ?? 0)) }
     }
 
     /// The shelf's address parameters as the site would write them.
