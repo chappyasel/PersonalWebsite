@@ -39,7 +39,7 @@ const redact = (/** @type {string} */ text) => (KEY ? text.split(KEY).join('[key
 const git = (/** @type {string[]} */ args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 
 async function github(path, init = {}) {
-  const response = await fetch(`https://api.github.com${path}`, { ...init, headers: { authorization: `Bearer ${GH_TOKEN}`,
+  const response = await fetch(`https://api.github.com${path}`, { ...init, signal: AbortSignal.timeout(30_000), headers: { authorization: `Bearer ${GH_TOKEN}`,
     accept: 'application/vnd.github+json', 'content-type': 'application/json', 'x-github-api-version': '2022-11-28' } });
   if (!response.ok) throw new Error(`GitHub ${init.method || 'GET'} ${path} answered ${response.status}`);
   return response.json();
@@ -50,8 +50,8 @@ async function priorReviews() {
   for (let page = 1; page <= 10; page++) {
     const batch = await github(`/repos/${REPO}/issues/${PR}/comments?per_page=100&page=${page}`);
     for (const comment of batch) {
-      const head = /<!-- openai-review head=([0-9a-f]{40})/.exec(comment.body || '')?.[1];
-      if (head && comment.user?.type === 'Bot') found.push(head);
+      const head = /^<!-- openai-review head=([0-9a-f]{40}) -->/.exec(comment.body || '')?.[1];
+      if (head && comment.user?.login === 'github-actions[bot]') found.push(head);
     }
     if (batch.length < 100) break;
   }
@@ -69,7 +69,10 @@ function reviewInput(token) {
   for (const { added, removed, path } of rows) {
     if (added === '-' && removed === '-') continue;
     let size;
-    try { size = Number(git(['cat-file', '-s', `${HEAD}:${path}`]).trim()); } catch { continue; }
+    try {
+      if (git(['cat-file', '-t', `${HEAD}:${path}`]).trim() !== 'blob') continue;
+      size = Number(git(['cat-file', '-s', `${HEAD}:${path}`]).trim());
+    } catch { continue; }
     if (size >= FILE_BYTES) continue;
     files.push(`### ${path}\n${git(['cat-file', 'blob', `${HEAD}:${path}`])}`);
   }
@@ -119,7 +122,7 @@ function comment(verdict, usage, whole, round) {
     lines.push(`**${index + 1}. P${f.priority} · \`${f.path}:${f.line}\` · ${f.title}**`, '', f.body, '');
   }
   if (usage) lines.push('', `<sub>${usage.input} input tokens (${usage.cached} cached), ${usage.output} output, about $${cost.toFixed(3)}</sub>`);
-  let body = redact(lines.join('\n'));
+  let body = redact(lines.join('\n')).replace(/@(?=[A-Za-z0-9])/g, '@\u200b');
   if (body.length > COMMENT_CHARS) body = `${body.slice(0, COMMENT_CHARS)}\n\n_The review was longer than a comment holds; the rest is cut._`;
   return body;
 }
