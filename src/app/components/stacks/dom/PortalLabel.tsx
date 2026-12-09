@@ -441,6 +441,7 @@ export default function PortalLabel() {
     <div
       ref={node}
       data-stacks-portal-label
+      data-glass-surface=""
       inert={!visible}
       style={
         {
@@ -513,9 +514,19 @@ export default function PortalLabel() {
         </span>
         <span className="flex shrink-0 items-center self-center text-[15px]">
           {shown.arrow === "external" ? (
-            <ArrowSquareOutIcon aria-hidden="true" size={15} weight="bold" />
+            <ArrowSquareOutIcon
+              aria-hidden="true"
+              data-glass-icon="ArrowSquareOut"
+              size={15}
+              weight="bold"
+            />
           ) : (
-            <ArrowsOutIcon aria-hidden="true" size={15} weight="bold" />
+            <ArrowsOutIcon
+              aria-hidden="true"
+              data-glass-icon="ArrowsOut"
+              size={15}
+              weight="bold"
+            />
           )}
         </span>
       </Button>

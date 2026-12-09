@@ -12,6 +12,7 @@ import { booksHistoryBootstrapScript } from "./components/route-transition-proto
 import "./components/route-transition-prototype/prototype.css";
 import { ResidentRoomHost } from "./components/stacks/room/ResidentRoomHost";
 import { InlineBookPreviewProvider } from "~/components/books/InlineBookPreviewProvider";
+import { NativeGlassBridge } from "~/components/ios/NativeGlassBridge";
 import { UniversalSearchController } from "~/components/universal-search/UniversalSearchController";
 
 import { HOMEPAGE_DESCRIPTION } from "./homeMetadata";
@@ -139,6 +140,7 @@ export default function RootLayout({
           <FontProvider>
             <UniversalSearchController />
             <AnalyticsRouteTracker />
+            <NativeGlassBridge />
             <RouteTransitionPrototypeGate />
             <InlineBookPreviewProvider>
               <ResidentRoomHost />

@@ -82,6 +82,14 @@
   --stacks-desktop-content-left: calc(var(--stacks-desktop-rail-left) + 1rem);
 }
 
+/* The iOS app draws each glass surface itself, in Liquid Glass, from what
+   src/lib/ios/nativeGlass.ts reads off these elements every frame. They keep
+   their layout so they can still be measured, but the page doesn't paint
+   them. The website, and app builds without the flag, keep the CSS glass. */
+html[data-native-glass] [data-glass-surface] {
+  visibility: hidden !important;
+}
+
 /* Homepage cards share corner highlights in the scene and flat layout.
    Scene-specific fills and backdrop filters stay with the placards. */
 :where(

@@ -36,6 +36,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     private var roomAnnounced = false
     /// Home's section card, in native glass over the room (`HomeCard`).
     private var card: HomeCard?
+    /// The page's glass controls, drawn natively above it (`NativeGlass`).
+    private let glass: NativeGlass
 
     private init(tab: SiteTab) {
         self.tab = tab
@@ -45,6 +47,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         config.applicationNameForUserAgent = "ChappyApp/1"
         webView = WKWebView(frame: .zero, configuration: config)
         view = BrowserView(webView: webView)
+        glass = NativeGlass(webView: webView)
         super.init()
         // The content controller holds this handler strongly. Browsers live as
         // long as the app, so the cycle is never collected anyway.
@@ -56,6 +59,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         if tab != .home { config.userContentController.addUserScript(TextSize.script) }
         if let font = SiteFont.script { config.userContentController.addUserScript(font) }
         config.userContentController.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
+        config.userContentController.addUserScript(NativeGlass.script)
+        config.userContentController.add(glass, name: NativeGlass.handler)
+        view.addGlass(glass.view)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -120,6 +126,23 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         return nil
         #endif
     }
+
+    #if DEBUG
+    private var launchScriptRan = false
+
+    /// Debug builds launched with `-ChappyRoomScript <js>` run it once, a
+    /// second after the room first goes live, so a check can open the room
+    /// in a given state (a photo, a caption) without taps.
+    private func runLaunchScript() {
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        guard !launchScriptRan, let script = arguments["ChappyRoomScript"] as? String else { return }
+        launchScriptRan = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            self?.webView.evaluateJavaScript("\(script); null")
+        }
+    }
+    #endif
 
     func load(_ url: URL) {
         started = true
@@ -412,6 +435,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         }
         liftCover()
         if boot == "live", let url = webView.url, isRoom(url) { snapshotLater(url) }
+        #if DEBUG
+        if boot == "live" { runLaunchScript() }
+        #endif
     }
 
     // MARK: Navigation
@@ -436,6 +462,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         card?.roomNavigated()
+        glass.navigated()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -609,6 +636,7 @@ final class BrowserView: UIView {
         super.layoutSubviews()
         webView.frame = bounds
         card?.frame = bounds
+        glass?.frame = bounds
         cover.frame = bounds
         if safeAreaInsets.bottom != bottomInset, window != nil {
             bottomInset = safeAreaInsets.bottom
@@ -635,7 +663,16 @@ final class BrowserView: UIView {
 
     func addCard(_ card: UIView) {
         self.card = card
-        insertSubview(card, belowSubview: cover)
+        insertSubview(card, belowSubview: glass ?? cover)
+    }
+
+    /// The page's glass controls (`NativeGlass`): above the card, which the
+    /// room puts away while an overlay is up, and under the cover.
+    private var glass: UIView?
+
+    func addGlass(_ glass: UIView) {
+        self.glass = glass
+        insertSubview(glass, belowSubview: cover)
     }
 
     func showCover(_ image: @escaping (CGSize, UIUserInterfaceStyle) -> UIImage?) {

@@ -118,6 +118,7 @@ export default function PropCaption() {
             // marked this way alone, so a long caption scrolls instead of
             // travelling the room.
             data-stacks-scrollable
+            data-glass-surface=""
             className={`pointer-events-auto w-full max-w-[440px] overflow-y-auto overscroll-contain ${sceneCaptionClassName}`}
           >
             <p className="text-[13px] leading-relaxed opacity-80 sm:text-sm">
@@ -135,7 +136,12 @@ export default function PropCaption() {
                     className={`${anchorClass} decoration-current/40 underline underline-offset-2 hover:decoration-current`}
                   >
                     {l.label}
-                    <ArrowSquareOutIcon aria-hidden size={12} weight="bold" />
+                    <ArrowSquareOutIcon
+                      aria-hidden
+                      data-glass-icon="ArrowSquareOut"
+                      size={12}
+                      weight="bold"
+                    />
                   </a>
                 ))}
               </p>
@@ -157,10 +163,16 @@ export default function PropCaption() {
             target="_blank"
             rel="noreferrer"
             tabIndex={visible ? 0 : -1}
+            data-glass-surface=""
             className={`${anchorClass} scene-caption-glass rounded-full border px-4 py-2 font-serif text-[15px] leading-none backdrop-blur-xl backdrop-saturate-150 transition-transform hover:scale-[1.03]`}
           >
             {link.label}
-            <ArrowSquareOutIcon aria-hidden size={14} weight="bold" />
+            <ArrowSquareOutIcon
+              aria-hidden
+              data-glass-icon="ArrowSquareOut"
+              size={14}
+              weight="bold"
+            />
           </a>
         </div>
       )}

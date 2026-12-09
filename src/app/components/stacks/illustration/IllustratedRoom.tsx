@@ -372,10 +372,12 @@ function RoomRecoveryNotice({ onRequest3D }: { onRequest3D: () => void }) {
     <Card
       className="room-illustration-error font-serif"
       data-home-glass="floating"
+      data-glass-surface=""
     >
       <div className="room-illustration-error-content">
         <div className="room-illustration-error-message" role="alert">
           <WarningCircle
+            data-glass-icon="WarningCircle"
             className="room-illustration-error-icon"
             size={28}
             weight="bold"
@@ -394,10 +396,15 @@ function RoomRecoveryNotice({ onRequest3D }: { onRequest3D: () => void }) {
           // Same edge and contact shadow the room gives its own controls,
           // so the button belongs to the glass rather than sitting on it.
           data-home-glass="pill"
+          data-glass-surface=""
           className="room-illustration-retry"
           onClick={onRequest3D}
         >
-          <ArrowClockwise weight="bold" aria-hidden="true" />
+          <ArrowClockwise
+            data-glass-icon="ArrowClockwise"
+            weight="bold"
+            aria-hidden="true"
+          />
           Retry 3D
         </Button>
       </div>
@@ -409,7 +416,7 @@ function RoomRecoveryNotice({ onRequest3D }: { onRequest3D: () => void }) {
         aria-label="Dismiss 3D notice"
         onClick={() => setDismissed(true)}
       >
-        <X weight="bold" aria-hidden="true" />
+        <X data-glass-icon="X" weight="bold" aria-hidden="true" />
       </Button>
     </Card>
   );

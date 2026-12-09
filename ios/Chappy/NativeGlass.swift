@@ -1,0 +1,468 @@
+import UIKit
+import WebKit
+
+/// The site's glass controls, drawn in Liquid Glass above a tab's page.
+///
+/// Glass has to sit above what it frosts, and the room is one web view, so
+/// the app can't put real glass under a web button. It draws the whole
+/// control instead. `script` marks the page (`data-native-glass`) before its
+/// scripts run; the site then hides each element it would have drawn in CSS
+/// glass (`data-glass-surface`) and posts them on `chappyGlass` every frame
+/// one changes: each surface's frame, corner radius and opacity, and the
+/// text, icons, fills and tap targets inside it, in the page's own computed
+/// styles. A tap here calls `window.chappyGlass.press(n)`, which clicks the
+/// element the site drew, so the site keeps every behaviour. A site from
+/// before this ignores the mark and keeps its CSS glass. The site's side is
+/// `src/lib/ios/nativeGlass.ts`.
+@MainActor
+final class NativeGlass: NSObject, WKScriptMessageHandler {
+    static let handler = "chappyGlass"
+
+    static let script = WKUserScript(
+        source: #"document.documentElement.setAttribute("data-native-glass", "");"#,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .page
+    )
+
+    let view = NativeGlassView()
+    private weak var webView: WKWebView?
+
+    init(webView: WKWebView) {
+        self.webView = webView
+        super.init()
+        view.webView = webView
+        view.onPress = { [weak self] id in self?.press(id) }
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame,
+              let body = message.body as? [String: Any] else { return }
+        let surfaces = (body["surfaces"] as? [[String: Any]] ?? []).compactMap(GlassSurface.init)
+        let viewport = body["viewport"] as? [String: Any]
+        view.show(surfaces, viewport: CGSize(
+            width: glassNumber(viewport?["width"]),
+            height: glassNumber(viewport?["height"])
+        ))
+    }
+
+    /// A new page starts with no glass until it posts its own.
+    func navigated() {
+        view.show([], viewport: .zero)
+    }
+
+    private func press(_ id: Int) {
+        SiteHaptics.play()
+        webView?.evaluateJavaScript("window.chappyGlass?.press(\(id)) === true")
+    }
+}
+
+/// A number the page posted, or 0.
+private func glassNumber(_ value: Any?) -> CGFloat {
+    (value as? NSNumber).map { CGFloat(truncating: $0) } ?? 0
+}
+
+// MARK: - What the page posts
+
+struct GlassSurface {
+    enum Part {
+        case text(CGRect, GlassText)
+        case icon(CGRect, name: String, color: UIColor)
+        case fill(CGRect, color: UIColor, radius: CGFloat)
+        case press(CGRect, id: Int, label: String)
+    }
+
+    struct GlassText {
+        let text: String
+        let font: [String]
+        let size: CGFloat
+        let weight: Int
+        let color: UIColor
+        let align: NSTextAlignment
+        let lineHeight: CGFloat?
+        let letterSpacing: CGFloat
+        let wraps: Bool
+    }
+
+    let id: Int
+    let frame: CGRect
+    let radius: CGFloat
+    let opacity: CGFloat
+    let interactive: Bool
+    let dark: Bool
+    let contentHeight: CGFloat?
+    let parts: [Part]
+
+    init?(_ body: [String: Any]) {
+        guard let id = (body["id"] as? NSNumber)?.intValue,
+              let frame = Self.rect(body) else { return nil }
+        self.id = id
+        self.frame = frame
+        radius = glassNumber(body["radius"])
+        opacity = glassNumber(body["opacity"])
+        interactive = (body["interactive"] as? Bool) ?? false
+        dark = (body["dark"] as? Bool) ?? true
+        contentHeight = (body["contentHeight"] as? NSNumber).map { CGFloat(truncating: $0) }
+        parts = (body["parts"] as? [[String: Any]] ?? []).compactMap(Self.part)
+    }
+
+    private static func rect(_ body: [String: Any]) -> CGRect? {
+        guard body["x"] is NSNumber, body["w"] is NSNumber else { return nil }
+        return CGRect(
+            x: glassNumber(body["x"]), y: glassNumber(body["y"]),
+            width: glassNumber(body["w"]), height: glassNumber(body["h"])
+        )
+    }
+
+    private static func color(_ value: Any?) -> UIColor {
+        let parts = (value as? [NSNumber])?.map { CGFloat(truncating: $0) } ?? []
+        guard parts.count == 4 else { return .white }
+        return UIColor(red: parts[0] / 255, green: parts[1] / 255, blue: parts[2] / 255, alpha: parts[3])
+    }
+
+    private static func part(_ body: [String: Any]) -> Part? {
+        guard let kind = body["kind"] as? String, let rect = rect(body) else { return nil }
+        switch kind {
+        case "text":
+            guard let text = body["text"] as? String else { return nil }
+            let align: NSTextAlignment = switch (body["align"] as? String) ?? "left" {
+            case "center": .center
+            case "right": .right
+            default: .left
+            }
+            return .text(rect, GlassText(
+                text: text,
+                font: body["font"] as? [String] ?? [],
+                size: glassNumber(body["size"]),
+                weight: (body["weight"] as? NSNumber)?.intValue ?? 400,
+                color: color(body["color"]),
+                align: align,
+                lineHeight: (body["lineHeight"] as? NSNumber).map { CGFloat(truncating: $0) },
+                letterSpacing: glassNumber(body["letterSpacing"]),
+                wraps: (body["wraps"] as? Bool) ?? true
+            ))
+        case "icon":
+            guard let name = body["name"] as? String else { return nil }
+            return .icon(rect, name: name, color: color(body["color"]))
+        case "fill":
+            return .fill(rect, color: color(body["color"]), radius: glassNumber(body["radius"]))
+        case "press":
+            guard let id = (body["press"] as? NSNumber)?.intValue else { return nil }
+            return .press(rect, id: id, label: body["label"] as? String ?? "")
+        default:
+            return nil
+        }
+    }
+}
+
+// MARK: - Views
+
+/// Holds one view per surface the page shows. Touches pass through to the
+/// page except on a surface that takes them there.
+final class NativeGlassView: UIView {
+    weak var webView: WKWebView?
+    var onPress: ((Int) -> Void)?
+    private var views: [Int: GlassSurfaceView] = [:]
+    private var order: [Int] = []
+    private var viewport: CGSize = .zero
+    private var surfaces: [GlassSurface] = []
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func show(_ next: [GlassSurface], viewport: CGSize) {
+        surfaces = next
+        self.viewport = viewport
+        let ids = Set(next.map(\.id))
+        for (id, view) in views where !ids.contains(id) {
+            views[id] = nil
+            view.dematerialize()
+        }
+        order = next.map(\.id)
+        for surface in next {
+            let view = views[surface.id] ?? {
+                let view = GlassSurfaceView()
+                view.onPress = { [weak self] id in self?.onPress?(id) }
+                addSubview(view)
+                views[surface.id] = view
+                return view
+            }()
+            // Later surfaces draw above earlier ones, as nested glass does on
+            // the page.
+            bringSubviewToFront(view)
+            view.apply(surface)
+        }
+        setNeedsLayout()
+        layoutIfNeeded()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard viewport.width > 0 else { return }
+        let scale = bounds.width / viewport.width
+        // A page without `viewport-fit=cover` starts below the status bar.
+        let top = viewport.height * scale < bounds.height - 1
+            ? (webView?.scrollView.adjustedContentInset.top ?? 0)
+            : 0
+        for surface in surfaces {
+            guard let view = views[surface.id] else { continue }
+            view.place(in: CGRect(
+                x: surface.frame.minX * scale,
+                y: top + surface.frame.minY * scale,
+                width: surface.frame.width * scale,
+                height: surface.frame.height * scale
+            ), scale: scale)
+        }
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        for id in order.reversed() {
+            guard let view = views[id], view.takesTouches,
+                  view.frame.contains(point) else { continue }
+            return view.hitTest(convert(point, to: view), with: event) ?? view
+        }
+        return nil
+    }
+}
+
+/// One surface: the glass, and the page's text, icons and tap targets on it.
+final class GlassSurfaceView: UIView {
+    var onPress: ((Int) -> Void)?
+    private(set) var takesTouches = false
+
+    private let glass = UIVisualEffectView()
+    private let scroll = UIScrollView()
+    private var partViews: [UIView] = []
+    private var surface: GlassSurface?
+    private var materialized = false
+    private var effect: UIGlassEffect?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        addSubview(glass)
+        scroll.backgroundColor = .clear
+        scroll.showsVerticalScrollIndicator = false
+        scroll.alwaysBounceVertical = false
+        scroll.contentInsetAdjustmentBehavior = .never
+        glass.contentView.addSubview(scroll)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func apply(_ next: GlassSurface) {
+        let previous = surface
+        surface = next
+        takesTouches = next.interactive && next.opacity > 0.5
+        overrideUserInterfaceStyle = next.dark ? .dark : .light
+        if previous?.interactive != next.interactive || effect == nil {
+            let effect = UIGlassEffect(style: .regular)
+            effect.isInteractive = next.interactive
+            self.effect = effect
+            if materialized { glass.effect = effect }
+        }
+        // The page fades a surface in and out on its own clock: the text
+        // follows it, and the glass materializes once it is mostly there.
+        scroll.alpha = next.opacity
+        let show = next.opacity > 0.35
+        if show != materialized {
+            materialized = show
+            UIView.animate(withDuration: 0.25) {
+                self.glass.effect = show ? self.effect : nil
+            }
+        }
+        scroll.isScrollEnabled = next.contentHeight != nil
+        buildParts(next.parts, changed: previous.map { !Self.sameKinds($0.parts, next.parts) } ?? true)
+    }
+
+    func place(in frame: CGRect, scale: CGFloat) {
+        guard let surface else { return }
+        self.frame = frame
+        glass.frame = bounds
+        let radius = surface.radius * scale
+        glass.cornerConfiguration = radius >= min(bounds.width, bounds.height) / 2 - 0.5
+            ? .capsule()
+            : .uniformCorners(radius: .fixed(radius))
+        scroll.frame = glass.contentView.bounds
+        scroll.layer.cornerRadius = radius
+        scroll.layer.cornerCurve = .continuous
+        scroll.clipsToBounds = surface.contentHeight != nil
+        scroll.contentSize = CGSize(width: bounds.width, height: (surface.contentHeight ?? surface.frame.height) * scale)
+        for (view, part) in zip(partViews, surface.parts) {
+            layout(view, part, scale: scale)
+        }
+    }
+
+    /// Fades the glass away, then leaves.
+    func dematerialize() {
+        takesTouches = false
+        UIView.animate(withDuration: 0.2, animations: {
+            self.glass.effect = nil
+            self.scroll.alpha = 0
+        }, completion: { _ in self.removeFromSuperview() })
+    }
+
+    // MARK: Parts
+
+    private static func sameKinds(_ a: [GlassSurface.Part], _ b: [GlassSurface.Part]) -> Bool {
+        a.count == b.count && zip(a, b).allSatisfy { kind($0) == kind($1) }
+    }
+
+    private static func kind(_ part: GlassSurface.Part) -> Int {
+        switch part {
+        case .text: 0
+        case .icon: 1
+        case .fill: 2
+        case .press: 3
+        }
+    }
+
+    private func buildParts(_ parts: [GlassSurface.Part], changed: Bool) {
+        if changed {
+            partViews.forEach { $0.removeFromSuperview() }
+            partViews = parts.map { part in
+                let view: UIView = switch part {
+                case .text: UILabel()
+                case .icon: UIImageView()
+                case .fill: UIView()
+                case .press: GlassPress()
+                }
+                scroll.addSubview(view)
+                return view
+            }
+            // Tap targets above the text and icons they cover.
+            for view in partViews where view is GlassPress { scroll.bringSubviewToFront(view) }
+        }
+        for (view, part) in zip(partViews, parts) { configure(view, part) }
+    }
+
+    private func configure(_ view: UIView, _ part: GlassSurface.Part) {
+        switch part {
+        case let .text(_, text):
+            guard let label = view as? UILabel else { return }
+            label.numberOfLines = text.wraps ? 0 : 1
+            label.lineBreakMode = text.wraps ? .byWordWrapping : .byClipping
+            label.attributedText = Self.attributed(text)
+        case let .icon(_, name, color):
+            guard let image = view as? UIImageView else { return }
+            image.image = Icon.image(Icon.bold(name))?.withRenderingMode(.alwaysTemplate)
+            image.tintColor = color
+            image.contentMode = .scaleAspectFit
+        case let .fill(_, color, radius):
+            view.backgroundColor = color
+            view.layer.cornerRadius = radius
+            view.isUserInteractionEnabled = false
+        case let .press(_, id, label):
+            guard let press = view as? GlassPress else { return }
+            press.id = id
+            press.accessibilityLabel = label
+            press.onPress = { [weak self] id in self?.onPress?(id) }
+        }
+    }
+
+    private func layout(_ view: UIView, _ part: GlassSurface.Part, scale: CGFloat) {
+        func scaled(_ rect: CGRect) -> CGRect {
+            CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale)
+        }
+        switch part {
+        case let .text(rect, text):
+            // Native text runs a hair wider than WebKit's at times; the
+            // spare room keeps a single line from clipping.
+            var frame = scaled(rect)
+            let spare: CGFloat = 6
+            frame.size.width += spare
+            switch text.align {
+            case .center: frame.origin.x -= spare / 2
+            case .right: frame.origin.x -= spare
+            default: break
+            }
+            view.frame = frame
+        case let .icon(rect, _, _), let .fill(rect, _, _), let .press(rect, _, _):
+            view.frame = scaled(rect)
+        }
+    }
+
+    private static func attributed(_ text: GlassSurface.GlassText) -> NSAttributedString {
+        let font = font(text.font, size: text.size, weight: text.weight)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = text.align
+        paragraph.lineBreakMode = text.wraps ? .byWordWrapping : .byClipping
+        var attributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: text.color,
+            .kern: text.letterSpacing,
+        ]
+        if let lineHeight = text.lineHeight, lineHeight > 0 {
+            paragraph.minimumLineHeight = lineHeight
+            paragraph.maximumLineHeight = lineHeight
+            // CSS centres the glyphs in the line; UIKit sits them on its floor.
+            attributes[.baselineOffset] = (lineHeight - font.lineHeight) / 4
+        }
+        attributes[.paragraphStyle] = paragraph
+        return NSAttributedString(string: text.text, attributes: attributes)
+    }
+
+    /// The first family in the page's list the phone has. The site's Georgia
+    /// Pro and its serif fallbacks draw in the phone's Georgia, its sans in
+    /// the system font, and its mono in the system's monospaced font.
+    static func font(_ families: [String], size: CGFloat, weight: Int) -> UIFont {
+        let bold = weight >= 600
+        let systemWeight: UIFont.Weight = switch weight {
+        case ..<350: .light
+        case ..<450: .regular
+        case ..<550: .medium
+        case ..<650: .semibold
+        default: .bold
+        }
+        func georgia() -> UIFont {
+            UIFont(name: bold ? "Georgia-Bold" : "Georgia", size: size) ?? .systemFont(ofSize: size, weight: systemWeight)
+        }
+        for family in families {
+            let key = family.lowercased()
+            if key.contains("mono") {
+                return .monospacedSystemFont(ofSize: size, weight: systemWeight)
+            }
+            if ["-apple-system", "system-ui", "sans-serif", "blinkmacsystemfont", "ui-sans-serif"].contains(key)
+                || key.hasPrefix("sf pro") || key.hasPrefix("geist") {
+                return .systemFont(ofSize: size, weight: systemWeight)
+            }
+            if key == "serif" || key.hasPrefix("georgia") || key == "ui-serif" {
+                return georgia()
+            }
+            let descriptor = UIFontDescriptor(fontAttributes: [.family: family])
+            let font = UIFont(descriptor: descriptor, size: size)
+            if font.familyName.caseInsensitiveCompare(family) == .orderedSame {
+                guard bold, let heavy = descriptor.withSymbolicTraits(.traitBold) else { return font }
+                return UIFont(descriptor: heavy, size: size)
+            }
+        }
+        return georgia()
+    }
+}
+
+/// A tap target over a link or button the page drew. The interactive glass
+/// around it answers the touch.
+final class GlassPress: UIControl {
+    var id = 0
+    var onPress: ((Int) -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        addTarget(self, action: #selector(pressed), for: .touchUpInside)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    @objc private func pressed() {
+        onPress?(id)
+    }
+}

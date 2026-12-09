@@ -96,6 +96,7 @@ export function ImageViewerChrome({
       }}
       id={captionId}
       data-artifact-preview-caption
+      data-glass-surface={layout === "document" ? undefined : ""}
       // Fade the glass itself. A fading ancestor blocks its scene backdrop.
       initial={
         contentTop === undefined
@@ -144,9 +145,10 @@ export function ImageViewerChrome({
         }
         data-artifact-preview-control="close"
         data-home-glass="control"
+        data-glass-surface=""
         className={`pointer-events-auto absolute right-[max(14px,env(safe-area-inset-right))] top-[max(14px,env(safe-area-inset-top))] grid size-11 place-items-center rounded-full p-0 sm:size-10 ${glassControl}`}
       >
-        <XIcon aria-hidden size={21} weight="bold" />
+        <XIcon aria-hidden data-glass-icon="X" size={21} weight="bold" />
       </Button>
 
       {contentTop !== undefined && (
@@ -187,6 +189,7 @@ export function ImageViewerChrome({
                   <a
                     key={`${action.href}:${action.label}`}
                     data-home-glass="control"
+                    data-glass-surface=""
                     href={action.href}
                     target={action.external ? "_blank" : undefined}
                     rel={action.external ? "noreferrer" : undefined}
@@ -194,7 +197,12 @@ export function ImageViewerChrome({
                   >
                     {action.label}
                     {action.external && (
-                      <ArrowUpRightIcon aria-hidden size={15} weight="bold" />
+                      <ArrowUpRightIcon
+                        aria-hidden
+                        data-glass-icon="ArrowUpRight"
+                        size={15}
+                        weight="bold"
+                      />
                     )}
                   </a>
                 );
@@ -206,6 +214,7 @@ export function ImageViewerChrome({
             <div
               data-artifact-preview-control="navigation"
               data-home-glass="control"
+              data-glass-surface=""
               className={`pointer-events-auto order-2 flex self-center rounded-full ${glassControl}`}
             >
               <Button
@@ -216,7 +225,12 @@ export function ImageViewerChrome({
                 aria-label={`Previous ${mediaLabel}`}
                 className="grid size-11 place-items-center rounded-l-full p-0 text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-30 motion-reduce:transition-none sm:size-10"
               >
-                <ArrowLeftIcon aria-hidden size={18} weight="bold" />
+                <ArrowLeftIcon
+                  aria-hidden
+                  data-glass-icon="ArrowLeft"
+                  size={18}
+                  weight="bold"
+                />
               </Button>
               <span
                 aria-live="polite"
@@ -232,7 +246,12 @@ export function ImageViewerChrome({
                 aria-label={`Next ${mediaLabel}`}
                 className="grid size-11 place-items-center rounded-r-full p-0 text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-30 motion-reduce:transition-none sm:size-10"
               >
-                <ArrowRightIcon aria-hidden size={18} weight="bold" />
+                <ArrowRightIcon
+                  aria-hidden
+                  data-glass-icon="ArrowRight"
+                  size={18}
+                  weight="bold"
+                />
               </Button>
             </div>
           )}
