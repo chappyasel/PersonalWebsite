@@ -282,11 +282,18 @@ function readParts(
   return parts;
 }
 
-function readSurface(reader: Reader, surface: HTMLElement): GlassSurface | null {
+function readSurface(
+  reader: Reader,
+  surface: HTMLElement,
+  /** A keyed surface stays in the message while it is transparent: the
+   * incoming element of a swap starts at nothing, and leaving it out for a
+   * frame would take the glass away. */
+  keepTransparent = false,
+): GlassSurface | null {
   const rect = surface.getBoundingClientRect();
   if (rect.width < 1 || rect.height < 1) return null;
   const opacity = chainOpacity(surface);
-  if (opacity <= 0.01) return null;
+  if (opacity <= 0.01 && !keepTransparent) return null;
   const style = getComputedStyle(surface);
   const scrolls =
     /(auto|scroll)/.test(style.overflowY) &&
@@ -332,9 +339,9 @@ export function readGlass(reader: Reader): GlassMessage {
       `[${GLASS_SURFACE_ATTRIBUTE}]:not([${GLASS_LEAVING_ATTRIBUTE}])`,
     ),
   )) {
-    const surface = readSurface(reader, element);
-    if (!surface) continue;
     const key = element.getAttribute(GLASS_SURFACE_ATTRIBUTE);
+    const surface = readSurface(reader, element, Boolean(key));
+    if (!surface) continue;
     surfaces.push(
       key ? { ...surface, id: keyId(reader, key), morphs: true } : surface,
     );

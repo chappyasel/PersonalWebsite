@@ -181,6 +181,14 @@ describe("native glass", () => {
     expect(second[0]!.member).not.toBe(first[0]!.member);
   });
 
+  it("keeps a keyed surface while it is transparent", () => {
+    document.body.innerHTML = `<div style="opacity: 0"><div data-glass-surface="caption">Hi</div></div>`;
+    place(document.querySelector("[data-glass-surface]")!, rect(0, 0, 50, 20));
+    expect(readGlass(createGlassReader()).surfaces).toEqual([
+      expect.objectContaining({ opacity: 0, morphs: true }),
+    ]);
+  });
+
   it("skips a surface that is fully transparent", () => {
     document.body.innerHTML = `<div style="opacity: 0"><div data-glass-surface>Hi</div></div>`;
     place(document.querySelector("[data-glass-surface]")!, rect(0, 0, 50, 20));

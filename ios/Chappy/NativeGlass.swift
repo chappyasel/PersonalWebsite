@@ -170,6 +170,7 @@ final class NativeGlassView: UIView {
     weak var webView: WKWebView?
     var onPress: ((Int) -> Void)?
     private var views: [Int: GlassSurfaceView] = [:]
+    private var missingSince: [Int: CFTimeInterval] = [:]
     private var order: [Int] = []
     private var viewport: CGSize = .zero
     private var surfaces: [GlassSurface] = []
@@ -186,10 +187,27 @@ final class NativeGlassView: UIView {
         surfaces = next
         self.viewport = viewport
         let ids = Set(next.map(\.id))
+        let now = CACurrentMediaTime()
         for (id, view) in views where !ids.contains(id) {
+            // A keyed glass gets a moment to come back before it goes, so a
+            // page that drops it for a frame mid-swap doesn't rebuild it.
+            if view.morphs {
+                let since = missingSince[id] ?? now
+                missingSince[id] = since
+                if now - since < 0.15 {
+                    // The page posts only on a change, so look again.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+                        guard let self else { return }
+                        self.show(self.surfaces, viewport: self.viewport)
+                    }
+                    continue
+                }
+            }
             views[id] = nil
+            missingSince[id] = nil
             view.dematerialize()
         }
+        for id in ids { missingSince[id] = nil }
         order = next.map(\.id)
         for surface in next {
             let view = views[surface.id] ?? {
@@ -241,6 +259,7 @@ final class NativeGlassView: UIView {
 final class GlassSurfaceView: UIView {
     var onPress: ((Int) -> Void)?
     private(set) var takesTouches = false
+    var morphs: Bool { surface?.morphs ?? false }
 
     private let glass = UIVisualEffectView()
     private let scroll = UIScrollView()
