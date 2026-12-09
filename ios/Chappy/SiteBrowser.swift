@@ -415,11 +415,17 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         guard view.heldFrame != nil else { return }
         let hold = view.holdCount
         Task { [weak self] in
-            _ = try? await self?.webView.callAsyncJavaScript(
-                "await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))",
-                contentWorld: .page
-            )
-            self?.view.releaseFrame(hold)
+            // A failed wait (a reload replaced the page) leaves the still to
+            // the fallback below. The script resolves to undefined, so
+            // success means it didn't throw.
+            guard let self else { return }
+            do {
+                _ = try await webView.callAsyncJavaScript(
+                    "await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))",
+                    contentWorld: .page
+                )
+                view.releaseFrame(hold)
+            } catch {}
         }
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))

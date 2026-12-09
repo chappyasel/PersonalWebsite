@@ -123,7 +123,11 @@ enum TabCrossfade {
         }
 
         @objc func tick() {
-            let swapped = pages.map { TabCrossfade.shownPage(in: $0) !== before } ?? true
+            // Swapped once another page shows. No page at all means UIKit
+            // is between the two, so the still waits.
+            let swapped = pages.map { pages in
+                TabCrossfade.shownPage(in: pages).map { $0 !== before } ?? false
+            } ?? true
             guard swapped || CACurrentMediaTime() - started > TabCrossfade.swapLimit else { return }
             stopWatching()
             // The new page is under the old page's still now, so a tap on
