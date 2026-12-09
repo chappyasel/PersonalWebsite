@@ -69,6 +69,15 @@ meaningful combinations with existing modes. Follow the
 click, failed attempt, or analytics event. In the final handoff, name the added
 ID or the quality-bar test that ruled it out.
 
+## iOS phone installs
+
+The Owner's phone only ever gets `main` (Owner, 2026-12-08: "it should always be deploying from main. All the things should merge into main so that we can, from there, always have deployed the latest of all the combined work trees").
+
+- Install with `pnpm ios:phone`, never a branch build through `ota publish` or `devicectl`. It exports `origin/main`, so nothing in your worktree goes in. From a branch without the script: `git fetch -q origin main && git show origin/main:scripts/ios/install-phone.sh | zsh`.
+- Work reaches the phone by merging first. Check unmerged work in a simulator.
+- After merging a change under `ios/`, run `pnpm ios:phone`.
+- Don't bump `CURRENT_PROJECT_VERSION`. The script numbers each build by main's commit count and stamps the commit as `ChappyCommit`; `ota` refuses a Chappy build without it.
+
 ## iOS app parity
 
 The iOS app (`ios/`) and the site move in lockstep (Owner, 2026-12-07): "we make sure that the mobile app and the web page stay in lockstep, but that we're okay with having the implementations be pretty bifurcated so we can make one more and more native But still maintain parity in terms of functionality and consistently consistency in design language and functionality."
