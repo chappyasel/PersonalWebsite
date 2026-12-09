@@ -113,6 +113,11 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         content.backgroundColor = .clear
         content.scrollView.backgroundColor = .clear
         content.scrollView.contentInsetAdjustmentBehavior = .never
+        // The contents run up under the title, which floats on the system's
+        // soft scroll edge: a real progressive blur, the one bars use.
+        content.scrollView.contentInset.top = Self.header
+        content.scrollView.verticalScrollIndicatorInsets.top = Self.header
+        content.scrollView.topEdgeEffect.style = .soft
         content.scrollView.isScrollEnabled = false
         content.allowsLinkPreview = false
         content.isInspectable = true
@@ -129,8 +134,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         self.pan = pan
         view.onLayout = { [weak self] in self?.relayout() }
         offsetObservation = content.scrollView.observe(\.contentOffset) { [weak self] scroll, _ in
-            let y = scroll.contentOffset.y
-            MainActor.assumeIsolated { self?.view.fadeContent(scrolled: y) }
+            let y = scroll.contentOffset.y + scroll.adjustedContentInset.top
             MainActor.assumeIsolated {
                 if y > 8 { self?.scrolledSinceExpand = true }
             }
@@ -337,7 +341,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         content.scrollView.isScrollEnabled = Self.pinned ? next != .dismissed : next == .expanded
         if next != .expanded || was != .expanded { scrolledSinceExpand = false }
         if Self.pinned ? next == .dismissed : next != .expanded {
-            content.scrollView.setContentOffset(.zero, animated: was == .expanded)
+            content.scrollView.setContentOffset(CGPoint(x: 0, y: -Self.header), animated: was == .expanded)
         }
         if next == .dismissed || was == .dismissed {
             UIView.animate(withDuration: 0.22, delay: next == .dismissed ? 0.12 : 0,
@@ -426,10 +430,10 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         if abs(v.x) > abs(v.y) * 1.5 { return true }
         // Expanded, the contents scroll; a pull down from their top moves the card.
         guard rest == .expanded else { return true }
-        let inContent = content.frame.contains(pan.location(in: view.card))
+        let inContent = pan.location(in: view.card).y > Self.header
         if !inContent { return true }
         let scroll = content.scrollView
-        let atTop = scroll.contentOffset.y <= 0.5
+        let atTop = scroll.contentOffset.y + scroll.adjustedContentInset.top <= 0.5
         let scrolls = scroll.contentSize.height > scroll.bounds.height + 1
         guard !scrolls || atTop, v.y > 0 else { return !scrolls }
         return !scrolledSinceExpand || v.y > Self.fling * 1.5
@@ -670,7 +674,7 @@ final class HomeCardView: UIView {
     let dim = UIView()
     let card = UIView()
     let pill = UIButton(type: .custom)
-    let titleButton = UIButton(type: .system)
+    let titleButton = HeaderButton(type: .system)
     let closeButton = UIButton(type: .system)
     var onLayout: (() -> Void)?
     var isAway = true
@@ -689,6 +693,12 @@ final class HomeCardView: UIView {
 
     private let glass = UIVisualEffectView()
     private let grabber = UIView()
+    /// The title, X and handle, over the top of the contents.
+    private let header = UIView()
+    /// How far the title's frame runs past the header. The edge effect sizes
+    /// its blur to the header's elements, so without it the blur ramps out on
+    /// the title's baseline. Touches there still reach the contents.
+    private static let edgeReach: CGFloat = 24
     private let pillGlass = UIVisualEffectView()
     private let pillLabel = UILabel()
     private let pillIcon = UIImageView()
@@ -730,17 +740,17 @@ final class HomeCardView: UIView {
         grabber.isAccessibilityElement = false
         // A card that doesn't drag shows no handle, as the room's doesn't.
         grabber.isHidden = HomeCard.pinned
-        glass.contentView.addSubview(grabber)
+        header.addSubview(grabber)
 
         var title = UIButton.Configuration.plain()
         title.baseForegroundColor = .label
         title.imagePadding = 10
-        title.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 8)
+        title.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: Self.edgeReach, trailing: 8)
         title.titleLineBreakMode = .byTruncatingTail
         titleButton.configuration = title
         titleButton.contentHorizontalAlignment = .leading
         titleButton.accessibilityIdentifier = "homeCardTitle"
-        glass.contentView.addSubview(titleButton)
+        header.addSubview(titleButton)
 
         var close = UIButton.Configuration.plain()
         close.image = Icon.image(Icon.bold("X"))?.withRenderingMode(.alwaysTemplate)
@@ -748,17 +758,22 @@ final class HomeCardView: UIView {
         closeButton.configuration = close
         closeButton.accessibilityLabel = "Close"
         closeButton.accessibilityIdentifier = "homeCardClose"
-        glass.contentView.addSubview(closeButton)
+        header.addSubview(closeButton)
 
         // The glass isn't clipped, so its edge light shows; the cards round
-        // their own bottom corners to the glass's.
+        // their own corners to the glass's.
         content.layer.cornerRadius = 30
         content.layer.cornerCurve = .continuous
-        content.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
         content.clipsToBounds = true
-        contentFade.colors = Self.fadeStops.map { UIColor(white: 0, alpha: $0.alpha).cgColor }
-        content.layer.mask = contentFade
         glass.contentView.addSubview(content)
+        // The title and X sit over the contents' top edge, so the scroll view
+        // blurs what passes under them, deepening with the scroll as a bar's
+        // edge does (`useMobileSheetScrollFade` on the site).
+        let edge = UIScrollEdgeElementContainerInteraction()
+        edge.scrollView = content.scrollView
+        edge.edge = .top
+        header.addInteraction(edge)
+        glass.contentView.addSubview(header)
         matchContentAppearance()
 
         let pillEffect = UIGlassEffect(style: .regular)
@@ -825,39 +840,15 @@ final class HomeCardView: UIView {
         pillCaret.frame = CGRect(x: width - 16 - caret, y: (44 - caret) / 2, width: caret, height: caret)
     }
 
-    /// The room card's scroll fade (`useMobileSheetScrollFade`): contents
-    /// dissolve under the title instead of ending in a straight cut. The top
-    /// edge is always clear and the fade deepens with the scroll, from the
-    /// page's 4pt of padding at rest.
-    private static let fadeDepth: CGFloat = 72
-    private static let fadeStops: [(at: CGFloat, alpha: CGFloat)] = [
-        (0, 0), (12, 0.05), (24, 0.25), (40, 0.55), (56, 0.85), (72, 1),
-    ]
-    private let contentFade = CAGradientLayer()
-    private var contentScrolled: CGFloat = 0
-
-    func fadeContent(scrolled: CGFloat) {
-        contentScrolled = scrolled
-        guard let content, content.bounds.height > 0 else { return }
-        let t = min(1, max(0, scrolled) / Self.fadeDepth)
-        let depth = 4 + t * t * (3 - 2 * t) * (Self.fadeDepth - 4)
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        contentFade.frame = content.bounds
-        contentFade.locations = Self.fadeStops.map {
-            NSNumber(value: Double($0.at / Self.fadeDepth * depth / content.bounds.height))
-        }
-        CATransaction.commit()
-    }
-
     func layoutCard(header: CGFloat, corner: CGFloat) {
         glass.frame = card.bounds
         grabber.center = CGPoint(x: card.bounds.midX, y: 5 + 2.5)
         let closeWidth: CGFloat = 48
-        titleButton.frame = CGRect(x: 0, y: 8, width: card.bounds.width - closeWidth, height: header - 8)
+        self.header.frame = CGRect(x: 0, y: 0, width: card.bounds.width, height: header)
+        titleButton.frame = CGRect(x: 0, y: 8, width: card.bounds.width - closeWidth, height: header - 8 + Self.edgeReach)
+        titleButton.touchHeight = header - 8
         closeButton.frame = CGRect(x: card.bounds.width - closeWidth - 4, y: 8, width: closeWidth, height: header - 8)
-        content?.frame = CGRect(x: 0, y: header, width: card.bounds.width, height: max(0, card.bounds.height - header))
-        fadeContent(scrolled: contentScrolled)
+        content?.frame = card.bounds
     }
 
     override func layoutSubviews() {
@@ -879,5 +870,14 @@ final class HomeCardView: UIView {
         if hit === pill || hit.isDescendant(of: pill) { return pill.alpha > 0.01 ? pill : nil }
         if hit.isDescendant(of: card), card.alpha < 0.01 { return nil }
         return hit
+    }
+}
+
+/// A button whose frame runs below where it takes touches.
+final class HeaderButton: UIButton {
+    var touchHeight: CGFloat = .greatestFiniteMagnitude
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        point.y < touchHeight && super.point(inside: point, with: event)
     }
 }
