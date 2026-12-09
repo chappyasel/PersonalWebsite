@@ -410,19 +410,20 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// Lifts the still once the room has drawn: the page's third animation
     /// frame after it is on screen and has focus again, or after a second.
     private func releaseHeldFrame() {
-        // Both lift only this visit's still, so a late one from an earlier
-        // visit can't lift the still the next departure took.
-        guard let still = view.heldFrame else { return }
+        // Both lift the still only if Home hasn't left again since, so a
+        // late one can't lift the still the next departure holds.
+        guard view.heldFrame != nil else { return }
+        let hold = view.holdCount
         Task { [weak self] in
             _ = try? await self?.webView.callAsyncJavaScript(
                 "await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))",
                 contentWorld: .page
             )
-            self?.view.releaseFrame(still)
+            self?.view.releaseFrame(hold)
         }
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))
-            self?.view.releaseFrame(still)
+            self?.view.releaseFrame(hold)
         }
     }
 
@@ -669,6 +670,9 @@ final class BrowserView: UIView {
     /// A still of the page (`holdFrame`), over the web view and under the
     /// card and glass, so those stay live.
     private(set) var heldFrame: UIView?
+    /// Counts departures, so a release meant for one visit can't lift a
+    /// still that a later departure kept.
+    private(set) var holdCount = 0
     /// Called with the room the floating tab bar takes at the bottom.
     var bottomInsetChanged: ((CGFloat) -> Void)?
     private var bottomInset: CGFloat = -1
@@ -747,6 +751,7 @@ final class BrowserView: UIView {
     }
 
     func holdFrame() {
+        holdCount += 1
         guard heldFrame == nil, window != nil,
               let still = webView.snapshotView(afterScreenUpdates: false) else { return }
         still.isUserInteractionEnabled = false
@@ -755,8 +760,8 @@ final class BrowserView: UIView {
         heldFrame = still
     }
 
-    func releaseFrame(_ still: UIView) {
-        guard heldFrame === still else { return }
+    func releaseFrame(_ hold: Int) {
+        guard hold == holdCount, let still = heldFrame else { return }
         heldFrame = nil
         UIView.animate(withDuration: 0.15) {
             still.alpha = 0

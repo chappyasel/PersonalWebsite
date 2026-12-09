@@ -110,6 +110,7 @@ enum TabCrossfade {
         weak var before: UIView?
         let started = CACurrentMediaTime()
         var link: CADisplayLink?
+        var done = false
 
         init(still: UIView, pages: UIView, before: UIView) {
             self.still = still
@@ -139,6 +140,10 @@ enum TabCrossfade {
         /// Ends the fade. A second switch before this one is done drops
         /// this still at once.
         func finish() {
+            // Runs once: a superseded fade's late completion must not turn
+            // taps back on during the next fade.
+            guard !done else { return }
+            done = true
             stopWatching()
             pages?.isUserInteractionEnabled = true
             still.removeFromSuperview()
