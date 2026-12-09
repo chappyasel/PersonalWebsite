@@ -74,30 +74,23 @@ final class AppNavigation {
 /// as before.
 @MainActor
 enum TabCrossfade {
-    static let duration: TimeInterval = 0.22
+    static let duration: TimeInterval = 0.25
     /// Past this the still fades even if no swap was seen.
     static let swapLimit: CFTimeInterval = 0.5
     private static var current: Fade?
 
     static func run() {
-        guard let (tabs, pages) = pagesView(), pages.bounds.size != .zero else { return }
+        guard let (tabs, pages) = pagesView(), let page = shownPage(in: pages),
+              let still = page.snapshotView(afterScreenUpdates: false) else { return }
         current?.finish()
-        // A bitmap, not `snapshotView`: that view mirrors the pages live, so
-        // it showed the new page the moment it swapped in.
-        #if DEBUG
-        let drawStart = CACurrentMediaTime()
-        #endif
-        let image = UIGraphicsImageRenderer(bounds: pages.bounds).image { _ in
-            pages.drawHierarchy(in: pages.bounds, afterScreenUpdates: false)
-        }
-        #if DEBUG
-        NSLog("TabCrossfade still drawn in %.1f ms", (CACurrentMediaTime() - drawStart) * 1000)
-        #endif
-        let still = UIImageView(image: image)
-        still.frame = pages.frame
+        // The old page's own view, not the pages': a snapshot mirrors its
+        // view live, so one of the pages showed the new page the moment it
+        // swapped in, while one of a page keeps its last frame once that page
+        // leaves the window. A bitmap (`drawHierarchy`) left out Liquid Glass.
+        still.frame = page.convert(page.bounds, to: tabs.view)
         still.isUserInteractionEnabled = false
         tabs.view.insertSubview(still, aboveSubview: pages)
-        current = Fade(still: still, pages: pages)
+        current = Fade(still: still, pages: pages, before: page)
     }
 
     /// The page view on show: the leaf of the transition view's first
@@ -115,14 +108,14 @@ enum TabCrossfade {
     private final class Fade: NSObject {
         let still: UIView
         weak var pages: UIView?
-        let before: UIView?
+        weak var before: UIView?
         let started = CACurrentMediaTime()
         var link: CADisplayLink?
 
-        init(still: UIView, pages: UIView) {
+        init(still: UIView, pages: UIView, before: UIView) {
             self.still = still
             self.pages = pages
-            before = TabCrossfade.shownPage(in: pages)
+            self.before = before
             super.init()
             let link = CADisplayLink(target: self, selector: #selector(tick))
             link.add(to: .main, forMode: .common)
@@ -137,7 +130,7 @@ enum TabCrossfade {
             NSLog("TabCrossfade swap=%d after %.3f s, page %@", swapped ? 1 : 0, CACurrentMediaTime() - started,
                   String(describing: pages.flatMap { TabCrossfade.shownPage(in: $0) }.map { type(of: $0) }))
             #endif
-            UIView.animate(withDuration: TabCrossfade.duration, delay: 0, options: [.curveEaseInOut]) {
+            UIView.animate(withDuration: TabCrossfade.duration, delay: 0, options: [.curveEaseOut]) {
                 self.still.alpha = 0
             } completion: { _ in
                 self.still.removeFromSuperview()
