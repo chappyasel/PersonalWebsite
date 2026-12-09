@@ -30,6 +30,10 @@ final class NativeGlassTests: XCTestCase {
 
         let previous = app.buttons["Previous image"]
         XCTAssertTrue(previous.waitForExistence(timeout: 90), "the pager is drawn natively")
+        // The page hides its own copy, so the only one is the app's, outside
+        // any web view.
+        XCTAssertFalse(app.webViews.buttons["Previous image"].exists, "the page's pager is hidden")
+        XCTAssertEqual(app.buttons.matching(identifier: "Previous image").count, 1)
         let last = app.staticTexts.matching(NSPredicate(format: "label MATCHES '\\\\d+ / \\\\d+'")).firstMatch
         XCTAssertTrue(last.waitForExistence(timeout: 5))
         let count = last.label
