@@ -345,6 +345,9 @@ final class GlassSurfaceView: UIView {
             }
             morph += 1
             let current = morph
+            // The new text is laid out at its final place, so the glass
+            // reveals it as it grows instead of the text running past it.
+            glass.contentView.clipsToBounds = true
             UIView.animate(
                 withDuration: 0.35, delay: 0, usingSpringWithDamping: 0.86, initialSpringVelocity: 0,
                 options: [.allowUserInteraction]
@@ -352,7 +355,10 @@ final class GlassSurfaceView: UIView {
                 self.glass.frame = self.bounds
                 self.scroll.frame = CGRect(origin: .zero, size: self.bounds.size)
             } completion: { _ in
-                if self.morph == current { self.morph = 0 }
+                if self.morph == current {
+                    self.morph = 0
+                    self.glass.contentView.clipsToBounds = false
+                }
             }
         } else if morph == 0 {
             glass.frame = bounds
