@@ -42,7 +42,7 @@ struct ReadingStatsSheet: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 20)
-            .padding(.bottom, 16)
+            .padding(.bottom, 24)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
         // Scrolls only when larger text makes it taller than the screen.
@@ -140,7 +140,7 @@ private struct StatsBody: View {
     private func header(_ summary: ReadingStats.Summary) -> some View {
         let back = ReadingStats.step(summary.years, scope: scope, forward: false)
         let forward = ReadingStats.step(summary.years, scope: scope, forward: true)
-        return ZStack {
+        return VStack(spacing: 4) {
             HStack(spacing: 4) {
                 Button { if let back { scope = back } } label: {
                     Label("Previous Year", image: Icon.bold("CaretLeft"))
@@ -165,7 +165,6 @@ private struct StatsBody: View {
                     .foregroundStyle(delta.pct >= 0 ? Color.green : Color.red)
                     .buttonStyle(.plain)
                     .accessibilityLabel("View \(delta.prevYear)")
-                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
     }

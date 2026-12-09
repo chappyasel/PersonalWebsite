@@ -32,11 +32,17 @@ final class ReadingStatsTests: XCTestCase {
         keep("stats-all-time")
         XCTAssertFalse(app.buttons["Done"].exists, "the card still has a Done button")
         XCTAssertFalse(app.navigationBars["Reading Stats"].exists, "the card still has a title")
-        XCTAssertLessThan(heading.frame.minY, app.frame.height * 0.6, "the card isn't sized to its content")
+        // As tall as its content: the heading sits well down the screen.
+        XCTAssertGreaterThan(heading.frame.minY, app.frame.height * 0.35, "the card fills the screen")
 
         app.buttons["Previous Year"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 2.5)
         keep("stats-year")
+        let year = app.staticTexts.matching(NSPredicate(format: "label MATCHES '20[0-9][0-9]'")).firstMatch
+        let change = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'View '")).firstMatch
+        if year.exists, change.exists {
+            XCTAssertFalse(year.frame.intersects(change.frame), "the change overlaps the year")
+        }
 
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
         Thread.sleep(forTimeInterval: 1.5)
