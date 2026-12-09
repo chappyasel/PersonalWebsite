@@ -182,6 +182,14 @@ private struct Hero: View {
         .padding(.bottom, 160)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(DaylightSky().padding(.top, -topInset))
+        // A bounce past the top shows more sky, never the paper behind it
+        // (Owner, 2026-12-08: padding popped in over the top and vanished
+        // once the bounce settled).
+        .background(alignment: .top) {
+            DaylightInk.token("dl-sky-top")
+                .frame(height: 2000)
+                .offset(y: -topInset - 2000 + 1)
+        }
     }
 }
 

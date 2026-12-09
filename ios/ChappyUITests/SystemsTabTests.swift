@@ -88,6 +88,15 @@ final class SystemsTabTests: XCTestCase {
         keep("0-routine-stacks")
     }
 
+    /// A flick past the top bounces over more sky, never a strip of paper.
+    func testTopBounceShowsSky() {
+        app.swipeDown(velocity: .fast)
+        keep("bounce-1")
+        keep("bounce-2")
+        Thread.sleep(forTimeInterval: 2)
+        keep("bounce-settled")
+    }
+
     func testAccordionDropdownAndTitleLink() {
         let foundations = button("Foundations")
         scrollTo(foundations)
