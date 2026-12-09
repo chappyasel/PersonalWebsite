@@ -410,17 +410,19 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// Lifts the still once the room has drawn: the page's third animation
     /// frame after it is on screen and has focus again, or after a second.
     private func releaseHeldFrame() {
-        guard view.isHoldingFrame else { return }
+        // Both lift only this visit's still, so a late one from an earlier
+        // visit can't lift the still the next departure took.
+        guard let still = view.heldFrame else { return }
         Task { [weak self] in
             _ = try? await self?.webView.callAsyncJavaScript(
                 "await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))",
                 contentWorld: .page
             )
-            self?.view.releaseFrame()
+            self?.view.releaseFrame(still)
         }
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))
-            self?.view.releaseFrame()
+            self?.view.releaseFrame(still)
         }
     }
 
@@ -666,8 +668,7 @@ final class BrowserView: UIView {
     var isCovered: Bool { !cover.isHidden && cover.alpha > 0 }
     /// A still of the page (`holdFrame`), over the web view and under the
     /// card and glass, so those stay live.
-    private var heldFrame: UIView?
-    var isHoldingFrame: Bool { heldFrame != nil }
+    private(set) var heldFrame: UIView?
     /// Called with the room the floating tab bar takes at the bottom.
     var bottomInsetChanged: ((CGFloat) -> Void)?
     private var bottomInset: CGFloat = -1
@@ -754,8 +755,8 @@ final class BrowserView: UIView {
         heldFrame = still
     }
 
-    func releaseFrame() {
-        guard let still = heldFrame else { return }
+    func releaseFrame(_ still: UIView) {
+        guard heldFrame === still else { return }
         heldFrame = nil
         UIView.animate(withDuration: 0.15) {
             still.alpha = 0

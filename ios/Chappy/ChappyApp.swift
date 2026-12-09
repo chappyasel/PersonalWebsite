@@ -125,16 +125,22 @@ enum TabCrossfade {
             let swapped = pages.map { TabCrossfade.shownPage(in: $0) !== before } ?? true
             guard swapped || CACurrentMediaTime() - started > TabCrossfade.swapLimit else { return }
             stopWatching()
+            // The new page is under the old page's still now, so a tap on
+            // what the still shows would land on the new page. Its pages
+            // ignore taps until the fade ends. The tab bar isn't in them.
+            pages?.isUserInteractionEnabled = false
             UIView.animate(withDuration: TabCrossfade.duration, delay: 0, options: [.curveEaseOut]) {
                 self.still.alpha = 0
             } completion: { _ in
-                self.still.removeFromSuperview()
+                self.finish()
             }
         }
 
-        /// A second switch before this one is done drops this still at once.
+        /// Ends the fade. A second switch before this one is done drops
+        /// this still at once.
         func finish() {
             stopWatching()
+            pages?.isUserInteractionEnabled = true
             still.removeFromSuperview()
         }
 
