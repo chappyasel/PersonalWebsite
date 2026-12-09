@@ -67,28 +67,80 @@ final class AppNavigation {
 
 /// Crossfades the tabs' pages when the tab changes (Owner, 2026-12-09: "the
 /// page should have a smooth animation between them"). TabView swaps pages in
-/// one frame, a frame or more after the selection changes, so a Core
-/// Animation transition added here often missed the swap. Instead a still of
-/// the old page goes over the pages and fades out as the new page arrives
-/// under it. It sits below the tab bar, so the bar's own animation runs as
-/// before.
+/// one frame, a few frames after the selection changes, so a Core Animation
+/// transition added here often missed the swap. Instead a still of the old
+/// page goes over the pages, waits for the new page to arrive under it, and
+/// then fades out. It sits below the tab bar, so the bar's own animation runs
+/// as before.
 @MainActor
 enum TabCrossfade {
     static let duration: TimeInterval = 0.22
-    private static weak var still: UIView?
+    /// Past this the still fades even if no swap was seen.
+    static let swapLimit: CFTimeInterval = 0.5
+    private static var current: Fade?
 
     static func run() {
-        guard let (tabs, pages) = pagesView() else { return }
-        still?.removeFromSuperview()
-        guard let next = pages.snapshotView(afterScreenUpdates: false) else { return }
-        next.frame = pages.frame
-        next.isUserInteractionEnabled = false
-        tabs.view.insertSubview(next, aboveSubview: pages)
-        still = next
-        UIView.animate(withDuration: duration, delay: 0, options: [.curveEaseInOut]) {
-            next.alpha = 0
-        } completion: { _ in
-            next.removeFromSuperview()
+        guard let (tabs, pages) = pagesView(),
+              let still = pages.snapshotView(afterScreenUpdates: false) else { return }
+        current?.finish()
+        still.frame = pages.frame
+        still.isUserInteractionEnabled = false
+        tabs.view.insertSubview(still, aboveSubview: pages)
+        current = Fade(still: still, pages: pages)
+    }
+
+    /// The page view on show: the leaf of the transition view's first
+    /// subviews, the page's own view inside UIKit's wrapper.
+    fileprivate static func shownPage(in pages: UIView) -> UIView? {
+        var view = pages
+        for _ in 0..<2 {
+            guard let next = view.subviews.last(where: { !$0.isHidden && $0.alpha > 0 }) else { break }
+            view = next
+        }
+        return view === pages ? nil : view
+    }
+
+    private final class Fade: NSObject {
+        let still: UIView
+        weak var pages: UIView?
+        let before: UIView?
+        let started = CACurrentMediaTime()
+        var link: CADisplayLink?
+
+        init(still: UIView, pages: UIView) {
+            self.still = still
+            self.pages = pages
+            before = TabCrossfade.shownPage(in: pages)
+            super.init()
+            let link = CADisplayLink(target: self, selector: #selector(tick))
+            link.add(to: .main, forMode: .common)
+            self.link = link
+        }
+
+        @objc func tick() {
+            let swapped = pages.map { TabCrossfade.shownPage(in: $0) !== before } ?? true
+            guard swapped || CACurrentMediaTime() - started > TabCrossfade.swapLimit else { return }
+            stopWatching()
+            #if DEBUG
+            NSLog("TabCrossfade swap=%d after %.3f s, page %@", swapped ? 1 : 0, CACurrentMediaTime() - started,
+                  String(describing: pages.flatMap { TabCrossfade.shownPage(in: $0) }.map { type(of: $0) }))
+            #endif
+            UIView.animate(withDuration: TabCrossfade.duration, delay: 0, options: [.curveEaseInOut]) {
+                self.still.alpha = 0
+            } completion: { _ in
+                self.still.removeFromSuperview()
+            }
+        }
+
+        /// A second switch before this one is done drops this still at once.
+        func finish() {
+            stopWatching()
+            still.removeFromSuperview()
+        }
+
+        private func stopWatching() {
+            link?.invalidate()
+            link = nil
         }
     }
 
