@@ -67,49 +67,30 @@ final class AppNavigation {
 
 /// Crossfades the tabs' pages when the tab changes (Owner, 2026-12-09: "the
 /// page should have a smooth animation between them"). TabView swaps pages in
-/// one frame, a few frames after the selection changes, so a Core Animation
-/// transition added here often missed the swap. Instead a still of the old
-/// page goes over the pages, waits for the new page to arrive under it, and
-/// then fades out. It sits below the tab bar, so the bar's own animation runs
-/// as before.
+/// one frame, up to a few frames after the selection changes (longer on a
+/// tab's first visit). A still of the old page goes over the pages, waits for
+/// the new page to arrive under it, and then fades out. It sits below the tab
+/// bar, so the bar's own animation runs as before.
 @MainActor
 enum TabCrossfade {
     static let duration: TimeInterval = 0.25
     /// Past this the still fades even if no swap was seen.
-    static let swapLimit: CFTimeInterval = 0.5
+    static let swapLimit: CFTimeInterval = 1.5
     private static var current: Fade?
 
     static func run() {
         guard let (tabs, pages) = pagesView(), let page = shownPage(in: pages),
               let still = page.snapshotView(afterScreenUpdates: false) else { return }
         current?.finish()
-        // The old page's own view, not the pages': a snapshot mirrors its
-        // view live, so one of the pages showed the new page the moment it
-        // swapped in, while one of a page keeps its last frame once that page
-        // leaves the window. A bitmap (`drawHierarchy`) left out Liquid Glass.
+        // A snapshot view mirrors its source until the source leaves the
+        // window, then keeps its last frame. So it's taken of the old page,
+        // which leaves, not of the pages' container, which would show the new
+        // page. A bitmap (`drawHierarchy`) would leave out Liquid Glass.
         still.frame = page.convert(page.bounds, to: tabs.view)
         still.isUserInteractionEnabled = false
         tabs.view.insertSubview(still, aboveSubview: pages)
         current = Fade(still: still, pages: pages, before: page)
-        #if DEBUG
-        debugLog("run: pages \(type(of: pages)) subviews \(pages.subviews.map { "\(type(of: $0))[\($0.subviews.map { String(describing: type(of: $0)) }.joined(separator: ","))]" }) leaf \(type(of: page))")
-        #endif
     }
-
-    #if DEBUG
-    /// Capture builds read this from the app's container (`tabfade.log`).
-    static func debugLog(_ line: String) {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("tabfade.log")
-        let text = String(format: "%.3f ", CACurrentMediaTime()) + line + "\n"
-        if let handle = try? FileHandle(forWritingTo: url) {
-            handle.seekToEndOfFile()
-            handle.write(Data(text.utf8))
-            try? handle.close()
-        } else {
-            try? Data(text.utf8).write(to: url)
-        }
-    }
-    #endif
 
     /// The page view on show: the leaf of the transition view's first
     /// subviews, the page's own view inside UIKit's wrapper.
@@ -144,13 +125,6 @@ enum TabCrossfade {
             let swapped = pages.map { TabCrossfade.shownPage(in: $0) !== before } ?? true
             guard swapped || CACurrentMediaTime() - started > TabCrossfade.swapLimit else { return }
             stopWatching()
-            #if DEBUG
-            TabCrossfade.debugLog(String(format: "swap=%d after %.3f s, before %@ now %@ in window %d",
-                swapped ? 1 : 0, CACurrentMediaTime() - started,
-                String(describing: before.map { type(of: $0) }),
-                String(describing: pages.flatMap { TabCrossfade.shownPage(in: $0) }.map { type(of: $0) }),
-                before?.window != nil ? 1 : 0))
-            #endif
             UIView.animate(withDuration: TabCrossfade.duration, delay: 0, options: [.curveEaseOut]) {
                 self.still.alpha = 0
             } completion: { _ in
