@@ -105,6 +105,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         config.userContentController.add(self, name: Self.handler)
         config.userContentController.addUserScript(NativeLook.script)
         config.userContentController.addUserScript(SiteHaptics.script)
+        config.userContentController.addUserScript(HomeCardView.bleedScript)
         if let font = SiteFont.script { config.userContentController.addUserScript(font) }
         config.userContentController.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         content.navigationDelegate = self
@@ -720,6 +721,15 @@ final class HomeCardView: UIView {
     private static let bottomBlurDepth: CGFloat = 20
     /// The contents' bleed up into the header, as `MOBILE_CARD_BLEED_PX`.
     static let bleed: CGFloat = 24
+    /// Asks the card page for the bleed's padding (`AppCard`'s
+    /// `data-card-bleed`), so a page this build loads pads and an older
+    /// build's page doesn't.
+    static let bleedScript = WKUserScript(
+        source: #"document.documentElement.setAttribute("data-card-bleed", "");"#,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .page
+    )
     private let pillGlass = UIVisualEffectView()
     private let pillLabel = UILabel()
     private let pillIcon = UIImageView()

@@ -18,6 +18,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 const CARD_PAGE_CSS = `
   html, body { background: transparent !important; }
   body { overflow-x: hidden; }
+  /* App builds that bleed the card's web view 24px up into its header, as
+     the site's sheet does (MOBILE_CARD_BLEED_PX, HomeCardView.bleed), mark
+     the page and get the 24px back as padding. Older builds don't, and keep
+     the 4px. */
+  html[data-card-bleed] [data-app-card] .placard-scroll { padding-top: 28px; }
 `;
 
 /**
@@ -145,10 +150,7 @@ export default function AppCard({
             data-stacks-panel-unit={unit.slug}
             hidden={!active}
           >
-            {/* pt-7: the 4px the card always had plus the 24px the native
-                card's web view bleeds up into its header, as the site's
-                sheet does (MOBILE_CARD_BLEED_PX, HomeCardView.bleed). */}
-            <div className="stacks-scroll placard-scroll px-5 pb-6 pt-7 font-serif text-foreground">
+            <div className="stacks-scroll placard-scroll px-5 pb-6 pt-1 font-serif text-foreground">
               <div
                 data-duplicate-section-title={
                   placardBodyRepeatsTitle(unit.slug) ? "" : undefined
