@@ -3,6 +3,8 @@
 // view until the room tells it the boot has settled, through the `chappyRoom`
 // script message handler (`ios/Chappy/SiteWebView.swift`).
 
+import type { WorldBootFailure } from "./worldBootMachine";
+
 const NATIVE_SHELL_AGENT = /\bChappyApp\/\d+/;
 
 export function isNativeShell(userAgent: string): boolean {
@@ -15,6 +17,12 @@ export function isNativeShell(userAgent: string): boolean {
  * read without it (no WebGL, a held drawing, a failed boot). */
 export type NativeShellBoot = "starting" | "live" | "fallback";
 
+/** Why a `fallback` boot has no room: the machine's failure, or null when the
+ * room was never going to run (no WebGL, reduced motion, a held drawing). The
+ * app reloads Home after a failure and leaves the others alone, since a reload
+ * can't change them. */
+export type NativeShellFailure = WorldBootFailure | null;
+
 /** Inline, during parse. A page without it, or a site from before it, gets its
  * cover lifted when it finishes loading. */
 export const nativeShellAnnounceScript = `try{if(${NATIVE_SHELL_AGENT}.test(navigator.userAgent))window.webkit.messageHandlers.chappyRoom.postMessage({boot:"starting",epoch:0})}catch(e){}`;
@@ -25,18 +33,28 @@ type MessageHandlers = {
 
 /** Waits two frames, so React has revealed the canvas and WebKit has painted
  * it before the app snapshots the room and lifts its cover. */
-export function tellNativeShell(boot: NativeShellBoot, epoch: number): void {
+export function tellNativeShell(
+  boot: NativeShellBoot,
+  epoch: number,
+  failure: NativeShellFailure = null,
+): void {
   const frame = window.requestAnimationFrame?.bind(window);
-  if (!frame) return post(boot, epoch);
-  frame(() => frame(() => post(boot, epoch)));
+  if (!frame) return post(boot, epoch, failure);
+  frame(() => frame(() => post(boot, epoch, failure)));
 }
 
-function post(boot: NativeShellBoot, epoch: number): void {
+function post(
+  boot: NativeShellBoot,
+  epoch: number,
+  failure: NativeShellFailure,
+): void {
   const handlers = (
     window as Window & { webkit?: { messageHandlers?: MessageHandlers } }
   ).webkit?.messageHandlers;
   try {
-    handlers?.chappyRoom?.postMessage({ boot, epoch });
+    handlers?.chappyRoom?.postMessage(
+      failure ? { boot, epoch, failure } : { boot, epoch },
+    );
   } catch {
     // The app lifts its cover on a timer when no message arrives.
   }

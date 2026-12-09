@@ -302,7 +302,8 @@ export class WorldBootSession {
       setLoadProgress(1);
     }
     if (next.nativeShell && !wasSettled && nativeShellSettled(next)) {
-      tellNativeShell(this.snapshot.revealed ? "live" : "fallback", next.epoch);
+      if (this.snapshot.revealed) tellNativeShell("live", next.epoch);
+      else tellNativeShell("fallback", next.epoch, next.failure);
     }
     for (const listener of this.listeners) listener();
     return this.snapshot;
