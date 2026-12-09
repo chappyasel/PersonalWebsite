@@ -253,3 +253,13 @@ export function getTagColor(tag: string): BadgeColors {
 export function getTagIcon(tag: string): Icon {
   return tagIconMap[tag] ?? BookIcon;
 }
+
+/**
+ * The tag's Phosphor icon by name ("Compass"), for the iOS app's asset
+ * catalog and its parity vectors.
+ */
+export function getTagIconName(tag: string): string {
+  const name = getTagIcon(tag).displayName;
+  if (!name) throw new Error(`Tag icon for ${tag} has no display name`);
+  return name.replace(/Icon$/, "");
+}

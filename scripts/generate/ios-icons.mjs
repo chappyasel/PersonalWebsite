@@ -16,19 +16,26 @@
 //
 // Run `pnpm generate:ios-icons` after changing a list below; the asset
 // catalogs are committed. `--check` exits 1 when a catalog is stale.
-
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-
-import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import * as Phosphor from "@phosphor-icons/react/dist/ssr";
-
 import {
   SKYLINE_NIGHT,
   SKYLINE_SHAPES,
   SKYLINE_VIEWBOX,
 } from "../../src/components/daylight/skylineGeometry.ts";
+import {
+  defaultTagOrder,
+  getTagIconName,
+} from "../../src/lib/books/tagColors.ts";
+import * as Phosphor from "@phosphor-icons/react/dist/ssr";
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 const ROOT = new URL("../../", import.meta.url).pathname;
 const ASSETS = join(ROOT, "ios/Chappy/Assets.xcassets");
@@ -42,29 +49,77 @@ const NAV_SIZE = 24;
 const CONTROLS = [
   // Books bar and menus (BookSearch, BookFilters, BookSort, ZoomOutButton,
   // SectionHeadersToggle).
-  "MagnifyingGlass", "Tag", "SortAscending", "SortDescending", "DotsThree",
-  "ChartBar", "Clock", "TextAa", "Star", "CalendarBlank", "Headphones",
-  "BookOpenText", "Palette", "Notebook", "TextAlignLeft", "ArrowsClockwise",
-  "BookmarkSimple", "List", "Hash", "GridNine", "SquaresFour", "Square",
-  "ArrowsIn", "ArrowsOut", "Rows", "X", "SlidersHorizontal",
+  "MagnifyingGlass",
+  "Tag",
+  "SortAscending",
+  "SortDescending",
+  "DotsThree",
+  "ChartBar",
+  "Clock",
+  "TextAa",
+  "Star",
+  "CalendarBlank",
+  "Headphones",
+  "BookOpenText",
+  "Palette",
+  "Notebook",
+  "TextAlignLeft",
+  "ArrowsClockwise",
+  "BookmarkSimple",
+  "List",
+  "Hash",
+  "GridNine",
+  "SquaresFour",
+  "Square",
+  "ArrowsIn",
+  "ArrowsOut",
+  "Rows",
+  "X",
+  "SlidersHorizontal",
   // The routine's supplement stacks (SupplementCards).
-  "Sun", "MoonStars",
+  "Sun",
+  "MoonStars",
   // Cover badges (BookCard) and the stats sheet.
-  "BookOpen", "FileText", "Check", "CaretLeft", "CaretRight",
+  "BookOpen",
+  "FileText",
+  "Check",
+  "CaretLeft",
+  "CaretRight",
   // A book's menu (BookDetailContent, ReadNavigation, theme-toggle).
-  "Link", "Export", "ArrowClockwise", "ArrowCounterClockwise", "CircleHalf",
-  "Sun", "Moon", "ArrowUpRight",
+  "Link",
+  "Export",
+  "ArrowClockwise",
+  "ArrowCounterClockwise",
+  "CircleHalf",
+  "Sun",
+  "Moon",
+  "ArrowUpRight",
   // Search rows (UniversalSearchPalette ICONS and source glyphs).
-  "House", "Books", "Barbell", "Gear", "User", "Code", "PenNib", "DiceFive",
-  "CaretDown", "Scales",
+  "House",
+  "Books",
+  "Barbell",
+  "Gear",
+  "User",
+  "Code",
+  "PenNib",
+  "DiceFive",
+  "CaretDown",
+  "Scales",
   // The Lifts dashboard's section headers and Add (WeightliftingDashboard,
   // StrengthProgressionChart).
-  "Trophy", "ChartLineUp", "CalendarDots", "Plus", "WarningCircle",
+  "Trophy",
+  "ChartLineUp",
+  "CalendarDots",
+  "Plus",
+  "WarningCircle",
   // The room's scene sound (SoundToggle).
-  "SpeakerHigh", "SpeakerSlash",
+  "SpeakerHigh",
+  "SpeakerSlash",
   // The Systems page: a dropdown title's arrow, a "Read more" link, the
   // Sections menu (NotionToggle, RichTextRenderer, DaylightTOC).
-  "ArrowRight", "ArrowBendRightDown", "ListBullets",
+  "ArrowRight",
+  "ArrowBendRightDown",
+  "ListBullets",
   // Settings' Tilt to Look (DeviceTilt).
   "DeviceRotate",
   // Home's room card: each unit's title (stacks/data.ts UNITS) and the
@@ -74,6 +129,9 @@ const CONTROLS = [
   // src/lib/ios/nativeGlass.ts): the photo viewer, captions and labels.
   "X", "ArrowLeft", "ArrowRight", "ArrowUpRight", "ArrowSquareOut",
   "ArrowsOut", "ArrowClockwise", "WarningCircle",
+  // Each tag's badge icon (tagColors.ts), in the Filters menu's Tags list,
+  // and the fallback for a tag the curated list lacks.
+  ...defaultTagOrder.map(getTagIconName), "Book",
 ];
 const CONTROL_SIZE = 18;
 
@@ -83,12 +141,38 @@ const CONTROL_SIZE = 18;
  * (NotionCallout). SystemsParityTests fails when the manifest names one this
  * list lacks. */
 const DUOTONE = [
-  "MapTrifold", "Stack", "Scales", "Lightbulb", "Books", "Wall", "Compass",
-  "CalendarCheck", "RocketLaunch", "ChatsCircle", "FolderOpen", "Wrench",
-  "Gear", "BookOpenText", "SunHorizon", "Barbell", "Warning", "PushPin", "Info",
+  "MapTrifold",
+  "Stack",
+  "Scales",
+  "Lightbulb",
+  "Books",
+  "Wall",
+  "Compass",
+  "CalendarCheck",
+  "RocketLaunch",
+  "ChatsCircle",
+  "FolderOpen",
+  "Wrench",
+  "Gear",
+  "BookOpenText",
+  "SunHorizon",
+  "Barbell",
+  "Warning",
+  "PushPin",
+  "Info",
   // The manual's and the routine's sections, on their cards and pages.
-  "Alarm", "Sun", "MoonStars", "Pill", "Pulse", "Coffee", "Moon", "ArrowsClockwise",
-  "Dna", "Handshake", "Megaphone", "ChatCircleText",
+  "Alarm",
+  "Sun",
+  "MoonStars",
+  "Pill",
+  "Pulse",
+  "Coffee",
+  "Moon",
+  "ArrowsClockwise",
+  "Dna",
+  "Handshake",
+  "Megaphone",
+  "ChatCircleText",
 ];
 const DUOTONE_SIZE = 22;
 
@@ -101,14 +185,21 @@ const BRANDS = ["audible", "notion"];
 function phosphorSvg(name, weight, size) {
   const Icon = Phosphor[`${name}Icon`];
   if (!Icon) throw new Error(`No Phosphor icon named ${name}`);
-  return renderToStaticMarkup(React.createElement(Icon, { weight, size }))
-    .replace('fill="currentColor"', 'fill="#000000"');
+  return renderToStaticMarkup(
+    React.createElement(Icon, { weight, size }),
+  ).replace('fill="currentColor"', 'fill="#000000"');
 }
 
 /** A brand mark fitted inside a size-by-size box, keeping its shape. */
 function brandSvg(name, size) {
-  const svg = readFileSync(join(ROOT, `public/images/brands/${name}.svg`), "utf8").trim();
-  const [, , w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
+  const svg = readFileSync(
+    join(ROOT, `public/images/brands/${name}.svg`),
+    "utf8",
+  ).trim();
+  const [, , w, h] = svg
+    .match(/viewBox="([^"]+)"/)[1]
+    .split(/\s+/)
+    .map(Number);
   const scale = size / Math.max(w, h);
   const width = +(w * scale).toFixed(2);
   const height = +(h * scale).toFixed(2);
@@ -138,7 +229,8 @@ function imageSet(filename, template = true) {
 function skylineSvg(tone) {
   const body = SKYLINE_SHAPES.filter((shape) => shape.tone === tone)
     .map((shape) => {
-      const opacity = shape.opacity === undefined ? "" : ` opacity="${shape.opacity}"`;
+      const opacity =
+        shape.opacity === undefined ? "" : ` opacity="${shape.opacity}"`;
       if (shape.kind === "rect") {
         return `<rect x="${shape.x}" y="${shape.y}" width="${shape.w}" height="${shape.h}" fill="#000000"${opacity}/>`;
       }
@@ -176,12 +268,19 @@ function build() {
   const files = new Map();
   const add = (asset, svg, folder = "Phosphor") => {
     files.set(`${folder}/${asset}.imageset/${asset}.svg`, `${svg}\n`);
-    files.set(`${folder}/${asset}.imageset/Contents.json`, imageSet(`${asset}.svg`));
+    files.set(
+      `${folder}/${asset}.imageset/Contents.json`,
+      imageSet(`${asset}.svg`),
+    );
   };
-  for (const name of NAV) add(`ph.${name}`, phosphorSvg(name, "regular", NAV_SIZE));
-  for (const name of CONTROLS) add(`ph.${name}.bold`, phosphorSvg(name, "bold", CONTROL_SIZE));
-  for (const name of FILLED) add(`ph.${name}.fill`, phosphorSvg(name, "fill", CONTROL_SIZE));
-  for (const name of DUOTONE) add(`ph.${name}.duotone`, phosphorSvg(name, "duotone", DUOTONE_SIZE));
+  for (const name of NAV)
+    add(`ph.${name}`, phosphorSvg(name, "regular", NAV_SIZE));
+  for (const name of CONTROLS)
+    add(`ph.${name}.bold`, phosphorSvg(name, "bold", CONTROL_SIZE));
+  for (const name of FILLED)
+    add(`ph.${name}.fill`, phosphorSvg(name, "fill", CONTROL_SIZE));
+  for (const name of DUOTONE)
+    add(`ph.${name}.duotone`, phosphorSvg(name, "duotone", DUOTONE_SIZE));
   for (const name of BRANDS) add(`brand.${name}`, brandSvg(name, CONTROL_SIZE));
   for (const [asset, tone] of [
     ["skyline.base", undefined],
@@ -220,7 +319,8 @@ function listCatalog(dir, prefix = "") {
   let out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) out = out.concat(listCatalog(join(dir, entry.name), path));
+    if (entry.isDirectory())
+      out = out.concat(listCatalog(join(dir, entry.name), path));
     else out.push(path);
   }
   return out;
@@ -245,7 +345,9 @@ if (process.argv.includes("--check")) {
     stale = ["(missing catalog)"];
   }
   if (stale.length) {
-    console.error(`iOS icons are stale; run pnpm generate:ios-icons:\n${stale.join("\n")}`);
+    console.error(
+      `iOS icons are stale; run pnpm generate:ios-icons:\n${stale.join("\n")}`,
+    );
     process.exit(1);
   }
   console.log(`iOS icons fresh (${files.size} files)`);

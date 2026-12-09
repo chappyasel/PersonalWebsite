@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Chappy
 
 /// The native shelf against the web shelf. `manifest.json` and
@@ -227,6 +228,7 @@ struct Vectors: Decodable {
         struct Mode: Decodable { let mode: String; let tags: [Item] }
         let server: Server
         let modes: [Mode]
+        let icons: [String: String]
     }
 
     struct URLVectors: Decodable {
@@ -375,6 +377,11 @@ struct ShelfVectorTests {
         }
         // Offline, the app counts the shelf as the server's query does.
         #expect(ShelfTagStats.counted(books).counts == server.categoryBreakdown)
+        // Each tag's row carries its badge's icon, and the catalog has it.
+        for (tag, icon) in vectors.tags.icons {
+            #expect(ShelfLayout.tagIcon(tag) == icon, "\(tag)")
+            #expect(UIImage(named: Icon.bold(icon)) != nil, "no asset for \(icon)")
+        }
     }
 
     @Test func writesAddressesLikeTheSite() {

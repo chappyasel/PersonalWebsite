@@ -430,23 +430,35 @@ private struct ShelfView: View {
     private var filtersMenu: some View {
         Menu {
             Menu {
-                Picker("Tag Order", selection: $store.tagSortMode) {
-                    ForEach(TagSortMode.allCases) { mode in
-                        Label(mode.label, image: mode.icon).tag(mode)
-                    }
-                }
-                .pickerStyle(.menu)
-                .menuActionDismissBehavior(.disabled)
-                ForEach(store.filterTags, id: \.tag) { item in
-                    Toggle(isOn: Binding(
-                        get: { store.filters.tags.contains(item.tag) },
-                        set: { on in
-                            if on != store.filters.tags.contains(item.tag) { store.filters.toggle(item.tag) }
+                Section {
+                    Picker(selection: $store.tagSortMode) {
+                        ForEach(TagSortMode.allCases) { mode in
+                            Label(mode.label, image: mode.icon).tag(mode)
                         }
-                    )) {
-                        Text(item.count.map { "\(item.tag) \($0)" } ?? item.tag)
+                    } label: {
+                        Text("Tag Order")
+                        Text(store.tagSortMode.label)
+                        Image(store.tagSortMode.icon)
                     }
+                    .pickerStyle(.menu)
                     .menuActionDismissBehavior(.disabled)
+                }
+                Section {
+                    // Each row is the site's badge: its icon and the tag,
+                    // with the count on its own line so a long tag fits.
+                    ForEach(store.filterTags, id: \.tag) { item in
+                        Toggle(isOn: Binding(
+                            get: { store.filters.tags.contains(item.tag) },
+                            set: { on in
+                                if on != store.filters.tags.contains(item.tag) { store.filters.toggle(item.tag) }
+                            }
+                        )) {
+                            Text(item.tag)
+                            if let count = item.count { Text(count) }
+                            Image(item.icon)
+                        }
+                        .menuActionDismissBehavior(.disabled)
+                    }
                 }
             } label: {
                 Label(ShelfFilterWords.tags, image: Icon.bold("Tag"))
