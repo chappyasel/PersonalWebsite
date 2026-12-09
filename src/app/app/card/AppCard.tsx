@@ -18,6 +18,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 const CARD_PAGE_CSS = `
   html, body { background: transparent !important; }
   body { overflow-x: hidden; }
+  /* App builds that bleed the card's web view 24px up into its header, as
+     the site's sheet does (MOBILE_CARD_BLEED_PX, HomeCardView.bleed), mark
+     the page and get the 24px back as padding. Older builds don't, and keep
+     the 4px. */
+  html[data-card-bleed] [data-app-card] .placard-scroll { padding-top: 28px; }
 `;
 
 /**

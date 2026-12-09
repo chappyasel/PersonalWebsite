@@ -105,6 +105,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         config.userContentController.add(self, name: Self.handler)
         config.userContentController.addUserScript(NativeLook.script)
         config.userContentController.addUserScript(SiteHaptics.script)
+        config.userContentController.addUserScript(HomeCardView.bleedScript)
         if let font = SiteFont.script { config.userContentController.addUserScript(font) }
         config.userContentController.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         content.navigationDelegate = self
@@ -115,6 +116,12 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         content.scrollView.contentInsetAdjustmentBehavior = .never
         // The contents sit below the title and blur out at both ends through
         // the system's soft scroll edge, the progressive blur bars use.
+        // As the site's card does, the contents start 24pt up inside the
+        // header and the page pads them back down (`MOBILE_CARD_BLEED_PX`,
+        // `AppCard`), so the fade begins in the header and the text below
+        // stays clear. Padding in the page, not a scroll inset: WebKit puts
+        // the offset back to 0 when the card grows, ignoring an inset.
+        content.scrollView.verticalScrollIndicatorInsets.top = HomeCardView.bleed
         content.scrollView.topEdgeEffect.style = .soft
         content.scrollView.topEdgeEffect.isHidden = true
         content.scrollView.bottomEdgeEffect.style = .soft
@@ -305,7 +312,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private var tallest: CGFloat { restingBottom - view.safeAreaInsets.top - 20 }
     private var peekHeight: CGFloat { min(unit?.peek ?? 0, tallest) }
     private var expandedHeight: CGFloat {
-        let natural = Self.header + (unit.flatMap { contentHeights[$0.slug] } ?? 0)
+        // The page's height includes the bleed's padding, which sits up
+        // inside the header.
+        let natural = Self.header - HomeCardView.bleed + (unit.flatMap { contentHeights[$0.slug] } ?? 0)
         let height = min(tallest, max(peekHeight, natural))
         // Within a thumb of the top, go all the way (`SHEET_MAX_SNAP_PX`).
         return height >= tallest - 44 ? tallest : height
@@ -437,7 +446,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         if abs(v.x) > abs(v.y) * 1.5 { return true }
         // Expanded, the contents scroll; a pull down from their top moves the card.
         guard rest == .expanded else { return true }
-        let inContent = content.frame.contains(pan.location(in: view.card))
+        let inContent = pan.location(in: view.card).y > Self.header
         if !inContent { return true }
         let scroll = content.scrollView
         let atTop = scroll.contentOffset.y <= 0.5
@@ -706,7 +715,21 @@ final class HomeCardView: UIView {
     /// empty view doesn't count. Neither takes touches or shows anything.
     private let topEdge = EdgeBand()
     private let bottomEdge = EdgeBand()
-    private static let edgeDepth: CGFloat = 32
+    /// How far each blur band reaches into the resting text: the top one
+    /// starts up in the bleed, so it reaches 12pt past the header.
+    private static let topBlurReach: CGFloat = 12
+    private static let bottomBlurDepth: CGFloat = 20
+    /// The contents' bleed up into the header, as `MOBILE_CARD_BLEED_PX`.
+    static let bleed: CGFloat = 24
+    /// Asks the card page for the bleed's padding (`AppCard`'s
+    /// `data-card-bleed`), so a page this build loads pads and an older
+    /// build's page doesn't.
+    static let bleedScript = WKUserScript(
+        source: #"document.documentElement.setAttribute("data-card-bleed", "");"#,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .page
+    )
     private let pillGlass = UIVisualEffectView()
     private let pillLabel = UILabel()
     private let pillIcon = UIImageView()
@@ -777,6 +800,11 @@ final class HomeCardView: UIView {
         contentFade.colors = Self.fadeColors
         content.layer.mask = contentFade
         glass.contentView.addSubview(content)
+        // The contents reach up into the header, so the title, X and handle
+        // go back on top of them to keep their taps.
+        for control in [grabber, titleButton, closeButton] as [UIView] {
+            glass.contentView.bringSubviewToFront(control)
+        }
         // Contents scrolled past either end blur out rather than end in a cut,
         // as the site's sheet fades them (`useMobileSheetScrollFade`). The
         // title stays on clear glass above, so it never changes colour.
@@ -855,12 +883,14 @@ final class HomeCardView: UIView {
 
     /// The room card's scroll fade (`useMobileSheetScrollFade`), at both
     /// ends: the cards dissolve into the glass where they're cut off instead
-    /// of ending in a straight line, under the soft edge's blur. Each end is
-    /// 4pt deep with nothing past it and deepens to 72pt as more scrolls by.
+    /// of ending in a straight line, under the soft edge's blur. The top
+    /// rests inside the 24pt bleed and the bottom at 4pt; each deepens to
+    /// 48pt as text scrolls past it (Owner, 2026-12-09: 72 cut too much).
     /// The top blur waits for the first scroll, so the text at rest is sharp.
-    private static let fadeDepth: CGFloat = 72
+    private static let fadeDepth: CGFloat = 48
+    /// Where each alpha sits, as a share of the fade's depth.
     private static let fadeStops: [(at: CGFloat, alpha: CGFloat)] = [
-        (0, 0), (12, 0.05), (24, 0.25), (40, 0.55), (56, 0.85), (72, 1),
+        (0, 0), (1 / 6, 0.05), (1 / 3, 0.25), (5 / 9, 0.55), (7 / 9, 0.85), (1, 1),
     ]
     private static let fadeColors = (fadeStops + fadeStops.reversed()).map {
         UIColor(white: 0, alpha: $0.alpha).cgColor
@@ -871,14 +901,14 @@ final class HomeCardView: UIView {
         guard let content, content.bounds.height > 0 else { return }
         let scroll = content.scrollView
         let height = content.bounds.height
-        func depth(_ past: CGFloat) -> CGFloat {
+        func depth(_ past: CGFloat, from rest: CGFloat) -> CGFloat {
             let t = min(1, max(0, past) / Self.fadeDepth)
-            return 4 + t * t * (3 - 2 * t) * (Self.fadeDepth - 4)
+            return rest + t * t * (3 - 2 * t) * (Self.fadeDepth - rest)
         }
         let above = scroll.contentOffset.y
-        let below = scroll.contentSize.height - above - scroll.bounds.height
-        let top = min(depth(above), height / 2)
-        let bottom = min(depth(below), height / 2)
+        let below = scroll.contentSize.height - scroll.contentOffset.y - scroll.bounds.height
+        let top = min(depth(above, from: Self.bleed), height / 2)
+        let bottom = min(depth(below, from: 4), height / 2)
         let hideBlur = above < 2
         if scroll.topEdgeEffect.isHidden != hideBlur {
             UIView.animate(withDuration: 0.2) { scroll.topEdgeEffect.isHidden = hideBlur }
@@ -886,8 +916,8 @@ final class HomeCardView: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         contentFade.frame = content.bounds
-        let head = Self.fadeStops.map { $0.at / Self.fadeDepth * top / height }
-        let tail = Self.fadeStops.reversed().map { 1 - $0.at / Self.fadeDepth * bottom / height }
+        let head = Self.fadeStops.map { $0.at * top / height }
+        let tail = Self.fadeStops.reversed().map { 1 - $0.at * bottom / height }
         contentFade.locations = (head + tail).map { NSNumber(value: Double($0)) }
         CATransaction.commit()
     }
@@ -898,11 +928,13 @@ final class HomeCardView: UIView {
         let closeWidth: CGFloat = 48
         titleButton.frame = CGRect(x: 0, y: 8, width: card.bounds.width - closeWidth, height: header - 8)
         closeButton.frame = CGRect(x: card.bounds.width - closeWidth - 4, y: 8, width: closeWidth, height: header - 8)
-        let contentFrame = CGRect(x: 0, y: header, width: card.bounds.width, height: max(0, card.bounds.height - header))
+        let top = header - Self.bleed
+        let contentFrame = CGRect(x: 0, y: top, width: card.bounds.width, height: max(0, card.bounds.height - top))
         content?.frame = contentFrame
-        let depth = min(Self.edgeDepth, contentFrame.height / 2)
-        topEdge.frame = CGRect(x: 0, y: contentFrame.minY, width: contentFrame.width, height: depth)
-        bottomEdge.frame = CGRect(x: 0, y: contentFrame.maxY - depth, width: contentFrame.width, height: depth)
+        let topDepth = min(Self.bleed + Self.topBlurReach, contentFrame.height / 2)
+        let bottomDepth = min(Self.bottomBlurDepth, contentFrame.height / 2)
+        topEdge.frame = CGRect(x: 0, y: contentFrame.minY, width: contentFrame.width, height: topDepth)
+        bottomEdge.frame = CGRect(x: 0, y: contentFrame.maxY - bottomDepth, width: contentFrame.width, height: bottomDepth)
         fadeContent()
     }
 

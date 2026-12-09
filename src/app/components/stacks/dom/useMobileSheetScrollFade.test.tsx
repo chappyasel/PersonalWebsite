@@ -42,10 +42,10 @@ it("builds gradually during the first scroll, follows a flick, and clears at the
       fireEvent.scroll(scroller);
     });
   expect(result.current.progress.get()).toBe(0);
-  scroll(12);
+  scroll(6);
   expect(result.current.progress.get()).toBeGreaterThan(0);
   expect(result.current.progress.get()).toBeLessThan(0.15);
-  scroll(36);
+  scroll(24);
   expect(result.current.progress.get()).toBeGreaterThan(0.3);
   expect(result.current.progress.get()).toBeLessThan(0.7);
   scroll(400);
@@ -82,7 +82,7 @@ it("keeps the clipping edge transparent throughout the scroll transition", async
   });
   const ref = { current: scroller };
   const { result } = renderHook(() => useMobileSheetScrollFade(ref, true));
-  for (const top of [0, 1, 12, 24, 36, 72, 400, 12, 0]) {
+  for (const top of [0, 1, 12, 24, 36, 48, 400, 12, 0]) {
     act(() => {
       scroller.scrollTop = top;
       fireEvent.scroll(scroller);
@@ -98,7 +98,7 @@ it("keeps the clipping edge transparent throughout the scroll transition", async
       expect(stops.at(-1)?.alpha).toBe(1);
       // At rest the fade fits in the padding, leaving the first card clear.
       if (top === 0) expect(stops.at(-1)?.position).toBe(24);
-      if (top >= 72) expect(stops.at(-1)?.position).toBe(72);
+      if (top >= 48) expect(stops.at(-1)?.position).toBe(48);
     });
   }
 });
