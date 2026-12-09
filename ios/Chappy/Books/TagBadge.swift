@@ -39,6 +39,15 @@ enum TagBadge {
         )
     }
 
+    /// The tag as a menu row's title. A menu hyphenates a long tag it
+    /// wraps ("Clinical Psycholo-gy"), so word joiners between the letters
+    /// leave the spaces as the only breaks. VoiceOver reads the tag as is.
+    static func menuTitle(_ tag: String) -> String {
+        tag.split(separator: " ", omittingEmptySubsequences: false)
+            .map { $0.map(String.init).joined(separator: "\u{2060}") }
+            .joined(separator: " ")
+    }
+
     /// The tag's menu image: a rounded tile in the badge's background, a
     /// faint outline in the glyph's colour (the pill's 30% border), and the
     /// icon. Kept in its own colours, as a menu tints template images.

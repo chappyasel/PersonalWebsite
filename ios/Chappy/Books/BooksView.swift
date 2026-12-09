@@ -446,17 +446,17 @@ private struct ShelfView: View {
                 }
                 Section {
                     // Each row is the site's badge: its colours and icon as a
-                    // tile, then the tag, with the count on its own line.
-                    ForEach(store.filterTags, id: \.tag) { item in
+                    // tile, then the tag. The site's count stays off: a menu
+                    // can only put it on a second line, which doubles each row.
+                    ForEach(store.filterTags, id: \.self) { tag in
                         Toggle(isOn: Binding(
-                            get: { store.filters.tags.contains(item.tag) },
+                            get: { store.filters.tags.contains(tag) },
                             set: { on in
-                                if on != store.filters.tags.contains(item.tag) { store.filters.toggle(item.tag) }
+                                if on != store.filters.tags.contains(tag) { store.filters.toggle(tag) }
                             }
                         )) {
-                            Text(item.tag)
-                            if let count = item.count { Text(count) }
-                            Image(uiImage: TagBadge.tile(item.tag, dark: colorScheme == .dark))
+                            Text(TagBadge.menuTitle(tag))
+                            Image(uiImage: TagBadge.tile(tag, dark: colorScheme == .dark))
                         }
                         .menuActionDismissBehavior(.disabled)
                     }

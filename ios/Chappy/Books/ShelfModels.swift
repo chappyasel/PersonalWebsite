@@ -454,13 +454,6 @@ enum ShelfLayout {
     /// The count after a tag, "(12)", or nil when it has none (`tagCountLabel`).
     static func tagCountLabel(_ count: Int) -> String? { count > 0 ? "(\(count))" : nil }
 
-    /// The menu's line under a tag, "12 books", or nil when it has none.
-    /// The site puts `tagCountLabel` beside the badge; a menu row has no
-    /// room beside a long tag, so the app gives it its own line.
-    static func tagCountSubtitle(_ count: Int) -> String? {
-        count > 0 ? (count == 1 ? "1 book" : "\(count) books") : nil
-    }
-
     /// The tag's badge icon, a Phosphor name (`getTagIconName` in
     /// `src/lib/books/tagColors.ts`), and Book for a tag the list lacks.
     static func tagIcon(_ tag: String) -> String { tagIcons[tag] ?? "Book" }
