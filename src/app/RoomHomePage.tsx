@@ -15,15 +15,12 @@ import {
   getCachedWeightliftingPlacard,
 } from "~/server/queries/weightlifting";
 
-import AboutMe, { AboutIntro } from "./components/About";
+import AboutMe from "./components/About";
 import BlogPosts from "./components/BlogPosts";
-import BookNotes from "./components/BookNotes";
-import ContactButtons from "./components/ContactButtons";
 import PersonalSystems from "./components/PersonalSystems";
 import Projects from "./components/Projects";
 import Quotes from "./components/Quotes";
 import Talks from "./components/Talks";
-import Weightlifting from "./components/Weightlifting";
 import BooksBootPrototype from "./components/route-transition-prototype/BooksBootPrototype";
 import StacksHome from "./components/stacks/StacksHome";
 import {
@@ -38,6 +35,8 @@ import RoomBootShell from "./components/stacks/illustration/RoomBootShell";
 import RoomDocument from "./components/stacks/illustration/RoomDocument";
 import { ResidentRoom } from "./components/stacks/room/ResidentRoom";
 import { SitePageCardsProvider } from "~/components/site/SitePageCards";
+
+import { homepageSlots } from "./homepageSlots";
 
 // Scene-only still overrides for the Talks frames (JSON data untouched):
 // frame 2's source thumbnail is a photo of a projected slide — a document,
@@ -282,18 +281,13 @@ async function HomePageContent({
     })),
   };
 
-  const slots = {
-    about: <AboutMe />,
-    aboutIntro: <AboutIntro />,
-    contact: <ContactButtons />,
-    books: <BookNotes books={bookCovers} stats={bookStats} />,
-    training: <Weightlifting activity={activity} data={liftingPlacard} />,
-    systems: <PersonalSystems />,
-    talks: <Talks />,
-    blog: <BlogPosts />,
-    projects: <Projects github={github} />,
-    quotes: <Quotes />,
-  };
+  const slots = homepageSlots({
+    bookCovers,
+    bookStats,
+    activity,
+    liftingPlacard,
+    github,
+  });
 
   return (
     <>

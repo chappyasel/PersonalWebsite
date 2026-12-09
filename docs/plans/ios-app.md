@@ -402,6 +402,38 @@ app-only feature for Guideline 4.2.
   (`ios/Chappy/Systems/DaylightSky.swift`).
 - Not yet felt on a phone by an agent: headless captures inject the calls.
 
+## Native glass card on Home (Owner, 2026-12-08)
+
+The Owner asked to move Home's bottom card from the page into the app so it
+can use native glass, and chose "shell first": a native card now, with the
+site's section cards still inside it, and each unit's contents drawn
+natively later, one at a time.
+
+- `ios/Chappy/HomeCard.swift`: a `UIGlassEffect` card over Home's web view,
+  the tab bar's untinted dark glass in both themes (Owner, 2026-12-08: it
+  read as a different material with a tint). It holds still at its resting
+  height and its contents scroll inside, as #182 made the room's own card do
+  in the app (`HomeCard.pinned`); a sideways swipe travels the room, and the
+  X leaves a glass pill that brings it back. The expanded rest and its drags
+  stay in the code behind `pinned`.
+- The room page leaves its own sheet out when `<html>` has
+  `data-native-card`, which only this build sets (`HomeCard.script`). Older
+  builds and the website keep the web sheet. The room posts
+  `{card: {unit, label, index, peek}}` on `chappyRoom`, or `{card: null}`
+  during golf, a modal, Field Notes, a focused prop or a photo
+  (`NativeCardBridge` in `PlacardLayer.tsx`, `stacks/dom/nativeCard.ts`).
+  The app calls `window.chappyNativeCard.travel(dir)` and `.frame(top,
+  expansion)`, so the camera still frames the room above the card.
+- `/app/card` renders every unit's placard with the room's stylesheet, one
+  shown at a time (`window.chappyCardShow`). It posts the shown unit's
+  height and every tapped link on `chappyCard`, and the app opens links as
+  the room would (`SiteBrowser.openFromCard`).
+- Known gaps: a sideways swipe on a horizontally scrolling row inside the
+  card travels the room instead of scrolling the row. A link to a room stop
+  reloads Home at that stop rather than travelling. The card page loads
+  while the room boots, which hasn't been checked against the room's
+  quality learning.
+
 ## Known gaps
 
 - App icon is the site's 512 px tile upscaled to 1024. Needs a real 1024 render.
