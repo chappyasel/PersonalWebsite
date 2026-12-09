@@ -80,6 +80,9 @@ enum TabCrossfade {
     private static var current: Fade?
 
     static func run() {
+        #if DEBUG
+        debugLog("run called: tabs \(pagesView().map { String(describing: type(of: $0.1)) } ?? "none")")
+        #endif
         guard let (tabs, pages) = pagesView(), let page = shownPage(in: pages),
               let still = page.snapshotView(afterScreenUpdates: false) else { return }
         current?.finish()
@@ -176,7 +179,12 @@ enum TabCrossfade {
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             for window in scene.windows {
                 guard let tabs = tabBarController(in: window.rootViewController),
-                      var page = tabs.selectedViewController?.view else { continue }
+                      var page = tabs.selectedViewController?.view else {
+                    #if DEBUG
+                    debugLog("no tab bar controller under \(String(describing: window.rootViewController.map { type(of: $0) }))")
+                    #endif
+                    continue
+                }
                 while let parent = page.superview, parent !== tabs.view { page = parent }
                 guard page.superview === tabs.view, !tabs.tabBar.isDescendant(of: page) else { return nil }
                 return (tabs, page)
