@@ -1,0 +1,37 @@
+# An OpenAI review of each pull request, posted as a comment. It never blocks a merge. See .github/scripts/openai-review.mjs.
+name: OpenAI review
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+concurrency:
+  group: openai-review-${{ github.event.pull_request.number }}
+  # A review under way finishes; only the newest push waits behind it.
+  cancel-in-progress: false
+jobs:
+  review:
+    # Drafts wait until they're ready. A fork's PR gets no secrets, so it isn't reviewed.
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Review
+        run: node .github/scripts/openai-review.mjs
+        env:
+          OPENAI_REVIEW_KEY: ${{ secrets.OPENAI_REVIEW_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
