@@ -13,6 +13,48 @@
 # Chappy build without it.
 set -euo pipefail
 
+# The app opens Home as soon as it installs, and WebKit's Back serves that
+# copy of the page from its cache afterwards. A build that beats its own
+# commit's Vercel deploy shows the previous site until a reload (builds 661
+# and 667, 2026-12-08 and 09), so wait for the production deploy first.
+wait_for_deploy() {
+  local commit=$1
+  local auth="$HOME/Library/Application Support/com.vercel.cli/auth.json"
+  if [[ ! -r $auth ]]; then
+    print -u2 "No Vercel login on this Mac, so installing without waiting for the deploy"
+    return 0
+  fi
+  local token state
+  token=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["token"])' "$auth")
+  local end=$(( $(date +%s) + 900 ))
+  while true; do
+    state=$(curl -s -H "Authorization: Bearer $token" \
+      "https://api.vercel.com/v6/deployments?slug=openlattice&projectId=personal-website&target=production&limit=20" |
+      python3 -c '
+import json, sys
+try:
+    deployments = json.load(sys.stdin)["deployments"]
+except Exception:
+    print("UNKNOWN"); sys.exit()
+for d in deployments:
+    if d.get("meta", {}).get("githubCommitSha") == sys.argv[1]:
+        print(d.get("readyState") or d.get("state") or "UNKNOWN"); sys.exit()
+print("MISSING")' "$commit")
+    case $state in
+      READY) print "The site's production deploy of ${commit[1,8]} is live"; return 0 ;;
+      ERROR|CANCELED)
+        print -u2 "The site's deploy of ${commit[1,8]} is $state, so the app opens on the previous deploy"
+        return 0 ;;
+    esac
+    if (( $(date +%s) >= end )); then
+      print -u2 "The site's deploy of ${commit[1,8]} is still $state after 15 minutes; installing anyway"
+      return 0
+    fi
+    print "Waiting for the site's deploy of ${commit[1,8]} ($state)"
+    sleep 20
+  done
+}
+
 main() {
   local cache=$HOME/Library/Caches/chappy-phone
   mkdir -p "$cache"
@@ -46,6 +88,7 @@ main() {
     return 1
   fi
 
+  wait_for_deploy "$commit"
   ota publish "$cache/build/Build/Products/Release-iphoneos/Chappy.app"
   print "Build $number is main at ${commit[1,8]}"
 }
