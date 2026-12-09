@@ -5,7 +5,9 @@ import { type RefObject, useLayoutEffect } from "react";
 
 // Preserve room for the first card's lift and shadow at rest.
 export const MOBILE_CARD_BLEED_PX = 24;
-export const MOBILE_SCROLL_FADE_PX = 72;
+// 72 cut too much of the text above and below (Owner, 2026-12-09). The iOS
+// app's native card (`HomeCardView.fadeDepth`) uses the same depth.
+export const MOBILE_SCROLL_FADE_PX = 48;
 
 export function useMobileSheetScrollFade(
   ref: RefObject<HTMLDivElement | null>,
@@ -24,18 +26,19 @@ export function useMobileSheetScrollFade(
     const depth =
       MOBILE_CARD_BLEED_PX +
       strength * (MOBILE_SCROLL_FADE_PX - MOBILE_CARD_BLEED_PX);
+    // Where each alpha sits, as a share of the fade's depth.
     const stops = [
       [0, 0],
-      [12, 0.05],
-      [24, 0.25],
-      [40, 0.55],
-      [56, 0.85],
-      [MOBILE_SCROLL_FADE_PX, 1],
+      [1 / 6, 0.05],
+      [1 / 3, 0.25],
+      [5 / 9, 0.55],
+      [7 / 9, 0.85],
+      [1, 1],
     ] as const;
     return `linear-gradient(to bottom, ${stops
       .map(
-        ([px, alpha]) =>
-          `rgb(0 0 0 / ${alpha}) ${(px / MOBILE_SCROLL_FADE_PX) * depth + clearTopPx * strength}px`,
+        ([at, alpha]) =>
+          `rgb(0 0 0 / ${alpha}) ${at * depth + clearTopPx * strength}px`,
       )
       .join(", ")})`;
   });

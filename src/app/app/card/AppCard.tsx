@@ -145,7 +145,10 @@ export default function AppCard({
             data-stacks-panel-unit={unit.slug}
             hidden={!active}
           >
-            <div className="stacks-scroll placard-scroll px-5 pb-6 pt-1 font-serif text-foreground">
+            {/* pt-7: the 4px the card always had plus the 24px the native
+                card's web view bleeds up into its header, as the site's
+                sheet does (MOBILE_CARD_BLEED_PX, HomeCardView.bleed). */}
+            <div className="stacks-scroll placard-scroll px-5 pb-6 pt-7 font-serif text-foreground">
               <div
                 data-duplicate-section-title={
                   placardBodyRepeatsTitle(unit.slug) ? "" : undefined
