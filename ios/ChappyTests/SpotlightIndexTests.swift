@@ -56,11 +56,12 @@ struct SpotlightIndexTests {
         #expect(item.attributeSet.textContent == "Three minutes at 39 degrees.")
     }
 
-    @Test func digestMovesWithTheShelf() throws {
-        let one = SpotlightIndex.digest(books: [try book()], sourceDigest: "a")
-        #expect(one == SpotlightIndex.digest(books: [try book()], sourceDigest: "a"))
-        #expect(one != SpotlightIndex.digest(books: [try book(tags: ["Sci-Fi"])], sourceDigest: "a"))
-        #expect(one != SpotlightIndex.digest(books: [try book()], sourceDigest: "b"))
+    @Test func digestsMoveWithTheirSource() throws {
+        let one = SpotlightIndex.booksDigest([try book()])
+        #expect(one == SpotlightIndex.booksDigest([try book()]))
+        #expect(one != SpotlightIndex.booksDigest([try book(tags: ["Sci-Fi"])]))
+        #expect(SpotlightIndex.siteDigest("a") == SpotlightIndex.siteDigest("a"))
+        #expect(SpotlightIndex.siteDigest("a") != SpotlightIndex.siteDigest("b"))
     }
 
     @Test func onlySiteAddressesOpen() {
