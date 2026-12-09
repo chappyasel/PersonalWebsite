@@ -1,7 +1,8 @@
 import XCTest
 
-/// Home's native glass card (`HomeCard`) under real touches: a drag up
-/// leaves the pinned card in place, a sideways swipe travels the room, the X leaves the pill, and the pill brings the card back. It needs a
+/// Home's native glass card (`HomeCard`) under real touches: a drag up or a
+/// tap on the title opens it, its contents scroll, a drag down closes it,
+/// a sideways swipe travels the room, the X leaves the pill, and the pill brings the card back. It needs a
 /// site with the card's page, so it runs only when `CHAPPY_HOME_ROOT` names
 /// one (pass `TEST_RUNNER_CHAPPY_HOME_ROOT` to xcodebuild), such as a PR's
 /// preview. Each step keeps a screenshot for the Verify page.
@@ -34,34 +35,43 @@ final class HomeCardTests: XCTestCase {
         let peekTop = top(title)
         keep(app, "1-peek")
 
-        // The card holds still (PR #182): a drag up scrolls its contents and
-        // leaves the card where it was.
+        // Up from the header: expanded, with the spring.
         let header = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         header.press(forDuration: 0.05, thenDragTo: header.withOffset(CGVector(dx: 0, dy: -260)),
                      withVelocity: 700, thenHoldForDuration: 0)
         Thread.sleep(forTimeInterval: 1.2)
-        XCTAssertEqual(top(title), peekTop, accuracy: 4, "a drag up leaves the pinned card in place")
-        keep(app, "2-after-drag-up")
+        XCTAssertLessThan(top(title), peekTop - 150, "a drag up expands the card")
+        keep(app, "2-expanded")
 
-        // A drag on the contents scrolls them inside the still card.
-        let greeting = app.staticTexts.matching(
+        // Expanded, a drag on the contents scrolls them and the card stays.
+        let expandedTop = top(title)
+        let text = app.staticTexts.matching(
             NSPredicate(format: "label CONTAINS 'taught myself to code'")
         ).firstMatch
-        if greeting.waitForExistence(timeout: 5) {
-            let before = greeting.frame.minY
-            let body = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 4))
-            body.press(forDuration: 0.05, thenDragTo: body.withOffset(CGVector(dx: 0, dy: -80)),
-                       withVelocity: 300, thenHoldForDuration: 0.3)
-            Thread.sleep(forTimeInterval: 1)
-            XCTAssertLessThan(greeting.frame.minY, before - 20, "the contents scroll")
-            XCTAssertEqual(top(title), peekTop, accuracy: 4, "the card stays put while they do")
-            keep(app, "2b-contents-scrolled")
-            body.press(forDuration: 0.05, thenDragTo: body.withOffset(CGVector(dx: 0, dy: 120)),
-                       withVelocity: 600, thenHoldForDuration: 0)
-            Thread.sleep(forTimeInterval: 1)
-        } else {
-            XCTFail("the About card's text isn't in the accessibility tree")
-        }
+        XCTAssertTrue(text.waitForExistence(timeout: 5), "the About card's text is in the accessibility tree")
+        let textTop = text.frame.minY
+        let body = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 8))
+        body.press(forDuration: 0.05, thenDragTo: body.withOffset(CGVector(dx: 0, dy: -160)),
+                   withVelocity: 400, thenHoldForDuration: 0.3)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertLessThan(text.frame.minY, textTop - 40, "the expanded contents scroll")
+        XCTAssertEqual(top(title), expandedTop, accuracy: 4, "the card stays expanded while they do")
+        keep(app, "2b-expanded-scrolled")
+
+        // Down from the header: back to peek, the contents back at their top.
+        let expandedHeader = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        expandedHeader.press(forDuration: 0.05, thenDragTo: expandedHeader.withOffset(CGVector(dx: 0, dy: 300)),
+                             withVelocity: 900, thenHoldForDuration: 0)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(top(title), peekTop, accuracy: 4, "a drag down returns to peek")
+
+        // A tap on the title opens it too, and a second tap closes it.
+        title.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        XCTAssertLessThan(top(title), peekTop - 150, "a tap on the title expands the card")
+        title.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        XCTAssertEqual(top(title), peekTop, accuracy: 4, "a second tap returns to peek")
 
         // Sideways: the next section.
         let before = title.label
