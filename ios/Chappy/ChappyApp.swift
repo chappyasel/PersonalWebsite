@@ -41,7 +41,11 @@ final class AppNavigation {
     }
 
     var selection: Destination = .site(.home) {
-        didSet { if selection != oldValue { TabCrossfade.run() } }
+        didSet {
+            guard selection != oldValue else { return }
+            if oldValue == .site(.home) { SiteBrowser.existing(.home)?.holdLastFrame() }
+            TabCrossfade.run()
+        }
     }
     var searchPath: [Page] = []
 
