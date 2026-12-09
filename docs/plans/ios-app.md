@@ -367,7 +367,7 @@ prefixed fixture, manifest and vectors, `pnpm generate:systems-parity`) and
 `ios/ChappyTests/SystemsParityTests.swift`; the app reads the manifest at
 run time, so the site's labels, glyphs and colours reach it with each build.
 
-## Tilt to Look (2026-12-08, build 34, PR #178)
+## Tilt to Look (2026-12-08, build 34, PRs #178 and #182)
 
 The phone's gyroscope moves the page the way a mouse does on a desktop, an
 app-only feature for Guideline 4.2.
@@ -378,11 +378,18 @@ app-only feature for Guideline 4.2.
   while a tracked page is on screen, the app is active, Reduce Motion is off,
   and Settings' Tilt to Look is on.
 - `src/lib/ios/deviceTilt.ts` receives it; a reading older than 400 ms is
-  rest. `CameraRig` reads it in place of the pointer on a coarse pointer in
-  the app, with a smaller aim swing and an orbit on the narrow lens
-  (`DEVICE_TILT_*` in `pointerCameraTilt.ts`). The meadow check poses that
-  envelope; pitch orbits toward the top only, since a lower eye found the
-  front line at 0.7 to 0.75 aspect.
+  rest. In the app `CameraRig` rests the pointer and turns the finished
+  pose rigidly about the grass at the bottom edge of the frame
+  (`bottomEdgePivot`, `turnViewAboutPivot`, `DEVICE_TILT_*` in
+  `pointerCameraTilt.ts`), so the bottom of Home holds still while the shelf
+  and skyline swing (Owner, 2026-12-08). The meadow check poses that turn;
+  pitch goes toward the top only, since a lower eye found the front line at
+  0.7 to 0.75 aspect.
+- With tilt doing the looking, the app drops the swipe's 4° rubber-band
+  turn past the first and last shelf (`roomEdgeMotion.ts`). Swipe travel
+  between shelves stays. Home's card holds still too: it keeps its resting
+  height, scrolls inside, and wears the tab bar's dark glass in both themes
+  (`data-app-card` in `PlacardLayer.tsx`).
 - `HeroParallax` slides the daylight hero's stars, birds and cloud tile by
   depth (`--dl-tiltx`, `--dl-tilty`) on Musings and the manual. The native
   Systems sky does the same through `TiltParallax` and `DeviceTilt.eased`

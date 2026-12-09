@@ -61,7 +61,7 @@ export const MOBILE_SHEET_LIGHT_MATERIAL_CSS = `
     html:not(.dark) [data-stacks-glass-mode="native"] :is(.stacks-sheet, .stacks-chip)::after {
       opacity: 1;
     }
-    html:not(.dark) [data-stacks-glass-mode="native"] :is([data-stacks-mobile-intro="header"] > button, .stacks-sheet-grabber, .stacks-chip) {
+    html:not(.dark) [data-stacks-glass-mode="native"] :is([data-stacks-mobile-intro="header"] > :is(button, [data-stacks-swap-part="header"]), .stacks-sheet-grabber, .stacks-chip) {
       color: rgb(255 255 255 / 0.96);
       text-decoration-color: rgb(255 255 255 / 0.6);
     }

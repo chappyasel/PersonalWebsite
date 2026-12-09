@@ -3,16 +3,115 @@ export const POINTER_CAMERA_ORBIT_DOWN_DEGREES = 4;
 export const POINTER_CAMERA_ORBIT_UP_DEGREES = 7;
 export const POINTER_CAMERA_YAW_MAX_DEGREES = 3;
 
-/** The phone's tilt in the iOS app (`src/lib/deviceTilt.ts`) stands in for
- * the pointer on a phone, and moves the camera like a window into the room:
- * the eye orbits the shelf, so the shelf holds its place on the glass while
- * the skyline slides behind it and the near meadow slides the other way.
- * The aim swings less than the mouse's, or the turn would carry the shelf
- * along with the world and flatten the depth. The meadow check poses this
- * envelope on every portrait lens (`scripts/stacks-meadow-check.ts`). */
-export const DEVICE_TILT_AIM_SWING = 0.4;
-export const DEVICE_TILT_ORBIT_YAW_DEGREES = 6;
-export const DEVICE_TILT_ORBIT_PITCH_DEGREES = 4;
+/** The phone's tilt in the iOS app (`src/lib/ios/deviceTilt.ts`) turns the
+ * whole camera about the grass at the bottom edge of the frame
+ * (`turnViewAboutPivot`), so the bottom of the view holds still under the
+ * app's card and tab bar while the shelf and the skyline swing above it,
+ * the way a room moves through a window held in the hand. Pitch goes only
+ * toward the top, where the eye rises and looks down: a lower eye looking up
+ * would find the meadow's front line. The meadow check poses this envelope
+ * on every portrait lens (`scripts/stacks-meadow-check.ts`). */
+// Turning about the near grass turns the whole view, so on the phone's
+// narrow lens 6° carried the shelf half out of frame; 3.5° moves it about
+// as far as the old orbit did while the skyline turns the full angle.
+export const DEVICE_TILT_YAW_DEGREES = 3.5;
+export const DEVICE_TILT_PITCH_DEGREES = 2.5;
+
+type Vec3 = readonly [number, number, number];
+
+/** The ground point seen `belowCentreRadians` under the view's centre line,
+ * straight below it: the row of the frame the tilt holds still. Falls back to
+ * the look target when that row clears the horizon, and stops at the ground
+ * below the target when the ground lies past it. */
+export function bottomEdgePivot({
+  eye,
+  look,
+  belowCentreRadians,
+  groundY,
+}: {
+  eye: Vec3;
+  look: Vec3;
+  belowCentreRadians: number;
+  groundY: number;
+}): Vec3 {
+  const dx = look[0] - eye[0];
+  const dz = look[2] - eye[2];
+  const horizontal = Math.hypot(dx, dz);
+  if (horizontal < 1e-6) return look;
+  const pitch = Math.atan2(look[1] - eye[1], horizontal);
+  const bottom = pitch - belowCentreRadians;
+  const drop = eye[1] - groundY;
+  if (bottom >= -1e-3 || drop <= 0) return look;
+  // Past the target (a zoomed lens), hold the ground below the target
+  // rather than jumping to the target itself.
+  const reach = Math.min(horizontal, drop / Math.tan(-bottom));
+  return [
+    eye[0] + (dx / horizontal) * reach,
+    groundY,
+    eye[2] + (dz / horizontal) * reach,
+  ];
+}
+
+/** Turn the eye and the look target together, rigidly, about a world
+ * point: yaw about the vertical through it, then pitch about the view's
+ * horizontal right axis through it. The pivot keeps its place on screen,
+ * and with `camera.lookAt` and a world-up camera there is no roll. A
+ * positive yaw turns the view right and a positive pitch looks down, as in
+ * `eyeXZForYawAroundTarget` and `eyeYForTiltAroundTarget`. */
+export function turnViewAboutPivot({
+  eye,
+  look,
+  pivot,
+  yawRadians,
+  pitchRadians,
+}: {
+  eye: Vec3;
+  look: Vec3;
+  pivot: Vec3;
+  yawRadians: number;
+  pitchRadians: number;
+}): { eye: Vec3; look: Vec3 } {
+  const cosY = Math.cos(yawRadians);
+  const sinY = Math.sin(yawRadians);
+  const yaw = (p: Vec3): Vec3 => {
+    const x = p[0] - pivot[0];
+    const z = p[2] - pivot[2];
+    return [
+      pivot[0] + x * cosY - z * sinY,
+      p[1],
+      pivot[2] + x * sinY + z * cosY,
+    ];
+  };
+  const eyeYawed = yaw(eye);
+  const lookYawed = yaw(look);
+  const fx = lookYawed[0] - eyeYawed[0];
+  const fz = lookYawed[2] - eyeYawed[2];
+  const fLength = Math.hypot(fx, fz);
+  if (fLength < 1e-6 || pitchRadians === 0)
+    return { eye: eyeYawed, look: lookYawed };
+  const ux = fx / fLength;
+  const uz = fz / fLength;
+  // In the vertical plane of the view: s runs forward, y up. Looking down
+  // by `pitchRadians` rotates that plane by its negative.
+  const cosP = Math.cos(-pitchRadians);
+  const sinP = Math.sin(-pitchRadians);
+  const pitch = (p: Vec3): Vec3 => {
+    const rx = p[0] - pivot[0];
+    const rz = p[2] - pivot[2];
+    const s = rx * ux + rz * uz;
+    const sideX = rx - s * ux;
+    const sideZ = rz - s * uz;
+    const y = p[1] - pivot[1];
+    const s2 = s * cosP - y * sinP;
+    const y2 = s * sinP + y * cosP;
+    return [
+      pivot[0] + sideX + s2 * ux,
+      pivot[1] + y2,
+      pivot[2] + sideZ + s2 * uz,
+    ];
+  };
+  return { eye: pitch(eyeYawed), look: pitch(lookYawed) };
+}
 
 export type PointerCameraTiltState = Readonly<{
   enabled: boolean;

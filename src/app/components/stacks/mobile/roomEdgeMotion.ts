@@ -1,3 +1,4 @@
+import { isNativeShell } from "../boot/nativeShell";
 import { onRoomTakeover } from "../input/coarseTravelOwnership";
 
 import { desktopMotionPreference } from "~/lib/desktopMotionPreference";
@@ -66,8 +67,11 @@ export function createRoomEdgeMotion() {
     risingPulls = 0;
     risingDistance = 0;
   };
+  // The iOS app leaves the ends to the phone's tilt, which already turns
+  // the room (CameraRig); a swipe past the last shelf just stops.
   const allowed = () =>
     snapshot.enabled &&
+    !isNativeShell(window.navigator.userAgent) &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
     !desktopMotionPreference.getSnapshot();
   const cancel = () => {
