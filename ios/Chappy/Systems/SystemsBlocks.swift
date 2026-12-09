@@ -14,11 +14,11 @@ enum SystemsLinks {
     static func sectionURL(_ id: String) -> URL { URL(string: "\(scheme)://section/\(id)")! }
     static func statusURL(_ status: String) -> URL { URL(string: "\(scheme)://status/\(status)")! }
 
-    static func open(_ url: URL) -> OpenURLAction.Result {
+    static func open(_ url: URL, in doc: DaylightDoc) -> OpenURLAction.Result {
         let navigation = SystemsNavigation.shared
         if url.scheme == scheme {
-            if url.host == "section", let data = SystemsStore.shared.data {
-                navigation.reveal(url.lastPathComponent, in: data)
+            if url.host == "section" {
+                doc.folds.reveal(url.lastPathComponent, in: doc.data)
             }
             return .handled
         }
@@ -240,12 +240,13 @@ struct DropdownView: View {
     let toggle: NotionBlock.Toggle
     var relaxedLists = false
     @State private var navigation = SystemsNavigation.shared
+    @Environment(\.daylightDoc) private var doc
     @State private var localOpen = false
     @State private var status: StatusShown?
     @Environment(\.openURL) private var openURL
 
     private var isOpen: Bool {
-        toggle.id.map { navigation.openToggles.contains($0) } ?? localOpen
+        toggle.id.map { navigation.folds(doc).openToggles.contains($0) } ?? localOpen
     }
 
     private var isNote: Bool { toggle.variant == "note" }
@@ -296,7 +297,7 @@ struct DropdownView: View {
     private func flip() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) {
-            if let id = toggle.id { navigation.toggleDropdown(id) } else { localOpen.toggle() }
+            if let id = toggle.id { navigation.folds(doc).toggleDropdown(id) } else { localOpen.toggle() }
         }
     }
 
@@ -344,9 +345,10 @@ struct Caret: View {
 /// makes (`sectionShareUrl`).
 struct SectionLinkMenu: View {
     let id: String
+    @Environment(\.daylightDoc) private var doc
 
     var body: some View {
-        let url = SystemsRules.shareURL(id)
+        let url = doc.shareURL(id)
         Button { UIPasteboard.general.url = url } label: {
             Label { Text("Copy Link") } icon: { Image(Icon.bold("Link")) }
         }

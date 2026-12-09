@@ -11,6 +11,7 @@ import {
   TooltipTrigger,
 } from "~/components/ui/tooltip";
 
+import { DOC_SKY_PAINT, type DocSky, skyBackground } from "./docCards";
 import TiltCard from "./TiltCard";
 
 export function DocSectionLabel({ children }: { children: string }) {
@@ -26,89 +27,7 @@ export function DocSectionLabel({ children }: { children: string }) {
   );
 }
 
-/**
- * The hour each document's cover keeps. The routine is a 3:45 wake-up, so
- * its sky is the one it starts under; the manual is the working day; the
- * systems doc, the long view, gets the night the share cards use.
- */
-export type DocSky = "dawn" | "day" | "night";
-
-type SkyPaint = {
-  /** Three gradient stops, top to horizon. */
-  top: string;
-  mid: string;
-  low: string;
-  /** The ember low on the right, as an 8-digit hex (alpha baked in). */
-  ember: string;
-  /** Ink for the title over the sky. */
-  ink: string;
-  silhouette: string;
-  ggb: string;
-  /** Stars or a rising glow, as extra background layers. */
-  sky: string[];
-  /** Opacity of the lit-windows layer; unset leaves the city dark. */
-  lights?: number;
-};
-
-// Day and night are the share cards' own hexes (src/lib/og/daylight.tsx).
-// Dawn is the hour before the routine's first entry: deep blue overhead,
-// mauve, then peach at the horizon where the sun is about to come up, and
-// the last few windows still on downtown.
-const PAINT: Record<DocSky, SkyPaint> = {
-  day: {
-    top: "#126bb0",
-    mid: "#4f8ab3",
-    low: "#6a9aba",
-    ember: "#f5c78dcc",
-    ink: "hsl(40 30% 96%)",
-    silhouette: "#5b7288",
-    ggb: "hsl(8 36% 42%)",
-    sky: [],
-  },
-  night: {
-    top: "#1c284d",
-    mid: "#2e3e67",
-    low: "#2b3050",
-    ember: "#e07c3e73",
-    ink: "hsl(220 25% 92%)",
-    silhouette: "#191a2c",
-    ggb: "#a63a46",
-    sky: [
-      ...[
-        [12, 24, "d9"],
-        [21, 62, "8c"],
-        [33, 18, "b3"],
-        [44, 40, "80"],
-        [55, 14, "cc"],
-        [63, 48, "8c"],
-        [72, 10, "b3"],
-        [93, 52, "99"],
-        [97, 16, "cc"],
-        [7, 58, "80"],
-      ].map(
-        ([x, y, a]) =>
-          `radial-gradient(circle at ${x}% ${y}%, #ffffff${a} 0 1px, transparent 1.7px)`,
-      ),
-    ],
-  },
-  dawn: {
-    top: "#243761",
-    mid: "#7c6f96",
-    low: "#d8a27a",
-    ember: "#ffcf8ae6",
-    ink: "hsl(40 30% 96%)",
-    silhouette: "#2a2c45",
-    ggb: "#8f3a42",
-    sky: [
-      "radial-gradient(70% 62% at 78% 104%, #ffd08ae6, #ff9f6a80 42%, transparent 74%)",
-      "radial-gradient(circle at 18% 22%, #ffffff8c 0 1px, transparent 1.7px)",
-      "radial-gradient(circle at 41% 12%, #ffffffa6 0 1px, transparent 1.7px)",
-      "radial-gradient(circle at 9% 44%, #ffffff66 0 1px, transparent 1.7px)",
-    ],
-    lights: 0.55,
-  },
-};
-PAINT.night.lights = 1;
+export type { DocSky } from "./docCards";
 
 /**
  * A document preview with its title and description over the skyline.
@@ -134,14 +53,10 @@ export default function DocCard({
   description: string;
   children?: ReactNode;
 }) {
-  const paint = PAINT[sky];
+  const paint = DOC_SKY_PAINT[sky];
   const coverStyle: CSSProperties = {
     color: paint.ink,
-    backgroundImage: [
-      ...paint.sky,
-      `radial-gradient(62% 58% at 92% 100%, ${paint.ember}, transparent 70%)`,
-      `linear-gradient(180deg, ${paint.top} 0%, ${paint.mid} 62%, ${paint.low} 100%)`,
-    ].join(", "),
+    backgroundImage: skyBackground(paint),
   };
   const skylineStyle = {
     color: paint.silhouette,

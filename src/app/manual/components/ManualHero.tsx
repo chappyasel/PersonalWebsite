@@ -5,6 +5,9 @@ import React from "react";
 import DaylightHeroMeta from "~/components/daylight/HeroMeta";
 import SkyHero from "~/components/daylight/SkyHero";
 import { NotionBlockRenderer } from "~/components/notion";
+import { SITE_PAGES } from "~/lib/site/pages";
+
+import { MANUAL_PHONE_TITLE } from "../heroTitle";
 
 /**
  * The sky band: the title, then the page's own opening paragraph from
@@ -32,10 +35,8 @@ export default function ManualHero({
             className="shrink-0 text-[hsl(var(--dl-sky-ink))]"
           />
           <h1 className="dl-hero-title">
-            <span className="sm:hidden">Chappy&apos;s POM</span>
-            <span className="hidden sm:inline">
-              Chappy&apos;s Personal Operating Manual
-            </span>
+            <span className="sm:hidden">{MANUAL_PHONE_TITLE}</span>
+            <span className="hidden sm:inline">{SITE_PAGES.manual.title}</span>
           </h1>
         </div>
 

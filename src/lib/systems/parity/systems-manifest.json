@@ -24,6 +24,296 @@
     ],
     "phoneLayers": "accordion"
   },
+  "manual": {
+    "title": "Chappy's Personal Operating Manual",
+    "phoneTitle": "Chappy's POM",
+    "shortTitle": "Personal Operating Manual",
+    "path": "/manual",
+    "data": "/data/manual.json",
+    "heroGlyph": "BookOpenText",
+    "sectionShortTitles": {
+      "personality-strengths-blind-spots": "Personality & Strengths"
+    },
+    "sectionsFolded": [],
+    "visit": {
+      "event": "deep_page_entered",
+      "properties": {
+        "page": "manual"
+      }
+    }
+  },
+  "routine": {
+    "title": "Chappy's Core Daily Routine",
+    "phoneTitle": "Daily Routine",
+    "shortTitle": "Core Daily Routine",
+    "path": "/routine",
+    "data": "/data/routine.json",
+    "heroGlyph": "SunHorizon",
+    "whyEarly": {
+      "id": "why-early",
+      "title": "Why So Early?",
+      "icon": "⏰"
+    },
+    "arms": [
+      {
+        "id": "morning",
+        "label": "Morning",
+        "arc": "am"
+      },
+      {
+        "id": "evening",
+        "label": "Evening",
+        "arc": "pm"
+      }
+    ],
+    "suppStacks": {
+      "id": "supp-stacks",
+      "title": "Supp Stacks",
+      "stacks": [
+        {
+          "label": "Morning Stack",
+          "glyph": "Sun",
+          "arc": "am"
+        },
+        {
+          "label": "Evening Stack",
+          "glyph": "MoonStars",
+          "arc": "pm"
+        }
+      ]
+    },
+    "rantLabels": {
+      "sinusoidal-vs-square-wave-alertness": "Alertness",
+      "caffeine": "Caffeine",
+      "sleep-duration": "Sleep",
+      "getting-back-on-track": "Recovery"
+    },
+    "rantsStartFolded": true,
+    "visit": {
+      "event": "deep_page_entered",
+      "properties": {
+        "page": "routine"
+      }
+    }
+  },
+  "cards": {
+    "title": "Personal Systems",
+    "glyph": "Gear",
+    "order": [
+      "manual",
+      "systems",
+      "routine"
+    ],
+    "documents": {
+      "manual": {
+        "href": "/manual",
+        "title": "Personal Operating Manual",
+        "glyph": "BookOpenText",
+        "sky": "day",
+        "description": "How I work, think, and collaborate. A guide to understanding what drives me and how to work with me best.",
+        "data": "/data/manual.json"
+      },
+      "systems": {
+        "href": "/systems",
+        "title": "Personal Systems",
+        "glyph": "Gear",
+        "sky": "night",
+        "description": "The seven layers I use to run my life, from who I am and where I am headed down to the tools that make it automatic. The manual above and the routine below are two of its parts.",
+        "data": "/data/systems.json"
+      },
+      "routine": {
+        "href": "/routine",
+        "title": "Core Daily Routine",
+        "glyph": "SunHorizon",
+        "sky": "dawn",
+        "description": "My infamously early morning routine, from a 3:45am wake-up through workout, work, and wind-down by 9:15pm.",
+        "data": "/data/routine.json"
+      }
+    },
+    "manualLabels": {
+      "personality-strengths-blind-spots": "Personality & Strengths"
+    },
+    "routineBeats": [
+      {
+        "entry": "Wake Up",
+        "label": "Wake"
+      },
+      {
+        "entry": "Lift",
+        "label": "Lift"
+      },
+      {
+        "entry": "Work",
+        "label": "Work"
+      },
+      {
+        "entry": "Sleep",
+        "label": "Sleep"
+      }
+    ],
+    "routineSections": [
+      {
+        "id": "why-early",
+        "label": "Why So Early?"
+      },
+      {
+        "id": "morning",
+        "label": "Morning"
+      },
+      {
+        "id": "evening",
+        "label": "Evening"
+      },
+      {
+        "id": "supp-stacks",
+        "label": "Supplement Stacks"
+      },
+      {
+        "id": "caffeine",
+        "label": "Caffeine"
+      },
+      {
+        "id": "sleep-duration",
+        "label": "Sleep & Recovery"
+      }
+    ],
+    "morningSuffix": "am",
+    "ember": {
+      "width": 62,
+      "height": 58,
+      "x": 92,
+      "y": 100,
+      "fade": 70
+    },
+    "skies": {
+      "day": {
+        "top": "#126bb0ff",
+        "mid": "#4f8ab3ff",
+        "low": "#6a9abaff",
+        "ember": "#f5c78dcc",
+        "ink": "#f8f6f2ff",
+        "silhouette": "#5b7288ff",
+        "ggb": "#924f45ff",
+        "stars": [],
+        "lights": null
+      },
+      "night": {
+        "top": "#1c284dff",
+        "mid": "#2e3e67ff",
+        "low": "#2b3050ff",
+        "ember": "#e07c3e73",
+        "ink": "#e6e9f0ff",
+        "silhouette": "#191a2cff",
+        "ggb": "#a63a46ff",
+        "stars": [
+          {
+            "x": 12,
+            "y": 24,
+            "alpha": 0.8509803921568627
+          },
+          {
+            "x": 21,
+            "y": 62,
+            "alpha": 0.5490196078431373
+          },
+          {
+            "x": 33,
+            "y": 18,
+            "alpha": 0.7019607843137254
+          },
+          {
+            "x": 44,
+            "y": 40,
+            "alpha": 0.5019607843137255
+          },
+          {
+            "x": 55,
+            "y": 14,
+            "alpha": 0.8
+          },
+          {
+            "x": 63,
+            "y": 48,
+            "alpha": 0.5490196078431373
+          },
+          {
+            "x": 72,
+            "y": 10,
+            "alpha": 0.7019607843137254
+          },
+          {
+            "x": 93,
+            "y": 52,
+            "alpha": 0.6
+          },
+          {
+            "x": 97,
+            "y": 16,
+            "alpha": 0.8
+          },
+          {
+            "x": 7,
+            "y": 58,
+            "alpha": 0.5019607843137255
+          }
+        ],
+        "lights": 1
+      },
+      "dawn": {
+        "top": "#243761ff",
+        "mid": "#7c6f96ff",
+        "low": "#d8a27aff",
+        "ember": "#ffcf8ae6",
+        "ink": "#f8f6f2ff",
+        "silhouette": "#2a2c45ff",
+        "ggb": "#8f3a42ff",
+        "stars": [
+          {
+            "x": 18,
+            "y": 22,
+            "alpha": 0.5490196078431373
+          },
+          {
+            "x": 41,
+            "y": 12,
+            "alpha": 0.6509803921568628
+          },
+          {
+            "x": 9,
+            "y": 44,
+            "alpha": 0.4
+          }
+        ],
+        "glow": {
+          "width": 70,
+          "height": 62,
+          "x": 78,
+          "y": 104,
+          "stops": [
+            {
+              "color": "#ffd08ae6",
+              "at": 0
+            },
+            {
+              "color": "#ff9f6a80",
+              "at": 42
+            },
+            {
+              "color": "#00000000",
+              "at": 74
+            }
+          ]
+        },
+        "lights": 0.55
+      }
+    },
+    "lights": {
+      "windows": "#ffbe73ff",
+      "beacons": "#e61f1aff",
+      "crown": "#c7b39eff",
+      "lamps": "#ff9e3dff"
+    }
+  },
   "tocShortLabels": {
     "planning-review-cycles": "P & R Cycles"
   },
@@ -726,6 +1016,18 @@
           75
         ]
       },
+      "muted": {
+        "light": [
+          60,
+          5,
+          96
+        ],
+        "dark": [
+          12,
+          6,
+          12
+        ]
+      },
       "border": {
         "light": [
           20,
@@ -906,6 +1208,54 @@
           28,
           10,
           32
+        ]
+      },
+      "dl-am-line": {
+        "light": [
+          36,
+          40,
+          62
+        ],
+        "dark": [
+          36,
+          35,
+          45
+        ]
+      },
+      "dl-am-chip": {
+        "light": [
+          38,
+          50,
+          55
+        ],
+        "dark": [
+          38,
+          45,
+          55
+        ]
+      },
+      "dl-pm-line": {
+        "light": [
+          228,
+          20,
+          64
+        ],
+        "dark": [
+          228,
+          22,
+          48
+        ]
+      },
+      "dl-pm-chip": {
+        "light": [
+          228,
+          35,
+          58
+        ],
+        "dark": [
+          228,
+          35,
+          60
         ]
       }
     }

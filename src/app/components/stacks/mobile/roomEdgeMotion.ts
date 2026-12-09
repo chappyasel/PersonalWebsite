@@ -1,3 +1,4 @@
+import { isNativeShell } from "../boot/nativeShell";
 import { onRoomTakeover } from "../input/coarseTravelOwnership";
 
 import { desktopMotionPreference } from "~/lib/desktopMotionPreference";
@@ -66,8 +67,11 @@ export function createRoomEdgeMotion() {
     risingPulls = 0;
     risingDistance = 0;
   };
+  // The iOS app leaves the ends to the phone's tilt, which already turns
+  // the room (CameraRig); a swipe past the last shelf just stops.
   const allowed = () =>
     snapshot.enabled &&
+    !isNativeShell(window.navigator.userAgent) &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
     !desktopMotionPreference.getSnapshot();
   const cancel = () => {
@@ -213,9 +217,19 @@ export function createRoomEdgeMotion() {
 
 export const roomEdgeMotion = createRoomEdgeMotion();
 
+/** The iOS app searches from its own tab bar, so its room never opens the
+ * site's palette from an edge (Owner, 2026-12-08: "I'd rather that it just
+ * doesn't activate"). The site keeps the gesture. */
+export function edgeSearchAllowed() {
+  return typeof navigator === "undefined" || !isNativeShell(navigator.userAgent);
+}
+
+/** Opens Search past the first shelf. False where the edge doesn't search. */
 export function openSearchFromEdge(initialOffset?: number) {
+  if (!edgeSearchAllowed()) return false;
   roomEdgeMotion.play(initialOffset);
   openUniversalSearch();
+  return true;
 }
 
 /** The offset is already eased. Apply it after the normal camera pose so

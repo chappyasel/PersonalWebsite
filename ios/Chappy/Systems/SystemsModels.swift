@@ -17,6 +17,11 @@ struct SystemsSection: Decodable, Sendable, Identifiable {
     let blocks: [NotionBlock]?
     /// The Seven Layers; nil for a flat section.
     let layers: [SystemsLayer]?
+    /// A section the routine builds itself (a timeline arm, the stacks);
+    /// never in the JSON.
+    var routine: RoutineContent? = nil
+
+    private enum CodingKeys: String, CodingKey { case id, title, icon, blocks, layers }
 }
 
 struct SystemsLayer: Decodable, Sendable, Identifiable {

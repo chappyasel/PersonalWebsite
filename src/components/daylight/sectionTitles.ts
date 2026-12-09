@@ -5,7 +5,7 @@
  * by section id like the icons, so an upstream rename cannot silently drop
  * one.
  */
-const shortTitleById: Record<string, string> = {
+export const shortTitleById: Record<string, string> = {
   "personality-strengths-blind-spots": "Personality & Strengths",
 };
 

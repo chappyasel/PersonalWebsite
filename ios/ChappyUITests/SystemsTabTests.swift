@@ -13,6 +13,10 @@ final class SystemsTabTests: XCTestCase {
         let tab = app.tabBars.buttons["Systems"]
         XCTAssertTrue(tab.waitForExistence(timeout: 15))
         tab.tap()
+        // The tab opens on the three document cards; Personal Systems is the middle one.
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'seven layers I use'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 15), "the Systems cards never showed")
+        card.tap()
         let title = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Personal Systems'")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 15), "the Systems page never showed")
         Thread.sleep(forTimeInterval: 2)
@@ -35,6 +39,62 @@ final class SystemsTabTests: XCTestCase {
             app.swipeUp(velocity: .slow)
             tries += 1
         }
+    }
+
+    /// The tab's first screen is the homepage's section: three cards, each
+    /// opening its document, and Back returns to the cards.
+    func testThreeCards() {
+        app.navigationBars.buttons.firstMatch.tap()
+        let manual = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Personal Operating Manual'")).firstMatch
+        XCTAssertTrue(manual.waitForExistence(timeout: 8), "no Manual card")
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-cards")
+        let routine = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Core Daily Routine'")).firstMatch
+        XCTAssertTrue(routine.exists, "no Routine card")
+        app.swipeUp(velocity: .slow)
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-cards-routine")
+        app.swipeDown(velocity: .fast)
+        manual.tap()
+        let lead = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'I wrote this for anyone'")).firstMatch
+        XCTAssertTrue(lead.waitForExistence(timeout: 12), "the Manual card didn't open the manual")
+        // The manual is native: its sections fold, TL;DR first.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'TL;DR'")).firstMatch.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-manual-top")
+        app.swipeUp(velocity: .slow)
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-manual-body")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(manual.waitForExistence(timeout: 5), "Back didn't return to the cards")
+
+        // The routine is native too: its Morning timeline, an entry opening.
+        app.swipeUp(velocity: .slow)
+        routine.tap()
+        let wake = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Wake Up'")).firstMatch
+        XCTAssertTrue(wake.waitForExistence(timeout: 10), "the Routine card didn't open the routine's timeline")
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-routine-top")
+        var tries = 0
+        while !wake.isHittable && tries < 8 { app.swipeUp(velocity: .slow); tries += 1 }
+        wake.tap()
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-routine-timeline")
+        let stack = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'MORNING STACK'")).firstMatch
+        tries = 0
+        while !stack.isHittable && tries < 14 { app.swipeUp(velocity: .slow); tries += 1 }
+        XCTAssertTrue(stack.exists, "no Morning Stack")
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-routine-stacks")
+    }
+
+    /// A flick past the top bounces over more sky, never a strip of paper.
+    func testTopBounceShowsSky() {
+        app.swipeDown(velocity: .fast)
+        keep("bounce-1")
+        keep("bounce-2")
+        Thread.sleep(forTimeInterval: 2)
+        keep("bounce-settled")
     }
 
     func testAccordionDropdownAndTitleLink() {
@@ -67,16 +127,16 @@ final class SystemsTabTests: XCTestCase {
 
         // The routine's link to the manual opens on this same stack, not the
         // hidden Books stack: the manual shows, and Back returns to the routine.
-        let manual = app.webViews.links.matching(NSPredicate(format: "label CONTAINS 'Operating Manual'")).firstMatch
+        let manual = app.links.matching(NSPredicate(format: "label CONTAINS 'Operating Manual'")).firstMatch
         XCTAssertTrue(manual.waitForExistence(timeout: 10), "no manual link on the routine page")
         manual.tap()
         // The manual's own opening line, which the routine page doesn't have.
-        let manualLead = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'I wrote this for anyone'")).firstMatch
+        let manualLead = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'I wrote this for anyone'")).firstMatch
         XCTAssertTrue(manualLead.waitForExistence(timeout: 12), "the manual never showed on the Systems stack")
         XCTAssertTrue(app.tabBars.buttons["Systems"].isSelected)
         keep("4b-manual-pushed")
         app.navigationBars.buttons.firstMatch.tap()
-        let routineLead = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'infamously early'")).firstMatch
+        let routineLead = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'infamously early'")).firstMatch
         XCTAssertTrue(routineLead.waitForExistence(timeout: 8), "Back didn't return to the routine")
     }
 

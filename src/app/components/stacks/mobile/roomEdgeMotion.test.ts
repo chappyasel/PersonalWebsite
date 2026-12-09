@@ -236,3 +236,13 @@ it("clears the excursion when another destination takes over", () => {
   expect(motion.getSnapshot().active).toBe(false);
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("leaves the ends still in the iOS app, where the phone's tilt turns the room", () => {
+  vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(
+    "Mozilla/5.0 (iPhone) ChappyApp/34",
+  );
+  motion.pull(-40);
+  vi.advanceTimersByTime(100);
+  expect(motion.getOffset()).toBe(0);
+  expect(motion.getSnapshot().active).toBe(false);
+});

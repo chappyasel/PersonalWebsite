@@ -9,7 +9,7 @@ settings:
     DEVELOPMENT_TEAM: Q82S7VERUD
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: '0.1'
-    CURRENT_PROJECT_VERSION: '34'
+    CURRENT_PROJECT_VERSION: '42'
 targets:
   Chappy:
     type: application
@@ -17,11 +17,15 @@ targets:
     sources:
       - Chappy
       - Shared
-      # The Systems tab's rules (`pnpm generate:systems-parity`) and the
-      # page's data as of this build, its first-launch fallback.
+      # The Systems tab's rules (`pnpm generate:systems-parity`) and its
+      # three documents' data as of this build, their first-launch fallback.
       - path: ../src/lib/systems/parity/systems-manifest.json
         buildPhase: resources
       - path: ../public/data/systems.json
+        buildPhase: resources
+      - path: ../public/data/manual.json
+        buildPhase: resources
+      - path: ../public/data/routine.json
         buildPhase: resources
     dependencies:
       - target: ChappyWidget

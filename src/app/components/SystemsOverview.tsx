@@ -5,6 +5,7 @@ import { GearIcon } from "@phosphor-icons/react";
 import { SectionIcon } from "~/components/daylight/sectionIcons";
 
 import DocCard, { DocSectionLabel } from "./DocCard";
+import { DOC_CARDS } from "./docCards";
 
 export type SystemsLayerRow = {
   id: string;
@@ -25,12 +26,12 @@ export default function SystemsOverview({
 }) {
   return (
     <DocCard
-      href="/systems"
-      title="Personal Systems"
+      href={DOC_CARDS.systems.href}
+      title={DOC_CARDS.systems.title}
       glyph={GearIcon}
-      sky="night"
+      sky={DOC_CARDS.systems.sky}
       updated={updated}
-      description="The seven layers I use to run my life, from who I am and where I am headed down to the tools that make it automatic. The manual above and the routine below are two of its parts."
+      description={DOC_CARDS.systems.description}
     >
       <ol
         data-systems-layer-index=""

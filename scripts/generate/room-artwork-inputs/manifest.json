@@ -4909,7 +4909,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/pointerCameraTilt.ts",
-      "sha256": "131a6a74d06931f2617f1dd47f2a513c7a45fcf87e8f4a5d02c33c44850ad7f1",
+      "sha256": "7411394fa464c88e8a6a80bb30608a2c0de3a8aab00a1320831409abea7c555f",
       "archivedSha256": "e1068b2d3beb64eb61a867c8f41718a394169eef03897f0fff8b6081b6f05572"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "b3c0f2f130142d7bbe86840e0fd20229208587da5f6ef5a6f7a68235af953c78",
+  "sourceFingerprint": "9ff89f6841761c15224c3e714ba322b2f4d6009ccec1f366bc29d7c3d075b3e8",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -5895,35 +5895,30 @@
       ]
     },
     {
-      "reason": "Meadow survival keeps grass at rung 0 instead of unmounting it; lower rung boundaries moved to 0.4/0.65/0.85. Rung 3 and every forced profile draw the same tufts, so the full-quality room and its drawings are unchanged",
+      "reason": "pointerCameraTilt.ts: the phone's tilt turns the view about the ground at the screen's bottom row (DEVICE_TILT_YAW/PITCH 3.5/2.5, bottomEdgePivot, turnViewAboutPivot); pointer exports unchanged, no geometry or drawing change",
       "previousFingerprint": "4b57d895a0c285c9751281968d81eb6a00e6ce328fc82d40ec6054daf35a8348",
-      "sourceFingerprint": "0d913c5b322c56d436481574e8fa99ae738ff7f9f14691be7d867b1934269132",
+      "sourceFingerprint": "39f17ade7152d9a564e8ee711156119329b6c1da525194f21ece20f211c92334",
       "changes": [
         {
-          "path": "src/app/components/stacks/scene/meadowField.ts",
-          "previousSha256": "5002cf137b87e646c94b42867069fac7692b0ac9957ab4ad6085de08d2d69a2a",
-          "sha256": "7a9fcbcd1f994cf978c8ceb712a4354894a90f8a0650049a56b19153ad2a0d16"
-        },
-        {
-          "path": "src/app/components/stacks/scene/quality.ts",
-          "previousSha256": "845c605b1670542acbf442ac26c1b025ef5b41a63177fdf4de63d0849e0ea0ff",
-          "sha256": "21ebd17c769e65ea7390b3ab703c657ab30328edbf8cc072bd2b14855ff24dd3"
+          "path": "src/app/components/stacks/scene/pointerCameraTilt.ts",
+          "previousSha256": "131a6a74d06931f2617f1dd47f2a513c7a45fcf87e8f4a5d02c33c44850ad7f1",
+          "sha256": "7411394fa464c88e8a6a80bb30608a2c0de3a8aab00a1320831409abea7c555f"
         }
       ]
     },
     {
-      "reason": "Survival keeps the lawn at rung 0 with habitat off, plus a diagnostics preview and reversible rung easing. Default plans and every forced profile draw what they drew before, so the drawings are unchanged",
-      "previousFingerprint": "0d913c5b322c56d436481574e8fa99ae738ff7f9f14691be7d867b1934269132",
-      "sourceFingerprint": "b3c0f2f130142d7bbe86840e0fd20229208587da5f6ef5a6f7a68235af953c78",
+      "reason": "Survival keeps the lawn at rung 0 with habitat off, plus a diagnostics preview and reversible rung easing; restamped after merging main. Default plans and every forced profile draw what they drew before, so the drawings are unchanged",
+      "previousFingerprint": "39f17ade7152d9a564e8ee711156119329b6c1da525194f21ece20f211c92334",
+      "sourceFingerprint": "9ff89f6841761c15224c3e714ba322b2f4d6009ccec1f366bc29d7c3d075b3e8",
       "changes": [
         {
           "path": "src/app/components/stacks/scene/meadowField.ts",
-          "previousSha256": "7a9fcbcd1f994cf978c8ceb712a4354894a90f8a0650049a56b19153ad2a0d16",
+          "previousSha256": "5002cf137b87e646c94b42867069fac7692b0ac9957ab4ad6085de08d2d69a2a",
           "sha256": "697602d51e31d6beaf38bc8711cd2e0a7e8c4b772ef503c3cd81610fe3c9dff7"
         },
         {
           "path": "src/app/components/stacks/scene/quality.ts",
-          "previousSha256": "21ebd17c769e65ea7390b3ab703c657ab30328edbf8cc072bd2b14855ff24dd3",
+          "previousSha256": "845c605b1670542acbf442ac26c1b025ef5b41a63177fdf4de63d0849e0ea0ff",
           "sha256": "56bad9dbe59380cea725eff52cf68f7ee328d5a0a968dd79820a11073017896a"
         },
         {

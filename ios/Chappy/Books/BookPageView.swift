@@ -389,11 +389,11 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
-        // A book's folded header pins in the bar's line, so nothing may
-        // fade or blur it there; the container's band backs the clock and
-        // sets the insets itself.
+        // No page fades at the top (Owner, 2026-12-08). A book's folded
+        // header pins in the bar's line, and the container's band backs the
+        // clock and sets the insets itself.
+        webView.scrollView.topEdgeEffect.isHidden = true
         if isBook {
-            webView.scrollView.topEdgeEffect.isHidden = true
             webView.scrollView.contentInsetAdjustmentBehavior = .never
         }
         NotificationCenter.default.addObserver(

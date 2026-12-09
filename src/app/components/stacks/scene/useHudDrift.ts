@@ -26,8 +26,9 @@ import { STACKS_DESKTOP_MIN_WIDTH, ogCaptureFromSearch } from "./worldLayout";
 const MEDIA_QUERY = `(min-width: ${STACKS_DESKTOP_MIN_WIDTH}px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)`;
 const MOBILE_MEDIA_QUERY = `(width < ${STACKS_DESKTOP_MIN_WIDTH}px) and (prefers-reduced-motion: no-preference)`;
 const serverProfile = () => "off" as const;
+/** The iOS app's card holds still above the tab bar (`data-app-card`). */
 const MOBILE_HUD_TARGETS =
-  ".stacks-mobile-hud-drift, [data-stacks-mobile-sheet-drift]";
+  ".stacks-mobile-hud-drift, [data-stacks-mobile-sheet-drift]:not([data-app-card])";
 const SIDEBAR_TARGETS =
   "[data-stacks-desktop-dock], [data-stacks-details-toggle-shell]";
 type HudTarget = {
@@ -234,7 +235,12 @@ export function useHudDrift(
     renderedOffset.current.y = 0;
     const refresh = () => {
       for (const [element, target] of elements) {
-        if (!shell.contains(element)) {
+        // Detached, or no longer a target: the app's card is marked pinned
+        // once its inset arrives, which can be after the first claim.
+        if (
+          !shell.contains(element) ||
+          !element.matches(mobile ? MOBILE_HUD_TARGETS : HUD_TARGETS)
+        ) {
           writeOffset(element, target, 0);
           unclaim(element);
           elements.delete(element);
@@ -262,19 +268,27 @@ export function useHudDrift(
       }
     };
     refresh();
-    // Refresh only when elements mount or unmount, never on frame/style writes
-    // or the diagnostics HUD's periodic text updates.
+    // Refresh only when elements mount or unmount, or the app pins its card,
+    // never on frame/style writes or the diagnostics HUD's periodic text
+    // updates.
     const observer = new MutationObserver((records) => {
       if (
-        records.some((record) =>
-          [...record.addedNodes, ...record.removedNodes].some(
-            (node) => node.nodeType === 1,
-          ),
+        records.some(
+          (record) =>
+            record.type === "attributes" ||
+            [...record.addedNodes, ...record.removedNodes].some(
+              (node) => node.nodeType === 1,
+            ),
         )
       )
         refresh();
     });
-    observer.observe(shell, { childList: true, subtree: true });
+    observer.observe(shell, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-app-card"],
+    });
     return () => {
       observer.disconnect();
       const { x, y } = rendered;

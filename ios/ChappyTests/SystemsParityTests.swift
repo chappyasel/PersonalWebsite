@@ -208,4 +208,120 @@ struct SystemsParityTests {
         #expect(properties?["$pathname"] as? String == "/systems")
         #expect(properties?["$host"] as? String == "www.chappyasel.com")
     }
+
+    /// The manual and the routine belong to the Systems tab, as the
+    /// homepage's Personal Systems section holds all three: a room tap or a
+    /// link switches there (Owner, 2026-12-08).
+    @Test func manualAndRoutineOpenOnSystems() throws {
+        for address in [
+            "https://www.chappyasel.com/systems",
+            "https://www.chappyasel.com/manual",
+            "https://www.chappyasel.com/routine#supplements",
+            "https://manual.chappyasel.com/",
+            "https://routine.chappyasel.com/",
+        ] {
+            let url = try #require(URL(string: address))
+            #expect(SiteTab.destination(url) == .systems, "\(address)")
+        }
+        #expect(SiteTab.isSystemsCompanion(URL(string: "https://www.chappyasel.com/manual")!))
+        #expect(!SiteTab.isSystemsCompanion(URL(string: "https://www.chappyasel.com/systems#sunsama")!))
+        #expect(SiteTab.destination(URL(string: "https://www.chappyasel.com/manualx")!) == nil)
+    }
+
+    /// The cards read the bundled documents as the homepage does: the
+    /// manual's sections with their short labels, the routine's four beats
+    /// timed from its timeline, and a glyph asset for every row and cover.
+    @MainActor @Test func cardsReadTheDocuments() throws {
+        let cards = SystemsCards.manifest
+        #expect(cards.order == ["manual", "systems", "routine"])
+        for key in SystemsCards.Key.allCases {
+            let document = SystemsCards.document(key)
+            #expect(UIImage(named: "ph.\(document.glyph).duotone") != nil, "\(document.glyph)")
+            #expect(cards.skies[document.sky] != nil)
+        }
+        let routine = try #require(DocumentStores.routine.data)
+        let beats = SystemsCards.beats(routine)
+        #expect(beats.map(\.label) == cards.routineBeats.map(\.label))
+        #expect(beats.first?.isMorning == true)
+        #expect(beats.last?.isMorning == false)
+        let manual = try #require(DocumentStores.manual.data)
+        #expect(!manual.sections.isEmpty)
+        for section in manual.sections {
+            #expect(SystemsRules.sectionGlyph(id: section.id, emoji: section.icon) != nil, "\(section.id)")
+        }
+        for row in cards.routineSections {
+            #expect(SystemsRules.sectionGlyph(id: row.id, emoji: "") != nil, "\(row.id)")
+        }
+        let personality = manual.sections.first { $0.id == "personality-strengths-blind-spots" }
+        if let personality { #expect(SystemsCards.manualLabel(personality) == "Personality & Strengths") }
+        #expect(CardSky.color("#ffd08ae6") != CardSky.color("#ffd08a00"))
+    }
+
+    /// The manual drawn by the shared Daylight page, as the site lays it
+    /// out: its lead in the sky, the first hero panel opening the body with
+    /// the rest as subheadings in it, then the Notion sections under their
+    /// phone titles. Every block is one the renderer knows, and a link to a
+    /// panel or a dropdown opens the folds around it.
+    @MainActor @Test func manualReadsAsTheSite() throws {
+        let manual = try #require(DocumentStores.manual.data)
+        let doc = manual.asDocument
+        #expect(!doc.intro.isEmpty)
+        let opener = try #require(manual.hero.panels.first)
+        #expect(doc.sections.first?.id == opener.id)
+        #expect(doc.sections.count == manual.sections.count + 1)
+        for panel in manual.hero.panels.dropFirst() {
+            #expect(SystemsRules.revealPath(doc, id: panel.id) == [opener.id], "\(panel.id)")
+        }
+        let short = SystemsManifest.shared.manual.sectionShortTitles
+        for (section, drawn) in zip(manual.sections, doc.sections.dropFirst()) {
+            #expect(drawn.title == (short[section.id] ?? section.title))
+        }
+        func unknown(_ blocks: [NotionBlock]) -> [String] {
+            blocks.flatMap { block -> [String] in
+                switch block {
+                case .unknown(let type): [type]
+                case .toggle(let toggle): unknown(toggle.children)
+                case .callout(_, _, let content): unknown(content)
+                case .bulletedList(let items), .numberedList(_, let items): items.flatMap(unknown)
+                default: []
+                }
+            }
+        }
+        #expect(unknown(doc.intro + doc.sections.flatMap { $0.blocks ?? [] }).isEmpty)
+        #expect(DaylightDoc.manual.shareURL("feedback").absoluteString == "https://www.chappyasel.com/manual?section=feedback#feedback")
+        #expect(DaylightDoc.manual.visit.properties["page"] == "manual")
+        #expect(SystemsNavigation.page(for: URL(string: "https://manual.chappyasel.com/")!) == .manual)
+        #expect(SystemsNavigation.page(for: URL(string: "https://www.chappyasel.com/routine")!) == .routine)
+    }
+
+    /// The routine as page.tsx lays it out: Why So Early?, the two
+    /// timelines, the stacks under the supp-stacks prose (its tables are the
+    /// cards), then the other essays, folded, under the rail's short labels.
+    @MainActor @Test func routineReadsAsTheSite() throws {
+        let routine = try #require(DocumentStores.routine.data)
+        let doc = routine.asDocument
+        let manifest = SystemsManifest.shared.routine
+        let ids = doc.sections.map(\.id)
+        #expect(Array(ids.prefix(4)) == [manifest.whyEarly.id] + manifest.arms.map(\.id) + [manifest.suppStacks.id])
+        #expect(Array(ids.dropFirst(4)) == routine.otherRants.map(\.id))
+        #expect(!ids.dropFirst(4).contains(manifest.suppStacks.id))
+        let supp = try #require(doc.sections.first { $0.id == manifest.suppStacks.id })
+        #expect(!(supp.blocks ?? []).contains { if case .table = $0 { true } else { false } })
+        if case .timeline(let arc, let entries) = doc.sections[1].routine {
+            #expect(arc == "am")
+            #expect(entries.first?.time == routine.timeline.am.first?.time)
+        } else {
+            Issue.record("Morning isn't a timeline")
+        }
+        #expect(Set(DaylightDoc.routine.sectionsFolded) == Set(routine.otherRants.map(\.id)))
+        #expect(DaylightDoc.routine.tocLabels["sleep-duration"] == "Sleep")
+        let stack = [
+            RoutineData.Supplement(name: "a", link: nil, costPerDay: "$0.42", dosage: "", benefits: ""),
+            RoutineData.Supplement(name: "b", link: nil, costPerDay: "~$1.10", dosage: "", benefits: ""),
+            RoutineData.Supplement(name: "c", link: nil, costPerDay: "free", dosage: "", benefits: ""),
+        ]
+        #expect(RoutineData.costLabel(stack) == "$1.52/day total")
+        #expect(DaylightDoc.routine.visit.properties["page"] == "routine")
+        #expect(UIImage(named: Icon.bold("Sun")) != nil && UIImage(named: Icon.bold("MoonStars")) != nil)
+    }
 }

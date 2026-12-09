@@ -18,6 +18,7 @@ import { HashScrollSpacer } from "~/components/daylight/hashTarget";
 import { DocumentGallery } from "~/components/images/DocumentGallery";
 import { SitePageCardsProvider } from "~/components/site/SitePageCards";
 
+import { WHY_EARLY, RANTS_START_FOLDED, SUPP_STACKS, otherRants, routineToc } from "./outline";
 import type { RoutineData } from "./types";
 
 const data = rawData as unknown as RoutineData;
@@ -38,30 +39,11 @@ export default async function RoutinePage() {
     loadSitePageCards("routine"),
   ]);
 
-  // Separate supp-stacks rant (merged into supplement section) from other rants
-  const suppStacksRant = data.rants.find((r) => r.id === "supp-stacks");
-  const otherRants = data.rants.filter((r) => r.id !== "supp-stacks");
-
-  // Short labels for TOC
-  const rantLabels: Record<string, string> = {
-    "sinusoidal-vs-square-wave-alertness": "Alertness",
-    caffeine: "Caffeine",
-    "sleep-duration": "Sleep",
-    "getting-back-on-track": "Recovery",
-  };
-
-  // Build TOC items
-  const tocItems = [
-    { id: "why-early", label: "Why So Early?" },
-    { id: "morning", label: "Morning" },
-    { id: "evening", label: "Evening" },
-    { id: "supp-stacks", label: "Supp Stacks" },
-    ...otherRants.map((r) => ({
-      id: r.id,
-      label: rantLabels[r.id] ?? r.title,
-      emoji: r.icon,
-    })),
-  ];
+  // The supp-stacks essay's prose goes to the supplement section; the rest
+  // follow the timeline (outline.ts).
+  const suppStacksRant = data.rants.find((r) => r.id === SUPP_STACKS.id);
+  const rants = otherRants(data);
+  const tocItems = routineToc(data);
 
   return (
     <SitePageCardsProvider cards={cards}>
@@ -81,12 +63,7 @@ export default async function RoutinePage() {
                 {/* Why So Early - collapsible preface */}
                 {data.whyEarly.length > 0 && (
                   <RoutineSection
-                    section={{
-                      id: "why-early",
-                      title: "Why So Early?",
-                      icon: "⏰",
-                      blocks: data.whyEarly,
-                    }}
+                    section={{ ...WHY_EARLY, blocks: data.whyEarly }}
                     bookLookup={bookLookup}
                   />
                 )}
@@ -112,12 +89,12 @@ export default async function RoutinePage() {
                 {/* Related Rants (excluding supp-stacks): long essays, so they
                   start folded (owner's call); a deep link or a rail click
                   opens one. */}
-                {otherRants.map((section) => (
+                {rants.map((section) => (
                   <RoutineSection
                     key={section.id}
                     section={section}
                     bookLookup={bookLookup}
-                    defaultOpen={false}
+                    defaultOpen={!RANTS_START_FOLDED}
                   />
                 ))}
 

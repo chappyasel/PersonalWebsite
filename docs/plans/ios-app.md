@@ -298,6 +298,12 @@ the shelves (z 1) to the phone's frame bottom (z 3.4) eases to half height
 (`NARROW_LENS_NEAR_GRASS` in meadowField.ts), so it reads as lawn while the
 camera trucks. Desktop and screenshot captures build the lawn as before.
 
+Home re-tap (Owner, 2026-12-08): tapping Home while it shows travels the room
+back to the About shelf, animated, by the path a section link takes
+(`travelToSection`); the room offers it to the app as `window.chappyRoomHome`
+(`installNativeHomeTravel`), and the app falls back to its history when the
+room can't travel.
+
 Type scale (Owner, 2026-12-07: text "a little bit too small" on Books,
 Lifts and Systems): native text uses iOS's text styles at their standard
 sizes (`BooksInk.serif(.style)`), checked by `src/lib/ios/typeScale.test.ts`;
@@ -370,7 +376,7 @@ prefixed fixture, manifest and vectors, `pnpm generate:systems-parity`) and
 `ios/ChappyTests/SystemsParityTests.swift`; the app reads the manifest at
 run time, so the site's labels, glyphs and colours reach it with each build.
 
-## Tilt to Look (2026-12-08, build 34, PR #178)
+## Tilt to Look (2026-12-08, build 34, PRs #178 and #182)
 
 The phone's gyroscope moves the page the way a mouse does on a desktop, an
 app-only feature for Guideline 4.2.
@@ -381,16 +387,55 @@ app-only feature for Guideline 4.2.
   while a tracked page is on screen, the app is active, Reduce Motion is off,
   and Settings' Tilt to Look is on.
 - `src/lib/ios/deviceTilt.ts` receives it; a reading older than 400 ms is
-  rest. `CameraRig` reads it in place of the pointer on a coarse pointer in
-  the app, with a smaller aim swing and an orbit on the narrow lens
-  (`DEVICE_TILT_*` in `pointerCameraTilt.ts`). The meadow check poses that
-  envelope; pitch orbits toward the top only, since a lower eye found the
-  front line at 0.7 to 0.75 aspect.
+  rest. In the app `CameraRig` rests the pointer and turns the finished
+  pose rigidly about the grass at the bottom edge of the frame
+  (`bottomEdgePivot`, `turnViewAboutPivot`, `DEVICE_TILT_*` in
+  `pointerCameraTilt.ts`), so the bottom of Home holds still while the shelf
+  and skyline swing (Owner, 2026-12-08). The meadow check poses that turn;
+  pitch goes toward the top only, since a lower eye found the front line at
+  0.7 to 0.75 aspect.
+- With tilt doing the looking, the app drops the swipe's 4° rubber-band
+  turn past the first and last shelf (`roomEdgeMotion.ts`). Swipe travel
+  between shelves stays. Home's card holds still too: it keeps its resting
+  height, scrolls inside, and wears the tab bar's dark glass in both themes
+  (`data-app-card` in `PlacardLayer.tsx`).
 - `HeroParallax` slides the daylight hero's stars, birds and cloud tile by
   depth (`--dl-tiltx`, `--dl-tilty`) on Musings and the manual. The native
   Systems sky does the same through `TiltParallax` and `DeviceTilt.eased`
   (`ios/Chappy/Systems/DaylightSky.swift`).
 - Not yet felt on a phone by an agent: headless captures inject the calls.
+
+## Native glass card on Home (Owner, 2026-12-08)
+
+The Owner asked to move Home's bottom card from the page into the app so it
+can use native glass, and chose "shell first": a native card now, with the
+site's section cards still inside it, and each unit's contents drawn
+natively later, one at a time.
+
+- `ios/Chappy/HomeCard.swift`: a `UIGlassEffect` card over Home's web view,
+  the tab bar's untinted dark glass in both themes (Owner, 2026-12-08: it
+  read as a different material with a tint). It holds still at its resting
+  height and its contents scroll inside, as #182 made the room's own card do
+  in the app (`HomeCard.pinned`); a sideways swipe travels the room, and the
+  X leaves a glass pill that brings it back. The expanded rest and its drags
+  stay in the code behind `pinned`.
+- The room page leaves its own sheet out when `<html>` has
+  `data-native-card`, which only this build sets (`HomeCard.script`). Older
+  builds and the website keep the web sheet. The room posts
+  `{card: {unit, label, index, peek}}` on `chappyRoom`, or `{card: null}`
+  during golf, a modal, Field Notes, a focused prop or a photo
+  (`NativeCardBridge` in `PlacardLayer.tsx`, `stacks/dom/nativeCard.ts`).
+  The app calls `window.chappyNativeCard.travel(dir)` and `.frame(top,
+  expansion)`, so the camera still frames the room above the card.
+- `/app/card` renders every unit's placard with the room's stylesheet, one
+  shown at a time (`window.chappyCardShow`). It posts the shown unit's
+  height and every tapped link on `chappyCard`, and the app opens links as
+  the room would (`SiteBrowser.openFromCard`).
+- Known gaps: a sideways swipe on a horizontally scrolling row inside the
+  card travels the room instead of scrolling the row. A link to a room stop
+  reloads Home at that stop rather than travelling. The card page loads
+  while the room boots, which hasn't been checked against the room's
+  quality learning.
 
 ## Known gaps
 

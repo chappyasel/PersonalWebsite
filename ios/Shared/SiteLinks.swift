@@ -44,14 +44,25 @@ enum SiteTab: String, CaseIterable, Identifiable, Sendable {
         guard let host = url.host?.lowercased(), isSiteHost(host) else { return nil }
         if host.hasPrefix("books.") { return .books }
         if host.hasPrefix("weightlifting.") { return .lifts }
+        if host.hasPrefix("manual.") || host.hasPrefix("routine.") { return .systems }
         // The whole first segment: /weightliftingapp isn't Lifts.
         switch url.path.lowercased().split(separator: "/").first {
         case "books": return .books
         case "musings": return .musings
         case "weightlifting": return .lifts
-        case "systems": return .systems
+        // Personal Systems is the three documents, as the homepage's
+        // section shows them (Owner, 2026-12-08).
+        case "systems", "manual", "routine": return .systems
         default: return .home
         }
+    }
+
+    /// The manual or the routine: Systems' two other documents.
+    static func isSystemsCompanion(_ url: URL) -> Bool {
+        guard owning(url) == .systems, let host = url.host?.lowercased() else { return false }
+        if host.hasPrefix("manual.") || host.hasPrefix("routine.") { return true }
+        let first = url.path.lowercased().split(separator: "/").first
+        return first == "manual" || first == "routine"
     }
 
     /// Paths that boot the room (`RoomHomePage`).
@@ -63,8 +74,8 @@ enum SiteTab: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// The tab a tapped link should switch to, or nil to open it where it was
-    /// tapped. A page with no tab of its own (the manual, the routine) stays
-    /// there, so it never takes the Home tab off the room.
+    /// tapped. A page with no tab of its own stays there, so it never takes
+    /// the Home tab off the room.
     static func destination(_ url: URL) -> SiteTab? {
         guard let tab = owning(url) else { return nil }
         return tab == .home && !isRoom(url) ? nil : tab

@@ -1,7 +1,11 @@
 import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
 
-import { isNativeShell, nativeShellAnnounceScript } from "./nativeShell";
+import {
+  installNativeHomeTravel,
+  isNativeShell,
+  nativeShellAnnounceScript,
+} from "./nativeShell";
 
 const APP_AGENT = "Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 ChappyApp/1";
 const SAFARI_AGENT =
@@ -44,5 +48,46 @@ describe("native shell", () => {
   it("never throws without the app's handler", () => {
     expect(() => runInline(APP_AGENT)).not.toThrow();
     expect(() => runInline(APP_AGENT, { messageHandlers: {} })).not.toThrow();
+  });
+
+  it("offers the Home tab's travel to the app only, until unmounted", () => {
+    const target = globalThis as typeof globalThis & {
+      window?: { chappyRoomHome?: () => boolean };
+      navigator?: { userAgent: string };
+    };
+    const saved = { window: target.window, navigator: target.navigator };
+    try {
+      const travel = vi.fn(() => true);
+      const fakeWindow: { chappyRoomHome?: () => boolean } = {};
+      Object.defineProperty(globalThis, "window", {
+        value: fakeWindow,
+        configurable: true,
+      });
+      Object.defineProperty(globalThis, "navigator", {
+        value: { userAgent: SAFARI_AGENT },
+        configurable: true,
+      });
+      installNativeHomeTravel(travel)();
+      expect(fakeWindow.chappyRoomHome).toBeUndefined();
+
+      Object.defineProperty(globalThis, "navigator", {
+        value: { userAgent: APP_AGENT },
+        configurable: true,
+      });
+      const uninstall = installNativeHomeTravel(travel);
+      expect(fakeWindow.chappyRoomHome?.()).toBe(true);
+      expect(travel).toHaveBeenCalledOnce();
+      uninstall();
+      expect(fakeWindow.chappyRoomHome).toBeUndefined();
+    } finally {
+      Object.defineProperty(globalThis, "window", {
+        value: saved.window,
+        configurable: true,
+      });
+      Object.defineProperty(globalThis, "navigator", {
+        value: saved.navigator,
+        configurable: true,
+      });
+    }
   });
 });

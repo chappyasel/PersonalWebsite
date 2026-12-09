@@ -58,6 +58,22 @@ it.each(["closed", "open"] as const)(
   },
 );
 
+it("leaves Search to the iOS app's tab bar", () => {
+  vi.stubGlobal("navigator", {
+    ...navigator,
+    userAgent: `${navigator.userAgent} ChappyApp/33`,
+  });
+  const hook = renderHook(useSheetNavigation);
+  let handled = true;
+  act(() => {
+    handled = hook.result.current(-1);
+  });
+  expect(handled).toBe(false);
+  expect(openUniversalSearch).not.toHaveBeenCalled();
+  expect(roomEdgeMotion.getOffset()).toBe(0);
+  expect(useStacks.getState().activeUnit).toBe(0);
+});
+
 it("keeps adjacent shelf navigation and the last shelf boundary", () => {
   const hook = renderHook(useSheetNavigation);
   act(() => {

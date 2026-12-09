@@ -1,0 +1,872 @@
+import SwiftUI
+import UIKit
+import WebKit
+
+/// Home's section card, drawn natively in Liquid Glass over the room.
+///
+/// The room page used to draw this card itself, a sheet with CSS glass. In
+/// this app the page leaves its sheet out (`data-native-card`, set by
+/// `script`) and tells the app which unit to show on `chappyRoom`:
+/// `{card: {unit, label, index, peek}}`, or `{card: null}` while golf, a
+/// modal or Field Notes has the room. The card's contents are still the
+/// site's: `/app/card` in a clear web view inside the glass, one unit shown
+/// at a time (`window.chappyCardShow`), posting its height and tapped links
+/// on `chappyCard`. A sideways swipe calls `window.chappyNativeCard.travel`,
+/// and every move of the card's top edge calls `frame`, so the camera keeps
+/// framing the room above the card as it did above the sheet.
+///
+/// Three rests, as the sheet had: peek (the room's floor void, measured by
+/// the page), expanded (the unit's height, up to the safe area), and
+/// dismissed (off screen, leaving a pill). The site's code for all of this
+/// is `src/app/components/stacks/dom/nativeCard.ts` and `app/card`.
+@MainActor
+final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate,
+    UIGestureRecognizerDelegate {
+    struct Unit: Equatable {
+        let slug: String
+        let label: String
+        let index: Int
+        let peek: CGFloat
+    }
+
+    enum Rest { case peek, expanded, dismissed }
+
+    /// The card keeps its resting height in the app, as the room's own card
+    /// does there (`pinned` in PlacardLayer): no vertical drag, no expand.
+    /// The expanded rest stays for a later call to bring it back.
+    static let pinned = true
+
+    /// Marks the room page before its scripts run, so it leaves its own sheet
+    /// out. A site from before the native card ignores it and keeps its sheet.
+    static let script = WKUserScript(
+        source: #"document.documentElement.setAttribute("data-native-card", "");"#,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .page
+    )
+
+    static let handler = "chappyCard"
+
+    let view = HomeCardView()
+    private weak var room: WKWebView?
+    private let content: WKWebView
+    /// Where `/app/card` is served: the room's own origin.
+    private let origin: () -> URL?
+
+    private var unit: Unit?
+    private var rest: Rest = .peek
+    private var contentHeights: [String: CGFloat] = [:]
+    private var loaded = false
+    private var stale = false
+    /// The card page has installed `chappyCardShow` and said so.
+    private var pageReady = false
+    /// The room's `sheetDismissed` as last heard or set, and a value the card
+    /// set that the room hasn't echoed yet.
+    private var roomKnowsDismissed = false
+    private var toldRoomDismissed: Bool?
+    private var retry: Task<Void, Never>?
+
+    // MARK: Geometry
+
+    /// The card's top edge above its resting bottom, in points. Negative while
+    /// it slides off screen.
+    private var top: CGFloat = 0
+    private var velocity: CGFloat = 0
+    private var target: CGFloat?
+    private var link: CADisplayLink?
+    private var lastFrame: CFTimeInterval = 0
+    private var lastPublished: (CGFloat, CGFloat) = (-1, -1)
+    /// The card is out of the way (no unit, or the room covers it).
+    private var away = true
+
+    private static let header: CGFloat = 56
+    private static let corner: CGFloat = 30
+    /// The site sheet's spring (`SHEET_SPRING` in PlacardLayer).
+    private static let stiffness: CGFloat = 420
+    private static let damping: CGFloat = 42
+    private static let mass: CGFloat = 0.9
+    /// Travel that commits to the next rest, and the flings that commit
+    /// anyway or skip one (`DRAG_STEP_PX`, `FLING`, `FLING_SKIP`).
+    private static let step: CGFloat = 72
+    private static let fling: CGFloat = 600
+    private static let skip: CGFloat = 2600
+
+    init(room: WKWebView, origin: @escaping () -> URL?) {
+        self.room = room
+        self.origin = origin
+        let config = WKWebViewConfiguration()
+        config.applicationNameForUserAgent = "ChappyApp/1"
+        config.allowsInlineMediaPlayback = true
+        content = WKWebView(frame: .zero, configuration: config)
+        super.init()
+        config.userContentController.add(self, name: Self.handler)
+        config.userContentController.addUserScript(NativeLook.script)
+        config.userContentController.addUserScript(SiteHaptics.script)
+        if let font = SiteFont.script { config.userContentController.addUserScript(font) }
+        config.userContentController.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
+        content.navigationDelegate = self
+        content.uiDelegate = self
+        content.isOpaque = false
+        content.backgroundColor = .clear
+        content.scrollView.backgroundColor = .clear
+        content.scrollView.contentInsetAdjustmentBehavior = .never
+        content.scrollView.isScrollEnabled = false
+        content.allowsLinkPreview = false
+        content.isInspectable = true
+        SiteAppearance.track(content)
+        view.build(content: content)
+        view.closeButton.addTarget(self, action: #selector(dismiss), for: .touchUpInside)
+        view.pill.addTarget(self, action: #selector(restore), for: .touchUpInside)
+        view.dim.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(collapse)))
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
+        pan.delegate = self
+        view.card.addGestureRecognizer(pan)
+        content.scrollView.panGestureRecognizer.require(toFail: pan)
+        self.pan = pan
+        view.onLayout = { [weak self] in self?.relayout() }
+        offsetObservation = content.scrollView.observe(\.contentOffset) { [weak self] scroll, _ in
+            let y = scroll.contentOffset.y
+            MainActor.assumeIsolated { self?.view.fadeContent(scrolled: y) }
+            MainActor.assumeIsolated {
+                if y > 8 { self?.scrolledSinceExpand = true }
+            }
+        }
+    }
+
+    private var pan: UIPanGestureRecognizer?
+    private var offsetObservation: NSKeyValueObservation?
+    /// The reader scrolled this expanded card. A pull down from its top then
+    /// collapses only on a deliberate flick, as the site's sheet does
+    /// (`mobileSheetSpentPullCommits`), not on a slow pull that overshot.
+    private var scrolledSinceExpand = false
+
+    // MARK: Room
+
+    /// What the room page posted on `chappyRoom`.
+    func roomSaid(_ card: Any?) {
+        guard let body = card as? [String: Any],
+              let slug = body["unit"] as? String,
+              let label = body["label"] as? String,
+              let index = (body["index"] as? NSNumber)?.intValue,
+              let peek = (body["peek"] as? NSNumber).map({ CGFloat(truncating: $0) }) else {
+            setAway(true)
+            return
+        }
+        let next = Unit(slug: slug, label: label, index: index, peek: peek)
+        let roomDismissed = (body["dismissed"] as? Bool) ?? false
+        let previous = unit
+        #if DEBUG
+        if previous == nil, let launch = Self.launchRest { rest = launch }
+        #endif
+        unit = next
+        view.setTitle(label, icon: Self.icon(for: slug))
+        if !loaded || stale {
+            load(next.slug)
+        } else if previous?.slug != slug {
+            show(slug)
+        }
+        setAway(false)
+        // The room's home button and keyboard share the dismissed state.
+        // A message the room sent before it heard the card's own change
+        // still carries the old value; wait for the room to catch up.
+        if let told = toldRoomDismissed, roomDismissed != told {
+            if previous?.peek != peek || previous?.slug != slug { settle(to: rest) }
+            return
+        }
+        toldRoomDismissed = nil
+        roomKnowsDismissed = roomDismissed
+        if previous != nil, roomDismissed != (rest == .dismissed) {
+            if roomDismissed { settle(to: .dismissed) } else { restore() }
+        } else if previous?.peek != peek || previous?.slug != slug {
+            settle(to: rest)
+        }
+    }
+
+    /// The room page is loading again: it reports a new unit once it runs,
+    /// and the card's contents reload with it, so they stay as fresh as the room.
+    func roomNavigated() {
+        stale = true
+        roomKnowsDismissed = false
+        toldRoomDismissed = nil
+        setAway(true)
+        publish(force: true)
+    }
+
+    private func setAway(_ next: Bool) {
+        guard away != next else { return }
+        away = next
+        view.isAway = next
+        if next {
+            stopSpring()
+        } else {
+            top = rest == .dismissed ? offScreen : restingTop(for: rest)
+            velocity = 0
+        }
+        view.setNeedsLayout()
+        UIView.animate(withDuration: 0.25, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+            self.view.card.alpha = next || self.rest == .dismissed ? 0 : 1
+            self.view.pill.alpha = !next && self.rest == .dismissed ? 1 : 0
+            self.view.dim.alpha = next ? 0 : self.dimAlpha
+        }
+        publish(force: true)
+    }
+
+    // MARK: Contents
+
+    private func load(_ slug: String) {
+        guard let root = origin(), var parts = URLComponents(url: root, resolvingAgainstBaseURL: false) else { return }
+        parts.path = "/app/card"
+        parts.fragment = nil
+        guard let url = parts.url else { return }
+        loaded = true
+        stale = false
+        pageReady = false
+        retry?.cancel()
+        content.load(URLRequest(url: url))
+    }
+
+    /// The next unit's cards, cross-faded in at the top.
+    private func show(_ slug: String) {
+        // Before the page is ready, its `ready` message shows the unit.
+        guard pageReady else { return }
+        let page = content
+        UIView.animate(withDuration: 0.1, delay: 0, options: [.beginFromCurrentState]) {
+            page.alpha = 0
+        } completion: { _ in
+            page.evaluateJavaScript("window.chappyCardShow?.(\(Self.jsString(slug))); null")
+            page.scrollView.setContentOffset(.zero, animated: false)
+            UIView.animate(withDuration: 0.22, delay: 0.04, options: [.beginFromCurrentState]) {
+                page.alpha = 1
+            }
+        }
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == SiteHaptics.handler {
+            SiteHaptics.play()
+            return
+        }
+        // Only the card page itself: a talk's embedded player is a frame of
+        // its own and gets no say over the app.
+        guard message.frameInfo.isMainFrame,
+              message.frameInfo.securityOrigin.host == content.url?.host,
+              let body = message.body as? [String: Any] else { return }
+        if body["ready"] != nil {
+            pageReady = true
+            retry?.cancel()
+            #if DEBUG
+            runDemoIfAsked()
+            #endif
+            if let slug = unit?.slug {
+                content.evaluateJavaScript("window.chappyCardShow?.(\(Self.jsString(slug))); null")
+            }
+            return
+        }
+        if let hash = body["section"] as? String {
+            if rest == .expanded { settle(to: .peek) }
+            room?.evaluateJavaScript("window.chappyNativeCard?.goTo(\(Self.jsString(hash))); null") { _, _ in }
+            return
+        }
+        if body["action"] as? String == "vision-ride" {
+            room?.evaluateJavaScript("window.chappyNativeCard?.visionRide(); null") { _, _ in }
+            return
+        }
+        if let href = body["open"] as? String, let url = URL(string: href, relativeTo: content.url)?.absoluteURL {
+            SiteBrowser.openFromCard(url)
+            return
+        }
+        guard let slug = body["unit"] as? String,
+              let height = (body["height"] as? NSNumber).map({ CGFloat(truncating: $0) }) else { return }
+        contentHeights[slug] = height
+        // A spring already under way retargets to the measured height.
+        if slug == unit?.slug, rest == .expanded, !dragging { settle(to: .expanded) }
+    }
+
+    // MARK: Rests
+
+    private var bounds: CGRect { view.bounds }
+    /// The card's resting bottom: above the tab bar, with the site's 8pt gap.
+    private var restingBottom: CGFloat { bounds.height - view.safeAreaInsets.bottom - 8 }
+    private var tallest: CGFloat { restingBottom - view.safeAreaInsets.top - 20 }
+    private var peekHeight: CGFloat { min(unit?.peek ?? 0, tallest) }
+    private var expandedHeight: CGFloat {
+        let natural = Self.header + (unit.flatMap { contentHeights[$0.slug] } ?? 0)
+        let height = min(tallest, max(peekHeight, natural))
+        // Within a thumb of the top, go all the way (`SHEET_MAX_SNAP_PX`).
+        return height >= tallest - 44 ? tallest : height
+    }
+    /// Past the bottom of the screen, behind the tab bar and gone.
+    private var offScreen: CGFloat { -(view.safeAreaInsets.bottom + 8 + 12) }
+
+    private func restingTop(for rest: Rest) -> CGFloat {
+        switch rest {
+        case .peek: peekHeight
+        case .expanded: expandedHeight
+        case .dismissed: offScreen
+        }
+    }
+
+    /// 0 at peek, 1 at expanded.
+    private var expansion: CGFloat {
+        let span = expandedHeight - peekHeight
+        guard span > 1 else { return rest == .expanded ? 1 : 0 }
+        return min(1, max(0, (top - peekHeight) / span))
+    }
+
+    private var dimAlpha: CGFloat {
+        guard !away else { return 0 }
+        let strength: CGFloat = view.traitCollection.userInterfaceStyle == .dark ? 0.1 : 0.3
+        return strength * expansion
+    }
+
+    private func settle(to next: Rest) {
+        let was = rest
+        rest = next
+        if (next == .dismissed) != roomKnowsDismissed {
+            roomKnowsDismissed = next == .dismissed
+            toldRoomDismissed = roomKnowsDismissed
+            room?.evaluateJavaScript(
+                "window.chappyNativeCard?.setDismissed(\(next == .dismissed)); null"
+            ) { _, _ in }
+        }
+        // Pinned, the card's contents scroll inside it at its resting height.
+        content.scrollView.isScrollEnabled = next != .dismissed
+        if next != .expanded || was != .expanded { scrolledSinceExpand = false }
+        if next == .dismissed { content.scrollView.setContentOffset(.zero, animated: false) }
+        if next == .dismissed || was == .dismissed {
+            UIView.animate(withDuration: 0.22, delay: next == .dismissed ? 0.12 : 0,
+                           options: [.beginFromCurrentState, .allowUserInteraction]) {
+                self.view.pill.alpha = next == .dismissed && !self.away ? 1 : 0
+                if next != .dismissed, !self.away { self.view.card.alpha = 1 }
+            }
+        }
+        view.titleButton.accessibilityLabel = unit?.label ?? "Section"
+        animate(to: restingTop(for: next))
+    }
+
+    @objc private func collapse() { if rest == .expanded { settle(to: .peek) } }
+    @objc private func dismiss() { settle(to: .dismissed) }
+    @objc private func restore() {
+        view.card.alpha = 1
+        settle(to: .peek)
+    }
+
+    // MARK: Spring
+
+    private func animate(to value: CGFloat) {
+        guard !away, bounds.height > 0 else {
+            top = value
+            view.setNeedsLayout()
+            return
+        }
+        target = value
+        if UIAccessibility.isReduceMotionEnabled {
+            top = value
+            stopSpring()
+            layout()
+            return
+        }
+        guard link == nil else { return }
+        lastFrame = CACurrentMediaTime()
+        let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        guard let target else { return stopSpring() }
+        let now = link.timestamp
+        var dt = min(1.0 / 30, now - lastFrame)
+        lastFrame = now
+        // Two half steps keep the stiff spring stable at 60Hz.
+        dt /= 2
+        for _ in 0..<2 {
+            let force = -Self.stiffness * (top - target) - Self.damping * velocity
+            velocity += force / Self.mass * dt
+            top += velocity * dt
+        }
+        if abs(top - target) < 0.5, abs(velocity) < 5 {
+            top = target
+            stopSpring()
+        }
+        layout()
+    }
+
+    private func stopSpring() {
+        link?.invalidate()
+        link = nil
+        target = nil
+        velocity = 0
+        if rest == .dismissed, !away { view.card.alpha = 0 }
+    }
+
+    // MARK: Drag
+
+    private var dragging = false
+    private var horizontal = false
+    private var startTop: CGFloat = 0
+
+    func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = recognizer as? UIPanGestureRecognizer, !away else { return false }
+        let v = pan.velocity(in: view)
+        // The card holds still above the tab bar (Owner, 2026-12-08, PR #182):
+        // only a sideways swipe moves it, to travel the room; a vertical drag
+        // scrolls its contents.
+        if Self.pinned { return abs(v.x) > abs(v.y) * 1.5 }
+        if abs(v.x) > abs(v.y) * 1.5 { return true }
+        // Expanded, the contents scroll; a pull down from their top moves the card.
+        guard rest == .expanded else { return true }
+        let inContent = content.frame.contains(pan.location(in: view.card))
+        if !inContent { return true }
+        let scroll = content.scrollView
+        let atTop = scroll.contentOffset.y <= 0.5
+        let scrolls = scroll.contentSize.height > scroll.bounds.height + 1
+        guard !scrolls || atTop, v.y > 0 else { return !scrolls }
+        return !scrolledSinceExpand || v.y > Self.fling * 1.5
+    }
+
+    @objc private func pan(_ pan: UIPanGestureRecognizer) {
+        let t = pan.translation(in: view)
+        let v = pan.velocity(in: view)
+        switch pan.state {
+        case .began:
+            stopSpring()
+            dragging = true
+            horizontal = abs(v.x) > abs(v.y) * 1.5
+            startTop = top
+            view.grabberActive = !horizontal
+        case .changed:
+            if horizontal {
+                view.cardShift = t.x * 0.25
+            } else {
+                var next = startTop - t.y
+                let high = expandedHeight
+                if next > high { next = high + (next - high) * 0.25 }
+                top = next
+            }
+            layout()
+        case .ended, .cancelled, .failed:
+            dragging = false
+            view.grabberActive = false
+            if horizontal {
+                let committed = pan.state == .ended && (abs(t.x) > 60 || abs(v.x) > 500)
+                let travelled = committed && travel(t.x < 0 ? 1 : -1)
+                UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.85, initialSpringVelocity: 0) {
+                    self.view.cardShift = 0
+                    self.view.layoutIfNeeded()
+                }
+                if !travelled { settle(to: rest) }
+                return
+            }
+            velocity = -v.y
+            settle(to: restAfterDrag(distance: -t.y, velocity: -v.y))
+        default:
+            break
+        }
+    }
+
+    /// Where a vertical drag lands, by the sheet's rules: a fling or 72pt of
+    /// travel moves one rest; a hard, long throw down from expanded skips
+    /// peek. `distance` and `velocity` are positive upward.
+    private func restAfterDrag(distance: CGFloat, velocity: CGFloat) -> Rest {
+        let up = velocity < -Self.fling ? false : velocity > Self.fling ? true : nil
+        let moved = up ?? (distance > Self.step ? true : distance < -Self.step ? false : nil)
+        guard let moved else { return rest }
+        if moved {
+            return rest == .dismissed ? .peek : .expanded
+        }
+        if rest == .expanded, velocity < -Self.skip, distance < -120 { return .dismissed }
+        return rest == .expanded ? .peek : .dismissed
+    }
+
+    private func travel(_ direction: Int) -> Bool {
+        guard let room else { return false }
+        room.evaluateJavaScript("window.chappyNativeCard?.travel(\(direction)) ?? false") { _, _ in }
+        // The room answers with its next unit; the card follows that.
+        return true
+    }
+
+    // MARK: Layout
+
+    /// The view's size or safe area changed. A card at rest moves to where
+    /// that rest now is; one in a drag or a spring keeps its own course.
+    private func relayout() {
+        if link == nil, !dragging, !away { top = restingTop(for: rest) }
+        layout()
+    }
+
+    private func layout() {
+        guard bounds.width > 0 else { return }
+        let width = min(bounds.width - 40, 700)
+        let height = max(top, peekHeight)
+        view.card.frame = CGRect(
+            x: (bounds.width - width) / 2 + view.cardShift,
+            y: restingBottom - top,
+            width: width,
+            height: height
+        )
+        view.layoutCard(header: Self.header, corner: Self.corner)
+        view.pill.center = CGPoint(x: bounds.midX, y: restingBottom - view.pill.bounds.height / 2)
+        if !away { view.dim.alpha = dimAlpha }
+        view.dim.isUserInteractionEnabled = rest == .expanded && !away
+        publish()
+    }
+
+    /// Tells the room where the card's top edge is, so its camera frames the
+    /// room above it.
+    private func publish(force: Bool = false) {
+        guard let room else { return }
+        let covered = away ? 0 : max(0, top)
+        let expansion = away ? 0 : self.expansion
+        guard force || abs(covered - lastPublished.0) >= 0.5 || abs(expansion - lastPublished.1) >= 0.005 else { return }
+        lastPublished = (covered, expansion)
+        room.evaluateJavaScript(
+            "window.chappyNativeCard?.frame(\(Double(covered)), \(Double(expansion))); null"
+        ) { _, _ in }
+    }
+
+    // MARK: Links
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor action: WKNavigationAction
+    ) async -> WKNavigationActionPolicy {
+        guard action.targetFrame?.isMainFrame != false else { return .allow }
+        // The card page itself, and nothing else: a whole-card link that
+        // assigns `location` would otherwise replace it in this small view.
+        if let url = action.request.url, url.path != "/app/card" {
+            SiteBrowser.openFromCard(url)
+            return .cancel
+        }
+        return .allow
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for action: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if let url = action.request.url { SiteBrowser.openFromCard(url) }
+        return nil
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if let slug = unit?.slug { load(slug) }
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        loadFailed()
+    }
+
+    /// A page that loads but never says `ready` (an error page, a script that
+    /// failed) is retried like one that didn't load.
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard !pageReady else { return }
+        retry?.cancel()
+        retry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(10))
+            guard let self, !Task.isCancelled, !self.pageReady else { return }
+            self.loadFailed()
+        }
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        didFailProvisionalNavigation navigation: WKNavigation!,
+        withError error: Error
+    ) {
+        loadFailed()
+    }
+
+    /// The card page didn't arrive (offline, a timeout). The next unit the
+    /// room reports loads it again, and so does a retry a few seconds on.
+    private func loadFailed() {
+        loaded = false
+        pageReady = false
+        retry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard let self, !Task.isCancelled, !self.loaded, let slug = self.unit?.slug else { return }
+            self.load(slug)
+        }
+    }
+
+    // MARK: Helpers
+
+    #if DEBUG
+    private var demoStarted = false
+
+    /// Debug builds launched with `-ChappyCardDemo YES` run the card through
+    /// its moves once the page is ready, for a screen recording: two swipes
+    /// to the next sections, dismiss, and back.
+    private func runDemoIfAsked() {
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        guard !demoStarted, arguments["ChappyCardDemo"] != nil else { return }
+        demoStarted = true
+        Task { [weak self] in
+            let steps: [(Double, (HomeCard) -> Void)] = [
+                (4, { _ = $0.travel(1) }),
+                (3, { _ = $0.travel(1) }),
+                (3, { $0.settle(to: .dismissed) }),
+                (2.5, { $0.restore() }),
+            ]
+            for (wait, step) in steps {
+                try? await Task.sleep(for: .seconds(wait))
+                guard let self else { return }
+                step(self)
+            }
+        }
+    }
+
+    /// Debug builds launched with `-ChappyCardRest peek|dismissed` open
+    /// the card at that rest, for captures without a scripted drag.
+    private static var launchRest: Rest? {
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        switch arguments["ChappyCardRest"] as? String {
+        case "expanded": return pinned ? .peek : .expanded
+        case "dismissed": return .dismissed
+        case "peek": return .peek
+        default: return nil
+        }
+    }
+    #endif
+
+    /// Each unit's icon on the site (`UNITS` in `stacks/data.ts`).
+    static func icon(for slug: String) -> String {
+        switch slug {
+        case "about": Icon.bold("User")
+        case "books": Icon.bold("Books")
+        case "training": Icon.bold("Barbell")
+        case "systems": Icon.bold("Gear")
+        case "projects": Icon.bold("Code")
+        case "blog": Icon.bold("PenNib")
+        case "talks": Icon.bold("MicrophoneStage")
+        default: Icon.bold("House")
+        }
+    }
+
+    private static func jsString(_ value: String) -> String {
+        let data = (try? JSONSerialization.data(withJSONObject: [value])) ?? Data("[\"\"]".utf8)
+        let array = String(decoding: data, as: UTF8.self)
+        return String(array.dropFirst().dropLast())
+    }
+}
+
+/// The card's views. Touches pass through to the room except on the card, the
+/// pill, and the dim while it is up.
+final class HomeCardView: UIView {
+    let dim = UIView()
+    let card = UIView()
+    let pill = UIButton(type: .custom)
+    let titleButton = UIButton(type: .system)
+    let closeButton = UIButton(type: .system)
+    var onLayout: (() -> Void)?
+    var isAway = true
+    /// The card's sideways give under a swipe between sections.
+    var cardShift: CGFloat = 0 {
+        didSet { onLayout?() }
+    }
+    var grabberActive = false {
+        didSet {
+            UIView.animate(withDuration: 0.15) {
+                self.grabber.bounds.size.width = self.grabberActive ? 40 : 36
+                self.grabber.backgroundColor = self.grabberActive ? .secondaryLabel : .tertiaryLabel
+            }
+        }
+    }
+
+    private let glass = UIVisualEffectView()
+    private let grabber = UIView()
+    private let pillGlass = UIVisualEffectView()
+    private let pillLabel = UILabel()
+    private let pillIcon = UIImageView()
+    private let pillCaret = UIImageView()
+    private weak var content: WKWebView?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        // The dim is lighter at night, as the room's was.
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: HomeCardView, _) in
+            view.matchContentAppearance()
+            view.onLayout?()
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func build(content: WKWebView) {
+        self.content = content
+        dim.backgroundColor = .black
+        dim.alpha = 0
+        addSubview(dim)
+
+        // The tab bar's own glass: untinted, in the dark appearance Home
+        // gives the bar (`toolbarColorScheme(.dark)` in ChappyApp), so the
+        // card and the bar below read as one material.
+        glass.effect = UIGlassEffect(style: .regular)
+        glass.overrideUserInterfaceStyle = .dark
+        glass.cornerConfiguration = .uniformCorners(radius: .fixed(30))
+        card.addSubview(glass)
+        card.alpha = 0
+        addSubview(card)
+
+        grabber.backgroundColor = .tertiaryLabel
+        grabber.layer.cornerRadius = 2.5
+        grabber.bounds.size = CGSize(width: 36, height: 5)
+        grabber.isAccessibilityElement = false
+        // A card that doesn't drag shows no handle, as the room's doesn't.
+        grabber.isHidden = HomeCard.pinned
+        glass.contentView.addSubview(grabber)
+
+        var title = UIButton.Configuration.plain()
+        title.baseForegroundColor = .label
+        title.imagePadding = 10
+        title.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 8)
+        title.titleLineBreakMode = .byTruncatingTail
+        titleButton.configuration = title
+        titleButton.contentHorizontalAlignment = .leading
+        titleButton.accessibilityIdentifier = "homeCardTitle"
+        glass.contentView.addSubview(titleButton)
+
+        var close = UIButton.Configuration.plain()
+        close.image = Icon.image(Icon.bold("X"))?.withRenderingMode(.alwaysTemplate)
+        close.baseForegroundColor = .label
+        closeButton.configuration = close
+        closeButton.accessibilityLabel = "Close"
+        closeButton.accessibilityIdentifier = "homeCardClose"
+        glass.contentView.addSubview(closeButton)
+
+        // The glass isn't clipped, so its edge light shows; the cards round
+        // their own bottom corners to the glass's.
+        content.layer.cornerRadius = 30
+        content.layer.cornerCurve = .continuous
+        content.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+        content.clipsToBounds = true
+        contentFade.colors = Self.fadeStops.map { UIColor(white: 0, alpha: $0.alpha).cgColor }
+        content.layer.mask = contentFade
+        glass.contentView.addSubview(content)
+        matchContentAppearance()
+
+        let pillEffect = UIGlassEffect(style: .regular)
+        pillEffect.isInteractive = true
+        pillGlass.effect = pillEffect
+        pillGlass.overrideUserInterfaceStyle = .dark
+        pillGlass.isUserInteractionEnabled = false
+        pillGlass.cornerConfiguration = .capsule()
+        pill.addSubview(pillGlass)
+        pillLabel.font = Self.boldSerif(.subheadline, .subheadline)
+        pillLabel.adjustsFontForContentSizeCategory = true
+        pillLabel.textColor = .label
+        pillIcon.tintColor = pillLabel.textColor
+        pillCaret.tintColor = pillLabel.textColor
+        pillCaret.image = Icon.image(Icon.bold("CaretUp"))?.withRenderingMode(.alwaysTemplate)
+        for part in [pillIcon, pillLabel, pillCaret] as [UIView] {
+            part.isUserInteractionEnabled = false
+            pillGlass.contentView.addSubview(part)
+        }
+        pill.alpha = 0
+        pill.accessibilityIdentifier = "homeCardPill"
+        addSubview(pill)
+    }
+
+    /// Georgia Bold on the app's type scale (`BooksInk.serif`), for UIKit:
+    /// the style's standard size, scaled with the phone's text size.
+    private static func boldSerif(_ style: Font.TextStyle, _ metrics: UIFont.TextStyle) -> UIFont {
+        let base = UIFont(name: "Georgia-Bold", size: BooksInk.size(of: style))
+            ?? .preferredFont(forTextStyle: metrics)
+        return UIFontMetrics(forTextStyle: metrics).scaledFont(for: base)
+    }
+
+    /// The glass is dark in both themes, as the tab bar is, but the cards
+    /// inside follow the room's appearance: a web view under the dark glass
+    /// would otherwise read `prefers-color-scheme: dark` on a light phone.
+    func matchContentAppearance() {
+        content?.overrideUserInterfaceStyle = traitCollection.userInterfaceStyle
+    }
+
+    func setTitle(_ label: String, icon: String) {
+        var config = titleButton.configuration ?? .plain()
+        var text = AttributedString(label)
+        text.font = Self.boldSerif(.title3, .title3)
+        config.attributedTitle = text
+        config.image = Icon.image(icon)?.withRenderingMode(.alwaysTemplate)
+        titleButton.configuration = config
+        pillLabel.text = label
+        pillIcon.image = Icon.image(icon)?.withRenderingMode(.alwaysTemplate)
+        pill.accessibilityLabel = "Show \(label)"
+        layoutPill()
+        setNeedsLayout()
+    }
+
+    private func layoutPill() {
+        pillLabel.sizeToFit()
+        let icon: CGFloat = 16
+        let caret: CGFloat = 14
+        let width = min(16 + icon + 8 + pillLabel.bounds.width + 8 + caret + 16, bounds.width * 0.8)
+        pill.bounds.size = CGSize(width: width, height: 44)
+        pillGlass.frame = pill.bounds
+        pillIcon.frame = CGRect(x: 16, y: (44 - icon) / 2, width: icon, height: icon)
+        let labelWidth = width - 16 - icon - 8 - 8 - caret - 16
+        pillLabel.frame = CGRect(x: pillIcon.frame.maxX + 8, y: 0, width: max(0, labelWidth), height: 44)
+        pillCaret.frame = CGRect(x: width - 16 - caret, y: (44 - caret) / 2, width: caret, height: caret)
+    }
+
+    /// The room card's scroll fade (`useMobileSheetScrollFade`): contents
+    /// dissolve under the title instead of ending in a straight cut. The top
+    /// edge is always clear and the fade deepens with the scroll, from the
+    /// page's 4pt of padding at rest.
+    private static let fadeDepth: CGFloat = 72
+    private static let fadeStops: [(at: CGFloat, alpha: CGFloat)] = [
+        (0, 0), (12, 0.05), (24, 0.25), (40, 0.55), (56, 0.85), (72, 1),
+    ]
+    private let contentFade = CAGradientLayer()
+    private var contentScrolled: CGFloat = 0
+
+    func fadeContent(scrolled: CGFloat) {
+        contentScrolled = scrolled
+        guard let content, content.bounds.height > 0 else { return }
+        let t = min(1, max(0, scrolled) / Self.fadeDepth)
+        let depth = 4 + t * t * (3 - 2 * t) * (Self.fadeDepth - 4)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        contentFade.frame = content.bounds
+        contentFade.locations = Self.fadeStops.map {
+            NSNumber(value: Double($0.at / Self.fadeDepth * depth / content.bounds.height))
+        }
+        CATransaction.commit()
+    }
+
+    func layoutCard(header: CGFloat, corner: CGFloat) {
+        glass.frame = card.bounds
+        grabber.center = CGPoint(x: card.bounds.midX, y: 5 + 2.5)
+        let closeWidth: CGFloat = 48
+        titleButton.frame = CGRect(x: 0, y: 8, width: card.bounds.width - closeWidth, height: header - 8)
+        closeButton.frame = CGRect(x: card.bounds.width - closeWidth - 4, y: 8, width: closeWidth, height: header - 8)
+        content?.frame = CGRect(x: 0, y: header, width: card.bounds.width, height: max(0, card.bounds.height - header))
+        fadeContent(scrolled: contentScrolled)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        dim.frame = bounds
+        layoutPill()
+        onLayout?()
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard !isAway, let hit = super.hitTest(point, with: event) else { return nil }
+        if hit === self { return nil }
+        if hit === dim, !dim.isUserInteractionEnabled { return nil }
+        if hit === pill || hit.isDescendant(of: pill) { return pill.alpha > 0.01 ? pill : nil }
+        if hit.isDescendant(of: card), card.alpha < 0.01 { return nil }
+        return hit
+    }
+}

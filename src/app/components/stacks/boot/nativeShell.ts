@@ -41,3 +41,20 @@ function post(boot: NativeShellBoot, epoch: number): void {
     // The app lifts its cover on a timer when no message arrives.
   }
 }
+
+const noop = () => undefined;
+
+type HomeTravelWindow = Window & { chappyRoomHome?: () => boolean };
+
+/** The app's Home tab, tapped while it already shows, calls
+ * `window.chappyRoomHome()` to bring the room back to its first shelf
+ * (`SiteBrowser.returnToTop`). It returns false when the room can't travel,
+ * and the app falls back to its own history. Installed only in the app. */
+export function installNativeHomeTravel(travel: () => boolean): () => void {
+  if (!isNativeShell(navigator.userAgent)) return noop;
+  const target = window as HomeTravelWindow;
+  target.chappyRoomHome = travel;
+  return () => {
+    if (target.chappyRoomHome === travel) delete target.chappyRoomHome;
+  };
+}

@@ -392,7 +392,7 @@ describe("scene performance integration", () => {
     expect(placards).toContain(
       "const DesktopUnitPanel = memo(function DesktopUnitPanel",
     );
-    expect(placards).toContain("const bodies = useMemo<");
+    expect(placards).toContain("return useMemo<PlacardBodies>(");
     expect(mobilePanelStart).toBeGreaterThanOrEqual(0);
     expect(mobilePanel).not.toContain(
       "const activeUnit = useStacks((s) => s.activeUnit)",
