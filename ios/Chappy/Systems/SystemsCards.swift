@@ -196,6 +196,9 @@ struct SystemsCardsView: View {
         .background(GroundWash().ignoresSafeArea())
         // Back's history names the tab; the bar draws nothing (Owner, 2026-12-08).
         .navigationTitle(cards.title)
+        // Inline, though hidden: a hidden large title still holds room open
+        // during a bounce, so the page hung low and then snapped up.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .refreshable {
             async let a: Void = systems.refresh()

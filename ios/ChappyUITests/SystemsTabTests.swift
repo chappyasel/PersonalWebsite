@@ -89,16 +89,19 @@ final class SystemsTabTests: XCTestCase {
     }
 
     /// A flick to the top, and a pull held past it, leave the title where
-    /// it was: on Personal Systems, then on the cards.
+    /// it was: on Personal Systems, the cards and Lifts.
     func testTopBounceSettles() {
         settles("Personal Systems")
         app.navigationBars.buttons.firstMatch.tap()
         Thread.sleep(forTimeInterval: 2)
         settles("the cards")
+        app.tabBars.buttons["Lifts"].tap()
+        Thread.sleep(forTimeInterval: 4)
+        settles("Lifts", title: "Chappy's Weightlifting")
     }
 
-    private func settles(_ screen: String) {
-        let title = app.staticTexts["Personal Systems"].firstMatch
+    private func settles(_ screen: String, title label: String = "Personal Systems") {
+        let title = app.staticTexts[label].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 8))
         let rest = title.frame.minY
         app.swipeUp(velocity: .fast)
