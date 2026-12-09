@@ -139,7 +139,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         launchScriptRan = true
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(1))
-            self?.webView.evaluateJavaScript("\(script); null")
+            self?.webView.evaluateJavaScript("\(script); null", completionHandler: nil)
         }
     }
     #endif
