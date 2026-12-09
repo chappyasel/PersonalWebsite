@@ -314,7 +314,10 @@ final class GlassSurfaceView: UIView {
             }
         }
         scroll.isScrollEnabled = next.contentHeight != nil
-        buildParts(next.parts, changed: previous.map { !Self.sameKinds($0.parts, next.parts) } ?? true)
+        buildParts(
+            next.parts,
+            changed: partViews.count != next.parts.count || !Self.sameKinds(previous?.parts ?? [], next.parts)
+        )
     }
 
     func place(in frame: CGRect, scale: CGFloat) {
@@ -343,7 +346,7 @@ final class GlassSurfaceView: UIView {
             morph += 1
             let current = morph
             UIView.animate(
-                withDuration: 0.45, delay: 0, usingSpringWithDamping: 0.86, initialSpringVelocity: 0,
+                withDuration: 0.35, delay: 0, usingSpringWithDamping: 0.86, initialSpringVelocity: 0,
                 options: [.allowUserInteraction]
             ) {
                 self.glass.frame = self.bounds
@@ -365,19 +368,35 @@ final class GlassSurfaceView: UIView {
     }
 
     /// The page swapped this glass's element for the next one: the old text
-    /// fades out where it stood, as a still, while the glass springs to the
-    /// new element's shape (`place`) and its text fades in with the page.
+    /// and icons move to a layer of their own and fade out where they stood,
+    /// while the glass springs to the new element's shape (`place`) and the
+    /// new text fades in with the page. (A snapshot of views inside glass
+    /// comes out blank, so the views themselves move.)
     private func swap() {
         holdGlassUntil = CACurrentMediaTime() + 0.5
-        guard let host = superview, scroll.alpha > 0.01,
-              let still = scroll.snapshotView(afterScreenUpdates: false) else { return }
-        still.frame = scroll.convert(scroll.bounds, to: host)
-        still.isUserInteractionEnabled = false
-        host.insertSubview(still, aboveSubview: self)
+        let old = partViews
+        partViews = []
+        guard let host = superview, scroll.alpha > 0.01 else {
+            old.forEach { $0.removeFromSuperview() }
+            return
+        }
+        let fading = UIView(frame: scroll.convert(scroll.bounds, to: host))
+        fading.isUserInteractionEnabled = false
+        fading.alpha = scroll.alpha
+        for view in old {
+            guard !(view is GlassPress) else {
+                view.removeFromSuperview()
+                continue
+            }
+            let frame = view.frame.offsetBy(dx: -scroll.contentOffset.x, dy: -scroll.contentOffset.y)
+            fading.addSubview(view)
+            view.frame = frame
+        }
+        host.insertSubview(fading, aboveSubview: self)
         UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut]) {
-            still.alpha = 0
+            fading.alpha = 0
         } completion: { _ in
-            still.removeFromSuperview()
+            fading.removeFromSuperview()
         }
     }
 
