@@ -9,6 +9,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLayoutEffect, useRef } from "react";
 
+import { GlassLeaving } from "~/components/ios/GlassLeaving";
 import { sceneCaptionClassName } from "~/components/overlays/captionStyles";
 import { Button } from "~/components/ui/button";
 
@@ -96,7 +97,7 @@ export function ImageViewerChrome({
       }}
       id={captionId}
       data-artifact-preview-caption
-      // One key for every caption, so the app morphs one piece of glass
+      // One key for every caption, so the app springs one piece of glass
       // from caption to caption instead of swapping two.
       data-glass-surface={layout === "document" ? undefined : "artifact-caption"}
       // Fade the glass itself. A fading ancestor blocks its scene backdrop.
@@ -129,6 +130,7 @@ export function ImageViewerChrome({
       <p className="text-pretty text-[13px] leading-relaxed text-white/85 sm:text-sm">
         {caption}
       </p>
+      <GlassLeaving />
     </motion.section>
   ) : null;
 

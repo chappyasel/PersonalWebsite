@@ -18,10 +18,13 @@
 /** Set by the app's user script at document start. */
 export const NATIVE_GLASS_ATTRIBUTE = "data-native-glass";
 /** On each element the site draws as glass. A value is a key: every surface
- * with the same key is one piece of glass in the app, which morphs from one
- * to the next as the page swaps them (a photo's caption for the next one's),
- * with their text crossfading inside it. */
+ * with the same key is one piece of glass in the app, which springs from one
+ * to the next as the page swaps them (a photo's caption for the next one's)
+ * and crossfades their text itself. */
 export const GLASS_SURFACE_ATTRIBUTE = "data-glass-surface";
+/** On a keyed surface on its way out (`GlassLeaving`): the app already
+ * shows the one replacing it. */
+export const GLASS_LEAVING_ATTRIBUTE = "data-glass-leaving";
 /** On a Phosphor icon inside a surface: its name, which the app draws from
  * its own copy of the icon in the bold weight (`pnpm generate:ios-icons`). */
 export const GLASS_ICON_ATTRIBUTE = "data-glass-icon";
@@ -65,6 +68,9 @@ export type GlassSurface = GlassRect & {
   /** A keyed surface: the app animates its glass to a new size rather than
    * snapping to it. */
   morphs: boolean;
+  /** The element drawn now. Under a key it changes as the page swaps one
+   * element for the next, and the app crossfades the text. */
+  member: number;
   parts: GlassPart[];
 };
 
@@ -312,6 +318,7 @@ function readSurface(reader: Reader, surface: HTMLElement): GlassSurface | null 
     dark: luminance(ink) > 0.6,
     contentHeight: scrolls ? round(surface.scrollHeight) : null,
     morphs: false,
+    member: idFor(reader, surface),
     parts,
   };
 }
@@ -320,29 +327,17 @@ function readSurface(reader: Reader, surface: HTMLElement): GlassSurface | null 
 export function readGlass(reader: Reader): GlassMessage {
   reader.targets.clear();
   const surfaces: GlassSurface[] = [];
-  const keyed = new Map<string, GlassSurface[]>();
   for (const element of Array.from(
-    document.querySelectorAll<HTMLElement>(`[${GLASS_SURFACE_ATTRIBUTE}]`),
+    document.querySelectorAll<HTMLElement>(
+      `[${GLASS_SURFACE_ATTRIBUTE}]:not([${GLASS_LEAVING_ATTRIBUTE}])`,
+    ),
   )) {
     const surface = readSurface(reader, element);
     if (!surface) continue;
     const key = element.getAttribute(GLASS_SURFACE_ATTRIBUTE);
-    if (!key) {
-      surfaces.push(surface);
-      continue;
-    }
-    const group = keyed.get(key);
-    if (group) {
-      group.push(surface);
-      continue;
-    }
-    keyed.set(key, [surface]);
-    // Holds the group's place in paint order; filled in below.
-    surfaces.push(surface);
-  }
-  for (const [key, group] of keyed) {
-    const merged = mergeSurfaces(group, keyId(reader, key));
-    surfaces[surfaces.indexOf(group[0]!)] = merged;
+    surfaces.push(
+      key ? { ...surface, id: keyId(reader, key), morphs: true } : surface,
+    );
   }
   return {
     surfaces,
@@ -357,33 +352,6 @@ function keyId(reader: Reader, key: string) {
     reader.keys.set(key, id);
   }
   return id;
-}
-
-/** Surfaces that share a key, as one: the glass takes the most opaque one's
- * place and shape, and every member's text stays where the page draws it, at
- * its own share of the opacity, so an outgoing caption fades out over the
- * glass as the incoming one fades in. */
-export function mergeSurfaces(
-  group: GlassSurface[],
-  id: number,
-): GlassSurface {
-  const lead = group.reduce((best, surface) =>
-    surface.opacity >= best.opacity ? surface : best,
-  );
-  const parts = group.flatMap((member) => {
-    const share = lead.opacity > 0 ? member.opacity / lead.opacity : 0;
-    const dx = member.x - lead.x;
-    const dy = member.y - lead.y;
-    return member.parts
-      .filter((part) => member === lead || part.kind !== "press")
-      .map((part): GlassPart => {
-        const moved = { ...part, x: round(part.x + dx), y: round(part.y + dy) };
-        if (moved.kind === "press") return moved;
-        const [r, g, b, a] = moved.color;
-        return { ...moved, color: [r, g, b, round(a * share, 1000)] };
-      });
-  });
-  return { ...lead, id, morphs: true, parts };
 }
 
 export function createGlassReader(): Reader {

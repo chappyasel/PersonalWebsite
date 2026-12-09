@@ -94,6 +94,8 @@ struct GlassSurface {
     /// One glass for several page elements (a photo's caption, then the
     /// next one's): it springs to a new size instead of snapping.
     let morphs: Bool
+    /// The page element drawn now; a new one under the same glass is a swap.
+    let member: Int
     let parts: [Part]
 
     init?(_ body: [String: Any]) {
@@ -107,6 +109,7 @@ struct GlassSurface {
         dark = (body["dark"] as? Bool) ?? true
         contentHeight = (body["contentHeight"] as? NSNumber).map { CGFloat(truncating: $0) }
         morphs = (body["morphs"] as? Bool) ?? false
+        member = (body["member"] as? NSNumber)?.intValue ?? id
         parts = (body["parts"] as? [[String: Any]] ?? []).compactMap(Self.part)
     }
 
@@ -246,6 +249,8 @@ final class GlassSurfaceView: UIView {
     private var materialized = false
     private var effect: UIGlassEffect?
     private var placed = false
+    /// The glass stays up through a swap until this time.
+    private var holdGlassUntil: CFTimeInterval = 0
     /// The morph in flight, if any; a newer one replaces it.
     private var morph = 0
 
@@ -265,6 +270,9 @@ final class GlassSurfaceView: UIView {
 
     func apply(_ next: GlassSurface) {
         let previous = surface
+        if next.morphs, let previous, previous.member != next.member {
+            swap()
+        }
         surface = next
         takesTouches = next.interactive && next.opacity > 0.5
         overrideUserInterfaceStyle = next.dark ? .dark : .light
@@ -277,7 +285,9 @@ final class GlassSurfaceView: UIView {
         // The page fades a surface in and out on its own clock: the text
         // follows it, and the glass materializes once it is mostly there.
         scroll.alpha = next.opacity
-        let show = next.opacity > 0.35
+        // The incoming element fades in from nothing as the outgoing text
+        // fades out; the glass stays up between them.
+        let show = next.opacity > 0.35 || CACurrentMediaTime() < holdGlassUntil
         if show != materialized {
             materialized = show
             UIView.animate(withDuration: 0.25) {
@@ -332,6 +342,23 @@ final class GlassSurfaceView: UIView {
         scroll.contentSize = CGSize(width: bounds.width, height: (surface.contentHeight ?? surface.frame.height) * scale)
         for (view, part) in zip(partViews, surface.parts) {
             layout(view, part, scale: scale)
+        }
+    }
+
+    /// The page swapped this glass's element for the next one: the old text
+    /// fades out where it stood, as a still, while the glass springs to the
+    /// new element's shape (`place`) and its text fades in with the page.
+    private func swap() {
+        holdGlassUntil = CACurrentMediaTime() + 0.5
+        guard let host = superview, scroll.alpha > 0.01,
+              let still = scroll.snapshotView(afterScreenUpdates: false) else { return }
+        still.frame = scroll.convert(scroll.bounds, to: host)
+        still.isUserInteractionEnabled = false
+        host.insertSubview(still, aboveSubview: self)
+        UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut]) {
+            still.alpha = 0
+        } completion: { _ in
+            still.removeFromSuperview()
         }
     }
 

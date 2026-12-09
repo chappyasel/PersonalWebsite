@@ -149,29 +149,36 @@ describe("native glass", () => {
     ]);
   });
 
-  it("draws surfaces that share a key as one glass, crossfading their text", () => {
+  it("keeps one glass for a key as the page swaps its element", () => {
     document.body.innerHTML = `
-      <section data-glass-surface="caption" style="opacity: 0.25; color: rgb(255, 255, 255)">Old</section>
-      <section data-glass-surface="caption" style="opacity: 0.75; color: rgb(255, 255, 255)">New</section>`;
+      <section data-glass-surface="caption" data-glass-leaving style="color: rgb(255, 255, 255)">Old</section>
+      <section data-glass-surface="caption" style="color: rgb(255, 255, 255)">New</section>`;
     const [old, next] = Array.from(document.querySelectorAll("section"));
     place(old!, rect(40, 500, 300, 40));
     place(next!, rect(60, 510, 260, 40));
     textAt(rect(80, 520, 100, 18));
 
     const reader = createGlassReader();
-    const { surfaces } = readGlass(reader);
+    const first = readGlass(reader).surfaces;
+    // The outgoing one is left out; the app fades its text itself.
+    expect(first).toHaveLength(1);
+    expect(first[0]).toMatchObject({ x: 60, w: 260, morphs: true });
+    expect(first[0]!.parts).toEqual([
+      expect.objectContaining({ kind: "text", text: "New" }),
+    ]);
 
-    expect(surfaces).toHaveLength(1);
-    const [glass] = surfaces;
-    expect(glass).toMatchObject({ x: 60, y: 510, w: 260, opacity: 0.75, morphs: true });
-    const texts = glass!.parts.filter((part) => part.kind === "text");
-    expect(texts.map((part) => part.text)).toEqual(["Old", "New"]);
-    // Both at the page's place for them, measured from the new glass.
-    expect(texts.map((part) => [part.x, part.y])).toEqual([[20, 10], [20, 10]]);
-    // The old text at a third of the glass's opacity, the new at all of it.
-    expect(texts.map((part) => part.color[3])).toEqual([0.333, 1]);
-    // The same glass next frame, so the app animates it rather than swapping.
-    expect(readGlass(reader).surfaces[0]!.id).toBe(glass!.id);
+    old!.remove();
+    const later = document.createElement("section");
+    later.setAttribute("data-glass-surface", "caption");
+    later.style.color = "rgb(255, 255, 255)";
+    later.textContent = "Later";
+    document.body.append(later);
+    place(later, rect(70, 510, 240, 40));
+    next!.setAttribute("data-glass-leaving", "");
+    const second = readGlass(reader).surfaces;
+    // Same glass, a new element in it.
+    expect(second[0]!.id).toBe(first[0]!.id);
+    expect(second[0]!.member).not.toBe(first[0]!.member);
   });
 
   it("skips a surface that is fully transparent", () => {
