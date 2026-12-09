@@ -664,7 +664,7 @@ final class HomeCardView: UIView {
         didSet {
             UIView.animate(withDuration: 0.15) {
                 self.grabber.bounds.size.width = self.grabberActive ? 40 : 36
-                self.grabber.backgroundColor = UIColor.white.withAlphaComponent(self.grabberActive ? 0.6 : 0.45)
+                self.grabber.backgroundColor = self.grabberActive ? .secondaryLabel : .tertiaryLabel
             }
         }
     }
@@ -696,26 +696,24 @@ final class HomeCardView: UIView {
         dim.alpha = 0
         addSubview(dim)
 
-        // Dark glass in both themes, as the room's sheet and Home's tab bar
-        // are: over a daylight meadow a light shell has nothing to lift.
-        let effect = UIGlassEffect(style: .regular)
-        effect.tintColor = UIColor(white: 0.08, alpha: 0.35)
-        glass.effect = effect
+        // The tab bar's own glass: untinted, in the dark appearance Home
+        // gives the bar (`toolbarColorScheme(.dark)` in ChappyApp), so the
+        // card and the bar below read as one material.
+        glass.effect = UIGlassEffect(style: .regular)
         glass.overrideUserInterfaceStyle = .dark
         glass.cornerConfiguration = .uniformCorners(radius: .fixed(30))
-        glass.clipsToBounds = true
         card.addSubview(glass)
         card.alpha = 0
         addSubview(card)
 
-        grabber.backgroundColor = UIColor.white.withAlphaComponent(0.45)
+        grabber.backgroundColor = .tertiaryLabel
         grabber.layer.cornerRadius = 2.5
         grabber.bounds.size = CGSize(width: 36, height: 5)
         grabber.isAccessibilityElement = false
         glass.contentView.addSubview(grabber)
 
         var title = UIButton.Configuration.plain()
-        title.baseForegroundColor = UIColor.white.withAlphaComponent(0.96)
+        title.baseForegroundColor = .label
         title.imagePadding = 10
         title.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 8)
         title.titleLineBreakMode = .byTruncatingTail
@@ -726,17 +724,22 @@ final class HomeCardView: UIView {
 
         var close = UIButton.Configuration.plain()
         close.image = Icon.image(Icon.bold("X"))?.withRenderingMode(.alwaysTemplate)
-        close.baseForegroundColor = UIColor.white.withAlphaComponent(0.9)
+        close.baseForegroundColor = .secondaryLabel
         closeButton.configuration = close
         closeButton.accessibilityLabel = "Close"
         closeButton.accessibilityIdentifier = "homeCardClose"
         glass.contentView.addSubview(closeButton)
 
+        // The glass isn't clipped, so its edge light shows; the cards round
+        // their own bottom corners to the glass's.
+        content.layer.cornerRadius = 30
+        content.layer.cornerCurve = .continuous
+        content.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+        content.clipsToBounds = true
         glass.contentView.addSubview(content)
         matchContentAppearance()
 
         let pillEffect = UIGlassEffect(style: .regular)
-        pillEffect.tintColor = UIColor(white: 0.08, alpha: 0.35)
         pillEffect.isInteractive = true
         pillGlass.effect = pillEffect
         pillGlass.overrideUserInterfaceStyle = .dark
@@ -745,7 +748,7 @@ final class HomeCardView: UIView {
         pill.addSubview(pillGlass)
         pillLabel.font = Self.boldSerif(.subheadline, .subheadline)
         pillLabel.adjustsFontForContentSizeCategory = true
-        pillLabel.textColor = UIColor.white.withAlphaComponent(0.96)
+        pillLabel.textColor = .label
         pillIcon.tintColor = pillLabel.textColor
         pillCaret.tintColor = pillLabel.textColor
         pillCaret.image = Icon.image(Icon.bold("CaretUp"))?.withRenderingMode(.alwaysTemplate)
@@ -766,9 +769,9 @@ final class HomeCardView: UIView {
         return UIFontMetrics(forTextStyle: metrics).scaledFont(for: base)
     }
 
-    /// The glass is dark in both themes, but the cards inside follow the
-    /// room's appearance: a web view under the dark glass would otherwise
-    /// read `prefers-color-scheme: dark` on a light phone.
+    /// The glass is dark in both themes, as the tab bar is, but the cards
+    /// inside follow the room's appearance: a web view under the dark glass
+    /// would otherwise read `prefers-color-scheme: dark` on a light phone.
     func matchContentAppearance() {
         content?.overrideUserInterfaceStyle = traitCollection.userInterfaceStyle
     }
