@@ -140,10 +140,16 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
                 if y > 8 { self?.scrolledSinceExpand = true }
             }
         }
+        // The page can grow after layout (an image loading), which deepens
+        // the bottom fade without a scroll.
+        sizeObservation = content.scrollView.observe(\.contentSize) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.view.fadeContent() }
+        }
     }
 
     private var pan: UIPanGestureRecognizer?
     private var offsetObservation: NSKeyValueObservation?
+    private var sizeObservation: NSKeyValueObservation?
     /// The reader scrolled this expanded card. A pull down from its top then
     /// collapses only on a deliberate flick, as the site's sheet does
     /// (`mobileSheetSpentPullCommits`), not on a slow pull that overshot.
