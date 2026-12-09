@@ -489,6 +489,29 @@ web text in one web view.
 - `NativeGlassTests` checks the pager and X with real taps. Debug builds take
   `-ChappyRoomScript <js>`, run once the room is live, to open a state.
 
+## Tab crossfade (Owner, 2026-12-09)
+
+A tab switch crossfades the pages over 0.25 s (`TabCrossfade` in
+`ChappyApp.swift`); the tab bar keeps its own animation. What the simulator
+showed while building it:
+
+- When `AppNavigation.selection` changes, UIKit has already made the new tab
+  the selected controller, but its view isn't in the hierarchy yet. The old
+  page is still the one in the tab bar controller's `UITransitionView`, and
+  the swap lands 30 to 130 ms later (0.6 to 0.9 s on a tab's first visit).
+- A `CATransition` added at selection time missed that swap, so the fade
+  watches for the new page and starts then.
+- `snapshotView(afterScreenUpdates: false)` mirrors its source live until
+  the source leaves the window, then keeps its last frame. A snapshot of the
+  `UITransitionView` showed the new page at once; one of the old page works.
+  `drawHierarchy` leaves out Liquid Glass.
+- Home's web view draws nothing for about 0.35 s after it returns, so Home
+  keeps a still of its last frame over the web view (`holdLastFrame`) until
+  three animation frames have run, or 1 s.
+- iOS draws its own short blend between tabs, so a capture with a broken fade
+  still shows one or two blended frames. Check fade spans with
+  `ffmpeg -vf "select=gt(scene\,0.004),showinfo"` on the recording.
+
 ## Known gaps
 
 - App icon is the site's 512 px tile upscaled to 1024. Needs a real 1024 render.
