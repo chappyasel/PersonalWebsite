@@ -124,7 +124,7 @@ private struct SearchList: View {
         .scrollEdgeEffectHidden(true, for: .top)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .background(BooksInk.background.ignoresSafeArea())
-        .scrollDismissesKeyboard(.immediately)
+        .scrollDismissesKeyboard(.interactively)
     }
 
     @ViewBuilder
@@ -320,7 +320,7 @@ private struct DestinationRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             } text: {
                 RowLabel(text: SearchMarks.text(destination.label, query: query))
-                RowDetail(text: SearchMarks.text(page.description, query: query))
+                RowDetail(text: SearchMarks.text(page.description, query: query), lines: 2)
             }
         } else {
             RowLayout { SlotGlyph(symbol: destination.icon.symbol) } text: {
