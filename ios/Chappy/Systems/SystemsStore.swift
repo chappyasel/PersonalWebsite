@@ -35,12 +35,20 @@ final class SystemsStore {
     /// saved one; either alone when the other is missing or unreadable.
     static func newer(_ cached: SystemsData?, _ bundled: SystemsData?) -> SystemsData? {
         guard let cached, let bundled else { return cached ?? bundled }
-        let saved = date(cached.lastUpdated), shipped = date(bundled.lastUpdated)
-        guard let saved, let shipped else { return saved == nil && shipped != nil ? bundled : cached }
-        return shipped > saved ? bundled : cached
+        return newerDate(cached.lastUpdated, bundled.lastUpdated) == .second ? bundled : cached
     }
 
-    private static func date(_ iso: String) -> Date? {
+    enum Pick { case first, second }
+
+    /// Which of two `lastUpdated` stamps is later: the first (the saved
+    /// copy) on a tie, or when only it parses.
+    nonisolated static func newerDate(_ first: String, _ second: String) -> Pick {
+        let saved = date(first), shipped = date(second)
+        guard let saved, let shipped else { return saved == nil && shipped != nil ? .second : .first }
+        return shipped > saved ? .second : .first
+    }
+
+    nonisolated private static func date(_ iso: String) -> Date? {
         let plain = ISO8601DateFormatter()
         let fractional = ISO8601DateFormatter()
         fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

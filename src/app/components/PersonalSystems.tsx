@@ -4,6 +4,7 @@ import routineJson from "~~/data/routine.json";
 import systemsJson from "~~/data/systems.json";
 
 import DailyRoutine, { type RoutineMarker } from "./DailyRoutine";
+import { DOC_SECTION, ROUTINE_CARD_BEATS, isMorningTime } from "./docCards";
 import DocSkylineDefs from "./DocSkyline";
 import PersonalManual from "./PersonalManual";
 import SystemsOverview, { type SystemsLayerRow } from "./SystemsOverview";
@@ -34,19 +35,14 @@ const layers: SystemsLayerRow[] = (
 }));
 
 const entries = [...routine.timeline.am, ...routine.timeline.pm];
-const markers: RoutineMarker[] = (
-  [
-    ["Wake Up", "Wake"],
-    ["Lift", "Lift"],
-    ["Work", "Work"],
-    ["Sleep", "Sleep"],
-  ] as const
-).flatMap(([title, label]) => {
-  const entry = entries.find((e) => e.title === title);
-  return entry
-    ? [{ time: entry.time, label, isAM: /am$/i.test(entry.time) }]
-    : [];
-});
+const markers: RoutineMarker[] = ROUTINE_CARD_BEATS.flatMap(
+  ({ entry: title, label }) => {
+    const entry = entries.find((e) => e.title === title);
+    return entry
+      ? [{ time: entry.time, label, isAM: isMorningTime(entry.time) }]
+      : [];
+  },
+);
 
 /**
  * The three Notion documents as cards, each read straight from its synced
@@ -59,7 +55,7 @@ export default function PersonalSystems() {
     <section className="placard-card-stack flex w-full flex-col items-center justify-around gap-4">
       <h1 className="flex w-full items-center gap-2 text-2xl font-semibold text-foreground md:gap-3 md:text-3xl">
         <GearIcon weight="duotone" className="size-7 shrink-0 md:size-8" />
-        Personal Systems
+        {DOC_SECTION.title}
       </h1>
 
       <DocSkylineDefs />

@@ -209,3 +209,43 @@ are Swift and stay local.
 - Book links show no facts card (the site skips it on touch too).
 - Text isn't selectable inside rows that fold (SwiftUI selection takes the
   tap).
+
+## All three documents (Owner, 2026-12-08: "yes")
+
+The Systems tab holds the homepage's whole Personal Systems section, not
+just /systems: "That was the whole point ... in the homepage, the personal
+systems section has the three."
+
+1. The tab opens on that section: the "Personal Systems" heading over the
+   three document cards (Manual, Systems, Routine), each with its sky
+   cover, its table of contents and "Last updated". A card pushes its
+   document. Personal Systems is one tap further than before.
+2. `/manual`, `/routine`, `/systems` and the manual. and routine.
+   subdomains all belong to the Systems tab: a room tap, a Search row or a
+   link switches there and opens that document (shipped in #179).
+3. The Manual and the Routine go native next, Manual first, with the same
+   treatment as Systems (Daylight design, folds, offline copy, parity
+   vectors). Until each is built, its card opens the live page.
+
+Status: all three built 2026-12-08 (#185). One page view
+(`DaylightPageView`) draws Systems, the manual and the routine, each from
+its own data and folds (`DaylightDocument.swift`); the manual and routine
+map onto the Systems model (`asDocument`), with the routine's timelines and
+supplement stacks as their own section bodies (`RoutineViews.swift`). The
+routine page's words and order live in `src/app/routine/outline.ts`, the
+manual's phone title in `src/app/manual/heroTitle.ts`, and the cards' in
+`src/app/components/docCards.ts`; the systems manifest carries all three.
+Gaps: the routine's ground is the wash, not the site's arc; card covers
+don't tilt; the hero's birds and shooting star are still later.
+
+Slices:
+
+- **Cards.** The cards' words, glyphs, skies and the routine's beats move
+  out of `DocCard.tsx`, `PersonalManual.tsx`, `SystemsOverview.tsx` and
+  `DailyRoutine.tsx` into one module the site and the systems manifest both
+  read. The app bundles and fetches manual.json and routine.json for the
+  cards' contents. A `skyline.lights` template asset draws the windows.
+- **Native Manual.** Hero panels and sections from manual.json, through the
+  Systems block renderer.
+- **Native Routine.** The timeline, supplement cards and sections from
+  routine.json.

@@ -58,6 +58,33 @@ struct SystemsManifest: Decodable, Sendable {
     let notionColors: [String: NotionColor]
     let colors: Colors
     let print: Print
+    let cards: Cards
+    let manual: Manual
+    let routine: Routine
+
+    struct Routine: Decodable, Sendable {
+        struct Section: Decodable, Sendable { let id, title, icon: String }
+        struct Arm: Decodable, Sendable { let id, label, arc: String }
+        struct Stack: Decodable, Sendable { let label, glyph, arc: String }
+        struct Supp: Decodable, Sendable {
+            let id, title: String
+            let stacks: [Stack]
+        }
+        let title, phoneTitle, shortTitle, path, data, heroGlyph: String
+        let whyEarly: Section
+        let arms: [Arm]
+        let suppStacks: Supp
+        let rantLabels: [String: String]
+        let rantsStartFolded: Bool
+        let visit: Event
+    }
+
+    struct Manual: Decodable, Sendable {
+        let title, phoneTitle, shortTitle, path, data, heroGlyph: String
+        let sectionShortTitles: [String: String]
+        let sectionsFolded: [String]
+        let visit: Event
+    }
 
     static let shared: SystemsManifest = {
         guard let url = Bundle.main.url(forResource: "systems-manifest", withExtension: "json"),
@@ -104,7 +131,7 @@ enum ToggleSegment: Equatable, Sendable {
 /// One row of the page's Sections rail (`systemsToc`).
 struct SystemsTOCItem: Equatable, Sendable, Identifiable {
     let id: String
-    let label: String
+    var label: String
     let emoji: String
     let depth: Int?
 }
