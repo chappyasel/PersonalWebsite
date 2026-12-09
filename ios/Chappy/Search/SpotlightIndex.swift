@@ -29,8 +29,17 @@ enum SpotlightIndex {
         running = true
         defer { running = false }
 
+        // On a new install the Books tab may already be fetching the shelf,
+        // and `refresh` returns at once while that fetch runs: wait it out.
         let store = BooksStore.shared
-        if store.books.isEmpty { await store.refresh() }
+        for _ in 0..<30 where store.books.isEmpty {
+            if store.isLoading {
+                try? await Task.sleep(for: .seconds(1))
+            } else {
+                await store.refresh()
+                if store.books.isEmpty { return }
+            }
+        }
         let books = store.books
         guard !books.isEmpty, let index = try? await SearchStore.shared.loadIndex() else { return }
 
