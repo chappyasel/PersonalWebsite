@@ -185,6 +185,12 @@ enum TabCrossfade {
                     #endif
                     continue
                 }
+                #if DEBUG
+                var chain: [String] = []
+                var v: UIView? = page
+                while let x = v { chain.append(String(describing: type(of: x))); v = x.superview }
+                debugLog("chain \(chain.joined(separator: " < ")); tabs.view \(type(of: tabs.view!)) \(tabs.view.subviews.map { String(describing: type(of: $0)) }); tabBar super \(String(describing: tabs.tabBar.superview.map { type(of: $0) })) vc \(type(of: tabs))")
+                #endif
                 while let parent = page.superview, parent !== tabs.view { page = parent }
                 guard page.superview === tabs.view, !tabs.tabBar.isDescendant(of: page) else { return nil }
                 return (tabs, page)
