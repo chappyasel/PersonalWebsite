@@ -35,6 +35,9 @@ export type ScenePerformanceSettings = Readonly<{
   activeNeighborhoodLights: boolean;
   /** Give the far tuft LOD a compile-time-cheaper motion shader. */
   simplifiedFarMeadow: boolean;
+  /** Preview what survival draws: the lowest meadow rung with butterflies,
+   * petals and wildlife off. Learned quality never sees it. */
+  survivalLawn: boolean;
   /** Native glass is the shipped default on every input type. Auto retains
    * the coarse-touch paper fallback only for performance comparisons. */
   placardGlassMode: PlacardGlassMode;
@@ -105,6 +108,7 @@ export const DEFAULT_SCENE_PERFORMANCE_SETTINGS: ScenePerformanceSettings =
     stableNeighborhoodLightShape: true,
     activeNeighborhoodLights: true,
     simplifiedFarMeadow: true,
+    survivalLawn: false,
     placardGlassMode: "native",
     virtualizeUnitWork: true,
     practicalGlowMode: "halo",

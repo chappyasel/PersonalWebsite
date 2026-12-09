@@ -30,6 +30,7 @@ describe("reversible scene performance settings", () => {
       stableNeighborhoodLightShape: true,
       activeNeighborhoodLights: true,
       simplifiedFarMeadow: true,
+      survivalLawn: false,
       placardGlassMode: "native",
       virtualizeUnitWork: true,
       practicalGlowMode: "halo",

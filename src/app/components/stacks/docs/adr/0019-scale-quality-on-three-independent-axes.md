@@ -221,11 +221,16 @@ ordinary sampling cannot postpone that deadline forever; pressure that still
 fails validation is intentionally not learned.
 
 Survival is reversible once per mount, not an ordinary fourth quality ladder.
-After retirement, 15 seconds of uninterrupted foreground headroom permits one
-meadow recovery. The field fades in over 1.2 seconds; a second retirement locks
-survival for the rest of the mount so terrain, instance buffers, textures, and
-shader programs cannot oscillate. Successful recovery clears only the survival
-lease and retains learned resolution, effects, and content axes.
+It never removes the grass (Owner, 2026-12-08): it draws the meadow's lowest
+rung, 40% of the tufts spread evenly across every band, and turns off
+butterflies, petals, and wildlife so a main-thread-bound device keeps that
+relief. The count eases between rungs over 1.2 seconds. After 15 seconds of
+uninterrupted foreground headroom, one recovery returns the full lawn; a second
+survival locks it for the rest of the mount so instance counts cannot
+oscillate. Successful recovery clears only the survival lease and retains
+learned resolution, effects, and content axes. Scene Diagnostics' "Preview
+survival lawn" checkbox (Simulate) draws the survival lawn; Auto ignores frames
+while it is on, so the preview cannot recover survival or clear its lease.
 
 The Safety contract has two checks. CI pins the tier mapping, projected
 triangle ceiling, physical-pixel floor, and every deterministic quality policy

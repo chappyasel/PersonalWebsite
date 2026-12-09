@@ -246,11 +246,16 @@ export type SceneQualityPlan = Readonly<{
     analyticFixtureHalos: boolean;
   }>;
   environment: Readonly<{
-    /** False only in the automatic last-resort survival state. A live
-     * diagnostics override may still mount the meadow for comparison. */
+    /** Automatic quality never turns this off: survival thins the field to
+     * `MEADOW_SURVIVAL_RUNG` instead. Only a diagnostics switch or a test
+     * profile removes the meadow. */
     meadow: boolean;
     meadowDensity: number;
     meadowRung: 0 | 1 | 2 | 3;
+    /** Butterflies, petals and wildlife. Survival turns them off with the
+     * grass thinned, which keeps the CPU relief the old meadow-off state gave
+     * a main-thread-bound phone. */
+    habitat: boolean;
     /** What the meadow actually draws. Automatic mode drives this from the
      * content axis; a forced preset pins it to that preset's tier. */
     contentTier: SceneContentTier;
@@ -507,6 +512,8 @@ export type SceneQualityAdvancedOverrides = Readonly<{
   depthOfFieldBokehMultiplier?: number;
   depthOfFieldResolutionScale?: number;
   simplifiedFarMeadow?: boolean;
+  /** Diagnostics preview of the survival lawn. Changes the plan only. */
+  survivalLawn?: boolean;
   suspendSettledPropWork?: boolean;
   pausePrewarmDuringTravel?: boolean;
   suspendSettledHoverWork?: boolean;
@@ -544,6 +551,13 @@ export function effectsProfileFor(
   const order = SCENE_QUALITY_PROFILES;
   return order.indexOf(capped) > order.indexOf(profile) ? capped : profile;
 }
+
+/** The last resort keeps a lawn. Survival used to unmount the meadow, which
+ * left the room on bare ground for the 24 hours its lease lasts (Owner,
+ * 2026-12-08: "we should be able to do it well enough in terms of performance
+ * that we never have to get rid of the grass"). Rung 0 draws 40% of the
+ * tufts, thinned evenly across every band. */
+export const MEADOW_SURVIVAL_RUNG = 0;
 
 export function resolveSceneQualityPlan({
   mode,
@@ -590,6 +604,7 @@ export function resolveSceneQualityPlan({
   resolutionCeiling?: number | null;
 }): SceneQualityPlan {
   const definition = SCENE_QUALITY_DEFINITIONS[profile];
+  const survivalLawn = survival || overrides?.survivalLawn === true;
   const useProfileDpr = overrides?.effectiveDprLadder !== false;
   const dprDefinition = useProfileDpr
     ? definition
@@ -693,6 +708,7 @@ export function resolveSceneQualityPlan({
           overrides.depthOfFieldBokehMultiplier != null ||
           overrides.depthOfFieldResolutionScale != null ||
           overrides.simplifiedFarMeadow != null ||
+          overrides.survivalLawn === true ||
           overrides.suspendSettledPropWork === false ||
           overrides.pausePrewarmDuringTravel === false ||
           overrides.suspendSettledHoverWork === false ||
@@ -744,9 +760,10 @@ export function resolveSceneQualityPlan({
         overrides?.practicalGlowMode === "halo",
     },
     environment: {
-      meadow: !survival,
+      meadow: true,
       meadowDensity: definition.meadowDensity,
-      meadowRung: definition.meadowRung,
+      meadowRung: survivalLawn ? MEADOW_SURVIVAL_RUNG : definition.meadowRung,
+      habitat: !survivalLawn,
       contentTier: resolvedContentTier,
       petals: definition.petals,
       dust: definition.dust,

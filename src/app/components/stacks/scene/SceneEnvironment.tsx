@@ -4142,7 +4142,7 @@ export default function SceneEnvironment({
           />
           {/* Inside the same gate as the field they fly over: ?nomeadow must
               not leave three butterflies over a bare floor. */}
-          {!meadowRecovering && (
+          {!meadowRecovering && quality.environment.habitat && (
             <Butterflies
               dark={dark}
               wingBlurSamples={quality.butterflies.wingBlurSamples}
@@ -4151,13 +4151,13 @@ export default function SceneEnvironment({
           )}
           {/* Same gate, same reason: petals off the meadow's own flowers have
               nothing to come from without the field. */}
-          {!meadowRecovering && (
+          {!meadowRecovering && quality.environment.habitat && (
             <Petals dark={dark} visibleLimit={quality.environment.petals} />
           )}
           {/* Habitat Residents share the field gate, while night moths bind
               to its registered Talks practical. No meadow means no animals
               left floating over a bare room. */}
-          {!meadowRecovering && (
+          {!meadowRecovering && quality.environment.habitat && (
             <Wildlife
               dark={dark}
               suspendOffscreen={quality.wildlife.suspendOffscreen}

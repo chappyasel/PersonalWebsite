@@ -49,6 +49,7 @@ import {
   golfRgbGlsl,
 } from "./golf/golfPresentation";
 import { claimEffectLayer, effectLayerAges } from "./layeredEffects";
+import { padInstanceBounds } from "./meadowBounds";
 import {
   MEADOW_DEFORMATION,
   MEADOW_DEFORMATION_BOUNDS,
@@ -73,6 +74,7 @@ import {
   MEADOW_FOG,
   MEADOW_FURNITURE_ALL,
   MEADOW_GROUND_BASE,
+  MEADOW_RUNG_TRANSITION_MS,
   MEADOW_TERRAIN,
   type MeadowTile,
   type TerrainBuildGate,
@@ -84,11 +86,11 @@ import {
   grassTuftNormalizationScale,
   meadowContentPlan,
   meadowHeight,
-  meadowTileDrawCount,
+  meadowRungTransitionRestart,
+  meadowTileTransitionCount,
   nextTerrainBuildGate,
   shadeScale,
 } from "./meadowField";
-import { TABLET_PORTRAIT_ASPECT } from "./worldLayout";
 import {
   MEADOW_BRUSH_IDLE_EPSILON,
   meadowBrushAtRest,
@@ -124,6 +126,7 @@ import {
 import { getSeatAmount } from "./seated";
 import { StaticWorldRoot } from "./staticWorld";
 import { useRoomFrame } from "./useRoomFrame";
+import { TABLET_PORTRAIT_ASPECT } from "./worldLayout";
 import {
   roomDocumentEvents,
   roomWindowEvents,
@@ -1118,16 +1121,6 @@ function prepareTuftGeometry(
   return geometry;
 }
 
-/** Wind/poke lean happens in the vertex shader, after Three has computed the
- * instance bounds. 0.5 exceeds the grass's 0.28-radian maximum throw and the
- * flowers' two-pixel floor/wind displacement. */
-function padInstanceBounds(mesh: THREE.InstancedMesh) {
-  mesh.computeBoundingBox();
-  mesh.computeBoundingSphere();
-  mesh.boundingBox?.expandByScalar(0.5);
-  if (mesh.boundingSphere) mesh.boundingSphere.radius += 0.5;
-}
-
 /**
  * Terrain geometry, built at most once per content tier per mount.
  *
@@ -1269,6 +1262,13 @@ export default function Meadow({
   /** Dev-only density override: a 0..1 fraction of the full buffers that
    * beats the rung while set. Never written in production. */
   const densityRef = useRef<number | null>(null);
+  /** The rung the field is easing from and to. Survival and its recovery
+   * change the rung, and the count eases between them instead of jumping. */
+  const rungTransitionRef = useRef<{
+    from: 0 | 1 | 2 | 3;
+    to: 0 | 1 | 2 | 3;
+    startedAt: number;
+  }>({ from: rung, to: rung, startedAt: 0 });
   /** Mirror of the live pulse strengths, so the frame loop can decide the
    * shader's rest gate without allocating or reaching into three's uniforms
    * from the pure motion module. */
@@ -2221,8 +2221,27 @@ export default function Meadow({
     }
     for (; li < MEADOW_LAMP_MAX; li++) shared.uLampGlow.value[li] = 0;
     const density = densityRef.current;
+    const rungTransition = rungTransitionRef.current;
+    const rungNow = performance.now();
+    if (rungTransition.to !== rung) {
+      rungTransition.startedAt = meadowRungTransitionRestart(
+        rungTransition,
+        rung,
+        rungNow,
+      );
+      rungTransition.from = rungTransition.to;
+      rungTransition.to = rung;
+    }
+    const rungProgress =
+      (rungNow - rungTransition.startedAt) / MEADOW_RUNG_TRANSITION_MS;
     const countFor = (table: readonly number[]) =>
-      meadowTileDrawCount(table, rung, density);
+      meadowTileTransitionCount(
+        table,
+        rungTransition.from,
+        rungTransition.to,
+        rungProgress,
+        density,
+      );
     tiles.near.forEach((tile, i) => {
       const mesh = nearRefs.current[i];
       if (mesh) mesh.count = countFor(tile.rungCounts);

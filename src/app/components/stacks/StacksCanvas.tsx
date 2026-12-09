@@ -2201,6 +2201,7 @@ export default function StacksCanvas({
           )
             ? performanceSettings.simplifiedFarMeadow
             : undefined,
+          survivalLawn: performanceSettings.survivalLawn || undefined,
         },
         hasCustomOverrides:
           qualityControls.depthOfFieldBokehMultiplier != null ||
@@ -2309,6 +2310,10 @@ export default function StacksCanvas({
       const focused = document.hasFocus();
       const usable =
         visible && focused && !qualityControls.frozen && !instrumented;
+      // A survival-lawn preview draws rung 0 on purpose, so its frames say
+      // nothing about this device: they must not recover survival or clear
+      // its lease, the same way a frozen Auto ignores what it measures.
+      const trusted = usable && !performanceSettings.survivalLawn;
       liveMetricsRef.current = metrics;
       const constraint = classifySceneFrameConstraint(metrics);
       if (qualityEvidenceRequested)
@@ -2352,7 +2357,7 @@ export default function StacksCanvas({
         type: "sample",
         now,
         metrics,
-        visible: usable,
+        visible: trusted,
         allowSurvival:
           !harnessPinnedResolution &&
           qualityControls.resolutionStep == null &&
@@ -2366,6 +2371,7 @@ export default function StacksCanvas({
       diagnosticsRequested,
       harnessPinnedResolution,
       performanceSettings.meadow,
+      performanceSettings.survivalLawn,
       qualityControls.frozen,
       qualityControls.resolutionStep,
       qualityEvidenceRequested,

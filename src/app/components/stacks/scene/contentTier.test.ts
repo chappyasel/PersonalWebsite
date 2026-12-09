@@ -11,6 +11,7 @@ import {
   IDLE_TERRAIN_BUILD_GATE,
   MEADOW_FAR_TUFT_LOD,
   MEADOW_RUNG_GRASS,
+  MEADOW_RUNG_TRANSITION_MS,
   MEADOW_TERRAIN,
   TERRAIN_BUILD_MAX_WAIT_MS,
   TERRAIN_BUILD_SETTLED_FRAMES,
@@ -20,6 +21,8 @@ import {
   meadowContentPlan,
   meadowHeight,
   meadowTileDrawCount,
+  meadowRungTransitionRestart,
+  meadowTileTransitionCount,
   nextTerrainBuildGate,
 } from "./meadowField";
 import { MEADOW_FLOWER_WIND } from "./meadowMotion";
@@ -145,6 +148,43 @@ describe("density is not a content-tier dial", () => {
         "meadowDensity",
       );
     }
+  });
+
+  it("eases a rung change instead of swapping counts in one frame", () => {
+    const table = [4, 6, 8, 10];
+    expect(meadowTileTransitionCount(table, 3, 0, 0, null)).toBe(10);
+    expect(meadowTileTransitionCount(table, 3, 0, 0.5, null)).toBe(7);
+    expect(meadowTileTransitionCount(table, 3, 0, 1, null)).toBe(4);
+    expect(meadowTileTransitionCount(table, 0, 3, 2, null)).toBe(10);
+    // The dev density override still beats the transition outright.
+    expect(meadowTileTransitionCount(table, 3, 0, 0.5, 0.5)).toBe(5);
+    let previous = Infinity;
+    for (let step = 0; step <= 20; step++) {
+      const count = meadowTileTransitionCount(table, 3, 0, step / 20, null);
+      expect(count).toBeLessThanOrEqual(previous);
+      previous = count;
+    }
+  });
+
+  it("reverses a rung change from the count on screen", () => {
+    const table = [4, 6, 8, 10];
+    const thinning = { from: 3, to: 0, startedAt: 0 } as const;
+    const quarter = MEADOW_RUNG_TRANSITION_MS * 0.25;
+    const onScreen = meadowTileTransitionCount(table, 3, 0, 0.25, null);
+    const restart = meadowRungTransitionRestart(thinning, 3, quarter);
+    const reversed = meadowTileTransitionCount(
+      table,
+      0,
+      3,
+      (quarter - restart) / MEADOW_RUNG_TRANSITION_MS,
+      null,
+    );
+    expect(reversed).toBe(onScreen);
+    // A finished change, or a change to a third rung, starts fresh.
+    expect(
+      meadowRungTransitionRestart(thinning, 3, MEADOW_RUNG_TRANSITION_MS * 2),
+    ).toBe(MEADOW_RUNG_TRANSITION_MS * 2);
+    expect(meadowRungTransitionRestart(thinning, 1, quarter)).toBe(quarter);
   });
 
   it("leaves the rung dial and the dev density override working", () => {

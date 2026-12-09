@@ -1372,6 +1372,24 @@ const descriptors: readonly MutableDescriptor[] = Object.freeze([
       MEADOW_WIND.amplitude,
     disabled: () => true,
   }),
+  performanceBoolean({
+    id: "meadow.survival-lawn",
+    panel: "simulate",
+    group: "simulate.meadow",
+    label: "Preview survival lawn",
+    help: "Draw the room's last-resort state: the thinnest grass rung, with butterflies, petals, and wildlife off. Auto ignores frames while it is on, and learned quality is untouched; resets on reload.",
+    key: "survivalLawn",
+    experimental: false,
+    productionCost: {
+      activeValues: [true],
+      enabled: "None. It draws fewer grass tufts and skips habitat frame work.",
+      offPath: {
+        renderTargetAllocations: 0,
+        textureSamples: 0,
+        perFrameWork: false,
+      },
+    },
+  }),
   mutableDescriptor({
     id: "meadow.animation-speed",
     panel: "simulate",

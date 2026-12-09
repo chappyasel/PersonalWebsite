@@ -480,14 +480,14 @@ export const MEADOW_FLOWER_TOTAL =
 // then thins ALL bands uniformly — a true density dial: no band ever
 // vanishes, no depth cut-line appears. (Literal back-to-front ordering would
 // make a lowered count delete the far field first and pull the horizon in.)
-export const MEADOW_RUNG_FRACTIONS = [0.65, 0.78, 0.9, 1] as const;
+export const MEADOW_RUNG_FRACTIONS = [0.4, 0.65, 0.85, 1] as const;
 /** The near lawn draws the detailed tuft LOD in its own InstancedMesh; the
  * mid + seated + ridge bands share the light LOD in a second one. Each mesh
  * has its own rung-ordered buffer and count table; the combined table is
  * the reporting total. */
-export const MEADOW_RUNG_GRASS_NEAR = [7150, 8580, 9900, 11000] as const;
-export const MEADOW_RUNG_GRASS_FAR = [3900, 4680, 5400, 6000] as const;
-export const MEADOW_RUNG_GRASS = [11050, 13260, 15300, 17000] as const;
+export const MEADOW_RUNG_GRASS_NEAR = [4400, 7150, 9350, 11000] as const;
+export const MEADOW_RUNG_GRASS_FAR = [2400, 3900, 5100, 6000] as const;
+export const MEADOW_RUNG_GRASS = [6800, 11050, 14450, 17000] as const;
 /** Flowers stay OFF at the two lowest quality rungs (degrade ≥ 2). */
 // Flower heads are only two triangles each (~6k total) and carry far more
 // visual identity than that cost warrants removing. Durable rungs thin the
@@ -681,6 +681,45 @@ export function meadowTileDrawCount(
   return density === null
     ? rungCounts[rung]!
     : Math.round(rungCounts[3]! * Math.min(1, Math.max(0, density)));
+}
+
+/** How long a rung change takes to thin or fill the field. Survival moves the
+ * meadow from rung 3 to rung 0, and swapping 60% of the tufts in one frame
+ * reads as the grass breaking. */
+export const MEADOW_RUNG_TRANSITION_MS = 1200;
+
+/** Instances one tile draws partway through a rung change. The count eases
+ * between the two rungs' cumulative ends, so the field thins or fills over
+ * `MEADOW_RUNG_TRANSITION_MS` instead of jumping. The dev density override
+ * still wins outright. */
+export function meadowTileTransitionCount(
+  rungCounts: readonly number[],
+  fromRung: 0 | 1 | 2 | 3,
+  toRung: 0 | 1 | 2 | 3,
+  progress: number,
+  density: number | null,
+) {
+  if (density !== null || fromRung === toRung || progress >= 1)
+    return meadowTileDrawCount(rungCounts, toRung, density);
+  const t = Math.min(1, Math.max(0, progress));
+  const eased = t * t * (3 - 2 * t);
+  const from = rungCounts[fromRung]!;
+  const to = rungCounts[toRung]!;
+  return Math.round(from + (to - from) * eased);
+}
+
+/** When a new rung change should count as having started. A change that
+ * reverses one still in flight (thin, then fill before it finishes) starts
+ * at the mirrored point, so the count continues from what is on screen:
+ * smoothstep(1 - t) = 1 - smoothstep(t). Any other change starts now. */
+export function meadowRungTransitionRestart(
+  current: Readonly<{ from: number; to: number; startedAt: number }>,
+  nextRung: number,
+  now: number,
+) {
+  const progress = (now - current.startedAt) / MEADOW_RUNG_TRANSITION_MS;
+  if (nextRung !== current.from || progress >= 1 || progress <= 0) return now;
+  return now - (1 - progress) * MEADOW_RUNG_TRANSITION_MS;
 }
 
 // ---------------------------------------------------------------------------
