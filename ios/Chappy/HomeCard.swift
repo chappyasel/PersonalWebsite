@@ -721,6 +721,7 @@ final class HomeCardView: UIView {
         title.titleLineBreakMode = .byTruncatingTail
         titleButton.configuration = title
         titleButton.contentHorizontalAlignment = .leading
+        titleButton.accessibilityIdentifier = "homeCardTitle"
         glass.contentView.addSubview(titleButton)
 
         var close = UIButton.Configuration.plain()
@@ -728,6 +729,7 @@ final class HomeCardView: UIView {
         close.baseForegroundColor = UIColor.white.withAlphaComponent(0.9)
         closeButton.configuration = close
         closeButton.accessibilityLabel = "Close"
+        closeButton.accessibilityIdentifier = "homeCardClose"
         glass.contentView.addSubview(closeButton)
 
         glass.contentView.addSubview(content)
@@ -752,6 +754,7 @@ final class HomeCardView: UIView {
             pillGlass.contentView.addSubview(part)
         }
         pill.alpha = 0
+        pill.accessibilityIdentifier = "homeCardPill"
         addSubview(pill)
     }
 
