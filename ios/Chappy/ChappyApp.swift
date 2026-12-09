@@ -91,7 +91,25 @@ enum TabCrossfade {
         still.isUserInteractionEnabled = false
         tabs.view.insertSubview(still, aboveSubview: pages)
         current = Fade(still: still, pages: pages, before: page)
+        #if DEBUG
+        debugLog("run: pages \(type(of: pages)) subviews \(pages.subviews.map { "\(type(of: $0))[\($0.subviews.map { String(describing: type(of: $0)) }.joined(separator: ","))]" }) leaf \(type(of: page))")
+        #endif
     }
+
+    #if DEBUG
+    /// Capture builds read this from the app's container (`tabfade.log`).
+    static func debugLog(_ line: String) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("tabfade.log")
+        let text = String(format: "%.3f ", CACurrentMediaTime()) + line + "\n"
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(Data(text.utf8))
+            try? handle.close()
+        } else {
+            try? Data(text.utf8).write(to: url)
+        }
+    }
+    #endif
 
     /// The page view on show: the leaf of the transition view's first
     /// subviews, the page's own view inside UIKit's wrapper.
@@ -127,8 +145,11 @@ enum TabCrossfade {
             guard swapped || CACurrentMediaTime() - started > TabCrossfade.swapLimit else { return }
             stopWatching()
             #if DEBUG
-            NSLog("TabCrossfade swap=%d after %.3f s, page %@", swapped ? 1 : 0, CACurrentMediaTime() - started,
-                  String(describing: pages.flatMap { TabCrossfade.shownPage(in: $0) }.map { type(of: $0) }))
+            TabCrossfade.debugLog(String(format: "swap=%d after %.3f s, before %@ now %@ in window %d",
+                swapped ? 1 : 0, CACurrentMediaTime() - started,
+                String(describing: before.map { type(of: $0) }),
+                String(describing: pages.flatMap { TabCrossfade.shownPage(in: $0) }.map { type(of: $0) }),
+                before?.window != nil ? 1 : 0))
             #endif
             UIView.animate(withDuration: TabCrossfade.duration, delay: 0, options: [.curveEaseOut]) {
                 self.still.alpha = 0
