@@ -4819,7 +4819,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/meadowField.ts",
-      "sha256": "aa0f366b062b7b72440167daf51f20a3a9799110717288383258dc4a8904d35b",
+      "sha256": "5002cf137b87e646c94b42867069fac7692b0ac9957ab4ad6085de08d2d69a2a",
       "archivedSha256": "fff202380d55bf07b94add5363503d02c08422e531f4d009804552aa67cee3d0"
     },
     {
@@ -4909,7 +4909,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/pointerCameraTilt.ts",
-      "sha256": "131a6a74d06931f2617f1dd47f2a513c7a45fcf87e8f4a5d02c33c44850ad7f1",
+      "sha256": "7411394fa464c88e8a6a80bb30608a2c0de3a8aab00a1320831409abea7c555f",
       "archivedSha256": "e1068b2d3beb64eb61a867c8f41718a394169eef03897f0fff8b6081b6f05572"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "69507e5b940c6132f6b31eb288ba707976ac5e4d6241fcb53fb85963ea118dbf",
+  "sourceFingerprint": "39f17ade7152d9a564e8ee711156119329b6c1da525194f21ece20f211c92334",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -5867,6 +5867,42 @@
           "path": "src/app/components/stacks/scene/pointerCameraTilt.ts",
           "previousSha256": "975e959fba7bb895d04c553bd139d810dbfad3d7fb28835dbb212beca5a15d8a",
           "sha256": "131a6a74d06931f2617f1dd47f2a513c7a45fcf87e8f4a5d02c33c44850ad7f1"
+        }
+      ]
+    },
+    {
+      "reason": "meadowField.ts: opt-in narrowLens near-grass height scale; screenshot-mode captures never pass it, so drawings and shelves are unchanged",
+      "previousFingerprint": "69507e5b940c6132f6b31eb288ba707976ac5e4d6241fcb53fb85963ea118dbf",
+      "sourceFingerprint": "eab294b97806d7a463fc44bcad807c9efac1735c85ea4b4e71e6bc1f0610b026",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/meadowField.ts",
+          "previousSha256": "aa0f366b062b7b72440167daf51f20a3a9799110717288383258dc4a8904d35b",
+          "sha256": "15335e045cbba23a6da77ab015cd542c5e4f8fd871b1cd5a21c0d2e52bc332d9"
+        }
+      ]
+    },
+    {
+      "reason": "meadowField.ts: opt-in narrowLens near-grass height scale (z 1 to 3.4); screenshot-mode captures never pass it, so drawings and shelves are unchanged",
+      "previousFingerprint": "eab294b97806d7a463fc44bcad807c9efac1735c85ea4b4e71e6bc1f0610b026",
+      "sourceFingerprint": "4b57d895a0c285c9751281968d81eb6a00e6ce328fc82d40ec6054daf35a8348",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/meadowField.ts",
+          "previousSha256": "15335e045cbba23a6da77ab015cd542c5e4f8fd871b1cd5a21c0d2e52bc332d9",
+          "sha256": "5002cf137b87e646c94b42867069fac7692b0ac9957ab4ad6085de08d2d69a2a"
+        }
+      ]
+    },
+    {
+      "reason": "pointerCameraTilt.ts: the phone's tilt turns the view about the ground at the screen's bottom row (DEVICE_TILT_YAW/PITCH 3.5/2.5, bottomEdgePivot, turnViewAboutPivot); pointer exports unchanged, no geometry or drawing change",
+      "previousFingerprint": "4b57d895a0c285c9751281968d81eb6a00e6ce328fc82d40ec6054daf35a8348",
+      "sourceFingerprint": "39f17ade7152d9a564e8ee711156119329b6c1da525194f21ece20f211c92334",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/pointerCameraTilt.ts",
+          "previousSha256": "131a6a74d06931f2617f1dd47f2a513c7a45fcf87e8f4a5d02c33c44850ad7f1",
+          "sha256": "7411394fa464c88e8a6a80bb30608a2c0de3a8aab00a1320831409abea7c555f"
         }
       ]
     }

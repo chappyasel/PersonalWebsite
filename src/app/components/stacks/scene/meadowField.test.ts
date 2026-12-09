@@ -66,6 +66,8 @@ import {
   underLowerShelf,
   unionWestX,
   westFeatherScale,
+  NARROW_LENS_NEAR_GRASS,
+  narrowLensNearGrassScale,
 } from "./meadowField";
 import { ABOUT_COUCH, SEAT_POSE } from "./seated";
 import { SHELF_GEOMETRY } from "./shelfGeometry";
@@ -156,6 +158,31 @@ describe("grass tuft LOD normalization", () => {
     expect(minimal.x).toBeGreaterThan(minimal.y);
     expect(reduced.y).toBeLessThan(full.y);
     expect(minimal.y).toBeLessThan(reduced.y);
+  });
+});
+
+describe("narrow lens near grass", () => {
+  it("halves the tufts nearest the camera and leaves the rest alone", () => {
+    expect(narrowLensNearGrassScale(NARROW_LENS_NEAR_GRASS.lowZ)).toBe(0.5);
+    expect(narrowLensNearGrassScale(NARROW_LENS_NEAR_GRASS.fullZ)).toBe(1);
+    expect(narrowLensNearGrassScale(0)).toBe(1);
+
+    const wide = buildGrassInstances();
+    const narrow = buildGrassInstances(undefined, { narrowLens: true });
+    expect(narrow.near.count).toBe(wide.near.count);
+    let lowered = 0;
+    for (const [w, n] of [
+      [wide.near, narrow.near],
+      [wide.far, narrow.far],
+    ] as const) {
+      for (let i = 0; i < w.count; i += 1) {
+        expect(n.z[i]).toBe(w.z[i]);
+        if (w.z[i]! <= NARROW_LENS_NEAR_GRASS.fullZ) {
+          expect(n.height[i]).toBe(w.height[i]);
+        } else if (n.height[i]! < w.height[i]!) lowered += 1;
+      }
+    }
+    expect(lowered).toBeGreaterThan(1000);
   });
 });
 

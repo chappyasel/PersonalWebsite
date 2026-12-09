@@ -88,6 +88,7 @@ import {
   nextTerrainBuildGate,
   shadeScale,
 } from "./meadowField";
+import { TABLET_PORTRAIT_ASPECT } from "./worldLayout";
 import {
   MEADOW_BRUSH_IDLE_EPSILON,
   meadowBrushAtRest,
@@ -1296,6 +1297,13 @@ export default function Meadow({
     () => screenshotSoloUnits(screenshot.stop),
     [screenshot.stop],
   );
+  // Read once, like the build itself: turning a phone doesn't rebuild the
+  // lawn, it keeps the near grass it started with.
+  const getThree = useThree((state) => state.get);
+  const [narrowLens] = useState(() => {
+    const { width, height } = getThree().size;
+    return height > 0 && width / height <= TABLET_PORTRAIT_ASPECT;
+  });
   const grassOptions = useMemo<GrassBuildOptions | undefined>(
     () =>
       screenshot.enabled
@@ -1306,12 +1314,15 @@ export default function Meadow({
               variation: screenshot.grassVariation,
             },
           }
-        : undefined,
+        : narrowLens
+          ? { narrowLens }
+          : undefined,
     [
       screenshot.enabled,
       soloUnits,
       screenshot.grassLift,
       screenshot.grassVariation,
+      narrowLens,
     ],
   );
   const furniture = grassOptions?.furniture ?? MEADOW_FURNITURE_ALL;

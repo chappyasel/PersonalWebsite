@@ -208,4 +208,23 @@ struct SystemsParityTests {
         #expect(properties?["$pathname"] as? String == "/systems")
         #expect(properties?["$host"] as? String == "www.chappyasel.com")
     }
+
+    /// The manual and the routine belong to the Systems tab, as the
+    /// homepage's Personal Systems section holds all three: a room tap or a
+    /// link switches there (Owner, 2026-12-08).
+    @Test func manualAndRoutineOpenOnSystems() throws {
+        for address in [
+            "https://www.chappyasel.com/systems",
+            "https://www.chappyasel.com/manual",
+            "https://www.chappyasel.com/routine#supplements",
+            "https://manual.chappyasel.com/",
+            "https://routine.chappyasel.com/",
+        ] {
+            let url = try #require(URL(string: address))
+            #expect(SiteTab.destination(url) == .systems, "\(address)")
+        }
+        #expect(SiteTab.isSystemsCompanion(URL(string: "https://www.chappyasel.com/manual")!))
+        #expect(!SiteTab.isSystemsCompanion(URL(string: "https://www.chappyasel.com/systems#sunsama")!))
+        #expect(SiteTab.destination(URL(string: "https://www.chappyasel.com/manualx")!) == nil)
+    }
 }

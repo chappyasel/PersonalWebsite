@@ -1040,13 +1040,22 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
   const contentFrameRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const headerButtonRef = useRef<HTMLButtonElement>(null);
+  const headerTitleRef = useRef<HTMLDivElement>(null);
   const chipRef = useRef<HTMLButtonElement>(null);
   const focusChipOnRevealRef = useRef(false);
   const wheelDetentLockRef = useRef(0);
   // Mobile keeps one translucent material surface to make text readable over
   // the rendered room. Inner cards retain their contrasting fills but not a
   // second backdrop blur, and the sheet owns the scroll-edge dissolve.
-  const scrollFade = useMobileSheetScrollFade(scrollRef, expanded && active);
+  // In the iOS app the card holds still above the tab bar: it stays at its
+  // resting height, its content scrolls inside it, and it takes the tab
+  // bar's dark glass in both themes (Owner, 2026-12-08).
+  const pinned = (metrics?.inset ?? 0) > 0;
+  const scrollFade = useMobileSheetScrollFade(
+    scrollRef,
+    (expanded || pinned) && active,
+    pinned ? MOBILE_CARD_BLEED_PX : 0,
+  );
 
   // One scroller serves seven placards and all three detents, so its
   // scrollTop outlives both the document in it and the pose it was set in.
@@ -1113,8 +1122,11 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
     };
   }, [shownSlug, metrics, sheetHeaderPx]);
   const contentHeight = Math.max(peek, naturalHeight || peek);
-  const requestedHeight =
-    vh && contentHeight >= vh - SHEET_MAX_SNAP_PX ? vh : contentHeight;
+  const requestedHeight = pinned
+    ? peek
+    : vh && contentHeight >= vh - SHEET_MAX_SNAP_PX
+      ? vh
+      : contentHeight;
   // The content frame may be shorter than requestedHeight because max-height
   // clears the dynamic viewport and its safe area. The material shell is
   // deliberately taller, so drag detents and camera coverage measure this
@@ -1529,10 +1541,11 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
   // left stranded mid-screen. Spring it back by hand in exactly that case.
   const expand = useCallback(() => {
     setDismissed(false);
+    if (pinned) return;
     const before = useStacks.getState().panelState;
     openStacksPanel();
     if (useStacks.getState().panelState === before) settle();
-  }, [setDismissed, settle]);
+  }, [pinned, setDismissed, settle]);
   const collapse = useCallback(() => {
     setDismissed(false);
     closeStacksPanel();
@@ -1559,7 +1572,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
     // Move focus into the restored sheet without painting a focus ring on a
     // row that is not a visible control (Chromium honours focusVisible).
     requestAnimationFrame(() =>
-      headerButtonRef.current?.focus({
+      (headerButtonRef.current ?? headerTitleRef.current)?.focus({
         preventScroll: true,
         focusVisible: false,
       } as FocusOptions & { focusVisible: boolean }),
@@ -1748,7 +1761,9 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
       ts: number,
       target: EventTarget | null,
     ) => {
-      y.stop();
+      // The pinned card never takes a vertical gesture, so a scroll begun
+      // while it springs back from the chip must not strand it mid-rise.
+      if (!pinned) y.stop();
       startY = lastY = sampleY = clientY;
       startX = lastX = sampleX = clientX;
       sampleT = ts;
@@ -1794,8 +1809,9 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           // native except for a downward pull that began at its top boundary;
           // that familiar overscroll gesture collapses the sheet instead of
           // stretching a document that has nowhere left to go.
+          // The pinned card never moves: its content just scrolls.
           topPull = expanded && startInScroller && startScrollerAtTop && dy > 0;
-          owned = !expanded || !startInScroller || topPull;
+          owned = pinned ? false : !expanded || !startInScroller || topPull;
         }
       }
       if (!owned) return false;
@@ -1922,6 +1938,8 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
         event.stopPropagation();
         return;
       }
+      // The pinned card has no detents: a vertical wheel just scrolls it.
+      if (pinned) return;
       const scroller = scrollRef.current;
       const target = event.target;
       if (!scroller || !(target instanceof Node) || !scroller.contains(target))
@@ -2074,6 +2092,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
     horizontalWheel,
     metrics,
     expanded,
+    pinned,
     peekOverflows,
     y,
     settle,
@@ -2118,6 +2137,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           carrier opaque so it can continue sampling the room behind it. */}
       <div
         data-stacks-mobile-sheet-drift=""
+        data-app-card={pinned ? "" : undefined}
         className="pointer-events-none fixed inset-0 z-40"
       >
         <motion.div
@@ -2126,6 +2146,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           data-stacks-sheet-material=""
           data-stacks-mobile-intro="sheet"
           data-home-glass="sheet"
+          data-app-card={pinned ? "" : undefined}
           data-sheet={expanded ? "expanded" : hidden ? "dismissed" : "peek"}
           data-stacks-panel-unit={shownSlug}
           style={
@@ -2147,6 +2168,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           continuously rendered glass above. */}
       <motion.div
         data-stacks-mobile-sheet-drift=""
+        data-app-card={pinned ? "" : undefined}
         aria-hidden={!active}
         animate={{ opacity: active ? 1 : 0 }}
         transition={{ duration: reduceMotion ? 0 : active ? 0.22 : 0.12 }}
@@ -2156,6 +2178,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           ref={panelRef}
           data-stacks-mobile-panel=""
           data-stacks-mobile-intro="sheet"
+          data-app-card={pinned ? "" : undefined}
           data-stacks-panel={active ? "" : undefined}
           data-stacks-panel-unit={shownSlug}
           data-sheet={expanded ? "expanded" : hidden ? "dismissed" : "peek"}
@@ -2215,25 +2238,27 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
             it is why the sheet does not need a caption explaining itself.
             There is no chevron beside it any more: a button that duplicated
             the gesture earned its space only while the gesture was in doubt. */}
-            <button
-              type="button"
-              aria-label={
-                expanded ? "Collapse section panel" : "Expand section panel"
-              }
-              onClick={expanded ? collapse : expand}
-              className="stacks-sheet-grabber absolute inset-x-0 top-0 z-20 flex h-4 w-full items-start justify-center rounded-t-[30px] pt-[5px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground/45"
-            >
-              {/* iOS's sheet grabber: 36 by 5, flat, a faint ink, 5px down. */}
-              <span
-                aria-hidden
-                data-sheet-dragging={sheetDragging ? "" : undefined}
-                className={`h-[5px] rounded-full transition-[width,background-color] duration-150 ease-out motion-reduce:transition-none ${
-                  sheetDragging
-                    ? "w-10 bg-foreground/45"
-                    : "w-9 bg-foreground/30"
-                }`}
-              />
-            </button>
+            {!pinned && (
+              <button
+                type="button"
+                aria-label={
+                  expanded ? "Collapse section panel" : "Expand section panel"
+                }
+                onClick={expanded ? collapse : expand}
+                className="stacks-sheet-grabber absolute inset-x-0 top-0 z-20 flex h-4 w-full items-start justify-center rounded-t-[30px] pt-[5px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground/45"
+              >
+                {/* iOS's sheet grabber: 36 by 5, flat, a faint ink, 5px down. */}
+                <span
+                  aria-hidden
+                  data-sheet-dragging={sheetDragging ? "" : undefined}
+                  className={`h-[5px] rounded-full transition-[width,background-color] duration-150 ease-out motion-reduce:transition-none ${
+                    sheetDragging
+                      ? "w-10 bg-foreground/45"
+                      : "w-9 bg-foreground/30"
+                  }`}
+                />
+              </button>
+            )}
             <div
               data-stacks-mobile-intro="header"
               // The row is the title's 1.5 line box plus a constant 11px above
@@ -2246,42 +2271,60 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
               {/* Hoisted out of the body — see the effect above. It fades with
               the body it names, so a section change never shows one
               placard's title over another's content. */}
-              <button
-                ref={headerButtonRef}
-                onFocus={(event) => {
-                  if (event.currentTarget.matches(":focus-visible"))
-                    event.currentTarget.dataset.keyboardFocus = "";
-                }}
-                onBlur={(event) => {
-                  delete event.currentTarget.dataset.keyboardFocus;
-                }}
-                onPointerDown={(event) => {
-                  delete event.currentTarget.dataset.keyboardFocus;
-                }}
-                type="button"
-                aria-label={`${expanded ? "Collapse" : "Expand"} ${title} section panel`}
-                onClick={expanded ? collapse : expand}
-                data-stacks-swap-part="header"
-                // Title and icon size in em of the header's font-size above.
-                // Ink: the cards' foreground reads lighter here because it
-                // sits on the sheet's darker, busier glass rather than a card
-                // fill (measured identical, rgb 46 40 36), so the header
-                // mixes 35% toward black, toward white in dark mode. No ring:
-                // this is the sheet's grabber row, not a visible control, and
-                // the ring showed on the programmatic focus after a tap.
-                // Only focus arriving through keyboard navigation underlines. A
-                // later scene shortcut must not decorate a pointer-focused title.
-                className="flex h-full min-w-0 flex-1 items-center gap-2.5 pl-4 text-left text-[color:color-mix(in_srgb,hsl(var(--foreground)),black_35%)] decoration-foreground/20 decoration-2 underline-offset-[0.2em] outline-none data-[keyboard-focus]:underline dark:text-[color:color-mix(in_srgb,hsl(var(--foreground)),white_35%)]"
-              >
-                <ShownIcon
-                  aria-hidden
-                  weight="bold"
-                  className="size-[1.1em] shrink-0"
-                />
-                <h2 className="truncate font-serif text-[1em] font-semibold leading-normal">
-                  {title}
-                </h2>
-              </button>
+              {pinned ? (
+                <div
+                  ref={headerTitleRef}
+                  tabIndex={-1}
+                  data-stacks-swap-part="header"
+                  className="flex h-full min-w-0 flex-1 items-center gap-2.5 pl-4 text-left text-[color:color-mix(in_srgb,hsl(var(--foreground)),black_35%)] decoration-foreground/20 decoration-2 underline-offset-[0.2em] outline-none data-[keyboard-focus]:underline dark:text-[color:color-mix(in_srgb,hsl(var(--foreground)),white_35%)]"
+                >
+                  <ShownIcon
+                    aria-hidden
+                    weight="bold"
+                    className="size-[1.1em] shrink-0"
+                  />
+                  <h2 className="truncate font-serif text-[1em] font-semibold leading-normal">
+                    {title}
+                  </h2>
+                </div>
+              ) : (
+                <button
+                  ref={headerButtonRef}
+                  onFocus={(event) => {
+                    if (event.currentTarget.matches(":focus-visible"))
+                      event.currentTarget.dataset.keyboardFocus = "";
+                  }}
+                  onBlur={(event) => {
+                    delete event.currentTarget.dataset.keyboardFocus;
+                  }}
+                  onPointerDown={(event) => {
+                    delete event.currentTarget.dataset.keyboardFocus;
+                  }}
+                  type="button"
+                  aria-label={`${expanded ? "Collapse" : "Expand"} ${title} section panel`}
+                  onClick={expanded ? collapse : expand}
+                  data-stacks-swap-part="header"
+                  // Title and icon size in em of the header's font-size above.
+                  // Ink: the cards' foreground reads lighter here because it
+                  // sits on the sheet's darker, busier glass rather than a card
+                  // fill (measured identical, rgb 46 40 36), so the header
+                  // mixes 35% toward black, toward white in dark mode. No ring:
+                  // this is the sheet's grabber row, not a visible control, and
+                  // the ring showed on the programmatic focus after a tap.
+                  // Only focus arriving through keyboard navigation underlines. A
+                  // later scene shortcut must not decorate a pointer-focused title.
+                  className="flex h-full min-w-0 flex-1 items-center gap-2.5 pl-4 text-left text-[color:color-mix(in_srgb,hsl(var(--foreground)),black_35%)] decoration-foreground/20 decoration-2 underline-offset-[0.2em] outline-none data-[keyboard-focus]:underline dark:text-[color:color-mix(in_srgb,hsl(var(--foreground)),white_35%)]"
+                >
+                  <ShownIcon
+                    aria-hidden
+                    weight="bold"
+                    className="size-[1.1em] shrink-0"
+                  />
+                  <h2 className="truncate font-serif text-[1em] font-semibold leading-normal">
+                    {title}
+                  </h2>
+                </button>
+              )}
               {/* The close control keeps its 44px phone target and grows
                   with the title past that: 51px wide with a 27px glyph at
                   the 34px title. Plain foreground: a step lighter than the
@@ -2310,13 +2353,15 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
                 // ScrollBridges' wheel handler bails on, and leaving it on an
                 // `overflow: hidden` element would deaden a third of the screen
                 // to the wheel on a narrow desktop window for no reason.
-                data-stacks-scrollable={expanded ? "" : undefined}
-                data-peek-overflow={!expanded && peekOverflows ? "" : undefined}
+                data-stacks-scrollable={expanded || pinned ? "" : undefined}
+                data-peek-overflow={
+                  !expanded && !pinned && peekOverflows ? "" : undefined
+                }
                 // Expanded content scrolls natively until a downward pull
                 // begins at scrollTop 0. The gesture arbiter then hands that
                 // boundary pull to the sheet so it can collapse toward peek.
                 className={`stacks-scroll placard-scroll absolute inset-x-0 bottom-0 px-5 pb-6 font-serif text-foreground ${
-                  expanded ? "overflow-y-auto" : "overflow-hidden"
+                  expanded || pinned ? "overflow-y-auto" : "overflow-hidden"
                 }`}
                 style={{
                   top: -MOBILE_CARD_BLEED_PX,
@@ -2608,6 +2653,21 @@ export const PLACARD_LAYER_CSS = `
           box-shadow:
             0 -5px 12px -3px rgb(0 0 0 / 0.26),
             0 -14px 36px -6px rgb(0 0 0 / 0.55) !important;
+        }
+        /* The app's card wears the tab bar's dark glass at night too: the
+           day shell's tint and backdrop (mobileSheetLightMaterial.ts) rather
+           than the clear night shell, so card and bar read as one material.
+           Above the bar it is rounded all round, so its shadow falls evenly. */
+        .dark [data-stacks-glass-mode="native"] .stacks-sheet[data-app-card] {
+          --sheet-fill: rgb(24 32 36 / 0.38);
+          background-color: var(--sheet-fill);
+          backdrop-filter: blur(24px) saturate(1.5) brightness(0.62);
+          -webkit-backdrop-filter: blur(24px) saturate(1.5) brightness(0.62);
+        }
+        .stacks-sheet[data-app-card] {
+          box-shadow:
+            0 4px 14px -4px rgb(0 0 0 / 0.22),
+            0 10px 32px -8px rgb(0 0 0 / 0.30) !important;
         }
         .dark .stacks-chip {
           /* Same bottom-edge problem at night: the clear fill over the dark

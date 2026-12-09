@@ -45,6 +45,7 @@ import {
   LATERAL_REACH,
   MEADOW_BANK,
   MEADOW_FOG,
+  MEADOW_SHELF_CEILING_Y,
   MEADOW_TERRAIN,
   NEAR_FEATHER_ZONE,
   TRAVERSE_BAND_SLACK,
@@ -55,14 +56,15 @@ import {
   meadowHeight,
 } from "../src/app/components/stacks/scene/meadowField";
 import {
-  DEVICE_TILT_AIM_SWING,
-  DEVICE_TILT_ORBIT_PITCH_DEGREES,
-  DEVICE_TILT_ORBIT_YAW_DEGREES,
+  DEVICE_TILT_PITCH_DEGREES,
+  DEVICE_TILT_YAW_DEGREES,
   POINTER_CAMERA_TILT_MAX_DEGREES,
   POINTER_CAMERA_YAW_MAX_DEGREES,
+  bottomEdgePivot,
   eyeXZForYawAroundTarget,
   eyeYForTiltAroundTarget,
   pointerCameraTiltDegrees,
+  turnViewAboutPivot,
 } from "../src/app/components/stacks/scene/pointerCameraTilt";
 import { SEAT_POSE } from "../src/app/components/stacks/scene/seated";
 import {
@@ -143,14 +145,37 @@ const NO_ORBIT: PointerOrbit = {
   pitchUpDegrees: 0,
   yawDegrees: 0,
 };
-/** The phone's tilt in the iOS app (deviceTilt): a smaller aim swing and a
- * wider orbit, on the narrow lens the mouse never orbits. */
-const DEVICE_TILT_ORBIT: PointerOrbit = {
-  swing: DEVICE_TILT_AIM_SWING,
-  pitchDegrees: DEVICE_TILT_ORBIT_PITCH_DEGREES,
-  pitchUpDegrees: 0,
-  yawDegrees: DEVICE_TILT_ORBIT_YAW_DEGREES,
-};
+/** The phone's tilt in the iOS app (deviceTilt) on the narrow lens: the
+ * resting pose turned rigidly about the grass at the bottom edge of the
+ * frame, as CameraRig does after everything else. */
+function deviceTiltTurn(
+  eye: Vec3,
+  look: Vec3,
+  vHalf: number,
+  yawDegrees: number,
+  pitchDegrees: number,
+): { eye: Vec3; forward: Vec3 } {
+  const turned = turnViewAboutPivot({
+    eye,
+    look,
+    pivot: bottomEdgePivot({
+      eye,
+      look,
+      belowCentreRadians: vHalf,
+      groundY: MEADOW_SHELF_CEILING_Y,
+    }),
+    yawRadians: (yawDegrees * Math.PI) / 180,
+    pitchRadians: (pitchDegrees * Math.PI) / 180,
+  });
+  return {
+    eye: [...turned.eye],
+    forward: norm([
+      turned.look[0] - turned.eye[0],
+      turned.look[1] - turned.eye[1],
+      turned.look[2] - turned.eye[2],
+    ]),
+  };
+}
 function pointerEye(
   eyeX: number,
   eyeY: number,
@@ -262,40 +287,66 @@ for (const offset of OFFSETS) {
       // CameraRig's look target: (x, −0.08, −0.2), then the pointer's
       // truck, sway and orbit around it at each corner of the viewport.
       // The narrow lens keeps the mouse's truck and sway but no orbit; the
-      // phone's tilt in the app orbits it (DEVICE_TILT_ORBIT).
+      // phone's tilt in the app turns it about the bottom edge instead.
       const desktopLens = pointerOrbitEnabledForAspect(aspect);
-      const envelopes: ReadonlyArray<readonly [string, PointerOrbit]> =
-        desktopLens
-          ? [["p", MOUSE_ORBIT]]
-          : [
-              ["p", NO_ORBIT],
-              ["t", DEVICE_TILT_ORBIT],
-            ];
-      for (const [tag, orbit] of envelopes)
-        for (const corner of POINTER_CORNERS) {
-          if (tag === "t" && corner[0] === 0 && corner[1] === 0) continue;
-          const { eye, forward } = pointerEye(
-            eyeX,
-            y,
-            cam.z,
-            eyeX,
-            corner,
-            orbit,
-          );
-          poses.push({
-            name:
-              `traverse o${offset} a${aspect} y${y.toFixed(2)} ` +
-              `${tag}${corner[0]},${corner[1]}`,
-            eye,
-            forward,
-            hHalf,
-            vHalf,
-            pan: progress * PAN_SPAN - PAN_BIAS,
-            hMargin: H_MARGIN,
-            mode: "traverse",
-            pointer: corner[0] !== 0 || corner[1] !== 0,
-          });
-        }
+      for (const corner of POINTER_CORNERS) {
+        const { eye, forward } = pointerEye(
+          eyeX,
+          y,
+          cam.z,
+          eyeX,
+          corner,
+          desktopLens ? MOUSE_ORBIT : NO_ORBIT,
+        );
+        poses.push({
+          name:
+            `traverse o${offset} a${aspect} y${y.toFixed(2)} ` +
+            `p${corner[0]},${corner[1]}`,
+          eye,
+          forward,
+          hHalf,
+          vHalf,
+          pan: progress * PAN_SPAN - PAN_BIAS,
+          hMargin: H_MARGIN,
+          mode: "traverse",
+          pointer: corner[0] !== 0 || corner[1] !== 0,
+        });
+      }
+      // The phone's tilt, held about the screen's bottom row. The app's card
+      // shifts the image up (CameraRig's frustum offset), which puts that row
+      // below the lens's own bottom edge: posed at the edge ("e") and with
+      // the card's offset at 0.4 of the screen ("o"). Posed on this check's
+      // lens like every other pose: the phone's own composition fails (a2)
+      // here even untilted, because the check has no card over the bottom
+      // of the frame and no frustum offset (2026-12-08).
+      if (!desktopLens)
+        for (const [row, below] of [
+          ["e", vHalf],
+          ["o", Math.atan(1.4 * Math.tan(vHalf))],
+        ] as const)
+          for (const corner of POINTER_CORNERS) {
+            if (corner[0] === 0 && corner[1] === 0) continue;
+            const { eye, forward } = deviceTiltTurn(
+              [eyeX, y, cam.z],
+              [eyeX, -0.08, -0.2],
+              below,
+              corner[0] * DEVICE_TILT_YAW_DEGREES,
+              pointerCameraTiltDegrees(corner[1], DEVICE_TILT_PITCH_DEGREES, 0),
+            );
+            poses.push({
+              name:
+                `traverse o${offset} a${aspect} y${y.toFixed(2)} ` +
+                `t${row}${corner[0]},${corner[1]}`,
+              eye,
+              forward,
+              hHalf,
+              vHalf,
+              pan: progress * PAN_SPAN - PAN_BIAS,
+              hMargin: H_MARGIN,
+              mode: "traverse",
+              pointer: true,
+            });
+          }
       // CameraRig damps the look target behind the camera during a fast
       // fling. Both signs are checked because either scroll direction can
       // occur at an arbitrary offset. This transient participates in the
@@ -319,25 +370,42 @@ for (const offset of OFFSETS) {
       ]) {
         for (const fraction of [1, 0.5]) {
           const lag = lagCap * fraction;
+          // The narrow lens's turn is the phone's tilt, about the bottom
+          // edge rather than the aim.
+          const desktopLens = pointerOrbitEnabledForAspect(aspect);
           const orbit =
-            (pointerOrbitEnabledForAspect(aspect)
+            (desktopLens
               ? POINTER_CAMERA_YAW_MAX_DEGREES
-              : DEVICE_TILT_ORBIT_YAW_DEGREES) *
+              : DEVICE_TILT_YAW_DEGREES) *
             (1 - Math.abs(lag) / CAMERA_LOOK_X_MAX_LAG);
           for (const px of orbit > 0 ? [-1, 1] : [0]) {
-            const { x, z } = eyeXZForYawAroundTarget({
-              eyeX,
-              eyeZ: cam.z,
-              lookX: eyeX + lag,
-              lookZ: -0.2,
-              yawRadians: (px * orbit * Math.PI) / 180,
-            });
+            let eye: Vec3;
+            let forward: Vec3;
+            if (desktopLens) {
+              const { x, z } = eyeXZForYawAroundTarget({
+                eyeX,
+                eyeZ: cam.z,
+                lookX: eyeX + lag,
+                lookZ: -0.2,
+                yawRadians: (px * orbit * Math.PI) / 180,
+              });
+              eye = [x, y, z];
+              forward = norm([eyeX + lag - x, -0.08 - y, -0.2 - z]);
+            } else {
+              ({ eye, forward } = deviceTiltTurn(
+                [eyeX, y, cam.z],
+                [eyeX + lag, -0.08, -0.2],
+                vHalf,
+                px * orbit,
+                0,
+              ));
+            }
             flingPoses.push({
               name:
                 `fling o${offset} a${aspect} y${y.toFixed(2)} ` +
                 `lag${lag.toFixed(2)} p${px}`,
-              eye: [x, y, z],
-              forward: norm([eyeX + lag - x, -0.08 - y, -0.2 - z]),
+              eye,
+              forward,
               hHalf,
               vHalf,
               pan: progress * PAN_SPAN - PAN_BIAS,

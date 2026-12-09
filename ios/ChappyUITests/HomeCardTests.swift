@@ -1,8 +1,7 @@
 import XCTest
 
 /// Home's native glass card (`HomeCard`) under real touches: a drag up
-/// expands it, a drag down returns it to peek, a sideways swipe travels the
-/// room, the X leaves the pill, and the pill brings the card back. It needs a
+/// leaves the pinned card in place, a sideways swipe travels the room, the X leaves the pill, and the pill brings the card back. It needs a
 /// site with the card's page, so it runs only when `CHAPPY_HOME_ROOT` names
 /// one (pass `TEST_RUNNER_CHAPPY_HOME_ROOT` to xcodebuild), such as a PR's
 /// preview. Each step keeps a screenshot for the Verify page.
@@ -35,20 +34,14 @@ final class HomeCardTests: XCTestCase {
         let peekTop = top(title)
         keep(app, "1-peek")
 
-        // Up from the header: expanded.
+        // The card holds still (PR #182): a drag up scrolls its contents and
+        // leaves the card where it was.
         let header = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         header.press(forDuration: 0.05, thenDragTo: header.withOffset(CGVector(dx: 0, dy: -260)),
                      withVelocity: 700, thenHoldForDuration: 0)
         Thread.sleep(forTimeInterval: 1.2)
-        XCTAssertLessThan(top(title), peekTop - 150, "a drag up expands the card")
-        keep(app, "2-expanded")
-
-        // Down from the header: back to peek.
-        let expandedHeader = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        expandedHeader.press(forDuration: 0.05, thenDragTo: expandedHeader.withOffset(CGVector(dx: 0, dy: 260)),
-                             withVelocity: 700, thenHoldForDuration: 0)
-        Thread.sleep(forTimeInterval: 1.2)
-        XCTAssertEqual(top(title), peekTop, accuracy: 4, "a drag down returns to peek")
+        XCTAssertEqual(top(title), peekTop, accuracy: 4, "a drag up leaves the pinned card in place")
+        keep(app, "2-after-drag-up")
 
         // Sideways: the next section.
         let before = title.label

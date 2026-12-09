@@ -292,7 +292,7 @@ describe("golf suspense wiring", () => {
     // The pan fades by the pivot's weight and the rig rotation blends in by
     // the same weight, which is the depth of field's own rack clock.
     expect(cameraRig).toMatch(
-      /parallaxLookOffset\(pointerX, composition\) \*\s*aimSwing \*\s*calm \*\s*\(1 - golfPivotWeight\)/,
+      /parallaxLookOffset\(pointerX, composition\) \*\s*calm \*\s*\(1 - golfPivotWeight\)/,
     );
     expect(cameraRig).toContain("golfFocusPullWeight(golfPivot.current)");
     expect(cameraRig).toMatch(
@@ -329,10 +329,11 @@ describe("pointer arrival wiring", () => {
     expect(cameraRig).toMatch(
       /advancePointerArrival\(pointerArrival\.current, \{\s*revealed: bootView\.revealed && !illustrationOwnsPose,\s*pointerSeen: tilt\s*\?\s*deviceTilt\.heard\(\)\s*:\s*pointer\.x !== 0 \|\| pointer\.y !== 0,\s*frameSeconds: frame,\s*\}\)/,
     );
-    // In the iOS app the phone's tilt stands in for the pointer, from the
-    // same rest, so it rides the same ramp (src/lib/ios/deviceTilt.ts).
+    // In the iOS app the pointer rests at the parallax centre and the
+    // phone's tilt turns the finished view, on the same ramp
+    // (src/lib/ios/deviceTilt.ts).
     expect(cameraRig).toMatch(
-      /const lookPointer = tilt\s*\?\s*tiltPointer\.current\.set\(composition\.parallaxCentre \+ tilt\.x, tilt\.y\)\s*:\s*pointer;/,
+      /const lookPointer = tilt\s*\?\s*tiltPointer\.current\.set\(composition\.parallaxCentre, 0\)\s*:\s*pointer;/,
     );
     // The rest is the composition's parallax centre for the run and the
     // screen centre for the rise, and it is applied where the pointer is

@@ -10,6 +10,10 @@ export const MOBILE_SCROLL_FADE_PX = 72;
 export function useMobileSheetScrollFade(
   ref: RefObject<HTMLDivElement | null>,
   attached: boolean,
+  /** Fully clear this many px at the top before the fade starts: the app's
+   * small pinned card scrolls under its title, where a 25% ghost of the
+   * text read as overlap. */
+  clearTopPx = 0,
 ) {
   const progress = useMotionValue(0);
   const mask = useTransform(progress, (strength) => {
@@ -31,7 +35,7 @@ export function useMobileSheetScrollFade(
     return `linear-gradient(to bottom, ${stops
       .map(
         ([px, alpha]) =>
-          `rgb(0 0 0 / ${alpha}) ${(px / MOBILE_SCROLL_FADE_PX) * depth}px`,
+          `rgb(0 0 0 / ${alpha}) ${(px / MOBILE_SCROLL_FADE_PX) * depth + clearTopPx * strength}px`,
       )
       .join(", ")})`;
   });
