@@ -91,6 +91,9 @@ struct GlassSurface {
     let interactive: Bool
     let dark: Bool
     let contentHeight: CGFloat?
+    /// One glass for several page elements (a photo's caption, then the
+    /// next one's): it springs to a new size instead of snapping.
+    let morphs: Bool
     let parts: [Part]
 
     init?(_ body: [String: Any]) {
@@ -103,6 +106,7 @@ struct GlassSurface {
         interactive = (body["interactive"] as? Bool) ?? false
         dark = (body["dark"] as? Bool) ?? true
         contentHeight = (body["contentHeight"] as? NSNumber).map { CGFloat(truncating: $0) }
+        morphs = (body["morphs"] as? Bool) ?? false
         parts = (body["parts"] as? [[String: Any]] ?? []).compactMap(Self.part)
     }
 
@@ -241,6 +245,9 @@ final class GlassSurfaceView: UIView {
     private var surface: GlassSurface?
     private var materialized = false
     private var effect: UIGlassEffect?
+    private var placed = false
+    /// The morph in flight, if any; a newer one replaces it.
+    private var morph = 0
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -283,13 +290,42 @@ final class GlassSurfaceView: UIView {
 
     func place(in frame: CGRect, scale: CGFloat) {
         guard let surface else { return }
+        // Where the glass shows now, mid-morph included, on screen.
+        let shown = (glass.layer.presentation()?.frame ?? glass.frame)
+            .offsetBy(dx: self.frame.minX, dy: self.frame.minY)
+        let resized = abs(frame.width - self.frame.width) > 1 || abs(frame.height - self.frame.height) > 1
+        let morphs = surface.morphs && placed && resized
+        // The text goes where the page draws it at once; only the glass moves.
         self.frame = frame
-        glass.frame = bounds
+        placed = true
         let radius = surface.radius * scale
         glass.cornerConfiguration = radius >= min(bounds.width, bounds.height) / 2 - 0.5
             ? .capsule()
             : .uniformCorners(radius: .fixed(radius))
-        scroll.frame = glass.contentView.bounds
+        if morphs {
+            // The glass springs from where it showed to its new shape. The
+            // text rides inside it, so it moves the other way on the same
+            // spring and holds still on screen while it crossfades.
+            let start = shown.offsetBy(dx: -frame.minX, dy: -frame.minY)
+            UIView.performWithoutAnimation {
+                glass.frame = start
+                scroll.frame = CGRect(origin: CGPoint(x: -start.minX, y: -start.minY), size: bounds.size)
+            }
+            morph += 1
+            let current = morph
+            UIView.animate(
+                withDuration: 0.45, delay: 0, usingSpringWithDamping: 0.86, initialSpringVelocity: 0,
+                options: [.allowUserInteraction]
+            ) {
+                self.glass.frame = self.bounds
+                self.scroll.frame = CGRect(origin: .zero, size: self.bounds.size)
+            } completion: { _ in
+                if self.morph == current { self.morph = 0 }
+            }
+        } else if morph == 0 {
+            glass.frame = bounds
+            scroll.frame = glass.contentView.bounds
+        }
         scroll.layer.cornerRadius = radius
         scroll.layer.cornerCurve = .continuous
         scroll.clipsToBounds = surface.contentHeight != nil

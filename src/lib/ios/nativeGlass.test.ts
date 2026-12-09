@@ -149,6 +149,31 @@ describe("native glass", () => {
     ]);
   });
 
+  it("draws surfaces that share a key as one glass, crossfading their text", () => {
+    document.body.innerHTML = `
+      <section data-glass-surface="caption" style="opacity: 0.25; color: rgb(255, 255, 255)">Old</section>
+      <section data-glass-surface="caption" style="opacity: 0.75; color: rgb(255, 255, 255)">New</section>`;
+    const [old, next] = Array.from(document.querySelectorAll("section"));
+    place(old!, rect(40, 500, 300, 40));
+    place(next!, rect(60, 510, 260, 40));
+    textAt(rect(80, 520, 100, 18));
+
+    const reader = createGlassReader();
+    const { surfaces } = readGlass(reader);
+
+    expect(surfaces).toHaveLength(1);
+    const [glass] = surfaces;
+    expect(glass).toMatchObject({ x: 60, y: 510, w: 260, opacity: 0.75, morphs: true });
+    const texts = glass!.parts.filter((part) => part.kind === "text");
+    expect(texts.map((part) => part.text)).toEqual(["Old", "New"]);
+    // Both at the page's place for them, measured from the new glass.
+    expect(texts.map((part) => [part.x, part.y])).toEqual([[20, 10], [20, 10]]);
+    // The old text at a third of the glass's opacity, the new at all of it.
+    expect(texts.map((part) => part.color[3])).toEqual([0.333, 1]);
+    // The same glass next frame, so the app animates it rather than swapping.
+    expect(readGlass(reader).surfaces[0]!.id).toBe(glass!.id);
+  });
+
   it("skips a surface that is fully transparent", () => {
     document.body.innerHTML = `<div style="opacity: 0"><div data-glass-surface>Hi</div></div>`;
     place(document.querySelector("[data-glass-surface]")!, rect(0, 0, 50, 20));

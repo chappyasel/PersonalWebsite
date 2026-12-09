@@ -153,7 +153,7 @@ export default function PropCaption() {
         <div
           data-prop-caption
           data-prop-caption-visible={visible ? "" : undefined}
-          className="pointer-events-none fixed inset-x-0 bottom-[max(20px,env(safe-area-inset-bottom))] z-30 flex justify-center px-4"
+          className="pointer-events-none fixed inset-x-0 bottom-[max(20px,env(safe-area-inset-bottom),calc(var(--app-bottom-inset,0px)+4px))] z-30 flex justify-center px-4"
         >
           <a
             style={motionStyle}

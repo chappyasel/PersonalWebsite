@@ -96,7 +96,9 @@ export function ImageViewerChrome({
       }}
       id={captionId}
       data-artifact-preview-caption
-      data-glass-surface={layout === "document" ? undefined : ""}
+      // One key for every caption, so the app morphs one piece of glass
+      // from caption to caption instead of swapping two.
+      data-glass-surface={layout === "document" ? undefined : "artifact-caption"}
       // Fade the glass itself. A fading ancestor blocks its scene backdrop.
       initial={
         contentTop === undefined
@@ -167,10 +169,13 @@ export function ImageViewerChrome({
         </div>
       )}
 
+      {/* In the iOS app the tab bar floats over the bottom edge; the app
+          sets --app-bottom-inset (PlacardLayer) so the controls rest above
+          it, with the same gap the room's card keeps. */}
       <div
         ref={controlsRef}
         data-artifact-preview-scrim
-        className="absolute inset-x-0 bottom-0 px-[max(16px,env(safe-area-inset-left))] pb-[max(16px,env(safe-area-inset-bottom))] sm:px-6 sm:pb-5"
+        className="absolute inset-x-0 bottom-0 px-[max(16px,env(safe-area-inset-left))] pb-[max(16px,env(safe-area-inset-bottom),calc(var(--app-bottom-inset,0px)+4px))] sm:px-6 sm:pb-5"
       >
         <div
           className={
