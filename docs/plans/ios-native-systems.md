@@ -227,6 +227,17 @@ systems section has the three."
    treatment as Systems (Daylight design, folds, offline copy, parity
    vectors). Until each is built, its card opens the live page.
 
+Status: all three built 2026-12-08 (#185). One page view
+(`DaylightPageView`) draws Systems, the manual and the routine, each from
+its own data and folds (`DaylightDocument.swift`); the manual and routine
+map onto the Systems model (`asDocument`), with the routine's timelines and
+supplement stacks as their own section bodies (`RoutineViews.swift`). The
+routine page's words and order live in `src/app/routine/outline.ts`, the
+manual's phone title in `src/app/manual/heroTitle.ts`, and the cards' in
+`src/app/components/docCards.ts`; the systems manifest carries all three.
+Gaps: the routine's ground is the wash, not the site's arc; card covers
+don't tilt; the hero's birds and shooting star are still later.
+
 Slices:
 
 - **Cards.** The cards' words, glyphs, skies and the routine's beats move
