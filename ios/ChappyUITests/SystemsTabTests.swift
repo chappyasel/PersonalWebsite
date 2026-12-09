@@ -67,6 +67,25 @@ final class SystemsTabTests: XCTestCase {
         keep("0-manual-body")
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(manual.waitForExistence(timeout: 5), "Back didn't return to the cards")
+
+        // The routine is native too: its Morning timeline, an entry opening.
+        app.swipeUp(velocity: .slow)
+        routine.tap()
+        let wake = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Wake Up'")).firstMatch
+        XCTAssertTrue(wake.waitForExistence(timeout: 10), "the Routine card didn't open the routine's timeline")
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-routine-top")
+        var tries = 0
+        while !wake.isHittable && tries < 8 { app.swipeUp(velocity: .slow); tries += 1 }
+        wake.tap()
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-routine-timeline")
+        let stack = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'MORNING STACK'")).firstMatch
+        tries = 0
+        while !stack.isHittable && tries < 14 { app.swipeUp(velocity: .slow); tries += 1 }
+        XCTAssertTrue(stack.exists, "no Morning Stack")
+        Thread.sleep(forTimeInterval: 1)
+        keep("0-routine-stacks")
     }
 
     func testAccordionDropdownAndTitleLink() {

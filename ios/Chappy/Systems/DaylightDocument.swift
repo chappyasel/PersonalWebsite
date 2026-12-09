@@ -3,9 +3,10 @@ import SwiftUI
 
 /// The Daylight documents the Systems tab draws natively. Each is the same
 /// kind of page on the site (`SkyHero`, `DaylightSection`s of Notion blocks,
-/// `SkyFooter`), so one page view draws both, from its own data and folds.
-enum DaylightDoc: String, Sendable {
-    case systems, manual
+/// `SkyFooter`), so one page view draws all three, from its own data and
+/// folds.
+enum DaylightDoc: String, Sendable, CaseIterable {
+    case systems, manual, routine
 
     private var manifest: SystemsManifest { .shared }
 
@@ -13,6 +14,7 @@ enum DaylightDoc: String, Sendable {
         switch self {
         case .systems: manifest.page.path
         case .manual: manifest.manual.path
+        case .routine: manifest.routine.path
         }
     }
 
@@ -30,6 +32,7 @@ enum DaylightDoc: String, Sendable {
         switch self {
         case .systems: manifest.page.heroGlyph
         case .manual: manifest.manual.heroGlyph
+        case .routine: manifest.routine.heroGlyph
         }
     }
 
@@ -38,6 +41,7 @@ enum DaylightDoc: String, Sendable {
         switch self {
         case .systems: manifest.page.shortTitle
         case .manual: manifest.manual.phoneTitle
+        case .routine: manifest.routine.phoneTitle
         }
     }
 
@@ -46,6 +50,7 @@ enum DaylightDoc: String, Sendable {
         switch self {
         case .systems: manifest.page.shortTitle
         case .manual: manifest.manual.shortTitle
+        case .routine: manifest.routine.shortTitle
         }
     }
 
@@ -53,13 +58,27 @@ enum DaylightDoc: String, Sendable {
         switch self {
         case .systems: manifest.analytics.visit
         case .manual: manifest.manual.visit
+        case .routine: manifest.routine.visit
         }
     }
 
-    var sectionsFolded: [String] {
+    /// Sections that start folded: Further Reading on Systems, every essay
+    /// on the routine.
+    @MainActor var sectionsFolded: [String] {
         switch self {
         case .systems: manifest.folds.sectionsFolded
         case .manual: manifest.manual.sectionsFolded
+        case .routine:
+            manifest.routine.rantsStartFolded
+                ? (DocumentStores.routine.data?.otherRants.map(\.id) ?? []) : []
+        }
+    }
+
+    /// The rail's labels where they differ from the section titles.
+    var tocLabels: [String: String] {
+        switch self {
+        case .routine: manifest.routine.rantLabels
+        default: [:]
         }
     }
 
@@ -68,6 +87,7 @@ enum DaylightDoc: String, Sendable {
         switch self {
         case .systems: SystemsStore.shared.data
         case .manual: DocumentStores.manual.data?.asDocument
+        case .routine: DocumentStores.routine.data?.asDocument
         }
     }
 
@@ -77,6 +97,7 @@ enum DaylightDoc: String, Sendable {
         switch self {
         case .systems: await SystemsStore.shared.refresh()
         case .manual: await DocumentStores.manual.refresh()
+        case .routine: await DocumentStores.routine.refresh()
         }
     }
 
@@ -84,6 +105,7 @@ enum DaylightDoc: String, Sendable {
         switch self {
         case .systems: await SystemsStore.shared.refreshIfStale()
         case .manual: await DocumentStores.manual.refreshIfStale()
+        case .routine: await DocumentStores.routine.refreshIfStale()
         }
     }
 }
@@ -119,7 +141,7 @@ final class DaylightFolds {
     private var seen: Set<String>
     private let folded: Set<String>
 
-    init(doc: DaylightDoc, data: SystemsData?) {
+    @MainActor init(doc: DaylightDoc, data: SystemsData?) {
         folded = Set(doc.sectionsFolded)
         let ids = data?.sections.map(\.id) ?? []
         openSections = Set(ids).subtracting(folded)
@@ -226,4 +248,84 @@ struct ManualData: Decodable, Sendable, DatedDocument {
         }
         return SystemsData(lastUpdated: lastUpdated, intro: hero.lead, sections: body)
     }
+}
+
+// MARK: - The routine
+
+/// `public/data/routine.json` (`src/app/routine/types.ts`).
+struct RoutineData: Decodable, Sendable, DatedDocument {
+    struct Entry: Decodable, Sendable {
+        let time, title: String
+        let blocks: [NotionBlock]
+    }
+    struct Timeline: Decodable, Sendable { let am, pm: [Entry] }
+    struct Supplement: Decodable, Sendable {
+        let name: String
+        let link: String?
+        let costPerDay, dosage, benefits: String
+    }
+    struct Supplements: Decodable, Sendable { let am, pm: [Supplement] }
+    struct Rant: Decodable, Sendable {
+        let id, title, icon: String
+        let blocks: [NotionBlock]
+    }
+
+    let lastUpdated: String
+    let intro: [NotionBlock]
+    let whyEarly: [NotionBlock]
+    let timeline: Timeline
+    let supplements: Supplements
+    let rants: [Rant]
+
+    private var manifest: SystemsManifest.Routine { SystemsManifest.shared.routine }
+
+    /// The essays after the timeline: all but supp-stacks (`otherRants`).
+    var otherRants: [Rant] { rants.filter { $0.id != manifest.suppStacks.id } }
+
+    /// The routine as the shared renderer draws it, in page.tsx's order:
+    /// Why So Early?, the Morning and Evening timelines, the supplement
+    /// stacks under the supp-stacks essay's prose, then the other essays.
+    var asDocument: SystemsData {
+        var sections: [SystemsSection] = []
+        let why = manifest.whyEarly
+        if !whyEarly.isEmpty {
+            sections.append(SystemsSection(id: why.id, title: why.title, icon: why.icon, blocks: whyEarly, layers: nil))
+        }
+        for arm in manifest.arms {
+            var section = SystemsSection(id: arm.id, title: arm.label, icon: "", blocks: [], layers: nil)
+            section.routine = .timeline(arc: arm.arc, entries: arm.arc == "am" ? timeline.am : timeline.pm)
+            sections.append(section)
+        }
+        if !supplements.am.isEmpty || !supplements.pm.isEmpty {
+            let supp = manifest.suppStacks
+            // The essay's tables are the cards.
+            let prose = (rants.first { $0.id == supp.id }?.blocks ?? []).filter {
+                if case .table = $0 { return false }
+                return true
+            }
+            var section = SystemsSection(id: supp.id, title: supp.title, icon: "", blocks: prose, layers: nil)
+            section.routine = .supplements(am: supplements.am, pm: supplements.pm)
+            sections.append(section)
+        }
+        sections += otherRants.map {
+            SystemsSection(id: $0.id, title: $0.title, icon: $0.icon, blocks: $0.blocks, layers: nil)
+        }
+        return SystemsData(lastUpdated: lastUpdated, intro: intro, sections: sections)
+    }
+
+    /// A stack's daily cost: the first number in each cost (`stackCostPerDay`).
+    static func costLabel(_ stack: [Supplement]) -> String {
+        let total = stack.reduce(0.0) { sum, supplement in
+            guard let range = supplement.costPerDay.range(of: "[0-9.]+", options: .regularExpression),
+                  let value = Double(supplement.costPerDay[range]) else { return sum }
+            return sum + value
+        }
+        return String(format: "$%.2f/day total", total)
+    }
+}
+
+/// What a routine section draws in place of plain blocks.
+enum RoutineContent: Sendable {
+    case timeline(arc: String, entries: [RoutineData.Entry])
+    case supplements(am: [RoutineData.Supplement], pm: [RoutineData.Supplement])
 }

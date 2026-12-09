@@ -58,7 +58,7 @@ enum SystemsCards {
 
     /// The routine card's four beats, timed from the routine's own timeline
     /// (PersonalSystems.tsx): a beat whose entry is gone drops out.
-    static func beats(_ routine: RoutineCardData) -> [RoutineBeat] {
+    static func beats(_ routine: RoutineData) -> [RoutineBeat] {
         let entries = routine.timeline.am + routine.timeline.pm
         return manifest.routineBeats.compactMap { beat in
             guard let entry = entries.first(where: { $0.title == beat.entry }) else { return nil }
@@ -80,13 +80,6 @@ struct RoutineBeat: Equatable, Sendable {
 
 // MARK: - The two other documents' data
 
-/// What the routine's card shows from routine.json.
-struct RoutineCardData: Decodable, Sendable, DatedDocument {
-    struct Entry: Decodable, Sendable { let time, title: String }
-    struct Timeline: Decodable, Sendable { let am, pm: [Entry] }
-    let lastUpdated: String
-    let timeline: Timeline
-}
 
 protocol DatedDocument { var lastUpdated: String { get } }
 
@@ -151,7 +144,7 @@ final class DocumentStore<Document: Decodable & Sendable & DatedDocument> {
 @MainActor
 enum DocumentStores {
     static let manual = DocumentStore<ManualData>(.manual)
-    static let routine = DocumentStore<RoutineCardData>(.routine)
+    static let routine = DocumentStore<RoutineData>(.routine)
 }
 
 // MARK: - The section

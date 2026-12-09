@@ -8,6 +8,8 @@ import DaylightSection from "~/components/daylight/DaylightSection";
 import { NotionBlockRenderer } from "~/components/notion";
 import type { BookLookup, NotionBlock } from "~/components/notion/types";
 
+import { SUPP_STACKS, stackCostLabel } from "../outline";
+
 function SupplementCard({
   supplement,
   arc,
@@ -72,10 +74,6 @@ function SupplementSubSection({
 }) {
   if (supplements.length === 0) return null;
 
-  const totalCost = supplements.reduce((sum, s) => {
-    const match = /[\d.]+/.exec(s.costPerDay);
-    return sum + (match ? parseFloat(match[0]) : 0);
-  }, 0);
 
   return (
     <div>
@@ -85,7 +83,7 @@ function SupplementSubSection({
           {label}
         </h3>
         <span className="ml-auto font-mono text-[0.6875rem] tabular-nums text-muted-foreground/80">
-          ${totalCost.toFixed(2)}/day total
+          {stackCostLabel(supplements)}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -114,7 +112,7 @@ export default function SupplementCardsSection({
   );
 
   return (
-    <DaylightSection id="supp-stacks" title="Supp Stacks">
+    <DaylightSection id={SUPP_STACKS.id} title={SUPP_STACKS.title}>
       <div className="space-y-6 pb-4 pt-5">
         {/* Explanatory content from the rant */}
         {explanatoryBlocks.length > 0 && (
@@ -132,7 +130,7 @@ export default function SupplementCardsSection({
         {/* Supplement cards */}
         <div className="space-y-8">
           <SupplementSubSection
-            label="Morning Stack"
+            label={SUPP_STACKS.stacks[0].label}
             icon={
               <SunIcon
                 size={15}
@@ -144,7 +142,7 @@ export default function SupplementCardsSection({
             arc="am"
           />
           <SupplementSubSection
-            label="Evening Stack"
+            label={SUPP_STACKS.stacks[1].label}
             icon={
               <MoonStarsIcon
                 size={15}

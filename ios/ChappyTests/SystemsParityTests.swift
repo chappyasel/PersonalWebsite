@@ -291,6 +291,37 @@ struct SystemsParityTests {
         #expect(DaylightDoc.manual.shareURL("feedback").absoluteString == "https://www.chappyasel.com/manual?section=feedback#feedback")
         #expect(DaylightDoc.manual.visit.properties["page"] == "manual")
         #expect(SystemsNavigation.page(for: URL(string: "https://manual.chappyasel.com/")!) == .manual)
-        #expect(SystemsNavigation.page(for: URL(string: "https://www.chappyasel.com/routine")!) == .site(URL(string: "https://www.chappyasel.com/routine")!))
+        #expect(SystemsNavigation.page(for: URL(string: "https://www.chappyasel.com/routine")!) == .routine)
+    }
+
+    /// The routine as page.tsx lays it out: Why So Early?, the two
+    /// timelines, the stacks under the supp-stacks prose (its tables are the
+    /// cards), then the other essays, folded, under the rail's short labels.
+    @MainActor @Test func routineReadsAsTheSite() throws {
+        let routine = try #require(DocumentStores.routine.data)
+        let doc = routine.asDocument
+        let manifest = SystemsManifest.shared.routine
+        let ids = doc.sections.map(\.id)
+        #expect(Array(ids.prefix(4)) == [manifest.whyEarly.id] + manifest.arms.map(\.id) + [manifest.suppStacks.id])
+        #expect(Array(ids.dropFirst(4)) == routine.otherRants.map(\.id))
+        #expect(!ids.dropFirst(4).contains(manifest.suppStacks.id))
+        let supp = try #require(doc.sections.first { $0.id == manifest.suppStacks.id })
+        #expect(!(supp.blocks ?? []).contains { if case .table = $0 { true } else { false } })
+        if case .timeline(let arc, let entries) = doc.sections[1].routine {
+            #expect(arc == "am")
+            #expect(entries.first?.time == routine.timeline.am.first?.time)
+        } else {
+            Issue.record("Morning isn't a timeline")
+        }
+        #expect(Set(DaylightDoc.routine.sectionsFolded) == Set(routine.otherRants.map(\.id)))
+        #expect(DaylightDoc.routine.tocLabels["sleep-duration"] == "Sleep")
+        let stack = [
+            RoutineData.Supplement(name: "a", link: nil, costPerDay: "$0.42", dosage: "", benefits: ""),
+            RoutineData.Supplement(name: "b", link: nil, costPerDay: "~$1.10", dosage: "", benefits: ""),
+            RoutineData.Supplement(name: "c", link: nil, costPerDay: "free", dosage: "", benefits: ""),
+        ]
+        #expect(RoutineData.costLabel(stack) == "$1.52/day total")
+        #expect(DaylightDoc.routine.visit.properties["page"] == "routine")
+        #expect(UIImage(named: Icon.bold("Sun")) != nil && UIImage(named: Icon.bold("MoonStars")) != nil)
     }
 }

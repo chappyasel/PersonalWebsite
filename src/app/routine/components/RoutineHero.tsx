@@ -4,6 +4,9 @@ import { SunHorizonIcon } from "@phosphor-icons/react/dist/ssr";
 import DaylightHeroMeta from "~/components/daylight/HeroMeta";
 import SkyHero from "~/components/daylight/SkyHero";
 import { NotionBlockRenderer } from "~/components/notion";
+import { SITE_PAGES } from "~/lib/site/pages";
+
+import { ROUTINE_PHONE_TITLE } from "../outline";
 
 export default function RoutineHero({
   intro,
@@ -24,10 +27,8 @@ export default function RoutineHero({
             className="shrink-0 text-[hsl(var(--dl-sky-ink))]"
           />
           <h1 className="dl-hero-title">
-            <span className="sm:hidden">Daily Routine</span>
-            <span className="hidden sm:inline">
-              Chappy&apos;s Core Daily Routine
-            </span>
+            <span className="sm:hidden">{ROUTINE_PHONE_TITLE}</span>
+            <span className="hidden sm:inline">{SITE_PAGES.routine.title}</span>
           </h1>
         </div>
 

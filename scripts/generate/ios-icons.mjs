@@ -47,6 +47,8 @@ const CONTROLS = [
   "BookOpenText", "Palette", "Notebook", "TextAlignLeft", "ArrowsClockwise",
   "BookmarkSimple", "List", "Hash", "GridNine", "SquaresFour", "Square",
   "ArrowsIn", "ArrowsOut", "Rows", "X", "SlidersHorizontal",
+  // The routine's supplement stacks (SupplementCards).
+  "Sun", "MoonStars",
   // Cover badges (BookCard) and the stats sheet.
   "BookOpen", "FileText", "Check", "CaretLeft", "CaretRight",
   // A book's menu (BookDetailContent, ReadNavigation, theme-toggle).

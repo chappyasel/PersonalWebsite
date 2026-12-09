@@ -18,6 +18,8 @@ struct SystemsView: View {
                         DaylightPageView(doc: .systems)
                     case .manual:
                         DaylightPageView(doc: .manual)
+                    case .routine:
+                        DaylightPageView(doc: .routine)
                     case .site(let url):
                         // The manual's link to the routine stays on this stack.
                         BookPageView(page: BooksPage(url: url, stack: .systems))
@@ -32,6 +34,7 @@ struct DaylightPageView: View {
     let doc: DaylightDoc
     @State private var systemsStore = SystemsStore.shared
     @State private var manualStore = DocumentStores.manual
+    @State private var routineStore = DocumentStores.routine
     @State private var navigation = SystemsNavigation.shared
     /// The status bar and nav bar's height over the page, which the sky
     /// reaches up behind.
@@ -47,6 +50,7 @@ struct DaylightPageView: View {
         switch doc {
         case .systems: systemsStore.data
         case .manual: manualStore.data?.asDocument
+        case .routine: routineStore.data?.asDocument
         }
     }
 
@@ -105,7 +109,11 @@ struct DaylightPageView: View {
         .toolbar {
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
             ToolbarItem(placement: .topBarTrailing) {
-                SectionsMenu(doc: doc, items: data.map(SystemsRules.toc) ?? [])
+                SectionsMenu(doc: doc, items: (data.map(SystemsRules.toc) ?? []).map { item in
+                    var item = item
+                    if let label = doc.tocLabels[item.id] { item.label = label }
+                    return item
+                })
             }
         }
         .task {
@@ -244,6 +252,8 @@ private struct SectionView: View {
                 Group {
                     if let layers = section.layers {
                         LayersView(layers: layers)
+                    } else if let routine = section.routine {
+                        RoutineSectionBody(content: routine, prose: section.blocks ?? []).padding(.top, 12)
                     } else {
                         // Only Systems' sections space their list rows out
                         // (SystemsSection passes relaxedLists); the manual's don't.

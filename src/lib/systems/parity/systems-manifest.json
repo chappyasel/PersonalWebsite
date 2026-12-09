@@ -42,6 +42,60 @@
       }
     }
   },
+  "routine": {
+    "title": "Chappy's Core Daily Routine",
+    "phoneTitle": "Daily Routine",
+    "shortTitle": "Core Daily Routine",
+    "path": "/routine",
+    "data": "/data/routine.json",
+    "heroGlyph": "SunHorizon",
+    "whyEarly": {
+      "id": "why-early",
+      "title": "Why So Early?",
+      "icon": "⏰"
+    },
+    "arms": [
+      {
+        "id": "morning",
+        "label": "Morning",
+        "arc": "am"
+      },
+      {
+        "id": "evening",
+        "label": "Evening",
+        "arc": "pm"
+      }
+    ],
+    "suppStacks": {
+      "id": "supp-stacks",
+      "title": "Supp Stacks",
+      "stacks": [
+        {
+          "label": "Morning Stack",
+          "glyph": "Sun",
+          "arc": "am"
+        },
+        {
+          "label": "Evening Stack",
+          "glyph": "MoonStars",
+          "arc": "pm"
+        }
+      ]
+    },
+    "rantLabels": {
+      "sinusoidal-vs-square-wave-alertness": "Alertness",
+      "caffeine": "Caffeine",
+      "sleep-duration": "Sleep",
+      "getting-back-on-track": "Recovery"
+    },
+    "rantsStartFolded": true,
+    "visit": {
+      "event": "deep_page_entered",
+      "properties": {
+        "page": "routine"
+      }
+    }
+  },
   "cards": {
     "title": "Personal Systems",
     "glyph": "Gear",
@@ -1154,6 +1208,54 @@
           28,
           10,
           32
+        ]
+      },
+      "dl-am-line": {
+        "light": [
+          36,
+          40,
+          62
+        ],
+        "dark": [
+          36,
+          35,
+          45
+        ]
+      },
+      "dl-am-chip": {
+        "light": [
+          38,
+          50,
+          55
+        ],
+        "dark": [
+          38,
+          45,
+          55
+        ]
+      },
+      "dl-pm-line": {
+        "light": [
+          228,
+          20,
+          64
+        ],
+        "dark": [
+          228,
+          22,
+          48
+        ]
+      },
+      "dl-pm-chip": {
+        "light": [
+          228,
+          35,
+          58
+        ],
+        "dark": [
+          228,
+          35,
+          60
         ]
       }
     }

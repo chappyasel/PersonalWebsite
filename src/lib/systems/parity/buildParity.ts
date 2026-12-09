@@ -47,6 +47,14 @@ import { SYSTEM_STATUS_DOT } from "~/components/notion/StatusDot";
 import { PRINT_MAX_HEIGHT, printWidth } from "~/components/notion/printSize";
 import { NIGHT } from "~/lib/og/daylight";
 import { MANUAL_PHONE_TITLE } from "~/app/manual/heroTitle";
+import {
+  RANTS_START_FOLDED,
+  RANT_LABELS,
+  ROUTINE_ARMS,
+  ROUTINE_PHONE_TITLE,
+  SUPP_STACKS,
+  WHY_EARLY,
+} from "~/app/routine/outline";
 import { shortTitleById } from "~/components/daylight/sectionTitles";
 import { classifyRun } from "~/components/notion/runs";
 import {
@@ -171,6 +179,11 @@ const DAYLIGHT_TOKENS = [
   "dl-arc2",
   "dl-mat",
   "dl-frame",
+  // The routine's timeline spines and dots.
+  "dl-am-line",
+  "dl-am-chip",
+  "dl-pm-line",
+  "dl-pm-chip",
 ] as const;
 
 /** A CSS colour as #rrggbbaa: hex as written, `hsl(h s% l%)`, or
@@ -257,6 +270,28 @@ export function buildManifest() {
       visit: {
         event: "deep_page_entered",
         properties: { page: deepPageForLocation("/manual", "www.chappyasel.com") },
+      },
+    },
+    /** The routine: its own sections around the synced document. */
+    routine: {
+      title: SITE_PAGES.routine.title,
+      phoneTitle: ROUTINE_PHONE_TITLE,
+      shortTitle: SITE_PAGES.routine.label,
+      path: SITE_PAGES.routine.path,
+      data: "/data/routine.json",
+      heroGlyph: glyphName(SITE_PAGE_GLYPH.routine.Icon),
+      whyEarly: WHY_EARLY,
+      arms: ROUTINE_ARMS.map((arm) => ({ ...arm })),
+      suppStacks: {
+        id: SUPP_STACKS.id,
+        title: SUPP_STACKS.title,
+        stacks: SUPP_STACKS.stacks.map((stack) => ({ ...stack })),
+      },
+      rantLabels: RANT_LABELS,
+      rantsStartFolded: RANTS_START_FOLDED,
+      visit: {
+        event: "deep_page_entered",
+        properties: { page: deepPageForLocation("/routine", "www.chappyasel.com") },
       },
     },
     /** The homepage's Personal Systems section, which the tab opens on. */

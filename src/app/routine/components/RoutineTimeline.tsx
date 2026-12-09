@@ -4,6 +4,7 @@ import type { BookLookup, TimelineEntry as TimelineEntryType } from "../types";
 
 import DaylightSection from "~/components/daylight/DaylightSection";
 
+import { ROUTINE_ARMS } from "../outline";
 import TimelineEntry from "./TimelineEntry";
 
 function TimelineSection({
@@ -49,20 +50,16 @@ export default function RoutineTimeline({
 }) {
   return (
     <div className="space-y-14">
-      <TimelineSection
-        id="morning"
-        label="Morning"
-        entries={am}
-        bookLookup={bookLookup}
-        arc="am"
-      />
-      <TimelineSection
-        id="evening"
-        label="Evening"
-        entries={pm}
-        bookLookup={bookLookup}
-        arc="pm"
-      />
+      {ROUTINE_ARMS.map((arm) => (
+        <TimelineSection
+          key={arm.id}
+          id={arm.id}
+          label={arm.label}
+          entries={arm.arc === "am" ? am : pm}
+          bookLookup={bookLookup}
+          arc={arm.arc}
+        />
+      ))}
     </div>
   );
 }

@@ -2,11 +2,12 @@ import Observation
 import SwiftUI
 
 /// A screen pushed on the Systems tab's stack, over the three document
-/// cards: a native Daylight document (Personal Systems, the manual), or a
-/// page live from the site (the routine, a book's page).
+/// cards: a native Daylight document (Personal Systems, the manual, the
+/// routine), or a page live from the site (a book's page).
 enum SystemsPage: Hashable {
     case systems
     case manual
+    case routine
     case site(URL)
 }
 
@@ -20,11 +21,13 @@ final class SystemsNavigation {
 
     let systems = DaylightFolds(doc: .systems, data: DaylightDoc.systems.data)
     let manual = DaylightFolds(doc: .manual, data: DaylightDoc.manual.data)
+    let routine = DaylightFolds(doc: .routine, data: DaylightDoc.routine.data)
 
     func folds(_ doc: DaylightDoc) -> DaylightFolds {
         switch doc {
         case .systems: systems
         case .manual: manual
+        case .routine: routine
         }
     }
 
@@ -66,13 +69,14 @@ final class SystemsNavigation {
         let host = url.host?.lowercased() ?? ""
         let first = url.path.lowercased().split(separator: "/").first
         if host.hasPrefix("manual.") || first == "manual" { return .manual }
-        return .site(url)
+        return .routine
     }
 
     private static func doc(of page: SystemsPage) -> DaylightDoc? {
         switch page {
         case .systems: .systems
         case .manual: .manual
+        case .routine: .routine
         case .site: nil
         }
     }
@@ -86,7 +90,7 @@ final class SystemsNavigation {
         switch card {
         case .systems: path = [.systems]
         case .manual: path = [.manual]
-        case .routine: path = [.site(SystemsCards.url(of: card))]
+        case .routine: path = [.routine]
         }
     }
 
