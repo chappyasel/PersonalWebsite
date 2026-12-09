@@ -247,9 +247,50 @@ export function getTagColor(tag: string): BadgeColors {
   );
 }
 
+/** The `--badge-*` values `globals.css` sets in each theme. */
+export const BADGE_THEMES = {
+  light: { saturation: 82, bgLightness: 87, fgLightness: 28 },
+  dark: { saturation: 82, bgLightness: 20, fgLightness: 87 },
+} as const;
+
+type Hsl = [hue: number, saturation: number, lightness: number];
+
+/**
+ * The tag badge's background and glyph colours in one theme, resolved
+ * from `getTagColor`'s rules, for the iOS app's parity vectors.
+ */
+export function getTagBadgeHsl(
+  tag: string,
+  theme: keyof typeof BADGE_THEMES,
+): { bg: Hsl; fg: Hsl } {
+  const config = tagConfig[tag] ?? {
+    hue: 0,
+    saturationAdjust: 0,
+    lightnessAdjust: 93,
+  };
+  const values = BADGE_THEMES[theme];
+  const s = config.saturationAdjust ?? values.saturation;
+  const bgL = config.lightnessAdjust ?? values.bgLightness;
+  const fgL =
+    config.lightnessAdjust !== undefined
+      ? Math.max(config.lightnessAdjust - 50, 20)
+      : values.fgLightness;
+  return { bg: [config.hue, s, bgL], fg: [config.hue, s, fgL] };
+}
+
 /**
  * Gets the icon component for a given tag
  */
 export function getTagIcon(tag: string): Icon {
   return tagIconMap[tag] ?? BookIcon;
+}
+
+/**
+ * The tag's Phosphor icon by name ("Compass"), for the iOS app's asset
+ * catalog and its parity vectors.
+ */
+export function getTagIconName(tag: string): string {
+  const name = getTagIcon(tag).displayName;
+  if (!name) throw new Error(`Tag icon for ${tag} has no display name`);
+  return name.replace(/Icon$/, "");
 }

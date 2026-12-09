@@ -129,6 +129,7 @@ private struct ShelfView: View {
     @State private var isVisible = false
     @State private var searching = false
     @Environment(\.scenePhase) private var scenePhase
+    @State private var showingTags = false
     private static let top = "shelf-top"
 
     /// The site's name for the shelf when the large title has room for it
@@ -177,7 +178,13 @@ private struct ShelfView: View {
                     Button { searching = true } label: {
                         Label("Search", image: Icon.bold("MagnifyingGlass"))
                     }
-                    if !store.zoomOut { filtersMenu }
+                    if !store.zoomOut {
+                        filtersMenu
+                            .popover(isPresented: $showingTags, arrowEdge: .top) {
+                                TagFilterList(store: store)
+                                    .presentationCompactAdaptation(.popover)
+                            }
+                    }
                     sortMenu
                     viewMenu
                 }
@@ -429,27 +436,11 @@ private struct ShelfView: View {
 
     private var filtersMenu: some View {
         Menu {
-            Menu {
-                Picker("Tag Order", selection: $store.tagSortMode) {
-                    ForEach(TagSortMode.allCases) { mode in
-                        Label(mode.label, image: mode.icon).tag(mode)
-                    }
-                }
-                .pickerStyle(.menu)
-                .menuActionDismissBehavior(.disabled)
-                ForEach(store.filterTags, id: \.tag) { item in
-                    Toggle(isOn: Binding(
-                        get: { store.filters.tags.contains(item.tag) },
-                        set: { on in
-                            if on != store.filters.tags.contains(item.tag) { store.filters.toggle(item.tag) }
-                        }
-                    )) {
-                        Text(item.count.map { "\(item.tag) \($0)" } ?? item.tag)
-                    }
-                    .menuActionDismissBehavior(.disabled)
-                }
-            } label: {
+            // The tags open as their own list, where each badge fits
+            // beside its count (`TagFilterList`).
+            Button { showingTags = true } label: {
                 Label(ShelfFilterWords.tags, image: Icon.bold("Tag"))
+                if !store.filters.tags.isEmpty { Text(store.filters.tags.joined(separator: ", ")) }
             }
             ForEach(ShelfSwitch.allCases) { toggle in
                 Toggle(isOn: Binding(

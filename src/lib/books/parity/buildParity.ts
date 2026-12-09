@@ -4,6 +4,22 @@
  * (`ios/ChappyTests`). Everything here is computed by the site's own
  * modules; `parity.test.ts` fails when the committed files drift from them.
  */
+import { computeReadingAnalytics } from "~/lib/books/analytics";
+import { bookCardPalette } from "~/lib/books/cardPalette";
+import {
+  COLOR_FAMILIES,
+  UNKNOWN_COLOR_LABEL,
+  coverColorLabel,
+} from "~/lib/books/coverColor";
+import {
+  defaultTagOrder,
+  getTagBadgeHsl,
+  getTagIconName,
+} from "~/lib/books/tagColors";
+
+import { yearHeatmapGrid } from "~/components/ui/yearHeatmapGrid";
+
+import fixture from "./fixture.json";
 import {
   CLEAR_FILTERS_LABEL,
   FILTERS_TITLE,
@@ -15,7 +31,10 @@ import {
   sortFilterTags,
   tagCountLabel,
 } from "~/app/books/lib/filters";
-import { PAGE_BUCKET_LABELS, RUNTIME_BUCKET_LABELS } from "~/app/books/lib/format";
+import {
+  PAGE_BUCKET_LABELS,
+  RUNTIME_BUCKET_LABELS,
+} from "~/app/books/lib/format";
 import {
   ALL_TIME_LABEL,
   DEFAULT_READING_METRIC,
@@ -72,17 +91,6 @@ import {
   resolveSort,
 } from "~/app/books/lib/sort";
 import { deepPageForLocation } from "~/app/components/AnalyticsRouteTracker";
-import { yearHeatmapGrid } from "~/components/ui/yearHeatmapGrid";
-import { computeReadingAnalytics } from "~/lib/books/analytics";
-import { bookCardPalette } from "~/lib/books/cardPalette";
-import {
-  COLOR_FAMILIES,
-  UNKNOWN_COLOR_LABEL,
-  coverColorLabel,
-} from "~/lib/books/coverColor";
-import { defaultTagOrder } from "~/lib/books/tagColors";
-
-import fixture from "./fixture.json";
 
 export type ParityBook = ShelfBook & {
   started: string | null;
@@ -301,7 +309,8 @@ const HEX_CASES = [
 ];
 
 const FORMAT_VALUES = [
-  0, 0.004, 0.125, 0.5, 0.995, 1, 2.25, 12.345, 99.99, 100, 100.5, 1234.5, 98765,
+  0, 0.004, 0.125, 0.5, 0.995, 1, 2.25, 12.345, 99.99, 100, 100.5, 1234.5,
+  98765,
 ];
 const AXIS_VALUES = [0, 5, 999, 1000, 1250, 12500];
 const OPACITY_HOURS = [-1, 0, 0.2, 0.5, 0.99, 1, 1.5, 2, 2.9, 3, 8];
@@ -333,7 +342,10 @@ function statsVectors() {
         forward: stepReadingScope(stats.years, scope, "forward"),
         stats: {
           ...stats,
-          points: stats.points.map((p) => ({ ...p, fraction: round(p.fraction) })),
+          points: stats.points.map((p) => ({
+            ...p,
+            fraction: round(p.fraction),
+          })),
           delta: stats.delta && { ...stats.delta, pct: round(stats.delta.pct) },
         },
         delta: readingDeltaText(stats),
@@ -443,6 +455,23 @@ export function buildVectors() {
           countLabel: tagCountLabel(tagStats.categoryBreakdown[tag] ?? 0),
         })),
       })),
+      // Every curated tag's badge icon and colours, plus the fallback for
+      // one the curated list lacks.
+      icons: Object.fromEntries(
+        [...defaultTagOrder, "Unlisted Tag"].map((tag) => [
+          tag,
+          getTagIconName(tag),
+        ]),
+      ),
+      badges: Object.fromEntries(
+        [...defaultTagOrder, "Unlisted Tag"].map((tag) => [
+          tag,
+          {
+            light: getTagBadgeHsl(tag, "light"),
+            dark: getTagBadgeHsl(tag, "dark"),
+          },
+        ]),
+      ),
     },
     url: {
       encode: URL_ENCODE_CASES.map((values) => ({

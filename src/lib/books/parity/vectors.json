@@ -2937,7 +2937,956 @@
           }
         ]
       }
-    ]
+    ],
+    "icons": {
+      "Business Strategy": "Compass",
+      "Business Operations": "Gear",
+      "Entrepreneurship": "RocketLaunch",
+      "Innovation": "Lightbulb",
+      "Leadership": "Crown",
+      "Management": "Briefcase",
+      "Information Technology": "HardDrives",
+      "Emerging Technology": "Circuitry",
+      "AI": "Sparkle",
+      "Futurism": "Binoculars",
+      "Pure Science": "Flask",
+      "Applied Science": "Wrench",
+      "Stats & data": "ChartLineUp",
+      "Physical Health": "Heart",
+      "Clinical Psychology": "Stethoscope",
+      "Cognitive Psychology": "Brain",
+      "Habits & Biases": "Repeat",
+      "Personal Growth": "Plant",
+      "Productivity": "CheckCircle",
+      "Personal Finance": "CurrencyDollar",
+      "Interpersonal": "Handshake",
+      "Philosophy": "Scroll",
+      "Happiness & Success": "Sun",
+      "Sociology": "UsersThree",
+      "Politics": "Gavel",
+      "Macroeconomics": "GlobeHemisphereWest",
+      "Microeconomics": "Storefront",
+      "Contemporary Issues": "Newspaper",
+      "History (Pre-WWII)": "Hourglass",
+      "History (Post-WWII)": "ClockCounterClockwise",
+      "Biographies": "IdentificationCard",
+      "Classical Literature": "Bookmarks",
+      "Contemporary Literature": "Book",
+      "Science Fiction": "Alien",
+      "Unlisted Tag": "Book"
+    },
+    "badges": {
+      "Business Strategy": {
+        "light": {
+          "bg": [
+            120,
+            82,
+            87
+          ],
+          "fg": [
+            120,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            120,
+            82,
+            20
+          ],
+          "fg": [
+            120,
+            82,
+            87
+          ]
+        }
+      },
+      "Business Operations": {
+        "light": {
+          "bg": [
+            120,
+            82,
+            87
+          ],
+          "fg": [
+            120,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            120,
+            82,
+            20
+          ],
+          "fg": [
+            120,
+            82,
+            87
+          ]
+        }
+      },
+      "Entrepreneurship": {
+        "light": {
+          "bg": [
+            120,
+            82,
+            87
+          ],
+          "fg": [
+            120,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            120,
+            82,
+            20
+          ],
+          "fg": [
+            120,
+            82,
+            87
+          ]
+        }
+      },
+      "Innovation": {
+        "light": {
+          "bg": [
+            120,
+            82,
+            87
+          ],
+          "fg": [
+            120,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            120,
+            82,
+            20
+          ],
+          "fg": [
+            120,
+            82,
+            87
+          ]
+        }
+      },
+      "Leadership": {
+        "light": {
+          "bg": [
+            120,
+            82,
+            87
+          ],
+          "fg": [
+            120,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            120,
+            82,
+            20
+          ],
+          "fg": [
+            120,
+            82,
+            87
+          ]
+        }
+      },
+      "Management": {
+        "light": {
+          "bg": [
+            120,
+            82,
+            87
+          ],
+          "fg": [
+            120,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            120,
+            82,
+            20
+          ],
+          "fg": [
+            120,
+            82,
+            87
+          ]
+        }
+      },
+      "Information Technology": {
+        "light": {
+          "bg": [
+            165,
+            82,
+            87
+          ],
+          "fg": [
+            165,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            165,
+            82,
+            20
+          ],
+          "fg": [
+            165,
+            82,
+            87
+          ]
+        }
+      },
+      "Emerging Technology": {
+        "light": {
+          "bg": [
+            165,
+            82,
+            87
+          ],
+          "fg": [
+            165,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            165,
+            82,
+            20
+          ],
+          "fg": [
+            165,
+            82,
+            87
+          ]
+        }
+      },
+      "AI": {
+        "light": {
+          "bg": [
+            165,
+            82,
+            87
+          ],
+          "fg": [
+            165,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            165,
+            82,
+            20
+          ],
+          "fg": [
+            165,
+            82,
+            87
+          ]
+        }
+      },
+      "Futurism": {
+        "light": {
+          "bg": [
+            165,
+            82,
+            87
+          ],
+          "fg": [
+            165,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            165,
+            82,
+            20
+          ],
+          "fg": [
+            165,
+            82,
+            87
+          ]
+        }
+      },
+      "Pure Science": {
+        "light": {
+          "bg": [
+            210,
+            82,
+            87
+          ],
+          "fg": [
+            210,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            210,
+            82,
+            20
+          ],
+          "fg": [
+            210,
+            82,
+            87
+          ]
+        }
+      },
+      "Applied Science": {
+        "light": {
+          "bg": [
+            210,
+            82,
+            87
+          ],
+          "fg": [
+            210,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            210,
+            82,
+            20
+          ],
+          "fg": [
+            210,
+            82,
+            87
+          ]
+        }
+      },
+      "Stats & data": {
+        "light": {
+          "bg": [
+            210,
+            82,
+            87
+          ],
+          "fg": [
+            210,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            210,
+            82,
+            20
+          ],
+          "fg": [
+            210,
+            82,
+            87
+          ]
+        }
+      },
+      "Physical Health": {
+        "light": {
+          "bg": [
+            210,
+            82,
+            87
+          ],
+          "fg": [
+            210,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            210,
+            82,
+            20
+          ],
+          "fg": [
+            210,
+            82,
+            87
+          ]
+        }
+      },
+      "Clinical Psychology": {
+        "light": {
+          "bg": [
+            255,
+            82,
+            87
+          ],
+          "fg": [
+            255,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            255,
+            82,
+            20
+          ],
+          "fg": [
+            255,
+            82,
+            87
+          ]
+        }
+      },
+      "Cognitive Psychology": {
+        "light": {
+          "bg": [
+            255,
+            82,
+            87
+          ],
+          "fg": [
+            255,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            255,
+            82,
+            20
+          ],
+          "fg": [
+            255,
+            82,
+            87
+          ]
+        }
+      },
+      "Habits & Biases": {
+        "light": {
+          "bg": [
+            255,
+            82,
+            87
+          ],
+          "fg": [
+            255,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            255,
+            82,
+            20
+          ],
+          "fg": [
+            255,
+            82,
+            87
+          ]
+        }
+      },
+      "Personal Growth": {
+        "light": {
+          "bg": [
+            300,
+            82,
+            87
+          ],
+          "fg": [
+            300,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            300,
+            82,
+            20
+          ],
+          "fg": [
+            300,
+            82,
+            87
+          ]
+        }
+      },
+      "Productivity": {
+        "light": {
+          "bg": [
+            300,
+            82,
+            87
+          ],
+          "fg": [
+            300,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            300,
+            82,
+            20
+          ],
+          "fg": [
+            300,
+            82,
+            87
+          ]
+        }
+      },
+      "Personal Finance": {
+        "light": {
+          "bg": [
+            300,
+            82,
+            87
+          ],
+          "fg": [
+            300,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            300,
+            82,
+            20
+          ],
+          "fg": [
+            300,
+            82,
+            87
+          ]
+        }
+      },
+      "Interpersonal": {
+        "light": {
+          "bg": [
+            345,
+            82,
+            87
+          ],
+          "fg": [
+            345,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            345,
+            82,
+            20
+          ],
+          "fg": [
+            345,
+            82,
+            87
+          ]
+        }
+      },
+      "Philosophy": {
+        "light": {
+          "bg": [
+            345,
+            82,
+            87
+          ],
+          "fg": [
+            345,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            345,
+            82,
+            20
+          ],
+          "fg": [
+            345,
+            82,
+            87
+          ]
+        }
+      },
+      "Happiness & Success": {
+        "light": {
+          "bg": [
+            345,
+            82,
+            87
+          ],
+          "fg": [
+            345,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            345,
+            82,
+            20
+          ],
+          "fg": [
+            345,
+            82,
+            87
+          ]
+        }
+      },
+      "Sociology": {
+        "light": {
+          "bg": [
+            30,
+            82,
+            87
+          ],
+          "fg": [
+            30,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            30,
+            82,
+            20
+          ],
+          "fg": [
+            30,
+            82,
+            87
+          ]
+        }
+      },
+      "Politics": {
+        "light": {
+          "bg": [
+            30,
+            82,
+            87
+          ],
+          "fg": [
+            30,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            30,
+            82,
+            20
+          ],
+          "fg": [
+            30,
+            82,
+            87
+          ]
+        }
+      },
+      "Macroeconomics": {
+        "light": {
+          "bg": [
+            30,
+            82,
+            87
+          ],
+          "fg": [
+            30,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            30,
+            82,
+            20
+          ],
+          "fg": [
+            30,
+            82,
+            87
+          ]
+        }
+      },
+      "Microeconomics": {
+        "light": {
+          "bg": [
+            30,
+            82,
+            87
+          ],
+          "fg": [
+            30,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            30,
+            82,
+            20
+          ],
+          "fg": [
+            30,
+            82,
+            87
+          ]
+        }
+      },
+      "Contemporary Issues": {
+        "light": {
+          "bg": [
+            30,
+            82,
+            87
+          ],
+          "fg": [
+            30,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            30,
+            82,
+            20
+          ],
+          "fg": [
+            30,
+            82,
+            87
+          ]
+        }
+      },
+      "History (Pre-WWII)": {
+        "light": {
+          "bg": [
+            0,
+            0,
+            87
+          ],
+          "fg": [
+            0,
+            0,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            0,
+            0,
+            20
+          ],
+          "fg": [
+            0,
+            0,
+            87
+          ]
+        }
+      },
+      "History (Post-WWII)": {
+        "light": {
+          "bg": [
+            0,
+            0,
+            87
+          ],
+          "fg": [
+            0,
+            0,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            0,
+            0,
+            20
+          ],
+          "fg": [
+            0,
+            0,
+            87
+          ]
+        }
+      },
+      "Biographies": {
+        "light": {
+          "bg": [
+            0,
+            0,
+            87
+          ],
+          "fg": [
+            0,
+            0,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            0,
+            0,
+            20
+          ],
+          "fg": [
+            0,
+            0,
+            87
+          ]
+        }
+      },
+      "Classical Literature": {
+        "light": {
+          "bg": [
+            60,
+            82,
+            87
+          ],
+          "fg": [
+            60,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            60,
+            82,
+            20
+          ],
+          "fg": [
+            60,
+            82,
+            87
+          ]
+        }
+      },
+      "Contemporary Literature": {
+        "light": {
+          "bg": [
+            60,
+            82,
+            87
+          ],
+          "fg": [
+            60,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            60,
+            82,
+            20
+          ],
+          "fg": [
+            60,
+            82,
+            87
+          ]
+        }
+      },
+      "Science Fiction": {
+        "light": {
+          "bg": [
+            60,
+            82,
+            87
+          ],
+          "fg": [
+            60,
+            82,
+            28
+          ]
+        },
+        "dark": {
+          "bg": [
+            60,
+            82,
+            20
+          ],
+          "fg": [
+            60,
+            82,
+            87
+          ]
+        }
+      },
+      "Unlisted Tag": {
+        "light": {
+          "bg": [
+            0,
+            0,
+            93
+          ],
+          "fg": [
+            0,
+            0,
+            43
+          ]
+        },
+        "dark": {
+          "bg": [
+            0,
+            0,
+            93
+          ],
+          "fg": [
+            0,
+            0,
+            43
+          ]
+        }
+      }
+    }
   },
   "url": {
     "encode": [
