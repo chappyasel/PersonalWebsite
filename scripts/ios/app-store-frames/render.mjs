@@ -4,6 +4,7 @@
 // the Daylight pages do.
 //
 // Usage: node scripts/ios/app-store-frames/render.mjs --raw <dir> --out <dir> [--only <id>]
+//   [--config <file>] (default: config.json beside this script)
 // Needs GeorgiaPro-SemiBold.ttf and GeorgiaPro-Regular.ttf in ~/Library/Fonts.
 // <dir> holds `<screen>.png`, or an xcresult attachment export whose
 // manifest.json names each file (AppStoreScreenshotsTests' names).
@@ -27,11 +28,14 @@ const { values: args } = parseArgs({
     raw: { type: "string" },
     out: { type: "string" },
     only: { type: "string" },
+    config: { type: "string" },
   },
 });
 if (!args.raw || !args.out) throw new Error("--raw and --out are required");
 
-const config = JSON.parse(readFileSync(join(here, "config.json"), "utf8"));
+const config = JSON.parse(
+  readFileSync(args.config ?? join(here, "config.json"), "utf8"),
+);
 // The night scene's lights, as src/lib/og/daylight.tsx NIGHT measures them.
 const NIGHT = config.night;
 const dataURL = (path) =>
@@ -123,9 +127,10 @@ function html(frame) {
 .caption { left: ${(width - text.width) / 2}px; top: ${text.top}px; width: ${text.width}px;
   text-align: center; color: #fff; }
 .title { font-family: Title; font-size: ${text.title}px; line-height: 1.08;
-  letter-spacing: -0.01em; }
+  letter-spacing: -0.01em; text-wrap: balance; }
 .subtitle { font-family: Subtitle; font-size: ${text.subtitle}px; line-height: 1.25;
-  margin-top: ${text.subtitle * 0.45}px; opacity: 0.86; }
+  margin-top: ${text.subtitle * 0.45}px; opacity: 0.86;
+  text-wrap: balance; }
 .device { left: 0; top: 0; width: ${width}px; height: ${height}px;
   filter: drop-shadow(0 ${30 * scale}px ${80 * scale}px rgb(0 0 0 / 0.35)); }
 .screen { ${box(screen)} overflow: hidden;

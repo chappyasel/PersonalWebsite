@@ -3,11 +3,28 @@
   "bezel": {
     "src": "frames/iphone-18-pro-max-dark.png",
     "mask": "frames/iphone-18-pro-max-mask.png",
-    "screen": { "x": 75, "y": 66, "width": 1320, "height": 2868 }
+    "screen": {
+      "x": 75,
+      "y": 66,
+      "width": 1320,
+      "height": 2868
+    }
   },
-  "layout": { "screenWidth": 1040, "screenTop": 610 },
-  "text": { "top": 168, "width": 1140, "title": 112, "subtitle": 56 },
-  "skyline": { "width": 3400, "left": -420, "bottom": 0 },
+  "layout": {
+    "screenWidth": 1040,
+    "screenTop": 610
+  },
+  "text": {
+    "top": 168,
+    "width": 1140,
+    "title": 104,
+    "subtitle": 56
+  },
+  "skyline": {
+    "width": 3400,
+    "left": -420,
+    "bottom": 0
+  },
   "skies": {
     "dawn": {
       "top": "#2e3e67",
@@ -59,43 +76,43 @@
       "id": "1",
       "screen": "1-shelf",
       "sky": "dawn",
-      "title": "The books I’ve read",
-      "subtitle": "With my notes on each one"
+      "title": "Notes on every book",
+      "subtitle": "Every book on the shelf, with notes on each"
     },
     {
       "id": "2",
       "screen": "2-book",
       "sky": "morning",
-      "title": "Every book’s notes",
-      "subtitle": "Saved on the phone, so they open offline"
+      "title": "Offline reading",
+      "subtitle": "Saved on the phone, ready without a signal"
     },
     {
       "id": "3",
       "screen": "5-stats",
       "sky": "midday",
-      "title": "Reading stats",
-      "subtitle": "Books, pages and hours by year"
+      "title": "Years of reading",
+      "subtitle": "Books, pages and hours, year by year"
     },
     {
       "id": "4",
       "screen": "6-search",
       "sky": "afternoon",
-      "title": "Search everything",
+      "title": "Search across it all",
       "subtitle": "Books, notes and pages in one place"
     },
     {
       "id": "5",
       "screen": "3-lifts",
       "sky": "dusk",
-      "title": "My training log",
-      "subtitle": "Records, charts and every workout"
+      "title": "Nine years of training",
+      "subtitle": "Every workout and set since 2017"
     },
     {
       "id": "6",
       "screen": "4-systems",
       "sky": "night",
-      "title": "How I run things",
-      "subtitle": "My operating manual, routine and systems"
+      "title": "How the days run",
+      "subtitle": "A manual, a routine and the systems behind them"
     }
   ]
 }
