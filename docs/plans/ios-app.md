@@ -553,7 +553,8 @@ In the repo:
 
 - `ios/Chappy/PrivacyInfo.xcprivacy`: no tracking; PostHog's product
   interaction, anonymous id and IP-derived coarse location for analytics;
-  the site's error reports; the name, email and phone /meet takes;
+  the site's error reports; what /meet takes (name, email, phone, LinkedIn
+  profile, note);
   UserDefaults under CA92.1. The widget calls no required-reason API, so it
   has no manifest.
 - www.chappyasel.com/privacy (`src/app/privacy/page.tsx`) says the same in

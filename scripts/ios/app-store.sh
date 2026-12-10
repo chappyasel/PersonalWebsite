@@ -11,10 +11,12 @@
 # condition out, so the Weight Log, its intents and the owner token are not
 # in the build (ios/Chappy/OwnerBuild.swift).
 #
-# Signing and upload use the Apple account signed in to Xcode on this Mac.
-# With an App Store Connect API key at
-# ~/.config/appstoreconnect/AuthKey_<ASC_KEY_ID>.p8 and ASC_KEY_ID and
-# ASC_ISSUER_ID set, they use the key instead.
+# Signing and upload use the team's App Store Connect API key, the one
+# Daybreak's TestFlight upload uses: ~/.appstoreconnect/private_keys/
+# AuthKey_<id>.p8 with the issuer in ~/.appstoreconnect/issuer_id. ASC_KEY_ID,
+# ASC_ISSUER_ID and ASC_KEY_PATH pick another key. Xcode on these Macs has no
+# Apple account signed in, so without a key the export finds no App Store
+# profiles.
 set -euo pipefail
 
 upload=false
@@ -28,6 +30,16 @@ done
 cache=$HOME/Library/Caches/chappy-app-store
 mkdir -p "$cache"
 
+# One run at a time: every run reuses the same source, archive and export.
+zmodload zsh/system
+: >> "$cache/lock"
+zsystem flock "$cache/lock"
+
+# The build number counts main's commits, so a shallow clone would number
+# lower than a build already uploaded.
+if [[ $(git rev-parse --is-shallow-repository) == true ]]; then
+  git fetch -q --unshallow origin
+fi
 git fetch -q origin main
 commit=$(git rev-parse FETCH_HEAD)
 number=$(git rev-list --count "$commit")
@@ -38,13 +50,28 @@ mkdir -p "$cache/src"
 # project.yml reads JSON from src/lib and public/data.
 git archive "$commit" ios src/lib public/data | tar x -C "$cache/src"
 
-auth=()
-if [[ -n ${ASC_KEY_ID:-} && -n ${ASC_ISSUER_ID:-} ]]; then
-  key=$HOME/.config/appstoreconnect/AuthKey_${ASC_KEY_ID}.p8
-  [[ -r $key ]] || { print -u2 "No API key at $key"; exit 1; }
-  auth=(-authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID"
-    -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+keys=$HOME/.appstoreconnect
+key_path=${ASC_KEY_PATH:-}
+if [[ -z $key_path ]]; then
+  if [[ -n ${ASC_KEY_ID:-} ]]; then
+    key_path=$keys/private_keys/AuthKey_${ASC_KEY_ID}.p8
+  else
+    found=("$keys"/private_keys/AuthKey_*.p8(N))
+    (( ${#found} == 1 )) || {
+      print -u2 "Expected one key in $keys/private_keys, found ${#found}; set ASC_KEY_ID"
+      exit 1
+    }
+    key_path=${found[1]}
+  fi
 fi
+key_id=${ASC_KEY_ID:-${${key_path:t:r}#AuthKey_}}
+issuer=${ASC_ISSUER_ID:-$(tr -d '[:space:]' < "$keys/issuer_id" 2>/dev/null || true)}
+[[ -r $key_path && -n $issuer ]] || {
+  print -u2 "No App Store Connect key: need $key_path and an issuer in $keys/issuer_id"
+  exit 1
+}
+auth=(-authenticationKeyPath "$key_path" -authenticationKeyID "$key_id"
+  -authenticationKeyIssuerID "$issuer")
 
 cd "$cache/src/ios"
 xcodegen generate -q

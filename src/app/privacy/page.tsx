@@ -35,11 +35,12 @@ export default function PrivacyPage() {
         <p>
           The site and the app count visits with PostHog: which sections you
           open, which search results you pick, and which links you follow. What
-          you type into search isn&apos;t sent. Each browser or app install gets
-          a random ID so repeat visits count once. PostHog estimates a rough
-          location, such as a city, from your IP address. The site removes query
-          strings from the addresses it reports, and it records no sessions,
-          keystrokes or screen recordings.
+          you type into search goes to the site&apos;s server to find results,
+          and never to PostHog. Each browser or app install gets a random ID so
+          repeat visits count once. PostHog estimates a rough location, such as
+          a city, from your IP address. The site removes query strings from the
+          addresses it reports, and it records no sessions, keystrokes or screen
+          recordings.
         </p>
       </Section>
 
@@ -63,6 +64,14 @@ export default function PrivacyPage() {
         <p>
           Vercel hosts the site and keeps standard request logs, such as IP
           address and browser, for a short time.
+        </p>
+      </Section>
+
+      <Section title="How long I keep it">
+        <p>
+          PostHog keeps analytics and error reports until they age out of its
+          retention period, and I delete them sooner when asked. Booking details
+          stay with the meeting on my calendar until I delete the event.
         </p>
       </Section>
 
