@@ -390,6 +390,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         if isBook { content.addUserScript(BookChrome.rise) }
         content.addUserScript(TextSize.script)
         if let font = SiteFont.script { content.addUserScript(font) }
+        content.addUserScript(AnalyticsSetting.script)
         content.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         content.add(self, contentWorld: .defaultClient, name: BookLinks.handler)
         webView.navigationDelegate = self

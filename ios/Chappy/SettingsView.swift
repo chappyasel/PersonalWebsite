@@ -122,7 +122,7 @@ struct SettingsView: View {
 
     private func setShareAnalytics(_ value: Bool) {
         shareAnalytics = value
-        Task { await AnalyticsSetting.set(value) }
+        AnalyticsSetting.set(value)
     }
 
     private func setTiltToLook(_ value: Bool) {

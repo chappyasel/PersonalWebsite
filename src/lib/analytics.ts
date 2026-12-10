@@ -520,8 +520,19 @@ export function analyticsOptedOut(cookie: string): boolean {
     .some((part) => part.trim() === `${ANALYTICS_OPT_OUT_COOKIE}=1`);
 }
 
+/** The iPhone app also marks each page from its saved choice before the
+ * site's scripts run, in case its cookie isn't back yet. */
+declare global {
+  interface Window {
+    __chappyNoAnalytics?: boolean;
+  }
+}
+
 function optedOut(): boolean {
-  return typeof document !== "undefined" && analyticsOptedOut(document.cookie);
+  if (typeof window === "undefined") return false;
+  return (
+    window.__chappyNoAnalytics === true || analyticsOptedOut(document.cookie)
+  );
 }
 
 let initialization: Promise<PostHog | null> | null = null;

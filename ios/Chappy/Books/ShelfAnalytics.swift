@@ -72,6 +72,8 @@ enum ShelfAnalytics {
         #endif
         Task {
             let id = await distinctID()
+            // Turned off while the id was read.
+            guard AnalyticsSetting.isEnabled else { return }
             let body = payload(event: event, properties: properties, distinctID: id, now: Date(), page: page)
             guard let data = try? JSONSerialization.data(withJSONObject: body) else { return }
             var request = URLRequest(url: host)

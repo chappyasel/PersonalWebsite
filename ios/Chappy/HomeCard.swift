@@ -107,6 +107,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         config.userContentController.addUserScript(SiteHaptics.script)
         config.userContentController.addUserScript(HomeCardView.bleedScript)
         if let font = SiteFont.script { config.userContentController.addUserScript(font) }
+        config.userContentController.addUserScript(AnalyticsSetting.script)
         config.userContentController.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         content.navigationDelegate = self
         content.uiDelegate = self
