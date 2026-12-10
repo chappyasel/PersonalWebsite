@@ -78,7 +78,7 @@ sign-off is recorded separately rather than invented by a headless test.
 | `about:lamp-shade`         | Desk-lamp shade crown  | `[-0.6848, -0.2193, -0.0106]` | `[-0.2812, 0.9166, -0.2842]` | `id: egg:lamp:0`                 | `desk-lamp-0` |    `0.12` |
 | `about:tj-medallion-rim`   | TJ medallion top rim   | `[-0.2400, -0.5890, -0.0800]` | `[0, 1, 0]`                  | `id: grab:tj-medallion:about`    | —             |    `0.12` |
 | `about:other-minds-top`    | Frontmost reading book | `[0.6900, -0.3470, 0.1500]`   | `[0, 1, 0]`                  | `id: grab:reading:other-minds`   | —             |    `0.12` |
-| `about:family-frame-top`   | Family frame top edge  | `[0.4348, 0.3476, 0.0869]`    | `[0.0245, 0.9961, -0.0848]`  | `id: grab:photo:about-family-v8` | —             |    `0.12` |
+| `about:palms-frame-top`    | Palms frame top edge   | `[0.4351, 0.3739, 0.0858]`    | `[0.0245, 0.9961, -0.0848]`  | `id: grab:photo:about-profile-palms-v8` | —             |    `0.12` |
 
 ## Books — unit 1
 

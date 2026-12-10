@@ -4529,7 +4529,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/aboutBootComposition.ts",
-      "sha256": "75945f733339e89bb89da18d1aafb623548bccda892d3c20334c41201755e64d",
+      "sha256": "9a191632313c2c25650318a905d1b2e43a39bfbe163b6a67edd0f4cff0a5d0aa",
       "archivedSha256": "3f05393dda29074c5872ba6352e5cb4fdf65dec450dd63e399cf79dc044ff67a"
     },
     {
@@ -4559,7 +4559,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/aboutScenePose.ts",
-      "sha256": "3e3042138ead50ab2cd851076777b57d3d8ed702716bba70481b27e36994e8a1",
+      "sha256": "edd98e6cc5f991ed0375e2da9db72149e79916c766d5ca5cbcd9817e8ae64c00",
       "archivedSha256": "595f21689a69fbaee522dd0eded9084704abd2997b9033a1830c3546da1ff374"
     },
     {
@@ -5194,7 +5194,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/unitShelfLayout.ts",
-      "sha256": "6d21f6b1940e7580e5d866bf75e36f720d9b716486897a2b7d95d7a30dd91691",
+      "sha256": "4968a5492cb33bf22d643caff8fd13bcadb88820ad6dcd796ec3d2319c6d8a15",
       "archivedSha256": "f2972461f1f4b817dcdbccd613cb6914e374bed34d457444f467a1ef54795965"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "688772cd29c1b5c3a92b7f038ddc5fbb70859532822b5f6481701c7707df3a70",
+  "sourceFingerprint": "0c1130dc727579fb03369a5f1189de72d868121d0838fa9fadcd2bcf43c826ad",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -5947,6 +5947,28 @@
           "path": "src/app/components/stacks/scene/units/unitShelfLayout.ts",
           "previousSha256": "42f98d457f648e1b21f516772bd31e0a6858422e38c4d76a78779029f4565c4f",
           "sha256": "6d21f6b1940e7580e5d866bf75e36f720d9b716486897a2b7d95d7a30dd91691"
+        }
+      ]
+    },
+    {
+      "reason": "About shelf only: the palms and family frames swap spots at 10% larger, the beach portrait lies flat in front of the large portrait, and the Owner's layout-editor pass moves the four prints; no drawn shelf changes",
+      "previousFingerprint": "688772cd29c1b5c3a92b7f038ddc5fbb70859532822b5f6481701c7707df3a70",
+      "sourceFingerprint": "0c1130dc727579fb03369a5f1189de72d868121d0838fa9fadcd2bcf43c826ad",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/aboutBootComposition.ts",
+          "previousSha256": "75945f733339e89bb89da18d1aafb623548bccda892d3c20334c41201755e64d",
+          "sha256": "9a191632313c2c25650318a905d1b2e43a39bfbe163b6a67edd0f4cff0a5d0aa"
+        },
+        {
+          "path": "src/app/components/stacks/scene/aboutScenePose.ts",
+          "previousSha256": "3e3042138ead50ab2cd851076777b57d3d8ed702716bba70481b27e36994e8a1",
+          "sha256": "edd98e6cc5f991ed0375e2da9db72149e79916c766d5ca5cbcd9817e8ae64c00"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/unitShelfLayout.ts",
+          "previousSha256": "6d21f6b1940e7580e5d866bf75e36f720d9b716486897a2b7d95d7a30dd91691",
+          "sha256": "4968a5492cb33bf22d643caff8fd13bcadb88820ad6dcd796ec3d2319c6d8a15"
         }
       ]
     }

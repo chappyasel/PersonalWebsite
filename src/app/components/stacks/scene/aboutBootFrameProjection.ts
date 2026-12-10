@@ -1,4 +1,9 @@
-import { ABOUT_PHOTO_POSES, type AboutEuler } from "./aboutScenePose";
+import {
+  ABOUT_PHOTO_POSES,
+  ABOUT_STANDING_FRAME_IMAGE,
+  type AboutEuler,
+  aboutLeaningFrameSeat,
+} from "./aboutScenePose";
 import {
   DESK_FRAME_MAT_INSET,
   deskFrameHeight,
@@ -10,9 +15,8 @@ import {
   PORTRAIT_IMAGE,
   PORTRAIT_MAT_SIZE,
 } from "./portraitFrameGeometry";
-import { REVIEWED_SHELF_LAYOUT } from "./units/unitShelfLayout";
 
-export type AboutBootFrameId = "portrait" | "family-frame" | "profile-frame";
+export type AboutBootFrameId = "portrait" | "palms-frame" | "family-frame";
 export type AboutBootPoint = readonly [number, number];
 export type AboutBootQuad = readonly [
   AboutBootPoint,
@@ -115,42 +119,24 @@ export function aboutBootFrameProjection(
     };
   }
 
-  if (id === "family-frame") {
-    const width = 0.264 * (769 / 1024);
-    const height = 0.264;
-    const chain: readonly Transform3[] = [
-      {
-        position: [0, deskFrameHeight(height) / 2, 0],
-        rotation: ABOUT_PHOTO_POSES.family.rotation,
-      },
-    ];
-    return {
-      outer: plane(
-        deskFrameWidth(width),
-        deskFrameHeight(height),
-        -0.001,
-        chain,
-      ),
-      mat: plane(
-        width + DESK_FRAME_MAT_INSET * 2,
-        height + DESK_FRAME_MAT_INSET * 2,
-        -0.0008,
-        chain,
-      ),
-      image: plane(width, height, 0.001, chain),
-    };
-  }
-
-  const width = 0.18;
-  const height = 0.24;
-  const chain: readonly Transform3[] = [
-    {
-      position: [0, REVIEWED_SHELF_LAYOUT.about.profileSeat, 0],
-      rotation: ABOUT_PHOTO_POSES.profile.rotation,
-    },
-  ];
+  const { width, height } = ABOUT_STANDING_FRAME_IMAGE;
+  const frameHeight = deskFrameHeight(height);
+  const chain: readonly Transform3[] =
+    id === "palms-frame"
+      ? [
+          {
+            position: [0, frameHeight / 2, 0],
+            rotation: ABOUT_PHOTO_POSES.palms.rotation,
+          },
+        ]
+      : [
+          {
+            position: [0, aboutLeaningFrameSeat(frameHeight), 0],
+            rotation: ABOUT_PHOTO_POSES.family.rotation,
+          },
+        ];
   return {
-    outer: plane(deskFrameWidth(width), deskFrameHeight(height), -0.001, chain),
+    outer: plane(deskFrameWidth(width), frameHeight, -0.001, chain),
     mat: plane(
       width + DESK_FRAME_MAT_INSET * 2,
       height + DESK_FRAME_MAT_INSET * 2,

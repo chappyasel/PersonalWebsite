@@ -1,6 +1,10 @@
 import { ABOUT_BOOT_LANDMARKS } from "../aboutBootComposition";
 import { ABOUT_ROLES, ABOUT_ROLE_ICON_SIZE } from "../aboutRoleIcons";
-import { ABOUT_PHOTO_POSES, ABOUT_TOP_LANDMARK_Z } from "../aboutScenePose";
+import {
+  ABOUT_PHOTO_POSES,
+  ABOUT_TOP_LANDMARK_Z,
+  aboutLeaningFrameSeat,
+} from "../aboutScenePose";
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -132,11 +136,11 @@ describe("About shelf throwable props", () => {
     expect(photo).toContain("<FlatPrint");
     expect(photo).not.toContain("<DeskFrame");
     expect(photo).toContain('ABOUT_TOP_LANDMARK_Z["collective-frame"]');
-    expect(ABOUT_TOP_LANDMARK_Z["collective-frame"]).toBe(0.2381);
+    expect(ABOUT_TOP_LANDMARK_Z["collective-frame"]).toBe(0.217);
     expect(photo).toContain('name={aboutLandmarkNodeName("collective-frame")}');
   });
 
-  it("lifts and opens only the three face-up photos", () => {
+  it("lifts and opens only the four face-up photos", () => {
     const start = source.indexOf("function LoosePhoto");
     const end = source.indexOf("function ReadingStack", start);
     const loosePhoto = source.slice(start, end);
@@ -151,44 +155,44 @@ describe("About shelf throwable props", () => {
     expect(loosePhoto).toContain("stableHoverTarget={hingeOnHover}");
     expect(source).toContain("const ABOUT_TOP_PHOTO_HOVER_ANGLE = Math.PI / 3");
     expect(source).toContain("const ABOUT_TOP_PHOTO_HOVER_LIFT = 0.025");
-    expect(topShelf.match(/hingeOnHover/g)).toHaveLength(3);
-    expect(topShelf.match(/<FlatPrint/g)).toHaveLength(3);
+    expect(topShelf.match(/hingeOnHover/g)).toHaveLength(4);
+    expect(topShelf.match(/<FlatPrint/g)).toHaveLength(4);
   });
 
   it("keeps the three standing frames in their authored poses", () => {
-    expect(source).toContain("seat={deskFrameHeight(0.264) / 2}");
-    // Family frame: the 2026-08-22 layout-editor placement, the editor's
-    // carrier rotation composed onto the earlier authored tilt, then the
-    // 2026-09-06 carrier roll composed on again.
+    expect(source).toContain(
+      "seat={deskFrameHeight(ABOUT_STANDING_FRAME_IMAGE.height) / 2}",
+    );
+    // Palms frame: the family frame's 2026-08-22 layout-editor placement,
+    // the editor's carrier rotation composed onto the earlier authored tilt,
+    // then the 2026-09-06 carrier roll composed on again.
+    expect(source).toContain(
+      "rotation={[...ABOUT_PHOTO_POSES.palms.rotation]}",
+    );
+    expect(ABOUT_PHOTO_POSES.palms.rotation).toEqual([
+      -0.1531, -0.2628, -0.0277,
+    ]);
+    // Family frame: the beach portrait's former lean into the large plant.
+    expect(source).toContain("seat={aboutLeaningFrameSeat(");
+    expect(aboutLeaningFrameSeat(0.288)).toBeCloseTo(0.133, 3);
     expect(source).toContain(
       "rotation={[...ABOUT_PHOTO_POSES.family.rotation]}",
     );
-    expect(ABOUT_PHOTO_POSES.family.rotation).toEqual([
-      -0.1531, -0.2628, -0.0277,
-    ]);
-    expect(source).toContain("seat={REVIEWED_SHELF_LAYOUT.about.profileSeat}");
-    expect(source).toContain(
-      "rotation={[...ABOUT_PHOTO_POSES.profile.rotation]}",
-    );
-    expect(ABOUT_PHOTO_POSES.profile.rotation).toEqual([
-      -Math.PI / 6,
-      -0.08,
-      0,
-    ]);
+    expect(ABOUT_PHOTO_POSES.family.rotation).toEqual([-Math.PI / 6, -0.08, 0]);
     expect(source).not.toContain('shelfPose="flat"');
   });
 
   it("aligns the smaller standing frames with the large portrait", () => {
+    expect(source).toContain("ABOUT_PHOTO_POSES.palms.baseZ");
     expect(source).toContain("ABOUT_PHOTO_POSES.family.baseZ");
-    expect(source).toContain("ABOUT_PHOTO_POSES.profile.baseZ");
-    expect(ABOUT_PHOTO_POSES.family.baseZ).toBe(0);
-    expect(ABOUT_PHOTO_POSES.profile.baseZ).toBe(-0.045);
+    expect(ABOUT_PHOTO_POSES.palms.baseZ).toBe(0);
+    expect(ABOUT_PHOTO_POSES.family.baseZ).toBe(-0.045);
   });
 
   it("swaps the Arch and Collective frame positions", () => {
-    // 2026-09-06 layout-editor pass: both prints nudged toward the portrait.
-    expect(ABOUT_BOOT_LANDMARKS["collective-frame"].x).toBe(0.7978);
-    expect(REVIEWED_SHELF_LAYOUT.about.archPrintX).toBe(-0.6993);
+    // 2026-09-06 and 2026-12-10 layout-editor passes: both prints nudged toward the portrait.
+    expect(ABOUT_BOOT_LANDMARKS["collective-frame"].x).toBe(0.8357);
+    expect(REVIEWED_SHELF_LAYOUT.about.archPrintX).toBe(-0.7427);
   });
 
   it("limits reading-book hover presentation to the authored shelf pose", () => {
@@ -295,13 +299,13 @@ describe("About shelf throwable props", () => {
     // front edge by a different amount; the x's live in the landmark table
     // and REVIEWED_SHELF_LAYOUT.about.
     expect(source).toContain('ABOUT_TOP_LANDMARK_Z["collective-frame"]');
-    expect(ABOUT_TOP_LANDMARK_Z["collective-frame"]).toBe(0.2381);
+    expect(ABOUT_TOP_LANDMARK_Z["collective-frame"]).toBe(0.217);
     expect(source).toContain(
-      "base={[REVIEWED_SHELF_LAYOUT.about.speakingPrintX, 0, 0.239]}",
+      "base={[REVIEWED_SHELF_LAYOUT.about.speakingPrintX, 0, 0.2163]}",
     );
     expect(source).toContain(
-      "base={[REVIEWED_SHELF_LAYOUT.about.archPrintX, 0, 0.2345]}",
+      "base={[REVIEWED_SHELF_LAYOUT.about.archPrintX, 0, 0.2209]}",
     );
-    expect(REVIEWED_SHELF_LAYOUT.about.speakingPrintX).toBe(0.274);
+    expect(REVIEWED_SHELF_LAYOUT.about.speakingPrintX).toBe(0.2549);
   });
 });

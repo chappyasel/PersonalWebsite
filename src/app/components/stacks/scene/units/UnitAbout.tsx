@@ -50,7 +50,9 @@ import {
   ABOUT_LOWER_LANDMARK_Z,
   ABOUT_MODEL_POSES,
   ABOUT_PHOTO_POSES,
+  ABOUT_STANDING_FRAME_IMAGE,
   ABOUT_TOP_LANDMARK_Z,
+  aboutLeaningFrameSeat,
 } from "../aboutScenePose";
 import {
   ABOUT_GLOBE_MAP,
@@ -108,8 +110,6 @@ import { type UnitProps } from "./types";
 import { REVIEWED_SHELF_LAYOUT } from "./unitShelfLayout";
 
 export const PORTRAIT_SRC = "/images/about/profile.jpg";
-const PALMS_FRAME_HEIGHT =
-  REVIEWED_SHELF_LAYOUT.about.palmsFrameWidth * (1024 / 768);
 const ABOUT_TOP_PHOTO_HOVER_ANGLE = Math.PI / 3;
 const ABOUT_TOP_PHOTO_HOVER_LIFT = 0.025;
 const ABOUT_ROLE_HOVER_ANGLE = -Math.PI / 6;
@@ -951,8 +951,8 @@ export default function UnitAbout({
             0,
             ABOUT_TOP_LANDMARK_Z["collective-frame"],
           ]}
-          // Owner placement via the scene layout editor, 2026-09-06.
-          rotation={[0, 0.1765, 0]}
+          // Owner placement via the scene layout editor, 2026-12-10.
+          rotation={[0, -0.2932, 0]}
           facingRotation={[Math.PI / 2, 0, 0]}
           hingeOnHover
           width={0.3072}
@@ -1012,48 +1012,25 @@ export default function UnitAbout({
           unitIndex={index}
           palette={palette}
           id="about-profile-palms-v8"
-          layoutLabel="About · Palms portrait"
+          layoutLabel="About · Palms frame"
           base={[
-            REVIEWED_SHELF_LAYOUT.about.palmsFrameX,
+            ABOUT_BOOT_LANDMARKS["palms-frame"].x,
             0,
-            REVIEWED_SHELF_LAYOUT.about.palmsFrameZ,
+            ABOUT_PHOTO_POSES.palms.baseZ,
           ]}
-          seat={deskFrameHeight(PALMS_FRAME_HEIGHT) / 2}
-          rotation={[-0.15, -0.1, 0]}
-          width={REVIEWED_SHELF_LAYOUT.about.palmsFrameWidth}
+          seat={deskFrameHeight(ABOUT_STANDING_FRAME_IMAGE.height) / 2}
+          // The family frame's 2026-08-22 layout-editor pose, which the palms
+          // portrait took over on 2026-12-10.
+          rotation={[...ABOUT_PHOTO_POSES.palms.rotation]}
+          width={ABOUT_STANDING_FRAME_IMAGE.width}
         >
-          <DeskFrame
-            src="/images/stacks/v8/about-profile-palms.webp"
-            palette={palette}
-            textured={textured}
-            width={REVIEWED_SHELF_LAYOUT.about.palmsFrameWidth}
-            height={PALMS_FRAME_HEIGHT}
-          />
-        </LoosePhoto>
-
-        <LoosePhoto
-          unitIndex={index}
-          palette={palette}
-          id="about-family-v8"
-          layoutLabel="About · Family frame"
-          base={[
-            ABOUT_BOOT_LANDMARKS["family-frame"].x,
-            0,
-            ABOUT_PHOTO_POSES.family.baseZ,
-          ]}
-          seat={deskFrameHeight(0.264) / 2}
-          // Owner placement via the scene layout editor, 2026-08-22: the
-          // editor's carrier rotation composed onto the old authored tilt.
-          rotation={[...ABOUT_PHOTO_POSES.family.rotation]}
-          width={0.264 * (769 / 1024)}
-        >
-          <group name={aboutLandmarkNodeName("family-frame")}>
+          <group name={aboutLandmarkNodeName("palms-frame")}>
             <DeskFrame
-              src="/images/stacks/v8/about-family.webp"
+              src="/images/stacks/v8/about-profile-palms.webp"
               palette={palette}
               textured={textured}
-              width={0.264 * (769 / 1024)}
-              height={0.264}
+              width={ABOUT_STANDING_FRAME_IMAGE.width}
+              height={ABOUT_STANDING_FRAME_IMAGE.height}
             />
           </group>
         </LoosePhoto>
@@ -1063,9 +1040,9 @@ export default function UnitAbout({
           palette={palette}
           id="about-speaking-candid-v8"
           layoutLabel="About · Speaking print"
-          base={[REVIEWED_SHELF_LAYOUT.about.speakingPrintX, 0, 0.239]}
-          // Owner placement via the scene layout editor, 2026-09-06.
-          rotation={[0, -0.2654, 0]}
+          base={[REVIEWED_SHELF_LAYOUT.about.speakingPrintX, 0, 0.2163]}
+          // Owner placement via the scene layout editor, 2026-12-10.
+          rotation={[0, 0.1985, 0]}
           facingRotation={[Math.PI / 2, 0, 0]}
           hingeOnHover
           width={0.306}
@@ -1108,7 +1085,7 @@ export default function UnitAbout({
           palette={palette}
           id="about-delicate-arch-v8"
           layoutLabel="About · Arch print"
-          base={[REVIEWED_SHELF_LAYOUT.about.archPrintX, 0, 0.2345]}
+          base={[REVIEWED_SHELF_LAYOUT.about.archPrintX, 0, 0.2209]}
           // Owner placement via the scene layout editor, 2026-09-06.
           rotation={[0, 0.2202, 0]}
           facingRotation={[Math.PI / 2, 0, 0]}
@@ -1131,26 +1108,53 @@ export default function UnitAbout({
         <LoosePhoto
           unitIndex={index}
           palette={palette}
-          id="about-profile-full-v8"
-          layoutLabel="About · Profile frame"
+          id="about-family-v8"
+          layoutLabel="About · Family frame"
           base={[
-            ABOUT_BOOT_LANDMARKS["profile-frame"].x,
+            ABOUT_BOOT_LANDMARKS["family-frame"].x,
             0,
-            ABOUT_PHOTO_POSES.profile.baseZ,
+            ABOUT_PHOTO_POSES.family.baseZ,
           ]}
-          seat={REVIEWED_SHELF_LAYOUT.about.profileSeat}
-          rotation={[...ABOUT_PHOTO_POSES.profile.rotation]}
-          width={0.18}
+          seat={aboutLeaningFrameSeat(
+            deskFrameHeight(ABOUT_STANDING_FRAME_IMAGE.height),
+          )}
+          rotation={[...ABOUT_PHOTO_POSES.family.rotation]}
+          width={ABOUT_STANDING_FRAME_IMAGE.width}
         >
-          <group name={aboutLandmarkNodeName("profile-frame")}>
+          <group name={aboutLandmarkNodeName("family-frame")}>
             <DeskFrame
-              src="/images/stacks/v8/about-profile-full.webp"
+              src="/images/stacks/v8/about-family.webp"
               palette={palette}
               textured={textured}
-              width={0.18}
-              height={0.24}
+              width={ABOUT_STANDING_FRAME_IMAGE.width}
+              height={ABOUT_STANDING_FRAME_IMAGE.height}
             />
           </group>
+        </LoosePhoto>
+
+        <LoosePhoto
+          unitIndex={index}
+          palette={palette}
+          id="about-profile-full-v8"
+          layoutLabel="About · Beach print"
+          base={[
+            REVIEWED_SHELF_LAYOUT.about.profilePrintX,
+            0,
+            REVIEWED_SHELF_LAYOUT.about.profilePrintZ,
+          ]}
+          // Owner placement via the scene layout editor, 2026-12-10.
+          rotation={[0, -0.256, 0]}
+          facingRotation={[Math.PI / 2, 0, 0]}
+          hingeOnHover
+          width={REVIEWED_SHELF_LAYOUT.about.profilePrintWidth}
+        >
+          <FlatPrint
+            src="/images/stacks/v8/about-profile-full.webp"
+            palette={palette}
+            textured={textured}
+            width={REVIEWED_SHELF_LAYOUT.about.profilePrintWidth}
+            height={REVIEWED_SHELF_LAYOUT.about.profilePrintWidth * (4 / 3)}
+          />
         </LoosePhoto>
 
         <Grabbable

@@ -36,11 +36,14 @@ export const ABOUT_LANDMARK_X = {
   globe: -1.0875,
   succulent: -0.7489,
   portrait: -0.1643,
-  // Moved right from 0.48 on 2026-12-10 to make room for the palms portrait.
-  "family-frame": 0.58,
+  // 2026-12-10, Owner's call: the palms portrait took the family frame's
+  // spot, and the family frame took the beach portrait's spot at the right
+  // end. The beach portrait now lies flat in front of the large portrait.
+  "palms-frame": 0.48,
   cactus: 0.686,
-  "collective-frame": 0.7978,
-  "profile-frame": 1.032,
+  // Owner placement via the scene layout editor, 2026-12-10.
+  "collective-frame": 0.8357,
+  "family-frame": 1.032,
   "large-plant": 1.18,
   "desk-lamp": -1.186,
   "ai-collective": -0.8475,
@@ -116,20 +119,40 @@ export const ABOUT_PHOTO_POSES = {
     rotation: [0, -0.125, 0],
     scale: 0.78,
   },
-  family: {
+  // The palms portrait stands in the family frame's former pose. The seat is
+  // derived from the frame height at the call site. The editor's carrier
+  // roll of 0.0728 (2026-09-06) composed onto the previous tilt as outer x
+  // inner, then read back as XYZ Euler.
+  palms: {
     baseZ: 0,
-    // The seat is derived from the frame height at the call site. The
-    // editor's carrier roll of 0.0728 (2026-09-06) composed onto the
-    // previous tilt as outer x inner, then read back as XYZ Euler.
     rotation: [-0.1531, -0.2628, -0.0277],
     scale: 1,
   },
-  profile: {
+  // The family frame leans back into the large plant in the beach
+  // portrait's former pose.
+  family: {
     baseZ: -0.045,
     rotation: [-Math.PI / 6, -0.08, 0],
     scale: 1,
   },
 } as const;
+
+/** Image size shared by the two standing desk frames: 10% larger than the
+ * family frame's original 0.264 height (Owner, 2026-12-10). Both photos are
+ * 3:4 portraits. */
+export const ABOUT_STANDING_FRAME_IMAGE = {
+  width: 0.264 * 1.1 * 0.75,
+  height: 0.264 * 1.1,
+} as const;
+
+/** Centre height of a desk frame leaning back 30° with its whole bottom
+ * edge on the plank. The back of the frame sits 0.017 behind the photo
+ * plane, so that corner is the one that touches. */
+export function aboutLeaningFrameSeat(frameHeight: number): number {
+  return (
+    (frameHeight / 2) * Math.cos(Math.PI / 6) + 0.017 * Math.sin(Math.PI / 6)
+  );
+}
 
 /** Camera depth for every top-shelf landmark represented during boot. SVG
  * uses the same values as its painter order because it has no depth buffer. */
@@ -137,10 +160,10 @@ export const ABOUT_TOP_LANDMARK_Z = {
   globe: 0.02,
   succulent: -0.1,
   portrait: ABOUT_PHOTO_POSES.portrait.baseZ,
-  "family-frame": ABOUT_PHOTO_POSES.family.baseZ,
+  "palms-frame": ABOUT_PHOTO_POSES.palms.baseZ,
   cactus: -0.122,
-  "collective-frame": 0.2381,
-  "profile-frame": ABOUT_PHOTO_POSES.profile.baseZ,
+  "collective-frame": 0.217,
+  "family-frame": ABOUT_PHOTO_POSES.family.baseZ,
   "large-plant": -0.23,
 } as const;
 

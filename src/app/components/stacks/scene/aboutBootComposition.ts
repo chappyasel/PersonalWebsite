@@ -19,12 +19,14 @@ import {
   ABOUT_LOWER_LANDMARK_Z,
   ABOUT_MODEL_POSES,
   ABOUT_PHOTO_POSES,
+  ABOUT_STANDING_FRAME_IMAGE,
   ABOUT_TOP_LANDMARK_Z,
 } from "./aboutScenePose";
 import {
   COORDINATION_GLOBE_PROFILE_HEIGHT,
   COORDINATION_GLOBE_PROFILE_WIDTH,
 } from "./coordinationGlobeGeometry";
+import { deskFrameHeight, deskFrameWidth } from "./photoGeometry";
 import { PORTRAIT_FRAME_SIZE, PORTRAIT_IMAGE } from "./portraitFrameGeometry";
 import type { ShelfPlankId } from "./shelfGeometry";
 import { TJ_MEDALLION_POSE } from "./tjMedallionGeometry";
@@ -38,6 +40,11 @@ export {
   ABOUT_AWARD_SIZE_INCREASE,
   ABOUT_CACTUS_SIZE_REDUCTION,
 } from "./aboutScenePose";
+
+const STANDING_FRAME_PROFILE = {
+  width: deskFrameWidth(ABOUT_STANDING_FRAME_IMAGE.width),
+  height: deskFrameHeight(ABOUT_STANDING_FRAME_IMAGE.height),
+} as const;
 
 export const ABOUT_LANDMARK_NODE_PREFIX = "stacks-about-landmark:";
 
@@ -141,19 +148,19 @@ export const ABOUT_BOOT_COMPOSITION = [
     sceneScale: ABOUT_PHOTO_POSES.portrait.scale,
   },
   {
-    id: "family-frame",
+    id: "palms-frame",
     shelf: "top",
-    x: ABOUT_LANDMARK_X["family-frame"],
-    z: ABOUT_TOP_LANDMARK_Z["family-frame"],
+    x: ABOUT_LANDMARK_X["palms-frame"],
+    z: ABOUT_TOP_LANDMARK_Z["palms-frame"],
     glyph: "portrait-frame",
-    profile: { width: 0.264 * (769 / 1024) + 0.048, height: 0.312 },
-    imageProfile: { width: 0.264 * (769 / 1024), height: 0.264 },
+    profile: STANDING_FRAME_PROFILE,
+    imageProfile: ABOUT_STANDING_FRAME_IMAGE,
   },
   {
     id: "cactus",
     shelf: "top",
     // Owner placement via the scene layout editor, 2026-08-22. It stands
-    // behind the family frame's plane, so their front elevations overlap a
+    // behind the palms frame's plane, so their front elevations overlap a
     // little without the objects meeting in 3D.
     x: ABOUT_LANDMARK_X.cactus,
     z: ABOUT_TOP_LANDMARK_Z.cactus,
@@ -180,14 +187,15 @@ export const ABOUT_BOOT_COMPOSITION = [
     bootVisible: false,
   },
   {
-    id: "profile-frame",
+    id: "family-frame",
     shelf: "top",
-    // Owner placement via the scene layout editor, 2026-08-22.
-    x: ABOUT_LANDMARK_X["profile-frame"],
-    z: ABOUT_TOP_LANDMARK_Z["profile-frame"],
+    // The beach portrait's 2026-08-22 layout-editor spot, which the family
+    // frame took over on 2026-12-10.
+    x: ABOUT_LANDMARK_X["family-frame"],
+    z: ABOUT_TOP_LANDMARK_Z["family-frame"],
     glyph: "portrait-frame",
-    profile: { width: 0.228, height: 0.288 },
-    imageProfile: { width: 0.18, height: 0.24 },
+    profile: STANDING_FRAME_PROFILE,
+    imageProfile: ABOUT_STANDING_FRAME_IMAGE,
   },
   {
     id: "large-plant",
@@ -375,6 +383,6 @@ export const ABOUT_LANDMARK_ARTIFACTS: Readonly<Record<string, string>> = {
   // nobody notices breaking.
   portrait: "portrait",
   "collective-frame": "about-collective-group-v8",
+  "palms-frame": "about-profile-palms-v8",
   "family-frame": "about-family-v8",
-  "profile-frame": "about-profile-full-v8",
 };

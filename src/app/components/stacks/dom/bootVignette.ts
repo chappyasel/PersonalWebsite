@@ -371,12 +371,12 @@ export const BOOT_FRAME_PHOTOS = {
     src: proxied("/images/about/profile.jpg", 384),
     preserveAspectRatio: "xMidYMin slice",
   },
-  "family-frame": {
-    src: "/images/stacks/v8/512/about-family.jpg",
+  "palms-frame": {
+    src: "/images/stacks/v8/512/about-profile-palms.jpg",
     preserveAspectRatio: "xMidYMid slice",
   },
-  "profile-frame": {
-    src: "/images/stacks/v8/256/about-profile-full.jpg",
+  "family-frame": {
+    src: "/images/stacks/v8/512/about-family.jpg",
     preserveAspectRatio: "xMidYMid slice",
   },
 } as const satisfies Partial<Record<AboutLandmarkId, BootFramePhoto>>;
