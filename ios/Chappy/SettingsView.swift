@@ -29,10 +29,10 @@ struct SettingsView: View {
                     SettingLabel(title: "Theme", icon: Icon.bold("CircleHalf"))
                 } currentValueLabel: {
                     // The closed menu draws a Label's icon flush against its
-                    // title and flattens any stack to one line of text, so
-                    // the gap is a space inside that text.
+                    // title, ignores a stack's spacing and drops an image
+                    // inside text, so the gap is a space leading the title.
                     if let choice = SiteAppearance.choices.first(where: { $0.value == theme }) {
-                        Text("\(Image(choice.icon)) \(choice.label)")
+                        Label(" " + choice.label, image: choice.icon)
                     }
                 }
                 Picker(selection: Binding(get: { font }, set: setFont)) {
