@@ -29,6 +29,12 @@ final class SystemsTabTests: XCTestCase {
         add(shot)
     }
 
+    /// The heading over the cards, by its identifier: the bar's unseen
+    /// title has the same words and never moves.
+    private var cardsHeading: XCUIElement {
+        app.staticTexts["systems-cards-heading"].firstMatch
+    }
+
     private func button(_ text: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
@@ -92,7 +98,7 @@ final class SystemsTabTests: XCTestCase {
     /// cards (Owner, 2026-12-10: pinned in the bar it was "always on").
     func testCardsHeadingScrolls() {
         app.navigationBars.buttons.firstMatch.tap()
-        let heading = app.staticTexts["Personal Systems"].firstMatch
+        let heading = cardsHeading
         XCTAssertTrue(heading.waitForExistence(timeout: 8), "no heading over the cards")
         Thread.sleep(forTimeInterval: 1)
         let rest = heading.frame
@@ -114,7 +120,7 @@ final class SystemsTabTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).press(
             forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5)),
             withVelocity: .slow, thenHoldForDuration: 1.5)
-        let heading = app.staticTexts["Personal Systems"].firstMatch
+        let heading = cardsHeading
         let manual = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Personal Operating Manual'")).firstMatch
         XCTAssertTrue(manual.waitForExistence(timeout: 8), "the swipe didn't return to the cards")
         Thread.sleep(forTimeInterval: 1.5)
@@ -130,14 +136,14 @@ final class SystemsTabTests: XCTestCase {
         settles("Personal Systems")
         app.navigationBars.buttons.firstMatch.tap()
         Thread.sleep(forTimeInterval: 2)
-        settles("the cards")
+        settles("the cards", element: cardsHeading)
         app.tabBars.buttons["Lifts"].tap()
         Thread.sleep(forTimeInterval: 4)
         settles("Lifts", title: "Chappy's Weightlifting")
     }
 
-    private func settles(_ screen: String, title label: String = "Personal Systems") {
-        let title = app.staticTexts[label].firstMatch
+    private func settles(_ screen: String, title label: String = "Personal Systems", element: XCUIElement? = nil) {
+        let title = element ?? app.staticTexts[label].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 8))
         let rest = title.frame.minY
         app.swipeUp(velocity: .fast)

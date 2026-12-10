@@ -178,6 +178,8 @@ struct SystemsCardsView: View {
                         Text(cards.title)
                             .font(DaylightInk.serif(.title, bold: true))
                             .accessibilityAddTraits(.isHeader)
+                            // The bar's unseen title has the same words.
+                            .accessibilityIdentifier("systems-cards-heading")
                     }
                     .foregroundStyle(DaylightInk.foreground)
                     .padding(.bottom, 4)
