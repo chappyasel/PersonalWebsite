@@ -108,6 +108,8 @@ import { type UnitProps } from "./types";
 import { REVIEWED_SHELF_LAYOUT } from "./unitShelfLayout";
 
 export const PORTRAIT_SRC = "/images/about/profile.jpg";
+const PALMS_FRAME_HEIGHT =
+  REVIEWED_SHELF_LAYOUT.about.palmsFrameWidth * (1024 / 768);
 const ABOUT_TOP_PHOTO_HOVER_ANGLE = Math.PI / 3;
 const ABOUT_TOP_PHOTO_HOVER_LIFT = 0.025;
 const ABOUT_ROLE_HOVER_ANGLE = -Math.PI / 6;
@@ -1005,6 +1007,29 @@ export default function UnitAbout({
             </group>
           </LoosePhoto>
         )}
+
+        <LoosePhoto
+          unitIndex={index}
+          palette={palette}
+          id="about-profile-palms-v8"
+          layoutLabel="About · Palms portrait"
+          base={[
+            REVIEWED_SHELF_LAYOUT.about.palmsFrameX,
+            0,
+            REVIEWED_SHELF_LAYOUT.about.palmsFrameZ,
+          ]}
+          seat={deskFrameHeight(PALMS_FRAME_HEIGHT) / 2}
+          rotation={[-0.15, -0.1, 0]}
+          width={REVIEWED_SHELF_LAYOUT.about.palmsFrameWidth}
+        >
+          <DeskFrame
+            src="/images/stacks/v8/about-profile-palms.webp"
+            palette={palette}
+            textured={textured}
+            width={REVIEWED_SHELF_LAYOUT.about.palmsFrameWidth}
+            height={PALMS_FRAME_HEIGHT}
+          />
+        </LoosePhoto>
 
         <LoosePhoto
           unitIndex={index}

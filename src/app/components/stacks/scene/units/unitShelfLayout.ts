@@ -244,6 +244,12 @@ export const REVIEWED_SHELF_LAYOUT = {
     archPrintX: -0.6993,
     archPrintHalfX: 0.134,
     profileSeat: 0.133,
+    // The palms portrait stands between the large portrait (right edge
+    // x 0.234) and the family frame, which moved from 0.48 to 0.58 on
+    // 2026-12-10 to make room for it. It sits behind the flat speaking print.
+    palmsFrameX: 0.355,
+    palmsFrameZ: -0.08,
+    palmsFrameWidth: 0.14,
   },
 } as const;
 

@@ -36,7 +36,8 @@ export const ABOUT_LANDMARK_X = {
   globe: -1.0875,
   succulent: -0.7489,
   portrait: -0.1643,
-  "family-frame": 0.48,
+  // Moved right from 0.48 on 2026-12-10 to make room for the palms portrait.
+  "family-frame": 0.58,
   cactus: 0.686,
   "collective-frame": 0.7978,
   "profile-frame": 1.032,

@@ -265,6 +265,14 @@ Audience: visitor
 
 Martha's Vineyard, August 2026.
 
+## about-profile-palms-v8
+
+Title: Portrait
+Status: needs-owner
+Audience: visitor
+
+NEEDS: where and when the photo at the laptop under the palm trees was taken.
+
 ## grab:dumbbell:about
 
 Title: Dumbbell

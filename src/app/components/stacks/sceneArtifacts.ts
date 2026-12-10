@@ -126,6 +126,14 @@ export const SCENE_PHOTOS = [
     actions: LINKEDIN_ACTIONS,
   }),
   photoArtifact({
+    id: "about-profile-palms-v8",
+    collection: "about-photos",
+    title: "Portrait",
+    image: "/images/stacks/v8/about-profile-palms.webp",
+    width: 768,
+    height: 1024,
+  }),
+  photoArtifact({
     id: "about-collective-group-v8",
     collection: "about-photos",
     title: "The AI Collective",
