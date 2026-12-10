@@ -77,7 +77,12 @@ export async function MeetScreen({ slug }: { slug: string }) {
       <MeetThemeColor />
       <MeetDust />
       <PortraitRing />
-      {STICKY_HEADER && <div aria-hidden className={styles.statusFade} />}
+      {/* The app's own bar covers the top, and its web view's top inset
+          includes that bar, so there the fade would cut the page off well
+          below the status bar (data-app-chrome hides it in the app). */}
+      {STICKY_HEADER && (
+        <div aria-hidden data-app-chrome="" className={styles.statusFade} />
+      )}
       <main className={styles.main}>
         {/* On a phone, centred over the Days, as the grid's nav is: the
           rail's 2.5rem in, less the 0.75rem the grid reaches into the
