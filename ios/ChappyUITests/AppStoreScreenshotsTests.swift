@@ -70,8 +70,14 @@ final class AppStoreScreenshotsTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 15), "Search's field didn't show")
         if field.exists {
             field.tap()
-            field.typeText("habits")
-            Thread.sleep(forTimeInterval: 4)
+            // "think" matches six books and no read twice (a second read is
+            // its own row, so "habits" lists 7 Habits twice).
+            field.typeText("think")
+            Thread.sleep(forTimeInterval: 3)
+            // The keyboard's Search key puts it away and leaves the results.
+            let submit = app.keyboards.buttons["search"]
+            if submit.exists { submit.tap() } else { app.swipeDown(velocity: .slow) }
+            Thread.sleep(forTimeInterval: 2)
             keep(app, "6-search")
         }
     }
