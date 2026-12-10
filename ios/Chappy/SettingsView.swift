@@ -13,6 +13,7 @@ struct SettingsView: View {
     /// the room shows its button (once it's live).
     @State private var soundState: String?
     @State private var tiltToLook = DeviceTilt.shared.isEnabled
+    @State private var shareAnalytics = AnalyticsSetting.isEnabled
     @State private var reduceMotion = UIAccessibility.isReduceMotionEnabled
     @Bindable private var offline = OfflineBooks.shared
 
@@ -70,6 +71,13 @@ struct SettingsView: View {
                     ? "Every book's notes stay on this phone, so a book opens without a connection. \(offline.savedCount) books saved."
                     : "Book notes aren't saved on this phone.")
             }
+            Section {
+                Toggle(isOn: Binding(get: { shareAnalytics }, set: setShareAnalytics)) {
+                    SettingLabel(title: "Share Analytics", icon: Icon.bold("ChartBar"))
+                }
+            } footer: {
+                Text("Counts which pages are visited, with no name or account. Off, the app and its pages send nothing.")
+            }
             // App Review asks for the privacy policy inside the app (5.1.1).
             Section {
                 Button(action: openPrivacyPolicy) {
@@ -110,6 +118,11 @@ struct SettingsView: View {
         font = object["font"] as? String ?? "georgia"
         soundState = object["sound"] as? String
         theme = SiteAppearance.theme
+    }
+
+    private func setShareAnalytics(_ value: Bool) {
+        shareAnalytics = value
+        AnalyticsSetting.set(value)
     }
 
     private func setTiltToLook(_ value: Bool) {

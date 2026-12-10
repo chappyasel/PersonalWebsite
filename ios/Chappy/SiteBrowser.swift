@@ -62,6 +62,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         // the phone's text size.
         if tab != .home { config.userContentController.addUserScript(TextSize.script) }
         if let font = SiteFont.script { config.userContentController.addUserScript(font) }
+        config.userContentController.addUserScript(AnalyticsSetting.script)
         config.userContentController.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         config.userContentController.addUserScript(NativeGlass.script)
         config.userContentController.add(glass, name: NativeGlass.handler)

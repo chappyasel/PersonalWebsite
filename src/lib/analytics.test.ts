@@ -5,9 +5,19 @@ import {
   HOMEPAGE_PORTAL_ACTIVATED_EVENT,
   PERFORMANCE_DIAGNOSTIC_BEACON_MAX_BYTES,
   analyticsCaptureOptions,
+  analyticsOptedOut,
   createAnalyticsInterface,
   sanitizeAnalyticsProperties,
 } from "./analytics";
+
+describe("analytics opt-out", () => {
+  it("reads the iPhone app's cookie among others", () => {
+    expect(analyticsOptedOut("a=1; chappy_no_analytics=1; b=2")).toBe(true);
+    expect(analyticsOptedOut("chappy_no_analytics=1")).toBe(true);
+    expect(analyticsOptedOut("chappy_no_analytics=0; x=chappy_no_analytics=1")).toBe(false);
+    expect(analyticsOptedOut("")).toBe(false);
+  });
+});
 
 describe("analytics interface", () => {
   it("keeps bounded support diagnostics off the delayed analytics batch", () => {

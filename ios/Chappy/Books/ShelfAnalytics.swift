@@ -65,12 +65,15 @@ enum ShelfAnalytics {
     /// Sends an event as the site's client would on `page`. Other native
     /// tabs (`LiftsAnalytics`, `SystemsAnalytics`) send theirs through here.
     static func send(_ event: String, _ properties: [String: String], page: Page = .shelf) {
+        guard AnalyticsSetting.isEnabled else { return }
         #if targetEnvironment(simulator)
         // Simulator and test runs stay out of the site's numbers.
         if ProcessInfo.processInfo.environment["CHAPPY_ANALYTICS"] != "1" { return }
         #endif
         Task {
             let id = await distinctID()
+            // Turned off while the id was read.
+            guard AnalyticsSetting.isEnabled else { return }
             let body = payload(event: event, properties: properties, distinctID: id, now: Date(), page: page)
             guard let data = try? JSONSerialization.data(withJSONObject: body) else { return }
             var request = URLRequest(url: host)
