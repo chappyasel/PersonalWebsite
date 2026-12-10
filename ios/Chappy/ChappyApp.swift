@@ -400,6 +400,13 @@ struct RootView: View {
             #endif
             if OwnerBuild.sendsToSafari(url) { return }
             guard let tab = SiteTab.owning(url) else { return }
+            // A universal link to a page with no tab (/meet, /privacy) opens
+            // on Search's stack, as a Spotlight result does, so Home keeps
+            // the room.
+            if SiteTab.destination(url) == nil {
+                navigation.open(url)
+                return
+            }
             if tab == .books {
                 BooksNavigation.shared.open(url)
             } else if tab == .lifts {

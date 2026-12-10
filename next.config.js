@@ -111,6 +111,11 @@ const config = {
   },
   async headers() {
     return [
+      // Apple reads the universal links file as JSON; it has no extension.
+      {
+        source: "/.well-known/apple-app-site-association",
+        headers: [{ key: "Content-Type", value: "application/json" }],
+      },
       ...["/personalities/:path*", "/api/personalities/:path*"].map(
         (source) => ({
           source,

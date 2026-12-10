@@ -1,0 +1,32 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["Q82S7VERUD.com.chappyasel.site"],
+        "components": [
+          { "/": "/api", "exclude": true, "comment": "Endpoints, not pages" },
+          { "/": "/api/*", "exclude": true },
+          { "/": "/app", "exclude": true, "comment": "Pages the app itself loads" },
+          { "/": "/app/*", "exclude": true },
+          { "/": "/_next/*", "exclude": true, "comment": "Build assets" },
+          { "/": "/*.*", "exclude": true, "comment": "Files: no page path has a dot" },
+          { "/": "/downloads/*", "exclude": true, "comment": "Files to save" },
+          { "/": "/documents/*", "exclude": true, "comment": "Files to save" },
+          { "/": "/icon*", "exclude": true, "comment": "Generated icons and share images" },
+          { "/": "/apple-icon*", "exclude": true },
+          { "/": "*/opengraph-image*", "exclude": true },
+          { "/": "*/twitter-image*", "exclude": true },
+          { "/": "/weight-log/edit", "exclude": true, "comment": "Private: OwnerBuild.privatePaths" },
+          { "/": "/weight-log/edit/*", "exclude": true },
+          { "/": "/dad", "exclude": true },
+          { "/": "/dad/*", "exclude": true },
+          { "/": "/youtube", "exclude": true },
+          { "/": "/youtube/*", "exclude": true },
+          { "/": "/admin", "exclude": true },
+          { "/": "/admin/*", "exclude": true },
+          { "/": "/*", "comment": "Every other page opens in the app" }
+        ]
+      }
+    ]
+  }
+}

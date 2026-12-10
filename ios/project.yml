@@ -44,6 +44,17 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Chappy
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+    # Universal links: a chappyasel.com link opens the app, apart from the
+    # paths `public/.well-known/apple-app-site-association` excludes.
+    entitlements:
+      path: Chappy/Chappy.entitlements
+      properties:
+        com.apple.developer.associated-domains:
+          - applinks:www.chappyasel.com
+          - applinks:books.chappyasel.com
+          - applinks:weightlifting.chappyasel.com
+          - applinks:manual.chappyasel.com
+          - applinks:routine.chappyasel.com
     info:
       path: Chappy/Info.plist
       properties:
