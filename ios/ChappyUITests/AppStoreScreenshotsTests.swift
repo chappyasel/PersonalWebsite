@@ -59,14 +59,16 @@ final class AppStoreScreenshotsTests: XCTestCase {
             stats.tap()
             Thread.sleep(forTimeInterval: 5)
             keep(app, "5-stats")
-            app.swipeDown(velocity: .fast)
+            // A tap on the dimmed shelf above the sheet closes it.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
             Thread.sleep(forTimeInterval: 2)
         }
 
         // Search across books, notes and the site.
         app.tabBars.buttons["Search"].tap()
         let field = app.searchFields.firstMatch
-        if field.waitForExistence(timeout: 5) {
+        XCTAssertTrue(field.waitForExistence(timeout: 15), "Search's field didn't show")
+        if field.exists {
             field.tap()
             field.typeText("habits")
             Thread.sleep(forTimeInterval: 4)
