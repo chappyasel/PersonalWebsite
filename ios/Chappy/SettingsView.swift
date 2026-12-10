@@ -14,7 +14,7 @@ struct SettingsView: View {
     @State private var soundState: String?
     @State private var tiltToLook = DeviceTilt.shared.isEnabled
     @State private var reduceMotion = UIAccessibility.isReduceMotionEnabled
-    private let offline = OfflineBooks.shared
+    @Bindable private var offline = OfflineBooks.shared
 
     private var home: WKWebView { SiteBrowser.of(.home).webView }
 
@@ -27,6 +27,13 @@ struct SettingsView: View {
                     }
                 } label: {
                     SettingLabel(title: "Theme", icon: Icon.bold("CircleHalf"))
+                } currentValueLabel: {
+                    // The closed menu draws a Label's icon flush against its
+                    // title, ignores a stack's spacing and drops an image
+                    // inside text, so the gap is a space leading the title.
+                    if let choice = SiteAppearance.choices.first(where: { $0.value == theme }) {
+                        Label(" " + choice.label, image: choice.icon)
+                    }
                 }
                 Picker(selection: Binding(get: { font }, set: setFont)) {
                     ForEach(BookPageState.fonts, id: \.value) { Text($0.label).tag($0.value) }
@@ -55,13 +62,13 @@ struct SettingsView: View {
                 }
             }
             Section {
-                LabeledContent {
-                    Text("\(offline.savedCount) books")
-                } label: {
+                Toggle(isOn: $offline.isEnabled) {
                     SettingLabel(title: "Offline Reading", icon: Icon.bold("CloudCheck"))
                 }
             } footer: {
-                Text("Every book's notes stay on this phone, so a book opens without a connection.")
+                Text(offline.isEnabled
+                    ? "Every book's notes stay on this phone, so a book opens without a connection. \(offline.savedCount) books saved."
+                    : "Book notes aren't saved on this phone.")
             }
             // App Review asks for the privacy policy inside the app (5.1.1).
             Section {
