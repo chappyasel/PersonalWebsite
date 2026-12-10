@@ -389,11 +389,12 @@ async function mountAboutPerchFixture() {
   behave.add(box([0.309, 0.495, 0.25], [0.66, -0.5945, -0.155]));
   unit.add(behave);
 
-  // The family frame, standing on the top plank. Bounds measured off the live
-  // scene, like everything else in this fixture.
-  const familyFrame = new THREE.Group();
-  familyFrame.add(box([0.2422, 0.3209, 0.1111], [0.4782, 0.1904, 0.0912]));
-  unit.add(familyFrame);
+  // The palms frame, standing on the top plank in the family frame's former
+  // pose. The family frame's live bounds, grown by the palms frame's extra
+  // 0.0198 of width and 0.0264 of height through the same tilt.
+  const palmsFrame = new THREE.Group();
+  palmsFrame.add(box([0.2613, 0.3469, 0.1151], [0.4785, 0.2034, 0.0892]));
+  unit.add(palmsFrame);
 
   const releases = [
     registerOwner("grab:ai-collective-mark", aic),
@@ -407,7 +408,7 @@ async function mountAboutPerchFixture() {
     registerOwner("grab:tj-medallion:about", medallion),
     registerOwner("grab:reading:other-minds", otherMinds),
     registerOwner("grab:reading:behave", behave),
-    registerOwner("grab:photo:about-family-v8", familyFrame),
+    registerOwner("grab:photo:about-profile-palms-v8", palmsFrame),
     registerOwner("egg:globe", globe),
     registerOwner("egg:lamp:0", lamp),
     registerInsectCollisionRoot(0, unit),

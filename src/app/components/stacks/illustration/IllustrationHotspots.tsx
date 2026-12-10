@@ -120,7 +120,7 @@ export function IllustrationHotspots({
                 : (element.dataset.landmarkId ?? "dumbbell");
             const label = illustrationLabel(unit, id, data, bookAction);
             // About's hotspots come from live SVG nodes, so its prints are
-            // named by landmark ("profile-frame") rather than by the
+            // named by landmark ("family-frame") rather than by the
             // grab-photo spelling the captured units use.
             const artifact = label
               ? null

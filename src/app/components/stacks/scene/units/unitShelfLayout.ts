@@ -238,18 +238,17 @@ export const REVIEWED_SHELF_LAYOUT = {
   },
   about: {
     // Owner placement via the scene layout editor, 2026-08-22; the arch
-    // print moved in toward the portrait on 2026-09-06.
-    speakingPrintX: 0.274,
+    // print moved in toward the portrait on 2026-09-06, and all the prints
+    // were nudged again on 2026-12-10.
+    speakingPrintX: 0.2549,
     speakingPrintHalfX: 0.167,
-    archPrintX: -0.6993,
+    archPrintX: -0.7427,
     archPrintHalfX: 0.134,
-    profileSeat: 0.133,
-    // The palms portrait stands between the large portrait (right edge
-    // x 0.234) and the family frame, which moved from 0.48 to 0.58 on
-    // 2026-12-10 to make room for it. It sits behind the flat speaking print.
-    palmsFrameX: 0.355,
-    palmsFrameZ: -0.08,
-    palmsFrameWidth: 0.14,
+    // The beach portrait lies flat in front of the large portrait, left of
+    // the speaking print (Owner, 2026-12-10, via the layout editor).
+    profilePrintX: -0.238,
+    profilePrintZ: 0.2104,
+    profilePrintWidth: 0.2011,
   },
 } as const;
 

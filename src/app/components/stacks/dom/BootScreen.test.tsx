@@ -31,12 +31,12 @@ import {
   ABOUT_AIC_ROOT_YAW,
   ABOUT_MODEL_POSES,
 } from "../scene/aboutScenePose";
+import { coordinationCrossing } from "../scene/coordinationCrossing";
+import { COORDINATION_DUST_COUNT } from "../scene/coordinationDust";
 import {
   COORDINATION_NODE_COUNT,
   createCoordinationNetwork,
 } from "../scene/coordinationNetwork";
-import { coordinationCrossing } from "../scene/coordinationCrossing";
-import { COORDINATION_DUST_COUNT } from "../scene/coordinationDust";
 import { ABOUT_GOLF_BALLS } from "../scene/golf/aboutGolfBalls";
 import { GOLF_BALL_RADIUS } from "../scene/golf/golfBallGeometry";
 import {
@@ -93,7 +93,7 @@ const BOOKS = [
   { id: "bravo", coverSrc: "/covers/bravo.webp" },
   { id: "charlie", coverSrc: "/covers/charlie.webp" },
 ] as const;
-const FRAME_IDS = ["portrait", "family-frame", "profile-frame"] as const;
+const FRAME_IDS = ["portrait", "palms-frame", "family-frame"] as const;
 
 const COLORS = {
   alpha: { edge: "#a84f35", source: "edge" as const },
@@ -559,10 +559,10 @@ describe("Homepage entrance", () => {
     const markup = renderBoot();
 
     expect(markup.indexOf('data-landmark-id="cactus"')).toBeLessThan(
-      markup.indexOf('data-landmark-id="family-frame"'),
+      markup.indexOf('data-landmark-id="palms-frame"'),
     );
     expect(markup.indexOf('data-landmark-id="large-plant"')).toBeLessThan(
-      markup.indexOf('data-landmark-id="profile-frame"'),
+      markup.indexOf('data-landmark-id="family-frame"'),
     );
   });
 

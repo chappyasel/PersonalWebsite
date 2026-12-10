@@ -88,7 +88,7 @@ describe("About Coordination composition", () => {
     expectGap("lower", "role-icons", "reading-stack");
 
     expect(ABOUT_BOOT_LANDMARKS["collective-frame"].shelf).toBe("top");
-    expect(ABOUT_BOOT_LANDMARKS["collective-frame"].x).toBe(0.7978);
+    expect(ABOUT_BOOT_LANDMARKS["collective-frame"].x).toBe(0.8357);
     expect(ABOUT_BOOT_LANDMARKS["role-icons"].x).toBeGreaterThan(
       ABOUT_BOOT_LANDMARKS["vision-pro"].x,
     );

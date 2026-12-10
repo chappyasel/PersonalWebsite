@@ -843,11 +843,13 @@ const UNIT_PERCHES: readonly (readonly PerchDefinition[])[] = [
       ownerId: "grab:reading:other-minds",
     },
     {
-      id: "about:family-frame-top",
-      position: [0.4348, 0.3476, 0.0869],
+      // The family frame's former perch, raised by the palms frame's extra
+      // 0.0264 of height along the same top-edge normal.
+      id: "about:palms-frame-top",
+      position: [0.4351, 0.3739, 0.0858],
       normal: [0.0245, 0.9961, -0.0848],
       tangent: [0.9997, -0.0244, 0.0021],
-      ownerId: "grab:photo:about-family-v8",
+      ownerId: "grab:photo:about-profile-palms-v8",
     },
   ],
   [
