@@ -1,6 +1,7 @@
 import { WORLD_ZOOM_MIN } from "../mobile/travel";
 
 import { createPointerCameraTiltController } from "./pointerCameraTilt";
+import { SHELF_GEOMETRY } from "./shelfGeometry";
 
 export const SELECTION_CAMERA_PITCH_DEGREES = 3;
 export const selectionCameraPitchController =
@@ -13,6 +14,25 @@ export const TAP_FOCUS_ZOOM_MULTIPLIER = 1.44;
  * magnifies the remaining error. Wide layouts retain the restrained pan. */
 export const PORTRAIT_TOUCH_FOCUS_Y_LIMIT = 0.52;
 const WIDE_FOCUS_Y_LIMIT = 0.12;
+/** The tap dolly brings a portrait camera within about four units of the
+ * shelf, where the frame is barely a metre wide, so a prop at either end
+ * (the About globe stands 1.09 out) needs the aim to reach the shelf's end.
+ * Wide layouts keep the restrained pan: the whole shelf stays in frame. */
+export const PORTRAIT_TOUCH_FOCUS_X_LIMIT = SHELF_GEOMETRY.width / 2;
+const WIDE_FOCUS_X_LIMIT = 0.28;
+
+export function interactionFocusXOffset({
+  centerX,
+  eyeX,
+  portrait,
+}: {
+  centerX: number;
+  eyeX: number;
+  portrait: boolean;
+}) {
+  const limit = portrait ? PORTRAIT_TOUCH_FOCUS_X_LIMIT : WIDE_FOCUS_X_LIMIT;
+  return Math.max(-limit, Math.min(limit, centerX - eyeX));
+}
 
 export function interactionFocusYOffset({
   centerY,
