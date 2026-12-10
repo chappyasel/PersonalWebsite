@@ -205,7 +205,7 @@ describe("scene layout editor presentation", () => {
   it("registers every movable prop and keeps friendly About labels", () => {
     // Eight authored props plus screenshot mode's Macintosh, which stands in
     // for the portrait only while that mode is on but is a movable prop then.
-    expect(aboutSource.match(/layoutLabel="About ·/g)).toHaveLength(9);
+    expect(aboutSource.match(/layoutLabel="About ·/g)).toHaveLength(10);
     expect(grabbableSource).toContain(
       "layoutLabel ?? defaultLayoutEditorLabel(hoverKey, unitIndex)",
     );

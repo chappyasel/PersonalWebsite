@@ -39,6 +39,7 @@ export const V8_PHOTOS_BY_UNIT: Record<
     { name: "about-delicate-arch", role: "support" },
     { name: "about-family", role: "feature" },
     { name: "about-profile-full", role: "support" },
+    { name: "about-profile-palms", role: "feature" },
     { name: "about-speaking-candid", role: "feature" },
   ],
   books: [],

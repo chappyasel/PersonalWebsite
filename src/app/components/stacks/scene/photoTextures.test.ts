@@ -31,8 +31,8 @@ describe("scene photo resolution policy", () => {
 
   it("keeps the per-unit preview manifest aligned with its roles", () => {
     const entries = Object.values(V8_PHOTOS_BY_UNIT).flat();
-    expect(entries).toHaveLength(27);
-    expect(new Set(entries.map((entry) => entry.name))).toHaveLength(27);
+    expect(entries).toHaveLength(28);
+    expect(new Set(entries.map((entry) => entry.name))).toHaveLength(28);
     expect(entries.map(scenePhotoManifestUrl)).toEqual(
       entries.map(
         (entry) =>

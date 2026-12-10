@@ -4559,7 +4559,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/aboutScenePose.ts",
-      "sha256": "595f21689a69fbaee522dd0eded9084704abd2997b9033a1830c3546da1ff374",
+      "sha256": "3e3042138ead50ab2cd851076777b57d3d8ed702716bba70481b27e36994e8a1",
       "archivedSha256": "595f21689a69fbaee522dd0eded9084704abd2997b9033a1830c3546da1ff374"
     },
     {
@@ -4874,7 +4874,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/photoTextures.ts",
-      "sha256": "a8a5c3f60441757052ddc49b7ef185bebaf6ad3fdff9b62c21f0d10ca699d45f",
+      "sha256": "ecbeec8cbb13b60a57d42ffc904f381dbbe86e501d0896770b2acce8b8083e05",
       "archivedSha256": "a8a5c3f60441757052ddc49b7ef185bebaf6ad3fdff9b62c21f0d10ca699d45f"
     },
     {
@@ -5194,7 +5194,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/unitShelfLayout.ts",
-      "sha256": "42f98d457f648e1b21f516772bd31e0a6858422e38c4d76a78779029f4565c4f",
+      "sha256": "6d21f6b1940e7580e5d866bf75e36f720d9b716486897a2b7d95d7a30dd91691",
       "archivedSha256": "f2972461f1f4b817dcdbccd613cb6914e374bed34d457444f467a1ef54795965"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "9ff89f6841761c15224c3e714ba322b2f4d6009ccec1f366bc29d7c3d075b3e8",
+  "sourceFingerprint": "688772cd29c1b5c3a92b7f038ddc5fbb70859532822b5f6481701c7707df3a70",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -5925,6 +5925,28 @@
           "path": "src/app/components/stacks/scene/scenePerformance.ts",
           "previousSha256": "4b55ee8d85cdc59a7589168594562eea43cd4b8732527a88160d5fb50c41043e",
           "sha256": "ac65b03cc042c83a1f0bee8fb61743522dc661abdff8300ff4886c068d1ed444"
+        }
+      ]
+    },
+    {
+      "reason": "About shelf only: a palms portrait frame joins the top plank and the family frame moves right to make room; no drawn shelf changes",
+      "previousFingerprint": "9ff89f6841761c15224c3e714ba322b2f4d6009ccec1f366bc29d7c3d075b3e8",
+      "sourceFingerprint": "688772cd29c1b5c3a92b7f038ddc5fbb70859532822b5f6481701c7707df3a70",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/aboutScenePose.ts",
+          "previousSha256": "595f21689a69fbaee522dd0eded9084704abd2997b9033a1830c3546da1ff374",
+          "sha256": "3e3042138ead50ab2cd851076777b57d3d8ed702716bba70481b27e36994e8a1"
+        },
+        {
+          "path": "src/app/components/stacks/scene/photoTextures.ts",
+          "previousSha256": "a8a5c3f60441757052ddc49b7ef185bebaf6ad3fdff9b62c21f0d10ca699d45f",
+          "sha256": "ecbeec8cbb13b60a57d42ffc904f381dbbe86e501d0896770b2acce8b8083e05"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/unitShelfLayout.ts",
+          "previousSha256": "42f98d457f648e1b21f516772bd31e0a6858422e38c4d76a78779029f4565c4f",
+          "sha256": "6d21f6b1940e7580e5d866bf75e36f720d9b716486897a2b7d95d7a30dd91691"
         }
       ]
     }

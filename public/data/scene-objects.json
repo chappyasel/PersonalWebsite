@@ -292,6 +292,15 @@
     "body": "Martha's Vineyard, August 2026."
   },
   {
+    "id": "about-profile-palms-v8",
+    "title": "Portrait",
+    "status": "needs-owner",
+    "visitor": true,
+    "links": [],
+    "body": "",
+    "needs": "where and when the photo at the laptop under the palm trees was taken."
+  },
+  {
     "id": "grab:dumbbell:about",
     "title": "Dumbbell",
     "status": "written",
