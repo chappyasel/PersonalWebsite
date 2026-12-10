@@ -91,6 +91,7 @@ final class BooksStore {
             if let data = try? JSONEncoder().encode(fresh) {
                 try? data.write(to: Self.cacheFile, options: .atomic)
             }
+            Task { await OfflineBooks.shared.sync(fresh) }
         } catch {
             loadFailed = true
         }

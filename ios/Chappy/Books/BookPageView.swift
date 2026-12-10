@@ -13,8 +13,14 @@ struct BookPageView: View {
 
     var body: some View {
         let browser = holder.browser(for: page)
-        BookWebView(browser: browser)
-            .ignoresSafeArea()
+        Group {
+            if let saved = browser.state.savedNotes {
+                OfflineBookView(book: saved, retry: browser.retryOnline)
+            } else {
+                BookWebView(browser: browser)
+                    .ignoresSafeArea()
+            }
+        }
             .background(Color("LaunchBackground").ignoresSafeArea())
             // The title names the screen in Back's history; the bar doesn't
             // draw it, since the page folds its own title and cover into a
@@ -130,6 +136,9 @@ final class BookPageState {
     var audible: URL?
     var notion: URL?
     var reads: [Read] = []
+    /// The book's saved notes, shown natively while the page can't load
+    /// and the phone has no saved copy of it (`OfflineBooks`).
+    var savedNotes: OfflineBook?
 }
 
 /// Posts each tap on a link to the app, which opens it natively, so Next's
@@ -406,6 +415,33 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         urlObservation = webView.observe(\.url, options: [.new]) { [weak self] _, _ in
             Task { @MainActor in self?.addressChanged() }
         }
+        if Self.forcedOffline, let saved = savedBook() {
+            state.savedNotes = saved
+        } else {
+            webView.load(URLRequest(url: url))
+        }
+    }
+
+    #if DEBUG
+    /// Debug builds launched with `-ChappyOffline YES` open books from their
+    /// saved notes without trying the page, for simulator checks of the
+    /// offline reader.
+    private static let forcedOffline = UserDefaults.standard
+        .volatileDomain(forName: UserDefaults.argumentDomain)["ChappyOffline"] != nil
+    #else
+    private static let forcedOffline = false
+    #endif
+
+    /// This book's saved notes, when the page is a book's.
+    private func savedBook() -> OfflineBook? {
+        guard isBook, let id = url.path.split(separator: "/").first.map(String.init) else { return nil }
+        return OfflineBooks.shared.book(id: id)
+    }
+
+    /// Pulled down on the saved notes: try the live page again. Another
+    /// offline failure shows the notes again.
+    func retryOnline() {
+        state.savedNotes = nil
         webView.load(URLRequest(url: url))
     }
 
@@ -668,8 +704,12 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
     ) {
         webView.scrollView.refreshControl?.endRefreshing()
         guard OfflinePages.isOffline(error),
-              let failed = (error as NSError).userInfo[NSURLErrorFailingURLErrorKey] as? URL,
-              let data = OfflinePages.copy(of: failed) else { return }
+              let failed = (error as NSError).userInfo[NSURLErrorFailingURLErrorKey] as? URL else { return }
+        guard let data = OfflinePages.copy(of: failed) else {
+            // No saved page: the book's saved notes, if this is its page.
+            if !committed || isSameDocument(url) { state.savedNotes = savedBook() }
+            return
+        }
         pendingCopy = failed
         offlineCopy = failed
         webView.load(data, mimeType: "application/x-webarchive", characterEncodingName: "utf-8", baseURL: failed)

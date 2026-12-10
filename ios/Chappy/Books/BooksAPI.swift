@@ -56,6 +56,13 @@ enum BooksAPI {
         try await query("books.getAll", ShelfInput())
     }
 
+    private struct BookInput: Encodable { let bookId: String }
+
+    /// A book with its full notes, for reading offline (`OfflineBooks`).
+    static func book(_ id: String) async throws -> OfflineBook {
+        try await query("books.getById", BookInput(bookId: id))
+    }
+
     private struct NotesInput: Encodable { let query: String }
 
     static func searchNotes(_ text: String) async throws -> [NoteMatch] {

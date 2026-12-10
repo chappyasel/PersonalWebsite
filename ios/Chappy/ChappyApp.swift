@@ -247,6 +247,7 @@ struct RootView: View {
             SystemsNavigation.openLaunchArgument()
             // After the room's first load, which the covers would slow.
             try? await Task.sleep(for: .seconds(10))
+            Task { await OfflineBooks.shared.sync(BooksStore.shared.books) }
             await SpotlightIndex.refresh()
         }
         .onContinueUserActivity(CSSearchableItemActionType) { activity in

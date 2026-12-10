@@ -124,6 +124,9 @@ const CONTROLS = [
   "DeviceRotate",
   // Settings' privacy policy row (/privacy).
   "ShieldCheck",
+  // Offline reading: Settings' count and the saved notes' banner.
+  "CloudCheck",
+  "CloudSlash",
   // Home's room card: each unit's title (stacks/data.ts UNITS) and the
   // collapsed pill's caret (PlacardLayer).
   "MicrophoneStage", "CaretUp",
