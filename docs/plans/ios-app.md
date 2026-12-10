@@ -552,7 +552,8 @@ showed while building it:
 In the repo:
 
 - `ios/Chappy/PrivacyInfo.xcprivacy`: no tracking; PostHog's product
-  interaction, anonymous id and IP-derived coarse location for analytics;
+  interaction, install id and IP-derived coarse location for analytics,
+  declared as linked since one id joins a visitor's events;
   the site's error reports; what /meet takes (name, email, phone, LinkedIn
   profile, note);
   UserDefaults under CA92.1. The widget calls no required-reason API, so it
@@ -564,16 +565,21 @@ In the repo:
   `MARKETING_VERSION` (1.0); the build number is main's commit count, as on
   the phone.
 - `pnpm ios:app-store` archives origin/main without OWNER and exports
-  `Chappy.ipa`; `--upload` sends it to App Store Connect with the Xcode
-  account, or an API key (`ASC_KEY_ID`, `ASC_ISSUER_ID`,
-  `~/.config/appstoreconnect/AuthKey_<id>.p8`).
+  `Chappy.ipa`; `--upload` sends it to App Store Connect. It signs with the
+  team's API key, the one Daybreak's TestFlight upload uses:
+  `~/.appstoreconnect/private_keys/AuthKey_<id>.p8` and
+  `~/.appstoreconnect/issuer_id` (`ASC_KEY_PATH`, `ASC_KEY_ID` and
+  `ASC_ISSUER_ID` override them). Xcode has no Apple account signed in on
+  these Macs, so the key is required. An export of build 673 on 2026-12-10
+  made the App Store profiles for the app and the widget.
 
 Still to do, in order:
 
 1. A real 1024 icon.
 2. The App Store Connect record for `com.chappyasel.site`, named Chappy.
 3. `pnpm ios:app-store --upload`, then a TestFlight pass on the phone.
-4. App Privacy answers that match the manifest, the privacy policy URL,
+4. App Privacy answers that match the manifest (analytics linked, not
+   tracking), the privacy policy URL,
    6.9" iPhone screenshots (the app is iPhone only), description, keywords,
    support URL (www.chappyasel.com), and review notes on the native tabs.
 5. Submit for review.

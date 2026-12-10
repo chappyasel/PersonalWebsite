@@ -64,6 +64,7 @@ if [[ -z $key_path ]]; then
     key_path=${found[1]}
   fi
 fi
+key_path=${key_path:A}
 key_id=${ASC_KEY_ID:-${${key_path:t:r}#AuthKey_}}
 issuer=${ASC_ISSUER_ID:-$(tr -d '[:space:]' < "$keys/issuer_id" 2>/dev/null || true)}
 [[ -r $key_path && -n $issuer ]] || {
@@ -80,7 +81,7 @@ if ! heavy -- xcodebuild -project Chappy.xcodeproj -scheme Chappy \
   -archivePath "$cache/Chappy.xcarchive" -allowProvisioningUpdates "${auth[@]}" \
   CURRENT_PROJECT_VERSION="$number" CHAPPY_COMMIT="$commit" \
   archive > "$cache/archive.log" 2>&1; then
-  grep -E 'error:|heavy:' "$cache/archive.log" | tail -20 >&2
+  grep -E 'error:|heavy:' "$cache/archive.log" | tail -20 >&2 || true
   print -u2 "The archive failed; the log is $cache/archive.log"
   exit 1
 fi
@@ -105,7 +106,7 @@ PLIST
 if ! xcodebuild -exportArchive -archivePath "$cache/Chappy.xcarchive" \
   -exportPath "$cache/export" -exportOptionsPlist "$cache/ExportOptions.plist" \
   -allowProvisioningUpdates "${auth[@]}" > "$cache/export.log" 2>&1; then
-  grep -E 'error:' "$cache/export.log" | tail -20 >&2
+  grep -E 'error:' "$cache/export.log" | tail -20 >&2 || true
   print -u2 "The export failed; the log is $cache/export.log"
   exit 1
 fi
