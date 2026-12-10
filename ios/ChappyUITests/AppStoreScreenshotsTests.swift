@@ -58,10 +58,11 @@ final class AppStoreScreenshotsTests: XCTestCase {
         XCTAssertTrue(stats.waitForExistence(timeout: 10), "the shelf's Reading Stats button didn't show")
         if stats.exists {
             stats.tap()
-            XCTAssertTrue(app.staticTexts["All Time"].waitForExistence(timeout: 10),
-                          "the Reading Stats sheet didn't open")
+            // A failed check attaches nothing, so no wrong screen reaches the listing.
+            let opened = app.staticTexts["All Time"].waitForExistence(timeout: 10)
+            XCTAssertTrue(opened, "the Reading Stats sheet didn't open")
             Thread.sleep(forTimeInterval: 3)
-            keep(app, "5-stats")
+            if opened { keep(app, "5-stats") }
             // A tap on the dimmed shelf above the sheet closes it.
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
             Thread.sleep(forTimeInterval: 2)
@@ -77,13 +78,14 @@ final class AppStoreScreenshotsTests: XCTestCase {
             // its own row, so "habits" lists 7 Habits twice).
             field.typeText("think")
             let result = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Think Again'")).firstMatch
-            XCTAssertTrue(result.waitForExistence(timeout: 15), "Search showed no results for \"think\"")
+            let found = result.waitForExistence(timeout: 15)
+            XCTAssertTrue(found, "Search showed no results for \"think\"")
             Thread.sleep(forTimeInterval: 1)
             // The keyboard's Search key puts it away and leaves the results.
             let submit = app.keyboards.buttons["search"]
             if submit.exists { submit.tap() } else { app.swipeDown(velocity: .slow) }
             Thread.sleep(forTimeInterval: 2)
-            keep(app, "6-search")
+            if found { keep(app, "6-search") }
         }
     }
 }

@@ -4,6 +4,7 @@
 // the Daylight pages do.
 //
 // Usage: node scripts/ios/app-store-frames/render.mjs --raw <dir> --out <dir> [--only <id>]
+// Needs GeorgiaPro-SemiBold.ttf and GeorgiaPro-Regular.ttf in ~/Library/Fonts.
 // <dir> holds `<screen>.png`, or an xcresult attachment export whose
 // manifest.json names each file (AppStoreScreenshotsTests' names).
 // The layout is after the Weightlifting App's screenshots/render.mjs.
@@ -156,6 +157,10 @@ for (const frame of frames) {
   if (png.length < 24 || png.subarray(0, 8).toString("hex") !== signature) {
     throw new Error(`${path} isn't a PNG`);
   }
+  // A cut-off PNG still decodes, drawing only its top: it must end in IEND.
+  if (png.subarray(-8, -4).toString("latin1") !== "IEND") {
+    throw new Error(`${path} is cut off (no IEND chunk)`);
+  }
   const size = [png.readUInt32BE(16), png.readUInt32BE(20)];
   const { width, height } = config.bezel.screen;
   if (size[0] !== width || size[1] !== height) {
@@ -181,6 +186,16 @@ for (const frame of frames) {
     );
   });
   if (!loaded) throw new Error(`frame ${frame.id}: Georgia Pro didn't load`);
+  // The load event fires even when an image fails, so decode each one.
+  const broken = await page.evaluate(async () => {
+    const images = [...document.images];
+    const results = await Promise.allSettled(
+      images.map((image) => image.decode()),
+    );
+    return results.filter((result) => result.status === "rejected").length;
+  });
+  if (broken)
+    throw new Error(`frame ${frame.id}: ${broken} image(s) didn't decode`);
   const path = join(args.out, `${frame.id}.png`);
   // App Store Connect refuses screenshots with an alpha channel.
   await page.locator(".canvas").screenshot({ path, omitBackground: false });

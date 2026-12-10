@@ -672,8 +672,9 @@ first.
      dark iPhone 18 Pro Max bezel, and the site's SF skyline along the
      horizon. Captions and skies are in its `config.json`. The bezel is
      Apple's product art by way of the Weightlifting App's light copy;
-     `dark-bezel.py` darkens it. Home isn't framed: the simulator can't draw
-     the room.
+     `dark-bezel.py` darkens it. It reads GeorgiaPro-SemiBold.ttf and
+     GeorgiaPro-Regular.ttf from `~/Library/Fonts`. Home isn't framed: the
+     simulator can't draw the room.
 
 Description:
 
