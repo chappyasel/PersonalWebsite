@@ -76,6 +76,7 @@ The Owner's phone only ever gets `main` (Owner, 2026-12-08: "it should always be
 - Install with `pnpm ios:phone`, never a branch build through `ota publish` or `devicectl`. It exports `origin/main`, so nothing in your worktree goes in. From a branch without the script: `git fetch -q origin main && git show origin/main:scripts/ios/install-phone.sh | zsh`.
 - Work reaches the phone by merging first. Check unmerged work in a simulator.
 - After merging a change under `ios/`, run `pnpm ios:phone`.
+- The script waits up to 15 minutes, until www.chappyasel.com serves the same commit, before it installs, since the app opens on whatever the site serves at that moment and Back keeps that copy.
 - Only `pnpm ios:phone` sets the `OWNER` Swift condition. Put anything meant only for the Owner's phone behind `#if OWNER` (`ios/Chappy/OwnerBuild.swift`), never behind `#if DEBUG`: phone builds are Release, and the App Store build must not contain it.
 - Don't bump `CURRENT_PROJECT_VERSION`. The script numbers each build by main's commit count and stamps the commit as `ChappyCommit`; `ota` refuses a Chappy build without it.
 
