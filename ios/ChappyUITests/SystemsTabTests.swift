@@ -108,6 +108,22 @@ final class SystemsTabTests: XCTestCase {
         XCTAssertTrue(!heading.exists || heading.frame.minY < rest.minY - 40, "the heading stayed put while the cards scrolled")
     }
 
+    /// A swipe from the left edge, held partway and then let go, returns
+    /// from a document to the cards with their heading at rest.
+    func testSwipeBackToCards() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).press(
+            forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5)),
+            withVelocity: .slow, thenHoldForDuration: 1.5)
+        let heading = app.staticTexts["Personal Systems"].firstMatch
+        let manual = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Personal Operating Manual'")).firstMatch
+        XCTAssertTrue(manual.waitForExistence(timeout: 8), "the swipe didn't return to the cards")
+        Thread.sleep(forTimeInterval: 1.5)
+        let bar = app.navigationBars.firstMatch.frame
+        XCTAssertTrue(heading.exists, "no heading over the cards after the swipe")
+        XCTAssertLessThan(heading.frame.minY, bar.maxY, "the heading rests below the bar after the swipe")
+        keep("cards-after-swipe-back")
+    }
+
     /// A flick to the top, and a pull held past it, leave the title where
     /// it was: on Personal Systems, the cards and Lifts.
     func testTopBounceSettles() {
