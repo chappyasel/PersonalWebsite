@@ -60,13 +60,24 @@ describe("apple-app-site-association", () => {
   });
 
   it("is in the app's associated domains", () => {
-    const entitlements = read("ios/Chappy/Chappy.entitlements");
-    for (const host of [
+    // XcodeGen writes the entitlement from project.yml, so both must list
+    // every host the site serves pages on.
+    const hosts = [
       "www.chappyasel.com",
       "books.chappyasel.com",
       "weightlifting.chappyasel.com",
-    ]) {
-      expect(entitlements).toContain(`applinks:${host}`);
-    }
+      "manual.chappyasel.com",
+      "routine.chappyasel.com",
+    ].map((host) => `applinks:${host}`);
+    const fromProject = [
+      ...read("ios/project.yml").matchAll(/- (applinks:[\w.]+)/g),
+    ].map((m) => m[1]);
+    const fromEntitlement = [
+      ...read("ios/Chappy/Chappy.entitlements").matchAll(
+        /<string>(applinks:[\w.]+)<\/string>/g,
+      ),
+    ].map((m) => m[1]);
+    expect(fromProject).toEqual(hosts);
+    expect(fromEntitlement).toEqual(hosts);
   });
 });
