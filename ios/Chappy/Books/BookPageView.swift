@@ -440,7 +440,8 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         guard isBook, let id = url.path.split(separator: "/").first.map(String.init) else { return nil }
         if let saved = OfflineBooks.shared.book(id: id) { return saved }
         return BooksStore.shared.book(id: id).map {
-            OfflineBook(id: $0.id, title: $0.title, author: $0.author, notes: nil, coverUrl: $0.coverUrl)
+            OfflineBook(id: $0.id, title: $0.title, author: $0.author, notes: nil, coverUrl: $0.coverUrl,
+                        notesNotSaved: $0.hasNotes)
         }
     }
 

@@ -135,6 +135,8 @@ struct OfflineBookView: View {
                 Label {
                     Text(book.notes?.isEmpty == false
                          ? "Offline. These are the notes saved on this phone."
+                         : book.notesNotSaved == true
+                         ? "Offline. This book's notes aren't saved on this phone yet."
                          : "Offline. This book has no notes.")
                 } icon: {
                     Image(Icon.bold("CloudSlash"))
@@ -211,14 +213,7 @@ private struct NoteBlockView: View {
                     Rectangle().fill(BooksInk.muted.opacity(0.4)).frame(width: 2)
                 }
         case .image(let alt, let url):
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
-                    image.resizable().aspectRatio(contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                } else if phase.error != nil, !alt.isEmpty {
-                    Text(alt).font(BooksInk.serif(.footnote)).foregroundStyle(BooksInk.muted)
-                }
-            }
+            NoteImage(alt: alt, url: url)
         case .code(let text):
             Text(text)
                 .font(.system(.footnote, design: .monospaced))
@@ -231,11 +226,35 @@ private struct NoteBlockView: View {
         }
     }
 
-    private func prose(_ text: String) -> some View {
+    fileprivate func prose(_ text: String) -> some View {
         Text(NoteBlocks.inline(text))
             .font(BooksInk.serif(.body))
             .foregroundStyle(BooksInk.foreground)
             .lineSpacing(3)
             .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A picture in the notes, from the copy the save kept on disk
+/// (`OfflineBooks.save`), or its alt text when there is none.
+private struct NoteImage: View {
+    let alt: String
+    let url: URL
+    @State private var image: UIImage?
+    @State private var missing = false
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().aspectRatio(contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+            } else if missing, !alt.isEmpty {
+                Text(alt).font(BooksInk.serif(.footnote)).foregroundStyle(BooksInk.muted)
+            }
+        }
+        .task(id: url) {
+            image = await CoverImages.image(url)
+            missing = image == nil
+        }
     }
 }

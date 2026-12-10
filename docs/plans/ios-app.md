@@ -612,9 +612,11 @@ behind a paywall.
 The Books, Lifts and Systems tabs and Search are native SwiftUI, not web
 views. They read the site's public data and keep it on the phone:
 
-1. Offline reading. Every book's notes are saved on the phone. Turn on
-   Airplane Mode, open Books, and tap any book: it opens from the saved
-   notes. Search > Settings > Offline Reading shows how many are saved.
+1. Offline reading. Every book's notes are saved on the phone. While
+   online, open Books, then Search > Settings: Offline Reading counts the
+   saved books once the download finishes (about 30 seconds). Then turn
+   on Airplane Mode, open Books, and tap any book: it opens from the
+   saved notes.
 2. Widgets. Long-press the Home Screen and add Chappy's Currently Reading
    or Latest widget. Tapping a widget opens that book or post in the app.
 3. Spotlight. Swipe down on the Home Screen and search a book title, such

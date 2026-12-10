@@ -248,14 +248,11 @@ struct RootView: View {
             // After the room's first load, which the covers would slow.
             try? await Task.sleep(for: .seconds(10))
             Task {
-                // A new install that never opened Books has no shelf yet;
-                // fetching it starts the save (`BooksStore.refresh`).
+                // A fresh shelf finds new books, and fetching it starts the
+                // save (`BooksStore.refresh`). Offline, the saved shelf does.
                 let store = BooksStore.shared
-                if store.books.isEmpty {
-                    await store.refresh()
-                } else {
-                    await OfflineBooks.shared.sync(store.books)
-                }
+                await store.refresh()
+                if store.loadFailed { await OfflineBooks.shared.sync(store.books) }
             }
             await SpotlightIndex.refresh()
         }

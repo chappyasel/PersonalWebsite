@@ -8,6 +8,8 @@ struct OfflineBook: Codable, Sendable {
     let author: String
     let notes: String?
     let coverUrl: String?
+    /// The shelf says the book has notes, but none are saved on the phone yet.
+    var notesNotSaved: Bool? = nil
 }
 
 /// Every book's notes, saved on the phone so a book reads without a
@@ -142,5 +144,14 @@ final class OfflineBooks {
     private func save(_ book: OfflineBook) {
         guard let file = Self.file(for: book.id), let data = try? JSONEncoder().encode(book) else { return }
         try? data.write(to: file, options: .atomic)
+        // The notes' pictures go to the covers' disk cache, where the
+        // reader looks first (`NoteImage`).
+        let images = NoteBlocks.parse(book.notes ?? "").compactMap { block -> URL? in
+            if case .image(_, let url) = block { return url }
+            return nil
+        }
+        if !images.isEmpty {
+            Task { for url in images { _ = await CoverImages.image(url) } }
+        }
     }
 }
