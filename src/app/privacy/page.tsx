@@ -77,8 +77,9 @@ export default function PrivacyPage() {
 
       <Section title="The iPhone app">
         <p>
-          Search › Settings › Share Analytics turns analytics off: the app and
-          the pages it shows then send no analytics events or error reports.
+          The Share Analytics switch in the app&apos;s Settings turns analytics
+          off: the app and the pages it shows then send no analytics events or
+          error reports.
           Your theme, font and Tilt to Look settings stay on your phone. Tilt to
           Look reads the motion sensor on the phone and never sends it anywhere.
           The widgets and Spotlight results use the site&apos;s public pages.
