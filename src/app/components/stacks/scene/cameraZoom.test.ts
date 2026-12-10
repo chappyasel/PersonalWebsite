@@ -1,20 +1,23 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { ABOUT_LANDMARK_X } from "./aboutScenePose";
 import {
   MIN_CAMERA_TARGET_DISTANCE,
+  PORTRAIT_TOUCH_FOCUS_X_LIMIT,
   PORTRAIT_TOUCH_FOCUS_Y_LIMIT,
   SELECTION_CAMERA_PITCH_DEGREES,
   TAP_FOCUS_ZOOM_MULTIPLIER,
   cameraTravelState,
   cameraTravelTransition,
   clampCameraZoom,
+  interactionFocusXOffset,
   interactionFocusYOffset,
   interactionZoomTarget,
   isGolfControlInteraction,
 } from "./cameraZoom";
 import { eyeYForTiltAroundTarget } from "./pointerCameraTilt";
-import { SHELF_SURFACE } from "./shelfGeometry";
+import { SHELF_GEOMETRY, SHELF_SURFACE } from "./shelfGeometry";
 
 const state = {
   distance: 10,
@@ -73,6 +76,19 @@ describe("interaction camera zoom", () => {
         portrait: false,
       }),
     ).toBe(-0.12);
+  });
+
+  it("aims a portrait Touch Focus all the way to the About globe at the shelf's end", () => {
+    const eyeX = 0;
+    const globeX = ABOUT_LANDMARK_X.globe;
+    expect(
+      interactionFocusXOffset({ centerX: globeX, eyeX, portrait: true }),
+    ).toBeCloseTo(globeX - eyeX);
+    expect(PORTRAIT_TOUCH_FOCUS_X_LIMIT).toBeCloseTo(SHELF_GEOMETRY.width / 2);
+    expect(
+      interactionFocusXOffset({ centerX: globeX, eyeX, portrait: false }),
+    ).toBe(-0.28);
+    expect(cameraRigSource).toContain("interactionFocusXOffset({");
   });
 
   it("uses authored interaction bounds in the live camera focus path", () => {

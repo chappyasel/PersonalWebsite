@@ -49,6 +49,7 @@ import {
   cameraTravelState,
   cameraTravelTransition,
   clampCameraZoom,
+  interactionFocusXOffset,
   interactionFocusYOffset,
   interactionZoomTarget,
   isGolfControlInteraction,
@@ -968,6 +969,8 @@ export default function CameraRig() {
         !busy &&
         !isSeated(),
     );
+    const portrait =
+      presentationProfileForViewport(size.width, size.height) === "portrait";
     let desiredFocusX = 0;
     let desiredFocusY = 0;
     if (focusEnabled && focusSpec) {
@@ -987,17 +990,15 @@ export default function CameraRig() {
           focusBounds.current.getCenter(focusCenter.current);
       }
       if (authoredBounds || !focusBounds.current.isEmpty()) {
-        desiredFocusX = THREE.MathUtils.clamp(
-          focusCenter.current.x - eyeX,
-          -0.28,
-          0.28,
-        );
+        desiredFocusX = interactionFocusXOffset({
+          centerX: focusCenter.current.x,
+          eyeX,
+          portrait,
+        });
         desiredFocusY = interactionFocusYOffset({
           centerY: focusCenter.current.y,
           baselineLookY: lookY,
-          portrait:
-            presentationProfileForViewport(size.width, size.height) ===
-            "portrait",
+          portrait,
         });
       }
     }
@@ -1101,8 +1102,15 @@ export default function CameraRig() {
       composition.z - cameraZoom + (screenshot.enabled ? screenshot.dolly : 0);
     // At the tee the pan hands over to the cup pivot below: the aim must not
     // wander off the green with the pointer while the rig is turning about it.
+    // A portrait Touch Focus aims straight at the prop, and the tap that
+    // made it left the pointer over the prop too, so its parallax would turn
+    // the aim past the prop by the same swing again.
+    const portraitFocusWeight = portrait ? focusAmount.current : 0;
     const pointerSwingTarget =
-      parallaxLookOffset(pointerX, composition) * calm * (1 - golfPivotWeight);
+      parallaxLookOffset(pointerX, composition) *
+      calm *
+      (1 - golfPivotWeight) *
+      (1 - portraitFocusWeight);
     const restingAimX = eyeX + focusX.current + pointerSwingTarget;
     // The pointer's share of the aim swing, damped like the aim itself, so
     // the sky's depth layers can read the head turn without the fling lag.
