@@ -314,3 +314,31 @@ enum SiteAppearance {
         }
     }
 }
+
+/// The soft blur the native tabs draw under the floating tab bar
+/// (`.scrollEdgeEffectStyle(.soft, for: .bottom)`), for a site page. The
+/// tab bar never finds a web view's scroll view, so a page's text passed
+/// under it sharp, bent by the glass (Owner, 2026-12-10: "broken blur"). A
+/// band over the bar's height takes the scroll view's bottom edge effect,
+/// as Home's card does for its own edges (`EdgeBand`).
+@MainActor
+final class TabBarEdge {
+    private let band = EdgeBand()
+
+    init(scrollView: UIScrollView, in container: UIView) {
+        scrollView.bottomEdgeEffect.style = .soft
+        let interaction = UIScrollEdgeElementContainerInteraction()
+        interaction.scrollView = scrollView
+        interaction.edge = .bottom
+        band.addInteraction(interaction)
+        container.addSubview(band)
+    }
+
+    /// Call from the container's `layoutSubviews`: the band covers what the
+    /// tab bar and the home indicator take at the bottom.
+    func layout(in container: UIView) {
+        let height = container.safeAreaInsets.bottom
+        band.frame = CGRect(x: 0, y: container.bounds.height - height, width: container.bounds.width, height: height)
+        container.bringSubviewToFront(band)
+    }
+}

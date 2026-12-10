@@ -371,6 +371,12 @@ struct RootView: View {
             _ = LiftsNavigation.shared // reads `-ChappyLiftsURL` at launch
             #endif
             SystemsNavigation.openLaunchArgument()
+            #if DEBUG
+            if let value = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["ChappyOpenURL"]
+                as? String, let url = URL(string: value) {
+                openIncoming(url)
+            }
+            #endif
             // After the room's first load, which the covers would slow.
             try? await Task.sleep(for: .seconds(10))
             Task {
@@ -387,37 +393,43 @@ struct RootView: View {
                   let url = SpotlightIndex.link(fromIdentifier: identifier) else { return }
             navigation.open(url)
         }
-        .onOpenURL { url in
-            #if OWNER
-            if url.scheme == "chappy", url.host == "weight" {
-                navigation.showWeight()
-                return
-            }
-            if url.host == "www.chappyasel.com", url.path.hasPrefix("/weight-log/edit") {
-                navigation.showWeight()
-                return
-            }
-            #endif
-            if OwnerBuild.sendsToSafari(url) { return }
-            guard let tab = SiteTab.owning(url) else { return }
-            // A universal link to a page with no tab (/meet, /privacy) opens
-            // on Search's stack, as a Spotlight result does, so Home keeps
-            // the room.
-            if SiteTab.destination(url) == nil {
-                navigation.open(url)
-                return
-            }
-            if tab == .books {
-                BooksNavigation.shared.open(url)
-            } else if tab == .lifts {
-                LiftsNavigation.shared.open(url)
-            } else if tab == .systems {
-                SystemsNavigation.shared.open(url)
-            } else {
-                pending[tab] = url
-            }
-            navigation.show(tab)
+        .onOpenURL { openIncoming($0) }
+    }
+
+    /// A link the app was opened with: a universal link, a widget tap, or
+    /// `chappy://`. Debug builds launched with `-ChappyOpenURL <url>` open
+    /// one the same way, so a simulator check can reach a page a tapped
+    /// link would.
+    private func openIncoming(_ url: URL) {
+        #if OWNER
+        if url.scheme == "chappy", url.host == "weight" {
+            navigation.showWeight()
+            return
         }
+        if url.host == "www.chappyasel.com", url.path.hasPrefix("/weight-log/edit") {
+            navigation.showWeight()
+            return
+        }
+        #endif
+        if OwnerBuild.sendsToSafari(url) { return }
+        guard let tab = SiteTab.owning(url) else { return }
+        // A universal link to a page with no tab (/meet, /privacy) opens
+        // on Search's stack, as a Spotlight result does, so Home keeps
+        // the room.
+        if SiteTab.destination(url) == nil {
+            navigation.open(url)
+            return
+        }
+        if tab == .books {
+            BooksNavigation.shared.open(url)
+        } else if tab == .lifts {
+            LiftsNavigation.shared.open(url)
+        } else if tab == .systems {
+            SystemsNavigation.shared.open(url)
+        } else {
+            pending[tab] = url
+        }
+        navigation.show(tab)
     }
 
     /// Tapping the tab that shows sets the same value again: that takes the
