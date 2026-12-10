@@ -23,7 +23,11 @@ struct OwnerBuildTests {
         #expect(!isPrivate("https://example.com/dad"))
     }
 
-    @Test func testBuildsAreNotTheOwners() {
+    @Test func isOwnerFollowsTheFlag() {
+        #if OWNER
+        #expect(OwnerBuild.isOwner)
+        #else
         #expect(!OwnerBuild.isOwner)
+        #endif
     }
 }

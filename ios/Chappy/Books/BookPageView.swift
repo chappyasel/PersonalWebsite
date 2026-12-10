@@ -425,6 +425,11 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
     private func addressChanged() {
         guard committed, offlineCopy == nil, let current = webView.url,
               current.path != url.path else { return }
+        // Next's router reached a private page without a navigation action.
+        if OwnerBuild.sendsToSafari(current) {
+            if webView.canGoBack { webView.goBack() } else { webView.load(URLRequest(url: url)) }
+            return
+        }
         if stack == .lifts, LiftsLink(current) != nil {
             if webView.canGoBack { webView.goBack() }
             LiftsNavigation.shared.open(current)
