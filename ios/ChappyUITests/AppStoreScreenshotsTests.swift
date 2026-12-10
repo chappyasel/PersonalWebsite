@@ -76,7 +76,9 @@ final class AppStoreScreenshotsTests: XCTestCase {
             // "think" matches six books and no read twice (a second read is
             // its own row, so "habits" lists 7 Habits twice).
             field.typeText("think")
-            Thread.sleep(forTimeInterval: 3)
+            let result = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Think Again'")).firstMatch
+            XCTAssertTrue(result.waitForExistence(timeout: 15), "Search showed no results for \"think\"")
+            Thread.sleep(forTimeInterval: 1)
             // The keyboard's Search key puts it away and leaves the results.
             let submit = app.keyboards.buttons["search"]
             if submit.exists { submit.tap() } else { app.swipeDown(velocity: .slow) }

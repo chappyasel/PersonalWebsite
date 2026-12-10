@@ -143,12 +143,24 @@ ${skylineSVG(sky)}
 const frames = config.frames.filter(
   (frame) => !args.only || frame.id === args.only,
 );
-// A listing with a frame missing is a wrong listing: stop before writing any.
-const missing = frames.filter((frame) => !existsSync(raw(frame.screen)));
-if (missing.length) {
-  throw new Error(
-    `no capture for ${missing.map((frame) => frame.screen).join(", ")} in ${args.raw}`,
-  );
+if (!frames.length) throw new Error(`no frame with id ${args.only}`);
+// A listing with a frame missing or wrong is a wrong listing: stop before
+// writing any. A capture must be a PNG at the bezel's screen size, read from
+// its IHDR chunk.
+for (const frame of frames) {
+  const path = raw(frame.screen);
+  if (!existsSync(path))
+    throw new Error(`no capture for ${frame.screen} in ${args.raw}`);
+  const png = readFileSync(path);
+  const signature = "89504e470d0a1a0a";
+  if (png.length < 24 || png.subarray(0, 8).toString("hex") !== signature) {
+    throw new Error(`${path} isn't a PNG`);
+  }
+  const size = [png.readUInt32BE(16), png.readUInt32BE(20)];
+  const { width, height } = config.bezel.screen;
+  if (size[0] !== width || size[1] !== height) {
+    throw new Error(`${path} is ${size.join("×")}, not ${width}×${height}`);
+  }
 }
 
 const browser = await chromium.launch();
