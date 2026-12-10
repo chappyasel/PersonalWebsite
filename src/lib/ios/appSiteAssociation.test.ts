@@ -43,6 +43,16 @@ describe("apple-app-site-association", () => {
     }
   });
 
+  it("leaves files to Safari", () => {
+    // A link to /images/x.jpg or /data/x.json opens the file, not the app.
+    // The sitemaps have no page path with a dot in it.
+    const excluded = details!.components
+      .filter((c) => c.exclude)
+      .map((c) => c["/"]);
+    expect(excluded).toContain("/*.*");
+    expect(excluded).toContain("/_next/*");
+  });
+
   it("ends on the rule that sends every other page to the app", () => {
     // iOS takes the first component that matches, so exclusions go first.
     expect(details!.components.at(-1)).toMatchObject({ "/": "/*" });

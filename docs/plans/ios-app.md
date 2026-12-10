@@ -542,7 +542,8 @@ showed while building it:
 
 A chappyasel.com link tapped in Messages, Mail or Notes opens the app when
 it's installed. `public/.well-known/apple-app-site-association` names the
-app and excludes `/api`, `/app`, the file folders and
+app and excludes `/api`, `/app`, files (any path with a dot, which no
+page has, plus generated icons and share images) and
 `OwnerBuild.privatePaths`; the app sends those to Safari, so they can't be
 universal links or Safari would hand them back. The entitlement lists www,
 books, weightlifting, manual and routine. The apex redirects to www, and
