@@ -36,8 +36,8 @@ wait_for_deploy() {
     # ready: a ready deploy can still be waiting for the domain. A failed or
     # stalled request reads UNKNOWN and is retried inside the wait. A later
     # main counts, since it holds this commit.
-    serving=$(curl -s --max-time 30 -H "Authorization: Bearer $token" \
-      "https://api.vercel.com/v13/deployments/www.chappyasel.com?slug=openlattice" |
+    serving=$(print -r -- "Authorization: Bearer $token" |
+      curl -s --max-time 30 -H @- "https://api.vercel.com/v13/deployments/www.chappyasel.com?slug=openlattice" |
       python3 -c '
 import json, sys
 try:
@@ -50,7 +50,10 @@ print(deployment.get("meta", {}).get("githubCommitSha") or "UNKNOWN")') || servi
       return 0
     fi
     if [[ $serving != UNKNOWN ]]; then
-      git fetch -q origin main 2>/dev/null || true
+      # Fetch only for a commit this checkout hasn't seen, and give up on a
+      # stalled fetch after 20 slow seconds.
+      git cat-file -e "$serving^{commit}" 2>/dev/null ||
+        GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20 git fetch -q origin main 2>/dev/null || true
       if git merge-base --is-ancestor "$commit" "$serving" 2>/dev/null; then
         print "www.chappyasel.com serves ${serving[1,8]}, which includes ${commit[1,8]}"
         return 0
