@@ -36,6 +36,9 @@ final class OfflineReadingTests: XCTestCase {
             "-ChappyBooksURL", "https://books.chappyasel.com/the-evolution-of-cooperation",
         ]
         offline.launch()
+        // `-ChappyBooksURL` opens the book when the Books tab first shows.
+        XCTAssertTrue(offline.tabBars.buttons["Books"].waitForExistence(timeout: 15))
+        offline.tabBars.buttons["Books"].tap()
         let banner = offline.staticTexts["Offline. These are the notes saved on this phone."]
         XCTAssertTrue(banner.waitForExistence(timeout: 20), "the book didn't open its saved notes")
         XCTAssertTrue(offline.staticTexts["The Evolution of Cooperation"].exists)
