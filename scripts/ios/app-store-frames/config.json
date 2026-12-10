@@ -1,0 +1,101 @@
+{
+  "canvas": [1320, 2868],
+  "bezel": {
+    "src": "frames/iphone-18-pro-max-dark.png",
+    "mask": "frames/iphone-18-pro-max-mask.png",
+    "screen": { "x": 75, "y": 66, "width": 1320, "height": 2868 }
+  },
+  "layout": { "screenWidth": 1040, "screenTop": 610 },
+  "text": { "top": 168, "width": 1140, "title": 112, "subtitle": 56 },
+  "skyline": { "width": 3400, "left": -420, "bottom": 0 },
+  "skies": {
+    "dawn": {
+      "top": "#2e3e67",
+      "mid": "#8a7f9c",
+      "low": "#f5c78d",
+      "land": "#3d4660"
+    },
+    "morning": {
+      "top": "#126bb0",
+      "mid": "#4f8ab3",
+      "low": "#f2d3a8",
+      "land": "#5b7288"
+    },
+    "midday": {
+      "top": "#126bb0",
+      "mid": "#4f8ab3",
+      "low": "#6a9aba",
+      "land": "#5b7288"
+    },
+    "afternoon": {
+      "top": "#1d6fa8",
+      "mid": "#5d93b5",
+      "low": "#e9c493",
+      "land": "#56697d"
+    },
+    "dusk": {
+      "top": "#1c284d",
+      "mid": "#6b4f6e",
+      "low": "#e07c3e",
+      "land": "#2a2638"
+    },
+    "night": {
+      "top": "#121a36",
+      "mid": "#1c284d",
+      "low": "#2e3e67",
+      "land": "#191a2c",
+      "lights": true
+    }
+  },
+  "night": {
+    "ggb": "#a63a46",
+    "window": "#ffbe73",
+    "crown": "#c7b39e",
+    "beacon": "#e61f1a",
+    "lamp": "#ff9e3d"
+  },
+  "frames": [
+    {
+      "id": "1",
+      "screen": "1-shelf",
+      "sky": "dawn",
+      "title": "The books I’ve read",
+      "subtitle": "With my notes on each one"
+    },
+    {
+      "id": "2",
+      "screen": "2-book",
+      "sky": "morning",
+      "title": "Every book’s notes",
+      "subtitle": "Saved on the phone, so they open offline"
+    },
+    {
+      "id": "3",
+      "screen": "5-stats",
+      "sky": "midday",
+      "title": "Reading stats",
+      "subtitle": "Books, pages and hours by year"
+    },
+    {
+      "id": "4",
+      "screen": "6-search",
+      "sky": "afternoon",
+      "title": "Search everything",
+      "subtitle": "Books, notes and the site in one place"
+    },
+    {
+      "id": "5",
+      "screen": "3-lifts",
+      "sky": "dusk",
+      "title": "My training log",
+      "subtitle": "Records, charts and every workout"
+    },
+    {
+      "id": "6",
+      "screen": "4-systems",
+      "sky": "night",
+      "title": "How I run things",
+      "subtitle": "My operating manual, routine and systems"
+    }
+  ]
+}

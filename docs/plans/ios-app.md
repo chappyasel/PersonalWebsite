@@ -652,15 +652,28 @@ the reviewer steps to see each one.
 What App Store Connect shows, set from here (2026-12-10). Change it here
 first.
 
-- Name: Chappy. Subtitle: Book notes, lifts and systems.
+- Name: Chappy Asel ("Chappy" was taken). Subtitle: Book notes, lifts and
+  systems.
 - Category: Books, then Lifestyle. Age rating: 4+ (nothing in the
-  questionnaire applies). Price: free, all countries.
+  questionnaire applies). Price: free, every country but mainland China,
+  which needs an ICP filing.
 - Support URL: https://www.chappyasel.com. Marketing URL:
   https://www.chappyasel.com. Privacy policy URL:
   https://www.chappyasel.com/privacy. Copyright: 2026 Chappy Asel.
 - Keywords: `book notes,reading,books,notes,lifting,training log,workouts,routine,manual,personal`
-- Screenshots: `AppStoreScreenshotsTests` on an iPhone 17 Pro Max
-  simulator (1320 × 2868), run with `TEST_RUNNER_CHAPPY_SCREENSHOTS=1`.
+- Screenshots, in two steps (after the Weightlifting App's
+  `screenshots/`, Owner 2026-12-10):
+  1. `AppStoreScreenshotsTests` on an iPhone 17 Pro Max simulator
+     (1320 × 2868) with `TEST_RUNNER_CHAPPY_SCREENSHOTS=1` captures the raw
+     screens; export the xcresult's attachments to a folder.
+  2. `pnpm ios:app-store-frames --raw <that folder> --out <dir>` frames
+     them (`scripts/ios/app-store-frames/`): a Georgia Pro caption over a
+     sky that runs dawn to night across the six frames, the capture in a
+     dark iPhone 18 Pro Max bezel, and the site's SF skyline along the
+     horizon. Captions and skies are in its `config.json`. The bezel is
+     Apple's product art by way of the Weightlifting App's light copy;
+     `dark-bezel.py` darkens it. Home isn't framed: the simulator can't draw
+     the room.
 
 Description:
 

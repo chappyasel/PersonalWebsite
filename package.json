@@ -64,6 +64,7 @@
     "generate:ios-icons": "node scripts/generate/ios-icons.mjs",
     "ios:phone": "zsh scripts/ios/install-phone.sh",
     "ios:app-store": "zsh scripts/ios/app-store.sh",
+    "ios:app-store-frames": "node scripts/ios/app-store-frames/render.mjs",
     "generate:scene-objects": "tsx ./scripts/generate/scene-object-notes.ts",
     "generate:github": "tsx ./scripts/generate/github-activity.ts",
     "generate:hdr-accent": "tsx ./scripts/generate/hdr-accent.ts",
