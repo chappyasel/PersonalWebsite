@@ -17,14 +17,19 @@ final class AppStoreScreenshotsTests: XCTestCase {
                           "set CHAPPY_SCREENSHOTS=1 for the listing's screenshots")
         continueAfterFailure = true
         let app = XCUIApplication()
-        app.launchArguments = ["-ChappyBooksURL", "https://books.chappyasel.com/the-evolution-of-cooperation"]
+        // The book opens in the native reader from its saved notes, the
+        // offline view: the simulator leaves a live book page black.
+        app.launchArguments = [
+            "-ChappyOffline", "YES",
+            "-ChappyBooksURL", "https://books.chappyasel.com/the-evolution-of-cooperation",
+        ]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Books"].waitForExistence(timeout: 20))
 
-        // Home: the room, once it has drawn (software WebGL on a simulator
-        // is slow; a blank shot here is left out of the listing).
-        Thread.sleep(forTimeInterval: 60)
-        keep(app, "1-home")
+        // The room doesn't draw on a simulator, so Home isn't in the
+        // listing. Wait for the notes to save (10 s after launch, then
+        // about 20 s).
+        Thread.sleep(forTimeInterval: 45)
 
         // Systems: the three cards.
         app.tabBars.buttons["Systems"].tap()
@@ -40,12 +45,12 @@ final class AppStoreScreenshotsTests: XCTestCase {
         // then back to the shelf.
         app.tabBars.buttons["Books"].tap()
         let title = app.staticTexts["The Evolution of Cooperation"].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 45), "the book page didn't load")
+        XCTAssertTrue(title.waitForExistence(timeout: 20), "the saved book didn't open")
         Thread.sleep(forTimeInterval: 4)
         keep(app, "2-book")
         let back = app.navigationBars.buttons.element(boundBy: 0)
         if back.exists { back.tap() }
         Thread.sleep(forTimeInterval: 6)
-        keep(app, "0-shelf")
+        keep(app, "1-shelf")
     }
 }
