@@ -1,3 +1,4 @@
+import SafariServices
 import SwiftUI
 import WebKit
 
@@ -52,6 +53,12 @@ struct SettingsView: View {
                     Text("The room's sound on Home.")
                 }
             }
+            // App Review asks for the privacy policy inside the app (5.1.1).
+            Section {
+                Button(action: openPrivacyPolicy) {
+                    SettingLabel(title: "Privacy Policy", icon: Icon.bold("ShieldCheck"))
+                }
+            }
         }
         .navigationTitle("Settings")
         .task { await read() }
@@ -99,6 +106,16 @@ struct SettingsView: View {
         theme = value
         SiteAppearance.choose(value, on: home)
     }
+
+    private func openPrivacyPolicy() {
+        guard let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive })
+                as? UIWindowScene,
+              var top = scene.keyWindow?.rootViewController else { return }
+        while let next = top.presentedViewController { top = next }
+        top.present(SFSafariViewController(url: Self.privacyPolicy), animated: true)
+    }
+
+    static let privacyPolicy = URL(string: "https://www.chappyasel.com/privacy")!
 
     /// A click on the room's own button: the gesture its audio needs.
     private func toggleSound() {

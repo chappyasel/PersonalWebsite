@@ -122,6 +122,8 @@ const CONTROLS = [
   "ListBullets",
   // Settings' Tilt to Look (DeviceTilt).
   "DeviceRotate",
+  // Settings' privacy policy row (/privacy).
+  "ShieldCheck",
   // Home's room card: each unit's title (stacks/data.ts UNITS) and the
   // collapsed pill's caret (PlacardLayer).
   "MicrophoneStage", "CaretUp",

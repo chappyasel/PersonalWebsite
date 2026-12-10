@@ -186,6 +186,12 @@ const LOCKED: Entry[] = [
 
 const FILES: Entry[] = [
   {
+    name: "Privacy policy",
+    href: "/privacy",
+    what: "What the site and the iPhone app collect. The app's Settings and its App Store listing link here.",
+    icon: glyph(ShieldCheckIcon),
+  },
+  {
     name: "Weightlifting App privacy policy",
     href: "/weightliftingapp/privacy",
     what: "The iOS app's privacy policy. A page nothing on the site links to.",
