@@ -183,6 +183,11 @@ struct SystemsCardsView: View {
                     }
                     .foregroundStyle(DaylightInk.foreground)
                     .padding(.bottom, 4)
+                    // Gone while a document is over the cards, and back as
+                    // they return: a swipe back holds the document's Back
+                    // button in the bar's row, over where the heading rests.
+                    .opacity(navigation.path.isEmpty ? 1 : 0)
+                    .animation(.easeOut(duration: 0.25), value: navigation.path.isEmpty)
 
                     ForEach(cards.order.compactMap(SystemsCards.Key.init(rawValue:)), id: \.self) { key in
                         Button { SystemsNavigation.shared.show(key) } label: { card(key) }

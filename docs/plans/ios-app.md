@@ -391,7 +391,8 @@ These replace what the older sections above say.
   because in the bar it stayed on screen over them ("static and always
   on", Owner, 2026-12-10). The cards' scroll view ignores the bar's safe
   area and pads by the status bar's height, so the heading rests in the
-  bar's row.
+  bar's row. It fades out while a document is over the cards, because a
+  swipe back holds the document's Back button over that spot.
 - A screen that hides its bar still sets
   `.navigationBarTitleDisplayMode(.inline)`. Without it iOS holds the large
   title's room open during a bounce, and the page hangs low, then snaps up.
