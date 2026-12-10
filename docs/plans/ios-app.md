@@ -504,10 +504,22 @@ A tab switch crossfades the pages over 0.25 s (`TabCrossfade` in
 `ChappyApp.swift`); the tab bar keeps its own animation. What the simulator
 showed while building it:
 
-- When `AppNavigation.selection` changes, UIKit has already made the new tab
-  the selected controller, but its view isn't in the hierarchy yet. The old
-  page is still the one in the tab bar controller's `UITransitionView`, and
-  the swap lands 30 to 130 ms later (0.6 to 0.9 s on a tab's first visit).
+- The order depends on how the tab changed. After a link or an App Intent
+  sets `AppNavigation.selection`, UIKit has made the new tab the selected
+  controller but the old page is still in the tab bar controller's
+  `UITransitionView`, and the swap lands 30 to 130 ms later (0.6 to 0.9 s on
+  a tab's first visit). A tap on the tab bar swaps the pages first and
+  changes the selection after, with Home's view already out of the window.
+  The first build took its still at the selection only, so a tap faded a
+  still of the new page after the 1.5 s limit, and a return to Home showed a
+  blank screen for about 1.75 s (Owner, 2026-12-10: "switching between pages
+  ... so slow", "a lot of the text just disappeared"). A gesture recognizer
+  on the tab bar (`TabTouches`) now takes the still, and Home's held frame,
+  when a finger comes down; a touch that changes nothing drops them 0.5 s
+  after it lifts.
+- To see the order on the simulator, tap the bar from XCUITest
+  (`app.tabBars.buttons["Books"]`); `simctl openurl` stops at an "Open in
+  Chappy?" prompt, and a programmatic switch takes the other order.
 - A `CATransition` added at selection time missed that swap, so the fade
   watches for the new page and starts then.
 - `snapshotView(afterScreenUpdates: false)` mirrors its source live until
