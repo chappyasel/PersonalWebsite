@@ -28,29 +28,27 @@ wait_for_deploy() {
   token=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["token"])' "$auth")
   local end=$(( $(date +%s) + 900 ))
   while true; do
-    state=$(curl -s -H "Authorization: Bearer $token" \
-      "https://api.vercel.com/v6/deployments?slug=openlattice&projectId=personal-website&target=production&limit=20" |
+    # Ask which deploy www.chappyasel.com serves, not whether a deploy is
+    # ready: a ready deploy can still be waiting for the domain. A failed or
+    # stalled request reads UNKNOWN and is retried inside the wait.
+    state=$(curl -s --max-time 30 -H "Authorization: Bearer $token" \
+      "https://api.vercel.com/v13/deployments/www.chappyasel.com?slug=openlattice" |
       python3 -c '
 import json, sys
 try:
-    deployments = json.load(sys.stdin)["deployments"]
+    deployment = json.load(sys.stdin)
 except Exception:
     print("UNKNOWN"); sys.exit()
-for d in deployments:
-    if d.get("meta", {}).get("githubCommitSha") == sys.argv[1]:
-        print(d.get("readyState") or d.get("state") or "UNKNOWN"); sys.exit()
-print("MISSING")' "$commit")
+serving = deployment.get("meta", {}).get("githubCommitSha")
+print("READY" if serving == sys.argv[1] else "SERVING_" + (serving or "UNKNOWN")[:8])' "$commit") || state=UNKNOWN
     case $state in
-      READY) print "The site's production deploy of ${commit[1,8]} is live"; return 0 ;;
-      ERROR|CANCELED)
-        print -u2 "The site's deploy of ${commit[1,8]} is $state, so the app opens on the previous deploy"
-        return 0 ;;
+      READY) print "www.chappyasel.com serves ${commit[1,8]}"; return 0 ;;
     esac
     if (( $(date +%s) >= end )); then
-      print -u2 "The site's deploy of ${commit[1,8]} is still $state after 15 minutes; installing anyway"
+      print -u2 "www.chappyasel.com still shows $state after 15 minutes; installing anyway"
       return 0
     fi
-    print "Waiting for the site's deploy of ${commit[1,8]} ($state)"
+    print "Waiting for www.chappyasel.com to serve ${commit[1,8]} (now $state)"
     sleep 20
   done
 }
