@@ -55,10 +55,12 @@ function rawPaths(dir) {
 }
 const raw = rawPaths(args.raw);
 
-const fontDir = join(homedir(), "Library/Fonts");
+// Embedded, so a missing font fails here rather than rendering a fallback.
+const font = (file) =>
+  `data:font/ttf;base64,${readFileSync(join(homedir(), "Library/Fonts", file)).toString("base64")}`;
 const fonts = `
-@font-face { font-family: Title; src: url("${pathToFileURL(join(fontDir, "GeorgiaPro-SemiBold.ttf")).href}"); }
-@font-face { font-family: Subtitle; src: url("${pathToFileURL(join(fontDir, "GeorgiaPro-Regular.ttf")).href}"); }
+@font-face { font-family: Title; src: url("${font("GeorgiaPro-SemiBold.ttf")}"); }
+@font-face { font-family: Subtitle; src: url("${font("GeorgiaPro-Regular.ttf")}"); }
 html, body { margin: 0; }`;
 
 // The skyline strip from skylineGeometry.ts, one paint, with the bridge in its
@@ -111,7 +113,7 @@ function html(frame) {
     y: screen.y - bezel.screen.y * scale,
   };
   const stripHeight = (skyline.width * SKYLINE_HEIGHT) / SKYLINE_WIDTH;
-  return `<!doctype html><html><head><style>${fonts}
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${fonts}
 .canvas { position: relative; overflow: hidden; width: ${width}px; height: ${height}px;
   background: linear-gradient(180deg, ${sky.top} 0%, ${sky.mid} 58%, ${sky.low} 100%); }
 .canvas > *, .device > * { position: absolute; }
@@ -138,23 +140,35 @@ ${skylineSVG(sky)}
 </div></body></html>`;
 }
 
+const frames = config.frames.filter(
+  (frame) => !args.only || frame.id === args.only,
+);
+// A listing with a frame missing is a wrong listing: stop before writing any.
+const missing = frames.filter((frame) => !existsSync(raw(frame.screen)));
+if (missing.length) {
+  throw new Error(
+    `no capture for ${missing.map((frame) => frame.screen).join(", ")} in ${args.raw}`,
+  );
+}
+
 const browser = await chromium.launch();
 const page = await browser.newPage({
   viewport: { width: config.canvas[0], height: config.canvas[1] },
   deviceScaleFactor: 1,
 });
 mkdirSync(args.out, { recursive: true });
-for (const frame of config.frames) {
-  if (args.only && frame.id !== args.only) continue;
-  if (!existsSync(raw(frame.screen))) {
-    console.warn(`skipped ${frame.id}: no capture named ${frame.screen}`);
-    continue;
-  }
-  // A file:// page can load the local fonts; setContent pages cannot.
+for (const frame of frames) {
   const source = resolve(args.out, `${frame.id}.html`);
   writeFileSync(source, html(frame));
   await page.goto(pathToFileURL(source).href, { waitUntil: "load" });
-  await page.evaluate(() => document.fonts.ready);
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return (
+      document.fonts.check("12px Title") &&
+      document.fonts.check("12px Subtitle")
+    );
+  });
+  if (!loaded) throw new Error(`frame ${frame.id}: Georgia Pro didn't load`);
   const path = join(args.out, `${frame.id}.png`);
   // App Store Connect refuses screenshots with an alpha channel.
   await page.locator(".canvas").screenshot({ path, omitBackground: false });

@@ -55,9 +55,12 @@ final class AppStoreScreenshotsTests: XCTestCase {
 
         // Reading stats, from the shelf's chart button.
         let stats = app.buttons["Reading Stats"].firstMatch
-        if stats.waitForExistence(timeout: 5) {
+        XCTAssertTrue(stats.waitForExistence(timeout: 10), "the shelf's Reading Stats button didn't show")
+        if stats.exists {
             stats.tap()
-            Thread.sleep(forTimeInterval: 5)
+            XCTAssertTrue(app.staticTexts["All Time"].waitForExistence(timeout: 10),
+                          "the Reading Stats sheet didn't open")
+            Thread.sleep(forTimeInterval: 3)
             keep(app, "5-stats")
             // A tap on the dimmed shelf above the sheet closes it.
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
