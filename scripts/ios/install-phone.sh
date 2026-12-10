@@ -92,11 +92,27 @@ main() {
   # project.yml reads JSON from src/lib and public/data.
   git archive "$commit" ios src/lib public/data | tar x -C "$cache/src"
 
+  # Sign through the App Store Connect key, as app-store.sh does. This Mac's
+  # Xcode has no account, so without the key it falls back to the team's
+  # wildcard profile, which can't carry the app's associated domains.
+  local keys=$HOME/.appstoreconnect key_path issuer
+  local -a found auth
+  found=("$keys"/private_keys/AuthKey_*.p8(N))
+  issuer=$(tr -d '[:space:]' < "$keys/issuer_id" 2>/dev/null || true)
+  if (( ${#found} == 1 )) && [[ -n $issuer ]]; then
+    key_path=${found[1]}
+    auth=(-authenticationKeyPath "$key_path"
+      -authenticationKeyID "${${key_path:t:r}#AuthKey_}"
+      -authenticationKeyIssuerID "$issuer")
+  else
+    print -u2 "No single App Store Connect key in $keys, so signing with Xcode's own account"
+  fi
+
   cd "$cache/src/ios"
   xcodegen generate -q
   if ! heavy -- xcodebuild -project Chappy.xcodeproj -scheme Chappy \
     -configuration Release -destination 'generic/platform=iOS' \
-    -derivedDataPath "$cache/build" -allowProvisioningUpdates \
+    -derivedDataPath "$cache/build" -allowProvisioningUpdates "${auth[@]}" \
     CURRENT_PROJECT_VERSION="$number" CHAPPY_COMMIT="$commit" \
     SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) OWNER' \
     build > "$cache/build.log" 2>&1; then
