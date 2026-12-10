@@ -42,7 +42,7 @@ struct SearchView: View {
     private func open(_ href: String) {
         guard let url = URL(string: href, relativeTo: URL(string: "https://www.chappyasel.com/"))?.absoluteURL
         else { return }
-        if SiteBrowser.show(url) { return }
+        if OwnerBuild.sendsToSafari(url) || SiteBrowser.show(url) { return }
         if let host = url.host?.lowercased(), SiteTab.isSiteHost(host) {
             navigation.searchPath.append(.site(url))
             return

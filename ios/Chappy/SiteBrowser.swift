@@ -68,6 +68,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         view.addGlass(glass.view)
         webView.navigationDelegate = self
         webView.uiDelegate = self
+        urlObservation = webView.observe(\.url, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.leavePrivatePage() }
+        }
         webView.allowsBackForwardNavigationGestures = true
         webView.isInspectable = true
         SiteAppearance.track(webView)
@@ -273,6 +276,16 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     // MARK: Links
 
     /// Opens a link as a tap on it would.
+    private var urlObservation: NSKeyValueObservation?
+
+    /// Next's router moves to a page without a navigation action, so the
+    /// policy never sees it. A private page it reaches opens in Safari on
+    /// any build but the Owner's (`OwnerBuild`), and this view steps back.
+    private func leavePrivatePage() {
+        guard let url = webView.url, OwnerBuild.sendsToSafari(url) else { return }
+        if webView.canGoBack { webView.goBack() } else { load(tab.rootURL) }
+    }
+
     private func follow(_ url: URL) {
         if handOff(url) { return }
         if let host = url.host, SiteTab.isSiteHost(host.lowercased()) {
