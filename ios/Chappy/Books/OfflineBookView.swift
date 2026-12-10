@@ -32,6 +32,11 @@ enum NoteBlocks {
         }
 
         for raw in markdown.components(separatedBy: "\n") {
+            if code != nil, !raw.trimmingCharacters(in: .whitespaces).hasPrefix("```") {
+                // Code keeps its text as written.
+                code?.append(raw)
+                continue
+            }
             // A `<br>` breaks the line inside its block, after the split, so
             // the text it starts is never read as a block of its own.
             let line = inlineHTML(raw.replacingOccurrences(of: "\t", with: "    "))
@@ -45,10 +50,6 @@ enum NoteBlocks {
                     flush()
                     code = []
                 }
-                continue
-            }
-            if code != nil {
-                code?.append(line)
                 continue
             }
             if trimmed.isEmpty || trimmed == "<details>" || trimmed == "</details>" {

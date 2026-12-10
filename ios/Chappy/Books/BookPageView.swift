@@ -13,12 +13,14 @@ struct BookPageView: View {
 
     var body: some View {
         let browser = holder.browser(for: page)
-        Group {
+        // The saved notes cover the web view rather than replace it:
+        // taking the web view away would close the browser, and a retry
+        // would load a page whose links no longer reach the app.
+        ZStack {
+            BookWebView(browser: browser)
+                .ignoresSafeArea()
             if let saved = browser.state.savedNotes {
                 OfflineBookView(book: saved, retry: browser.retryOnline)
-            } else {
-                BookWebView(browser: browser)
-                    .ignoresSafeArea()
             }
         }
             .background(Color("LaunchBackground").ignoresSafeArea())

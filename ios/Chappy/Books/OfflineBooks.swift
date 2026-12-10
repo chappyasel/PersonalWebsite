@@ -27,6 +27,8 @@ final class OfflineBooks {
     private(set) var savedCount = 0
 
     private var syncing = false
+    /// A shelf that arrived during a sync, for one more pass after it.
+    private var pending: [ShelfBook]?
     private static let maxAge: TimeInterval = 3 * 24 * 60 * 60
     private static let parallel = 4
 
@@ -61,9 +63,22 @@ final class OfflineBooks {
     /// first, and drops books that left the shelf. Stops at the first
     /// network failure; the next launch carries on.
     func sync(_ shelf: [ShelfBook]) async {
-        guard !syncing, !shelf.isEmpty else { return }
+        guard !shelf.isEmpty else { return }
+        guard !syncing else {
+            pending = shelf
+            return
+        }
         syncing = true
-        defer { syncing = false }
+        var next: [ShelfBook]? = shelf
+        while let current = next {
+            pending = nil
+            await pass(current)
+            next = pending
+        }
+        syncing = false
+    }
+
+    private func pass(_ shelf: [ShelfBook]) async {
 
         let fm = FileManager.default
         var directory = Self.directory
@@ -85,27 +100,43 @@ final class OfflineBooks {
             return saved.map { now.timeIntervalSince($0) > Self.maxAge } ?? true
         }
 
-        await withTaskGroup(of: OfflineBook?.self) { group in
+        await withTaskGroup(of: Fetch.self) { group in
             var next = due.makeIterator()
-            var failed = false
+            var offline = false
             for _ in 0..<Self.parallel {
                 guard let id = next.next() else { break }
-                group.addTask { try? await BooksAPI.book(id) }
+                group.addTask { await Self.fetch(id) }
             }
             for await result in group {
-                if let book = result {
-                    save(book)
-                } else {
-                    // Offline or the site is down: let the running fetches
-                    // finish and start no more.
-                    failed = true
+                switch result {
+                case .saved(let book): save(book)
+                // One book that fails is skipped; the next pass tries it again.
+                case .failed: break
+                // No connection: let the running fetches finish and start no more.
+                case .offline: offline = true
                 }
-                if !failed, let id = next.next() {
-                    group.addTask { try? await BooksAPI.book(id) }
+                if !offline, let id = next.next() {
+                    group.addTask { await Self.fetch(id) }
                 }
             }
         }
         savedCount = Self.savedIDs().intersection(wantedIDs).count
+    }
+
+    private enum Fetch: Sendable {
+        case saved(OfflineBook)
+        case failed
+        case offline
+    }
+
+    private nonisolated static func fetch(_ id: String) async -> Fetch {
+        do {
+            return .saved(try await BooksAPI.book(id))
+        } catch BooksAPI.Failure.offline {
+            return .offline
+        } catch {
+            return .failed
+        }
     }
 
     private func save(_ book: OfflineBook) {

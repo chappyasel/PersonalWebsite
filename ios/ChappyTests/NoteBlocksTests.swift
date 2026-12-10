@@ -75,6 +75,16 @@ struct NoteBlocksTests {
         ])
     }
 
+    @Test func codeKeepsItsTextAsWritten() {
+        let blocks = NoteBlocks.parse("""
+        ```
+        <strong>text</strong><br>
+        \tindented
+        ```
+        """)
+        #expect(blocks == [.code("<strong>text</strong><br>\n\tindented")])
+    }
+
     @Test func boldParagraphIsNotABullet() {
         #expect(NoteBlocks.parse("**Bold** start") == [.paragraph("**Bold** start")])
     }

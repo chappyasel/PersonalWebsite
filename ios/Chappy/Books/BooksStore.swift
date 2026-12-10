@@ -65,9 +65,12 @@ final class BooksStore {
 
     // MARK: Loading
 
+    /// In Application Support beside the saved notes (`OfflineBooks`): iOS
+    /// may clear Caches, and the shelf is the way to the notes offline.
     private static var cacheFile: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appending(path: "books-shelf.json")
+        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory.appending(path: "books-shelf.json")
     }
 
     private static var tagsFile: URL {
