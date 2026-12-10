@@ -4,8 +4,10 @@
       {
         "appIDs": ["Q82S7VERUD.com.chappyasel.site"],
         "components": [
-          { "/": "/api/*", "exclude": true, "comment": "Endpoints, not pages" },
-          { "/": "/app/*", "exclude": true, "comment": "Pages the app itself loads" },
+          { "/": "/api", "exclude": true, "comment": "Endpoints, not pages" },
+          { "/": "/api/*", "exclude": true },
+          { "/": "/app", "exclude": true, "comment": "Pages the app itself loads" },
+          { "/": "/app/*", "exclude": true },
           { "/": "/_next/*", "exclude": true, "comment": "Build assets" },
           { "/": "/*.*", "exclude": true, "comment": "Files: no page path has a dot" },
           { "/": "/downloads/*", "exclude": true, "comment": "Files to save" },
