@@ -365,6 +365,7 @@ struct RootView: View {
         }
         .modifier(SystemSearch())
         .task {
+            await AnalyticsSetting.restore()
             SiteAppearance.start()
             TabCrossfade.install()
             #if DEBUG

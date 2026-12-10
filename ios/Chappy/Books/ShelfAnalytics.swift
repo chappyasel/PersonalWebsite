@@ -65,6 +65,7 @@ enum ShelfAnalytics {
     /// Sends an event as the site's client would on `page`. Other native
     /// tabs (`LiftsAnalytics`, `SystemsAnalytics`) send theirs through here.
     static func send(_ event: String, _ properties: [String: String], page: Page = .shelf) {
+        guard AnalyticsSetting.isEnabled else { return }
         #if targetEnvironment(simulator)
         // Simulator and test runs stay out of the site's numbers.
         if ProcessInfo.processInfo.environment["CHAPPY_ANALYTICS"] != "1" { return }

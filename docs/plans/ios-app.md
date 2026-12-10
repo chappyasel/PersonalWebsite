@@ -564,7 +564,7 @@ card is the one fit, and it waits until the full app is on the App Store.
 
 ## Known gaps
 
-- App icon is the site's 512 px tile upscaled to 1024. Needs a real 1024 render.
+- App icon is the whole About photo rendered at 1024 from `public/images/about/profile.jpg`, with no alpha channel (App Store Connect rejects one).
 - Owner-only builds: only `pnpm ios:phone` sets the `OWNER` Swift condition
   (`ios/Chappy/OwnerBuild.swift`). Every other build compiles out the Weight
   Log, its Log Weight and Save Weight intents and the owner token, and opens
@@ -625,16 +625,21 @@ In the repo:
   shows the count. Debug builds take `-ChappyOffline YES` to open books from the
   saved notes; `OfflineReadingTests` uses it.
 
+- Share Analytics (Settings, on by default): off stops `ShelfAnalytics` and
+  sets the `chappy_no_analytics=1` cookie on `.chappyasel.com`, which
+  `src/lib/analytics.ts` reads before it loads PostHog and before each
+  event or error report. A cookie rather than a page script, so pages
+  loaded later in any web view see the switch as it is now.
+
 Still to do, in order:
 
-1. A real 1024 icon.
-2. The App Store Connect record for `com.chappyasel.site`, named Chappy.
-3. `pnpm ios:app-store --upload`, then a TestFlight pass on the phone.
-4. App Privacy answers that match the manifest (analytics linked, not
+1. The App Store Connect record for `com.chappyasel.site`, named Chappy.
+2. `pnpm ios:app-store --upload`, then a TestFlight pass on the phone.
+3. App Privacy answers that match the manifest (analytics linked, not
    tracking), the privacy policy URL,
    6.9" iPhone screenshots (the app is iPhone only), description, keywords,
    support URL (www.chappyasel.com), and the review notes below.
-5. Submit for review, with a screen recording of the steps in the notes
+4. Submit for review, with a screen recording of the steps in the notes
    attached in App Review Information.
 
 Guideline 4.2 (Minimum Functionality) is the risk: personal and portfolio

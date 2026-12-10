@@ -509,10 +509,26 @@ export function sanitizeAnalyticsProperties(
   return sanitized;
 }
 
+/** Set by the iPhone app's Share Analytics switch when it's off. */
+export const ANALYTICS_OPT_OUT_COOKIE = "chappy_no_analytics";
+
+/** Whether this browser asked for no analytics. Read on every send, so
+ * turning the app's switch off stops a page that already loaded PostHog. */
+export function analyticsOptedOut(cookie: string): boolean {
+  return cookie
+    .split(";")
+    .some((part) => part.trim() === `${ANALYTICS_OPT_OUT_COOKIE}=1`);
+}
+
+function optedOut(): boolean {
+  return typeof document !== "undefined" && analyticsOptedOut(document.cookie);
+}
+
 let initialization: Promise<PostHog | null> | null = null;
 
 function initializeAnalytics(): Promise<PostHog | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
+  if (optedOut()) return Promise.resolve(null);
   if (initialization) return initialization;
 
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
@@ -563,7 +579,9 @@ export function captureException(
   properties: Record<string, unknown>,
 ): void {
   void initializeAnalytics()
-    .then((posthog) => posthog?.captureException(error, properties))
+    .then((posthog) => {
+      if (!optedOut()) posthog?.captureException(error, properties);
+    })
     .catch(() => undefined);
 }
 
@@ -594,6 +612,7 @@ const analytics = createAnalyticsInterface({
     const posthog = await initializeAnalytics();
     if (!posthog) return null;
     return (event, properties) => {
+      if (optedOut()) return;
       const queued = posthog.capture(
         event,
         properties,

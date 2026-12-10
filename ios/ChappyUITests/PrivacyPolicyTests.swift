@@ -20,11 +20,37 @@ final class PrivacyPolicyTests: XCTestCase {
         add(shot)
     }
 
-    func testSettingsOpensThePrivacyPolicy() {
+    private func openSettings() {
         app.tabBars.buttons["Search"].tap()
         let settings = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Settings'")).firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "Search doesn't list Settings")
         settings.tap()
+    }
+
+    /// Share Analytics is on by default, turns off, and stays off after a relaunch.
+    func testShareAnalyticsSwitch() {
+        openSettings()
+        let toggle = app.switches["Share Analytics"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Settings has no Share Analytics switch")
+        XCTAssertEqual(toggle.value as? String, "1")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "0")
+        Thread.sleep(forTimeInterval: 1)
+        keep("settings-analytics-off")
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Search"].waitForExistence(timeout: 15))
+        openSettings()
+        let again = app.switches["Share Analytics"]
+        XCTAssertTrue(again.waitForExistence(timeout: 5))
+        XCTAssertEqual(again.value as? String, "0", "the switch didn't stay off")
+        again.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(again.value as? String, "1")
+    }
+
+    func testSettingsOpensThePrivacyPolicy() {
+        openSettings()
 
         let privacy = app.buttons["Privacy Policy"]
         XCTAssertTrue(privacy.waitForExistence(timeout: 5), "Settings has no Privacy Policy row")
