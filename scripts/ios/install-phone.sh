@@ -10,7 +10,10 @@
 # reads the working tree: the source is a fresh export of origin/main. The
 # build number is main's commit count, so a higher number is always a newer
 # main. ChappyCommit in Info.plist carries the commit, and `ota` refuses a
-# Chappy build without it.
+# Chappy build without it. OWNER compiles in what only the Owner's phone
+# carries (the Weight Log, its intents, the owner token; `OwnerBuild` in
+# ios/Chappy/OwnerBuild.swift). No other build sets it, the App Store's
+# included.
 set -euo pipefail
 
 # The app opens Home as soon as it installs, and WebKit's Back serves that
@@ -95,6 +98,7 @@ main() {
     -configuration Release -destination 'generic/platform=iOS' \
     -derivedDataPath "$cache/build" -allowProvisioningUpdates \
     CURRENT_PROJECT_VERSION="$number" CHAPPY_COMMIT="$commit" \
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) OWNER' \
     build > "$cache/build.log" 2>&1; then
     grep -E 'error:|heavy:' "$cache/build.log" | tail -20 >&2
     print -u2 "The build failed; the log is $cache/build.log"

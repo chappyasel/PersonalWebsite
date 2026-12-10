@@ -68,6 +68,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         view.addGlass(glass.view)
         webView.navigationDelegate = self
         webView.uiDelegate = self
+        urlObservation = webView.observe(\.url, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in self?.leavePrivatePage() }
+        }
         webView.allowsBackForwardNavigationGestures = true
         webView.isInspectable = true
         SiteAppearance.track(webView)
@@ -273,8 +276,19 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     // MARK: Links
 
     /// Opens a link as a tap on it would.
+    private var urlObservation: NSKeyValueObservation?
+
+    /// Next's router moves to a page without a navigation action, so the
+    /// policy never sees it. A private page it reaches opens in Safari on
+    /// any build but the Owner's (`OwnerBuild`), and this view steps back.
+    /// A load in flight is the policy's to stop, so this skips while one runs.
+    private func leavePrivatePage() {
+        guard !webView.isLoading, let url = webView.url, OwnerBuild.sendsToSafari(url) else { return }
+        if webView.canGoBack { webView.goBack() } else { load(tab.rootURL) }
+    }
+
     private func follow(_ url: URL) {
-        if handOff(url) { return }
+        if OwnerBuild.sendsToSafari(url) || handOff(url) { return }
         if let host = url.host, SiteTab.isSiteHost(host.lowercased()) {
             load(url)
         } else {
@@ -598,7 +612,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         // Not Back, Forward or a reload: those return to this tab's own pages.
         if action.targetFrame?.isMainFrame != false,
            action.navigationType != .backForward, action.navigationType != .reload,
-           handOff(url) {
+           OwnerBuild.sendsToSafari(url) || handOff(url) {
             // The page thinks it is leaving, and Next's router ignores another
             // tap on the same link until it does. Tell it that it came back,
             // as Safari does after Back.
@@ -624,7 +638,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
         if let url = action.request.url {
-            if handOff(url) { return nil }
+            if OwnerBuild.sendsToSafari(url) || handOff(url) { return nil }
             if let host = url.host, SiteTab.isSiteHost(host.lowercased()) {
                 webView.load(URLRequest(url: url))
             } else {

@@ -1,3 +1,5 @@
+// The Owner's phone only (`OwnerBuild`).
+#if OWNER
 import SwiftUI
 
 /// The Weight Log, opened from More: today's weigh-in at the top, the Log
@@ -425,3 +427,4 @@ private struct TokenView: View {
         }
     }
 }
+#endif

@@ -1,3 +1,5 @@
+// The Owner's phone only (`OwnerBuild`).
+#if OWNER
 import Foundation
 
 /// The site's tRPC endpoints, called over HTTP with the owner token. A query
@@ -203,3 +205,4 @@ enum WeightLogAPI {
                                                poundsPerWeek: poundsPerWeek, revision: revision))
     }
 }
+#endif

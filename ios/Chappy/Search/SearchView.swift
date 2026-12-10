@@ -42,7 +42,7 @@ struct SearchView: View {
     private func open(_ href: String) {
         guard let url = URL(string: href, relativeTo: URL(string: "https://www.chappyasel.com/"))?.absoluteURL
         else { return }
-        if SiteBrowser.show(url) { return }
+        if OwnerBuild.sendsToSafari(url) || SiteBrowser.show(url) { return }
         if let host = url.host?.lowercased(), SiteTab.isSiteHost(host) {
             navigation.searchPath.append(.site(url))
             return
@@ -73,18 +73,20 @@ private struct SearchList: View {
         let query = store.normalizedQuery
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                // What the app adds to the site's list: its own Weight Log and
-                // Settings, which have no tab (Musings is among the site's
-                // destinations).
+                // What the app adds to the site's list: its own Weight Log
+                // (the Owner's phone only) and Settings, which have no tab
+                // (Musings is among the site's destinations).
                 if query.isEmpty {
                     SectionHeading(text: "In the App")
                     SearchCard {
+                        #if OWNER
                         NavigationLink(value: AppNavigation.Page.weight) {
                             RowLayout(pushes: true) { SlotGlyph(symbol: Icon.bold("Scales")) } text: {
                                 RowLabel(text: AttributedString("Weight Log"))
                             }
                         }
                         RowDivider()
+                        #endif
                         // Theme, font and the room's sound: the site's corner
                         // controls, which the app hides.
                         NavigationLink(value: AppNavigation.Page.settings) {

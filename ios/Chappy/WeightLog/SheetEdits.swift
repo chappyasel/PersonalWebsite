@@ -1,3 +1,5 @@
+// The Owner's phone only (`OwnerBuild`).
+#if OWNER
 import Foundation
 
 /// The Weeks table's edit rules, ported from src/lib/weight-log/sheet.ts so
@@ -121,3 +123,4 @@ enum Sheet {
         return formatter.string(from: date)
     }
 }
+#endif

@@ -6,7 +6,9 @@ import UIKit
 @main
 struct ChappyApp: App {
     init() {
+        #if OWNER
         OwnerToken.importDroppedFile()
+        #endif
         BooksInk.styleBars()
         // Don't create a web view here: one made before iOS sets up the
         // window crashes on the first swipe (UIGestureRecognizer inserts nil
@@ -35,7 +37,9 @@ final class AppNavigation {
     /// tab bar holds five, Search included (Owner, 2026-12-07).
     enum Page: Hashable {
         case musings
+        #if OWNER
         case weight
+        #endif
         case settings
         /// A site page with no tab (the manual, the routine).
         case site(URL)
@@ -50,12 +54,14 @@ final class AppNavigation {
     }
     var searchPath: [Page] = []
 
+    #if OWNER
     func showWeight() { showOnSearch(.weight) }
+    #endif
 
     /// Opens a link from outside the app, such as a Spotlight result, as a
     /// tap in Search would: its tab, a site page on Search's stack, or Safari.
     func open(_ url: URL) {
-        if SiteBrowser.show(url) { return }
+        if OwnerBuild.sendsToSafari(url) || SiteBrowser.show(url) { return }
         if let host = url.host?.lowercased(), SiteTab.isSiteHost(host) {
             showOnSearch(.site(url))
         } else {
@@ -249,6 +255,7 @@ struct RootView: View {
             navigation.open(url)
         }
         .onOpenURL { url in
+            #if OWNER
             if url.scheme == "chappy", url.host == "weight" {
                 navigation.showWeight()
                 return
@@ -257,6 +264,8 @@ struct RootView: View {
                 navigation.showWeight()
                 return
             }
+            #endif
+            if OwnerBuild.sendsToSafari(url) { return }
             guard let tab = SiteTab.owning(url) else { return }
             if tab == .books {
                 BooksNavigation.shared.open(url)

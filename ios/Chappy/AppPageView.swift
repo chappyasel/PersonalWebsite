@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A page with no tab of its own, on Search's stack: Musings, the Weight
-/// Log, Settings, or a site page such as the manual.
+/// Log (the Owner's phone only), Settings, or a site page such as the manual.
 struct AppPageView: View {
     let page: AppNavigation.Page
     /// A Musings link the app was opened with, handed to its page once.
@@ -18,8 +18,10 @@ struct AppPageView: View {
                 .toolbar {
                     ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
                 }
+        #if OWNER
         case .weight:
             WeightLogView()
+        #endif
         case .settings:
             SettingsView()
         case .site(let url):

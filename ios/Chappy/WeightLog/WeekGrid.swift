@@ -1,3 +1,5 @@
+// The Owner's phone only (`OwnerBuild`).
+#if OWNER
 import SwiftUI
 
 /// The Weeks table: the Week column held at the left, then the seven days
@@ -160,3 +162,4 @@ struct WeekGrid: View {
         return (saved, nil)
     }
 }
+#endif
