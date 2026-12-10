@@ -268,10 +268,10 @@ Martha's Vineyard, August 2026.
 ## about-profile-palms-v8
 
 Title: Portrait
-Status: needs-owner
+Status: written
 Audience: visitor
 
-NEEDS: where and when the photo at the laptop under the palm trees was taken.
+Miami Beach, December 2026.
 
 ## grab:dumbbell:about
 
