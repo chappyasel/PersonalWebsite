@@ -1,0 +1,24 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["Q82S7VERUD.com.chappyasel.site"],
+        "components": [
+          { "/": "/api/*", "exclude": true, "comment": "Endpoints, not pages" },
+          { "/": "/app/*", "exclude": true, "comment": "Pages the app itself loads" },
+          { "/": "/downloads/*", "exclude": true, "comment": "Files to save" },
+          { "/": "/documents/*", "exclude": true, "comment": "Files to save" },
+          { "/": "/weight-log/edit", "exclude": true, "comment": "Private: OwnerBuild.privatePaths" },
+          { "/": "/weight-log/edit/*", "exclude": true },
+          { "/": "/dad", "exclude": true },
+          { "/": "/dad/*", "exclude": true },
+          { "/": "/youtube", "exclude": true },
+          { "/": "/youtube/*", "exclude": true },
+          { "/": "/admin", "exclude": true },
+          { "/": "/admin/*", "exclude": true },
+          { "/": "/*", "comment": "Every other page opens in the app" }
+        ]
+      }
+    ]
+  }
+}

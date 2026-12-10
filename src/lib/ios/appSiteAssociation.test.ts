@@ -1,0 +1,62 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+/**
+ * The universal links file (`public/.well-known/apple-app-site-association`).
+ * A site link opens the app when this names the app and doesn't exclude the
+ * path. The app opens private pages in Safari (`OwnerBuild.sendsToSafari`),
+ * so the file must leave them out, or Safari would hand them back.
+ */
+const ROOT = join(__dirname, "../../..");
+const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+
+type Component = { "/": string; exclude?: boolean };
+const association = JSON.parse(
+  read("public/.well-known/apple-app-site-association"),
+) as {
+  applinks: { details: { appIDs: string[]; components: Component[] }[] };
+};
+const [details] = association.applinks.details;
+
+describe("apple-app-site-association", () => {
+  it("names the app's team and bundle", () => {
+    const project = read("ios/project.yml");
+    const team = /DEVELOPMENT_TEAM: (\w+)/.exec(project)?.[1];
+    const bundle = /PRODUCT_BUNDLE_IDENTIFIER: (com\.chappyasel\.site)\n/.exec(
+      project,
+    )?.[1];
+    expect(details?.appIDs).toEqual([`${team}.${bundle}`]);
+  });
+
+  it("excludes each private page and everything under it", () => {
+    const owner = read("ios/Chappy/OwnerBuild.swift");
+    const list = /privatePaths = \[([^\]]*)\]/.exec(owner)?.[1] ?? "";
+    const privatePaths = [...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(privatePaths.length).toBeGreaterThan(0);
+    const excluded = details!.components
+      .filter((c) => c.exclude)
+      .map((c) => c["/"]);
+    for (const path of privatePaths) {
+      expect(excluded).toContain(path);
+      expect(excluded).toContain(`${path}/*`);
+    }
+  });
+
+  it("ends on the rule that sends every other page to the app", () => {
+    // iOS takes the first component that matches, so exclusions go first.
+    expect(details!.components.at(-1)).toMatchObject({ "/": "/*" });
+    expect(details!.components.at(-1)?.exclude).toBeUndefined();
+  });
+
+  it("is in the app's associated domains", () => {
+    const entitlements = read("ios/Chappy/Chappy.entitlements");
+    for (const host of [
+      "www.chappyasel.com",
+      "books.chappyasel.com",
+      "weightlifting.chappyasel.com",
+    ]) {
+      expect(entitlements).toContain(`applinks:${host}`);
+    }
+  });
+});

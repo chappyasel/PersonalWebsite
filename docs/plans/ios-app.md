@@ -538,6 +538,29 @@ showed while building it:
   still shows one or two blended frames. Check fade spans with
   `ffmpeg -vf "select=gt(scene\,0.004),showinfo"` on the recording.
 
+## Universal links (Owner, 2026-12-10)
+
+A chappyasel.com link tapped in Messages, Mail or Notes opens the app when
+it's installed. `public/.well-known/apple-app-site-association` names the
+app and excludes `/api`, `/app`, the file folders and
+`OwnerBuild.privatePaths`; the app sends those to Safari, so they can't be
+universal links or Safari would hand them back. The entitlement lists www,
+books, weightlifting, manual and routine. The apex redirects to www, and
+Apple doesn't follow redirects for the file, so apex links stay in Safari.
+`onOpenURL` gets the links: a tab's page opens on its tab, and a page with
+no tab (/meet, /privacy) opens on Search's stack, as a Spotlight result
+does. `src/lib/ios/appSiteAssociation.test.ts` keeps the file, the private
+paths and the entitlement in step.
+
+Apple's CDN caches the file, so a new or changed one can take up to a day
+to reach phones. Universal links never fire from a link typed into Safari
+or from a page on the same domain. Leaving the app for Safari through the
+status bar's domain button can turn them off for that domain; a long press
+on a link and "Open in Chappy" turns them back on.
+
+App Clips (discussed the same day): not now. A `/meet` clip from an NFC
+card is the one fit, and it waits until the full app is on the App Store.
+
 ## Known gaps
 
 - App icon is the site's 512 px tile upscaled to 1024. Needs a real 1024 render.
