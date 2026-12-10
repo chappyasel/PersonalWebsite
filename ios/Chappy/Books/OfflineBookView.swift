@@ -124,6 +124,8 @@ struct OfflineBookView: View {
     let book: OfflineBook
     let retry: () -> Void
 
+    @State private var cover: UIImage?
+
     private var blocks: [NoteBlock] { NoteBlocks.parse(book.notes ?? "") }
 
     var body: some View {
@@ -138,7 +140,7 @@ struct OfflineBookView: View {
                 .foregroundStyle(BooksInk.muted)
 
                 HStack(alignment: .top, spacing: 16) {
-                    if let cover = book.coverUrl.flatMap(URL.init(string:)).flatMap(CoverImages.cached) {
+                    if let cover {
                         Image(uiImage: cover)
                             .resizable()
                             .aspectRatio(contentMode: .fit)
@@ -165,6 +167,12 @@ struct OfflineBookView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .refreshable { retry() }
+        // The shelf's 640 px copy, which the shelf keeps on disk, so a
+        // cover it has drawn shows here offline.
+        .task {
+            guard let url = CoverImages.url(for: book.coverUrl, width: 640) else { return }
+            cover = await CoverImages.image(url)
+        }
         .background(BooksInk.background.ignoresSafeArea())
         .environment(\.openURL, OpenURLAction { url in
             BooksNavigation.shared.open(url) ? .handled : .systemAction

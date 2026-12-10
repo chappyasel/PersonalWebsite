@@ -573,6 +573,16 @@ In the repo:
   these Macs, so the key is required. An export of build 673 on 2026-12-10
   made the App Store profiles for the app and the widget.
 
+- Offline reading (`ios/Chappy/Books/OfflineBooks.swift`): after each shelf
+  load and 10 s after launch, the app saves every book's notes from
+  `books.getById` to Application Support (283 books, about 3 MB), four at a
+  time, refetching a copy older than three days. A book page that fails
+  offline with no saved webarchive draws the notes natively
+  (`OfflineBookView`, `NoteBlocks` for the markdown, Notion toggles opened
+  as headings); pulling down tries the page again. Settings shows the
+  count. Debug builds take `-ChappyOffline YES` to open books from the
+  saved notes; `OfflineReadingTests` uses it.
+
 Still to do, in order:
 
 1. A real 1024 icon.
