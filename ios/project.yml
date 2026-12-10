@@ -8,7 +8,8 @@ settings:
     SWIFT_VERSION: '5.0'
     DEVELOPMENT_TEAM: Q82S7VERUD
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: '0.1'
+    # The App Store version. Raise it for each release App Review sees.
+    MARKETING_VERSION: '1.0'
     # Don't bump this: `pnpm ios:phone` numbers a phone build by main's commit
     # count and sets CHAPPY_COMMIT. Any other build carries neither.
     CURRENT_PROJECT_VERSION: '1'
