@@ -94,14 +94,15 @@ final class SystemsTabTests: XCTestCase {
         settles("Personal Systems")
         app.navigationBars.buttons.firstMatch.tap()
         Thread.sleep(forTimeInterval: 2)
-        settles("the cards")
+        // The cards' heading sits in the bar now, so watch the first card.
+        settles("the cards", element: app.buttons.matching(NSPredicate(format: "label CONTAINS 'Personal Operating Manual'")).firstMatch)
         app.tabBars.buttons["Lifts"].tap()
         Thread.sleep(forTimeInterval: 4)
         settles("Lifts", title: "Chappy's Weightlifting")
     }
 
-    private func settles(_ screen: String, title label: String = "Personal Systems") {
-        let title = app.staticTexts[label].firstMatch
+    private func settles(_ screen: String, title label: String = "Personal Systems", element: XCUIElement? = nil) {
+        let title = element ?? app.staticTexts[label].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 8))
         let rest = title.frame.minY
         app.swipeUp(velocity: .fast)

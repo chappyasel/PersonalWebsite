@@ -383,6 +383,11 @@ These replace what the older sections above say.
   dismisses it ("you just press elsewhere to dismiss", 2026-12-08).
 - The Daylight pages end on their last section, with no skyline footer:
   the tab bar is the page's foot (2026-12-08).
+- A tab root that pushes pages keeps a bar (its heading can sit in it, as
+  Search's and the Systems cards' do). A hidden root bar comes apart on a
+  swipe back: the page's trailing buttons slide away with it while the
+  back button rides the page's edge (Owner, 2026-12-09). Lifts still hides
+  its bar.
 - A screen that hides its bar still sets
   `.navigationBarTitleDisplayMode(.inline)`. Without it iOS holds the large
   title's room open during a bounce, and the page hangs low, then snaps up.
