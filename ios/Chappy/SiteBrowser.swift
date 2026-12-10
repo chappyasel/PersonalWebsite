@@ -412,13 +412,23 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         }
     }
 
-    /// Home is about to give way to another tab. WKWebView drops the room's
-    /// drawing while it's off screen and takes about 0.35 s to draw it again
-    /// on the way back, so the tab crossfade (`TabCrossfade`) would fade into
-    /// a blank page. A still of the room's last frame waits over it instead.
+    /// Home may be about to give way to another tab: a finger is on the tab
+    /// bar, or a link changed the tab. WKWebView drops the room's drawing
+    /// while it's off screen and takes about 0.35 s to draw it again on the
+    /// way back, so the tab crossfade (`TabCrossfade`) would fade into a blank
+    /// page. A still of the room's last frame waits over it instead. It has
+    /// to go up while Home is on screen: by the time a tap changes the
+    /// selection, Home has left.
     func holdLastFrame() {
         guard tab == .home, started, !view.isCovered else { return }
         view.holdFrame()
+    }
+
+    /// The touch that held the room's frame didn't leave Home. The still
+    /// mirrors the room while Home shows, so it can go at once.
+    func dropHeldFrame() {
+        guard tab == .home, view.window != nil else { return }
+        view.releaseFrame(view.holdCount)
     }
 
     /// Lifts the still once the room has drawn: the page's third animation

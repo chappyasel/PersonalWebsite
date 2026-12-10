@@ -85,21 +85,80 @@ final class AppNavigation {
 }
 
 /// Crossfades the tabs' pages when the tab changes (Owner, 2026-12-09: "the
-/// page should have a smooth animation between them"). TabView swaps pages in
-/// one frame, up to a few frames after the selection changes (longer on a
-/// tab's first visit). A still of the old page goes over the pages, waits for
-/// the new page to arrive under it, and then fades out. It sits below the tab
-/// bar, so the bar's own animation runs as before.
+/// page should have a smooth animation between them"). A still of the old
+/// page goes over the pages, waits for the new page to arrive under it, and
+/// then fades out. It sits below the tab bar, so the bar's own animation runs
+/// as before.
+///
+/// The still has to be taken while the old page is on screen, and when that
+/// is depends on how the tab changed. A link or an App Intent sets
+/// `AppNavigation.selection` first, and TabView swaps the pages a few frames
+/// later (longer on a tab's first visit). A tap on the tab bar is the other
+/// way round: UIKit has swapped the pages before the selection changes, so a
+/// still taken then shows the new page, and the fade used to wait out
+/// `swapLimit` over it. Home's still came out blank, since its web view
+/// hadn't drawn yet (Owner, 2026-12-10: "a lot of the text just disappeared
+/// for like two seconds"). So a touch on the tab bar takes the still
+/// (`TabTouches`), and the selection only takes one when the old page is
+/// still showing.
 @MainActor
 enum TabCrossfade {
     static let duration: TimeInterval = 0.25
     /// Past this the still fades even if no swap was seen.
     static let swapLimit: CFTimeInterval = 1.5
+    /// A touch on the tab bar that changed nothing: its still goes this long
+    /// after the finger lifts. The swap follows the lift within a frame or two.
+    static let liftLimit: CFTimeInterval = 0.5
     private static var current: Fade?
 
+    /// Watches the tab bar for touches, once it exists.
+    static func install() {
+        guard let (tabs, _) = pagesView(),
+              !(tabs.tabBar.gestureRecognizers ?? []).contains(where: { $0 is TabTouches }) else { return }
+        tabs.tabBar.addGestureRecognizer(TabTouches())
+    }
+
+    /// A finger came down on the tab bar: the still goes up now, over the page
+    /// it mirrors, in case the touch changes tabs.
+    fileprivate static func touchBegan() {
+        // Home's frame goes up only with a still, whose fade takes it down
+        // again when the touch changes nothing.
+        guard begin(touch: true), AppNavigation.shared.selection == .site(.home) else { return }
+        SiteBrowser.existing(.home)?.holdLastFrame()
+    }
+
+    fileprivate static func touchEnded() {
+        current?.lifted()
+    }
+
+    /// The selection changed. A tap's still is already up; a link's goes up
+    /// now, unless UIKit has already selected the new tab and shows its page.
     static func run() {
+        install()
+        if let current, current.touch, !current.done, current.claimedAt == nil {
+            current.claimedAt = CACurrentMediaTime()
+            return
+        }
+        if let (tabs, pages) = pagesView(), let page = shownPage(in: pages),
+           tabs.selectedIndex == index(of: AppNavigation.shared.selection),
+           let selected = tabs.selectedViewController?.viewIfLoaded, page.isDescendant(of: selected) {
+            return
+        }
+        begin(touch: false)
+    }
+
+    /// The tab bar's index for a destination: the site tabs in order, then Search.
+    private static func index(of destination: AppNavigation.Destination) -> Int? {
+        switch destination {
+        case .site(let tab): SiteTab.bottomTabs.firstIndex(of: tab)
+        case .search: SiteTab.bottomTabs.count
+        }
+    }
+
+    @discardableResult
+    private static func begin(touch: Bool) -> Bool {
         guard let (tabs, pages) = pagesView(), let page = shownPage(in: pages),
-              let still = page.snapshotView(afterScreenUpdates: false) else { return }
+              let still = page.snapshotView(afterScreenUpdates: false) else { return false }
         current?.finish()
         // A snapshot view mirrors its source until the source leaves the
         // window, then keeps its last frame. So it's taken of the old page,
@@ -108,7 +167,8 @@ enum TabCrossfade {
         still.frame = page.convert(page.bounds, to: tabs.view)
         still.isUserInteractionEnabled = false
         tabs.view.insertSubview(still, aboveSubview: pages)
-        current = Fade(still: still, pages: pages, before: page)
+        current = Fade(still: still, pages: pages, before: page, touch: touch)
+        return true
     }
 
     /// The page view on show: the leaf of the transition view's first
@@ -127,18 +187,30 @@ enum TabCrossfade {
         let still: UIView
         weak var pages: UIView?
         weak var before: UIView?
+        /// Taken at a touch on the tab bar rather than at the selection.
+        let touch: Bool
         let started = CACurrentMediaTime()
+        /// When the touch's finger lifted.
+        var liftedAt: CFTimeInterval?
+        /// When the selection changed while the touch's still was up. From
+        /// then it waits for the swap as a link's does, up to `swapLimit`.
+        var claimedAt: CFTimeInterval?
         var link: CADisplayLink?
-        var done = false
+        private(set) var done = false
 
-        init(still: UIView, pages: UIView, before: UIView) {
+        init(still: UIView, pages: UIView, before: UIView, touch: Bool) {
             self.still = still
             self.pages = pages
             self.before = before
+            self.touch = touch
             super.init()
             let link = CADisplayLink(target: self, selector: #selector(tick))
             link.add(to: .main, forMode: .common)
             self.link = link
+        }
+
+        func lifted() {
+            if touch, liftedAt == nil { liftedAt = CACurrentMediaTime() }
         }
 
         @objc func tick() {
@@ -147,7 +219,21 @@ enum TabCrossfade {
             let swapped = pages.map { pages in
                 TabCrossfade.shownPage(in: pages).map { $0 !== before } ?? false
             } ?? true
-            guard swapped || CACurrentMediaTime() - started > TabCrossfade.swapLimit else { return }
+            let now = CACurrentMediaTime()
+            if !swapped {
+                if touch, claimedAt == nil {
+                    // The finger is down, or lifted without changing tabs: a
+                    // tap on the tab that shows, or a drag off the bar. The
+                    // still mirrors the page under it, so it goes at once.
+                    guard let liftedAt, now - liftedAt > TabCrossfade.liftLimit else { return }
+                    if AppNavigation.shared.selection == .site(.home) {
+                        SiteBrowser.existing(.home)?.dropHeldFrame()
+                    }
+                    finish()
+                    return
+                }
+                guard now - (claimedAt ?? started) > TabCrossfade.swapLimit else { return }
+            }
             stopWatching()
             // The new page is under the old page's still now, so a tap on
             // what the still shows would land on the new page. Its pages
@@ -204,6 +290,45 @@ enum TabCrossfade {
     }
 }
 
+/// Tells `TabCrossfade` when a finger comes down on the tab bar and when it
+/// lifts. It never recognizes, delays or cancels a touch, so the bar's own
+/// taps and drags run as before.
+private final class TabTouches: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    init() {
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+        delegate = self
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if numberOfTouches == touches.count {
+            TabCrossfade.touchBegan()
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        lift(touches, event)
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        lift(touches, event)
+    }
+
+    private func lift(_ touches: Set<UITouch>, _ event: UIEvent) {
+        let down = event.touches(for: self)?.filter { $0.phase != .ended && $0.phase != .cancelled } ?? []
+        guard down.isEmpty else { return }
+        TabCrossfade.touchEnded()
+        state = .failed
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool { true }
+}
+
 struct RootView: View {
     @State private var navigation = AppNavigation.shared
     @State private var search = SearchStore.shared
@@ -241,6 +366,7 @@ struct RootView: View {
         .modifier(SystemSearch())
         .task {
             SiteAppearance.start()
+            TabCrossfade.install()
             #if DEBUG
             _ = LiftsNavigation.shared // reads `-ChappyLiftsURL` at launch
             #endif
