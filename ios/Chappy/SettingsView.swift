@@ -58,6 +58,9 @@ struct SettingsView: View {
                 Button(action: openPrivacyPolicy) {
                     SettingLabel(title: "Privacy Policy", icon: Icon.bold("ShieldCheck"))
                 }
+                // A button tints its label with the accent; the icon keeps
+                // the muted ink the other rows draw.
+                .tint(.primary)
             }
         }
         .navigationTitle("Settings")
