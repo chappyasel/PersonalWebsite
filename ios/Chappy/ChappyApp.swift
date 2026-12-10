@@ -247,7 +247,16 @@ struct RootView: View {
             SystemsNavigation.openLaunchArgument()
             // After the room's first load, which the covers would slow.
             try? await Task.sleep(for: .seconds(10))
-            Task { await OfflineBooks.shared.sync(BooksStore.shared.books) }
+            Task {
+                // A new install that never opened Books has no shelf yet;
+                // fetching it starts the save (`BooksStore.refresh`).
+                let store = BooksStore.shared
+                if store.books.isEmpty {
+                    await store.refresh()
+                } else {
+                    await OfflineBooks.shared.sync(store.books)
+                }
+            }
             await SpotlightIndex.refresh()
         }
         .onContinueUserActivity(CSSearchableItemActionType) { activity in

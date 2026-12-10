@@ -50,6 +50,13 @@ final class BooksStore {
     private var shelf: [ShelfBook] = []
 
     private init() {
+        // Builds before offline reading kept the shelf in Caches.
+        let legacy = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appending(path: "books-shelf.json")
+        if !FileManager.default.fileExists(atPath: Self.cacheFile.path),
+           FileManager.default.fileExists(atPath: legacy.path) {
+            try? FileManager.default.moveItem(at: legacy, to: Self.cacheFile)
+        }
         if let data = try? Data(contentsOf: Self.cacheFile),
            let cached = try? JSONDecoder().decode([ShelfBook].self, from: data) {
             books = cached

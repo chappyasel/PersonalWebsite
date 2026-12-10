@@ -133,7 +133,9 @@ struct OfflineBookView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Label {
-                    Text("Offline. These are the notes saved on this phone.")
+                    Text(book.notes?.isEmpty == false
+                         ? "Offline. These are the notes saved on this phone."
+                         : "Offline. This book has no notes.")
                 } icon: {
                     Image(Icon.bold("CloudSlash"))
                 }

@@ -434,16 +434,21 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
     private static let forcedOffline = false
     #endif
 
-    /// This book's saved notes, when the page is a book's.
+    /// This book's saved notes, when the page is a book's. A book with no
+    /// notes shows its title and says so, from the saved shelf.
     private func savedBook() -> OfflineBook? {
         guard isBook, let id = url.path.split(separator: "/").first.map(String.init) else { return nil }
-        return OfflineBooks.shared.book(id: id)
+        if let saved = OfflineBooks.shared.book(id: id) { return saved }
+        return BooksStore.shared.book(id: id).map {
+            OfflineBook(id: $0.id, title: $0.title, author: $0.author, notes: nil, coverUrl: $0.coverUrl)
+        }
     }
 
     /// Pulled down on the saved notes: try the live page again. Another
     /// offline failure shows the notes again.
+    /// The notes stay up until the page has loaded (`didFinish`), so a slow
+    /// or failed retry never leaves the screen blank.
     func retryOnline() {
-        state.savedNotes = nil
         webView.load(URLRequest(url: url))
     }
 
@@ -691,6 +696,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         if let bar { BookChrome.setBar(bar, on: webView) }
         readControls()
         if offlineCopy == nil, let current = webView.url, current.scheme == "https" {
+            state.savedNotes = nil
             OfflinePages.save(webView, for: current)
         }
     }
