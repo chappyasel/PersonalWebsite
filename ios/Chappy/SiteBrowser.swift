@@ -80,8 +80,11 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
         // No fade at the top of a page (Owner, 2026-12-08: "or anywhere
-        // really"); the tab bar keeps its own at the bottom.
+        // really"); the tab bar's soft blur stays at the bottom.
         webView.scrollView.topEdgeEffect.isHidden = true
+        if tab != .home {
+            view.tabBarEdge = TabBarEdge(scrollView: webView.scrollView, in: view)
+        }
         NotificationCenter.default.addObserver(
             self, selector: #selector(textSizeChanged),
             name: UIContentSizeCategory.didChangeNotification, object: nil
@@ -706,6 +709,9 @@ final class BrowserView: UIView {
     /// Called with the room the floating tab bar takes at the bottom.
     var bottomInsetChanged: ((CGFloat) -> Void)?
     private var bottomInset: CGFloat = -1
+    /// The tab bar's soft blur over the page, on every tab but Home, whose
+    /// room and card sit under a dark bar of their own.
+    var tabBarEdge: TabBarEdge?
 
     init(webView: WKWebView) {
         self.webView = webView
@@ -734,6 +740,7 @@ final class BrowserView: UIView {
         glass?.frame = bounds
         cover.frame = bounds
         heldFrame?.frame = bounds
+        tabBarEdge?.layout(in: self)
         if safeAreaInsets.bottom != bottomInset, window != nil {
             bottomInset = safeAreaInsets.bottom
             bottomInsetChanged?(bottomInset)

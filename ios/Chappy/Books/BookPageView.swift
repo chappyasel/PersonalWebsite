@@ -281,6 +281,7 @@ final class BookPageContainer: UIView {
     private let band = UIView()
     private let banded: Bool
     private var bar: CGFloat = -1
+    private var tabBarEdge: TabBarEdge?
     var barChanged: ((CGFloat) -> Void)?
 
     init(webView: WKWebView, banded: Bool) {
@@ -292,6 +293,7 @@ final class BookPageContainer: UIView {
         band.isUserInteractionEnabled = false
         band.isHidden = !banded
         addSubview(band)
+        tabBarEdge = TabBarEdge(scrollView: webView.scrollView, in: self)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -310,6 +312,7 @@ final class BookPageContainer: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         webView.frame = bounds
+        tabBarEdge?.layout(in: self)
         guard banded else { return }
         let top = window?.safeAreaInsets.top ?? 0
         band.frame = CGRect(x: 0, y: 0, width: bounds.width, height: top)
@@ -700,7 +703,27 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
             state.savedNotes = nil
             OfflinePages.save(webView, for: current)
         }
+        #if DEBUG
+        runLaunchScript()
+        #endif
     }
+
+    #if DEBUG
+    private static var launchScriptRan = false
+
+    /// Debug builds launched with `-ChappyPageScript <js>` run it once, two
+    /// seconds after the first pushed page loads, so a simulator check can
+    /// open the page in a given state (/meet's card open) without taps.
+    private func runLaunchScript() {
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        guard !Self.launchScriptRan, let script = arguments["ChappyPageScript"] as? String else { return }
+        Self.launchScriptRan = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            self?.webView.evaluateJavaScript("\(script); null", completionHandler: nil)
+        }
+    }
+    #endif
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         webView.scrollView.refreshControl?.endRefreshing()
