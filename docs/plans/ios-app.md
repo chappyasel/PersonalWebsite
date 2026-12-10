@@ -383,11 +383,15 @@ These replace what the older sections above say.
   dismisses it ("you just press elsewhere to dismiss", 2026-12-08).
 - The Daylight pages end on their last section, with no skyline footer:
   the tab bar is the page's foot (2026-12-08).
-- A tab root that pushes pages keeps a bar (its heading can sit in it, as
-  Search's and the Systems cards' do). A hidden root bar comes apart on a
-  swipe back: the page's trailing buttons slide away with it while the
+- A tab root that pushes pages keeps a bar. A hidden root bar comes apart
+  on a swipe back: the page's trailing buttons slide away with it while the
   back button rides the page's edge (Owner, 2026-12-09). Lifts still hides
-  its bar.
+  its bar. Search's heading sits in its bar. The Systems cards' bar is
+  empty: their heading is in the page and scrolls away with the cards,
+  because in the bar it stayed on screen over them ("static and always
+  on", Owner, 2026-12-10). The cards' scroll view ignores the bar's safe
+  area and pads by the status bar's height, so the heading rests in the
+  bar's row.
 - A screen that hides its bar still sets
   `.navigationBarTitleDisplayMode(.inline)`. Without it iOS holds the large
   title's room open during a bounce, and the page hangs low, then snaps up.
