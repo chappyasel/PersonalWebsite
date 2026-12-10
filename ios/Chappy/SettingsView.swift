@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var soundState: String?
     @State private var tiltToLook = DeviceTilt.shared.isEnabled
     @State private var reduceMotion = UIAccessibility.isReduceMotionEnabled
+    private let offline = OfflineBooks.shared
 
     private var home: WKWebView { SiteBrowser.of(.home).webView }
 
@@ -52,6 +53,15 @@ struct SettingsView: View {
                 } footer: {
                     Text("The room's sound on Home.")
                 }
+            }
+            Section {
+                LabeledContent {
+                    Text("\(offline.savedCount) books")
+                } label: {
+                    SettingLabel(title: "Offline Reading", icon: Icon.bold("CloudCheck"))
+                }
+            } footer: {
+                Text("Every book's notes stay on this phone, so a book opens without a connection.")
             }
             // App Review asks for the privacy policy inside the app (5.1.1).
             Section {

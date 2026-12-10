@@ -50,6 +50,13 @@ final class BooksStore {
     private var shelf: [ShelfBook] = []
 
     private init() {
+        // Builds before offline reading kept the shelf in Caches.
+        let legacy = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appending(path: "books-shelf.json")
+        if !FileManager.default.fileExists(atPath: Self.cacheFile.path),
+           FileManager.default.fileExists(atPath: legacy.path) {
+            try? FileManager.default.moveItem(at: legacy, to: Self.cacheFile)
+        }
         if let data = try? Data(contentsOf: Self.cacheFile),
            let cached = try? JSONDecoder().decode([ShelfBook].self, from: data) {
             books = cached
@@ -65,9 +72,12 @@ final class BooksStore {
 
     // MARK: Loading
 
+    /// In Application Support beside the saved notes (`OfflineBooks`): iOS
+    /// may clear Caches, and the shelf is the way to the notes offline.
     private static var cacheFile: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appending(path: "books-shelf.json")
+        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory.appending(path: "books-shelf.json")
     }
 
     private static var tagsFile: URL {
@@ -91,6 +101,7 @@ final class BooksStore {
             if let data = try? JSONEncoder().encode(fresh) {
                 try? data.write(to: Self.cacheFile, options: .atomic)
             }
+            Task { await OfflineBooks.shared.sync(fresh) }
         } catch {
             loadFailed = true
         }

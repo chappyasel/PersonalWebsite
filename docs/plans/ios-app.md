@@ -573,6 +573,16 @@ In the repo:
   these Macs, so the key is required. An export of build 673 on 2026-12-10
   made the App Store profiles for the app and the widget.
 
+- Offline reading (`ios/Chappy/Books/OfflineBooks.swift`): after each shelf
+  load and 10 s after launch, the app saves every book's notes from
+  `books.getById` to Application Support (283 books, about 3 MB), four at a
+  time, refetching a copy older than three days. A book page that fails
+  offline with no saved webarchive draws the notes natively
+  (`OfflineBookView`, `NoteBlocks` for the markdown, Notion toggles opened
+  as headings); pulling down tries the page again. Settings shows the
+  count. Debug builds take `-ChappyOffline YES` to open books from the
+  saved notes; `OfflineReadingTests` uses it.
+
 Still to do, in order:
 
 1. A real 1024 icon.
@@ -581,8 +591,53 @@ Still to do, in order:
 4. App Privacy answers that match the manifest (analytics linked, not
    tracking), the privacy policy URL,
    6.9" iPhone screenshots (the app is iPhone only), description, keywords,
-   support URL (www.chappyasel.com), and review notes on the native tabs.
-5. Submit for review.
+   support URL (www.chappyasel.com), and the review notes below.
+5. Submit for review, with a screen recording of the steps in the notes
+   attached in App Review Information.
+
+Guideline 4.2 (Minimum Functionality) is the risk: personal and portfolio
+apps are usually rejected as "not sufficiently different from a mobile
+browsing experience." The notes lead with what a website can't do and give
+the reviewer steps to see each one.
+
+### Review notes
+
+Paste into App Store Connect, App Review Information, Notes:
+
+```text
+Chappy is the iPhone app for chappyasel.com: my book notes, training log
+and personal systems. No account or sign-in is needed, and nothing is
+behind a paywall.
+
+The Books, Lifts and Systems tabs and Search are native SwiftUI, not web
+views. They read the site's public data and keep it on the phone:
+
+1. Offline reading. Every book's notes are saved on the phone. While
+   online, open Books, then Search > Settings: Offline Reading counts the
+   saved books once the download finishes (about 30 seconds). Then turn
+   on Airplane Mode, open Books, and tap any book: it opens from the
+   saved notes.
+2. Widgets. Long-press the Home Screen and add Chappy's Currently Reading
+   or Latest widget. Tapping a widget opens that book or post in the app.
+3. Spotlight. Swipe down on the Home Screen and search a book title, such
+   as "Atomic Habits". Books and posts open in the app.
+4. Tilt to Look. On Home, tilt the phone to look around the 3D room.
+   It can be turned off in Search > Settings.
+5. Books tab. Sort, filter by tag, search inside the notes, and open
+   reading stats from the chart button at the top left.
+6. Lifts tab. Training records, charts and a calendar of workouts, with a
+   long press on a day for its summary.
+
+Home (the 3D room) and the Musings posts are web views of the site, so new
+writing appears without an app update.
+
+The privacy policy is in Search > Settings > Privacy Policy and at
+https://www.chappyasel.com/privacy.
+```
+
+Before pasting, check each step on the TestFlight build. The widget names,
+the stats button and the Lifts long press come from the code, not
+from a run on the store build.
 
 ## Next
 
