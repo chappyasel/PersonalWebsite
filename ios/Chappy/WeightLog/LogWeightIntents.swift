@@ -1,3 +1,5 @@
+// The Owner's phone only (`OwnerBuild`).
+#if OWNER
 import AppIntents
 import SwiftUI
 
@@ -81,3 +83,4 @@ struct ChappyShortcuts: AppShortcutsProvider {
         )
     }
 }
+#endif

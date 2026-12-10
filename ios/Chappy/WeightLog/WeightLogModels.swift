@@ -1,3 +1,5 @@
+// The Owner's phone only (`OwnerBuild`).
+#if OWNER
 import SwiftUI
 
 /// Mirrors `AppSheet` in src/lib/weight-log/app-sheet.ts.
@@ -179,3 +181,4 @@ enum WeekDate {
         return formatter(format, zone: utc).string(from: date)
     }
 }
+#endif

@@ -1,3 +1,5 @@
+// The Owner's phone only (`OwnerBuild`).
+#if OWNER
 import Foundation
 import Observation
 
@@ -389,3 +391,4 @@ final class WeightLogStore {
         try? FileManager.default.removeItem(at: Self.cacheURL)
     }
 }
+#endif

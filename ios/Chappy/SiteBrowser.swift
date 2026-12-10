@@ -595,6 +595,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             await UIApplication.shared.open(url)
             return .cancel
         }
+        if action.targetFrame?.isMainFrame != false, OwnerBuild.sendsToSafari(url) { return .cancel }
         // Not Back, Forward or a reload: those return to this tab's own pages.
         if action.targetFrame?.isMainFrame != false,
            action.navigationType != .backForward, action.navigationType != .reload,

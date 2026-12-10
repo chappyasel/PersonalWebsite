@@ -519,9 +519,14 @@ showed while building it:
 ## Known gaps
 
 - App icon is the site's 512 px tile upscaled to 1024. Needs a real 1024 render.
-- Owner-only pages (weight log edit, Dad's Journal) are reachable by URL. App
-  Review would hit Google sign-in without Sign in with Apple (4.8). Block those
-  paths in the app before submitting.
+- Owner-only builds: only `pnpm ios:phone` sets the `OWNER` Swift condition
+  (`ios/Chappy/OwnerBuild.swift`). Every other build compiles out the Weight
+  Log, its Log Weight and Save Weight intents and the owner token, and opens
+  the site's signed-in pages (`/weight-log/edit`, `/dad`, `/youtube`,
+  `/admin`) in Safari, so App Review never meets Google sign-in in the app
+  (4.8) or a hidden feature (2.3.1). Simulator and test builds leave OWNER
+  out too; pass `SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) OWNER'`
+  to xcodebuild to check the Weight tab there.
 - 4.2 risk remains. Widgets are the main native argument; push for new
   musings and offline books would strengthen it.
 
@@ -532,8 +537,6 @@ showed while building it:
   opens nothing (the web editor builds a bare row); the 3-week card under
   today's entry keeps the save's values after a table correction; widgets
   show gallery samples as live data when the fetch fails.
-- The Weight tab ships in every build. Gate it out of the App Store build
-  before submitting.
 - The hand-built Log Weight Shortcut and its `WEIGHT_LOG_ENTRY_TOKEN` still
   work; retire them once the Owner has moved the Action button to the app's
   Save Weight or Log Weight intent.
@@ -544,5 +547,4 @@ showed while building it:
 2. Simulator pass on the worker: the room in WKWebView, tabs, Weight tab,
    widget taps.
 3. Background refresh for the weight cache.
-4. Gate owner-only tabs and pages, real 1024 icon, then TestFlight and App
-   Store submission.
+4. Real 1024 icon, then TestFlight and App Store submission.

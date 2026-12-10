@@ -563,6 +563,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
     /// Opens a link as a tap on it would.
     private func follow(_ link: URL) {
         // The tap's haptic already played (SiteHaptics).
+        if OwnerBuild.sendsToSafari(link) { return }
         let navigation = BooksNavigation.shared
         // A book opens on the Books tab, whichever stack this page is on.
         if navigation.open(link) {
@@ -620,6 +621,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
             await UIApplication.shared.open(target)
             return (.cancel, preferences)
         }
+        if OwnerBuild.sendsToSafari(target) { return (.cancel, preferences) }
         // The first page and its redirects, a reload, and moves within the page.
         if !committed || action.navigationType == .reload || action.navigationType == .backForward
             || isSameDocument(target) {

@@ -1,3 +1,5 @@
+// The Owner's phone only (`OwnerBuild`).
+#if OWNER
 import Foundation
 import Security
 
@@ -66,3 +68,4 @@ enum OwnerToken {
         if save(text) { try? FileManager.default.removeItem(at: file) }
     }
 }
+#endif
