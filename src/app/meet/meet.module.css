@@ -1458,15 +1458,21 @@
    120-unit squircle tile cut 50 in from each side and drawn 72px deep, so
    its corners keep their curve at any height as the bar grows. The mask clips the bar's own
    shadow, so the hairline draws as a masked ring inside it. Neither, and
-   it keeps its round. */
-@supports (corner-shape: squircle) {
+   it keeps its round.
+
+   Safari keeps the mask even once it has corner-shape (iOS 27's WebKit
+   does): there it clips the backdrop blur short of the card, so the open
+   card's top and sides showed the page through, unblurred (Owner,
+   2026-12-10). `font: -apple-system-body` is WebKit's alone. */
+@supports (corner-shape: squircle) and (not (font: -apple-system-body)) {
   .sheet {
     corner-shape: squircle;
     border-radius: 72px;
   }
 }
 
-@supports (-webkit-mask-box-image: none) and (not (corner-shape: squircle)) {
+@supports (-webkit-mask-box-image: none) and
+  ((not (corner-shape: squircle)) or (font: -apple-system-body)) {
   .sheet {
     -webkit-mask-box-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='120'%20height='120'%20viewBox='0%200%20120%20120'%3E%3Cpath%20d='M0,50L0.04,33.2L0.17,27.86L0.39,23.99L0.69,20.88L1.08,18.25L1.56,15.95L2.13,13.92L2.8,12.11L3.56,10.48L4.42,9L5.39,7.67L6.47,6.47L7.67,5.39L9,4.42L10.48,3.56L12.11,2.8L13.92,2.13L15.95,1.56L18.25,1.08L20.88,0.69L23.99,0.39L27.86,0.17L33.2,0.04L50,0L70,0L86.8,0.04L92.14,0.17L96.01,0.39L99.12,0.69L101.75,1.08L104.05,1.56L106.08,2.13L107.89,2.8L109.52,3.56L111,4.42L112.33,5.39L113.53,6.47L114.61,7.67L115.58,9L116.44,10.48L117.2,12.11L117.87,13.92L118.44,15.95L118.92,18.25L119.31,20.88L119.61,23.99L119.83,27.86L119.96,33.2L120,50L120,70L119.96,86.8L119.83,92.14L119.61,96.01L119.31,99.12L118.92,101.75L118.44,104.05L117.87,106.08L117.2,107.89L116.44,109.52L115.58,111L114.61,112.33L113.53,113.53L112.33,114.61L111,115.58L109.52,116.44L107.89,117.2L106.08,117.87L104.05,118.44L101.75,118.92L99.12,119.31L96.01,119.61L92.14,119.83L86.8,119.96L70,120L50,120L33.2,119.96L27.86,119.83L23.99,119.61L20.88,119.31L18.25,118.92L15.95,118.44L13.92,117.87L12.11,117.2L10.48,116.44L9,115.58L7.67,114.61L6.47,113.53L5.39,112.33L4.42,111L3.56,109.52L2.8,107.89L2.13,106.08L1.56,104.05L1.08,101.75L0.69,99.12L0.39,96.01L0.17,92.14L0.04,86.8L0,70Z'/%3E%3C/svg%3E")
       50 / 72px stretch;
