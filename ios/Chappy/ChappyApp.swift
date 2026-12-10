@@ -135,7 +135,10 @@ enum TabCrossfade {
     /// now, unless UIKit has already selected the new tab and shows its page.
     static func run() {
         install()
-        if let current, current.touch, !current.done { return }
+        if let current, current.touch, !current.done {
+            current.claimed = true
+            return
+        }
         if let (tabs, pages) = pagesView(), let page = shownPage(in: pages),
            tabs.selectedIndex == index(of: AppNavigation.shared.selection),
            let selected = tabs.selectedViewController?.viewIfLoaded, page.isDescendant(of: selected) {
@@ -189,6 +192,9 @@ enum TabCrossfade {
         let started = CACurrentMediaTime()
         /// When the touch's finger lifted.
         var liftedAt: CFTimeInterval?
+        /// The selection changed while the touch's still was up, so it waits
+        /// for the swap as a link's does, however long the new tab takes.
+        var claimed = false
         var link: CADisplayLink?
         private(set) var done = false
 
@@ -215,7 +221,7 @@ enum TabCrossfade {
             } ?? true
             let now = CACurrentMediaTime()
             if !swapped {
-                if touch {
+                if touch, !claimed {
                     // The finger is down, or lifted without changing tabs: a
                     // tap on the tab that shows, or a drag off the bar. The
                     // still mirrors the page under it, so it goes at once.
