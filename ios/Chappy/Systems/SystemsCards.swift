@@ -152,6 +152,9 @@ enum DocumentStores {
 /// The tab's first screen: the homepage's Personal Systems section, its
 /// heading over the three document cards, each opening its document.
 struct SystemsCardsView: View {
+    /// The status bar's height. The page starts under it, behind the bar.
+    let statusBar: CGFloat
+
     @State private var systems = SystemsStore.shared
     @State private var manual = DocumentStores.manual
     @State private var routine = DocumentStores.routine
@@ -166,6 +169,26 @@ struct SystemsCardsView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    // The heading scrolls away with the cards. Pinned in the
+                    // bar it stayed on screen over them (Owner, 2026-12-10).
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image("ph.\(cards.glyph).duotone").resizable()
+                            .frame(width: glyph, height: glyph)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] * 0.85 }
+                        Text(cards.title)
+                            .font(DaylightInk.serif(.title, bold: true))
+                            .accessibilityAddTraits(.isHeader)
+                            // The bar's unseen title has the same words.
+                            .accessibilityIdentifier("systems-cards-heading")
+                    }
+                    .foregroundStyle(DaylightInk.foreground)
+                    .padding(.bottom, 4)
+                    // Gone while a document is over the cards, and back as
+                    // they return: a swipe back holds the document's Back
+                    // button in the bar's row, over where the heading rests.
+                    .opacity(navigation.path.isEmpty ? 1 : 0)
+                    .animation(.easeOut(duration: 0.25), value: navigation.path.isEmpty)
+
                     ForEach(cards.order.compactMap(SystemsCards.Key.init(rawValue:)), id: \.self) { key in
                         Button { SystemsNavigation.shared.show(key) } label: { card(key) }
                             .buttonStyle(CardPress())
@@ -182,28 +205,18 @@ struct SystemsCardsView: View {
         }
         .scrollEdgeEffectHidden(true, for: .top)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
+        // The bar stays, empty, and the page starts under the status bar
+        // behind it, so the heading rests in the bar's row. A hidden bar here
+        // split the bar apart on a swipe back from a document: its Sections
+        // button slid away with the page while the back button stayed at the
+        // screen's edge (Owner, 2026-12-09).
+        .safeAreaPadding(.top, statusBar)
+        .ignoresSafeArea(.container, edges: .top)
         .background(GroundWash().ignoresSafeArea())
-        // The section's heading sits in the bar, large and serif, as Search's
-        // does. A hidden bar here split the bar apart on a swipe back from a
-        // document: its Sections button slid away with the page while the
-        // back button stayed at the screen's edge (Owner, 2026-12-09).
         .navigationTitle(cards.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
-            ToolbarItem(placement: .topBarLeading) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Image("ph.\(cards.glyph).duotone").resizable()
-                        .frame(width: glyph, height: glyph)
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] * 0.85 }
-                    Text(cards.title)
-                        .font(DaylightInk.serif(.title, bold: true))
-                        .accessibilityAddTraits(.isHeader)
-                }
-                .foregroundStyle(DaylightInk.foreground)
-                .fixedSize()
-            }
-            .sharedBackgroundVisibility(.hidden)
         }
         .refreshable {
             async let a: Void = systems.refresh()

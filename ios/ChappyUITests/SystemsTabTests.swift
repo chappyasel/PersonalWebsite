@@ -29,6 +29,12 @@ final class SystemsTabTests: XCTestCase {
         add(shot)
     }
 
+    /// The heading over the cards, by its identifier: the bar's unseen
+    /// title has the same words and never moves.
+    private var cardsHeading: XCUIElement {
+        app.staticTexts["systems-cards-heading"].firstMatch
+    }
+
     private func button(_ text: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
@@ -88,14 +94,49 @@ final class SystemsTabTests: XCTestCase {
         keep("0-routine-stacks")
     }
 
+    /// The cards' heading rests in the bar's row and scrolls away with the
+    /// cards (Owner, 2026-12-10: pinned in the bar it was "always on").
+    func testCardsHeadingScrolls() {
+        app.navigationBars.buttons.firstMatch.tap()
+        let heading = cardsHeading
+        XCTAssertTrue(heading.waitForExistence(timeout: 8), "no heading over the cards")
+        Thread.sleep(forTimeInterval: 1)
+        let rest = heading.frame
+        let bar = app.navigationBars.firstMatch.frame
+        XCTAssertLessThan(rest.minY, bar.maxY, "the heading rests below the empty bar")
+        XCTAssertGreaterThanOrEqual(rest.minY, bar.minY, "the heading rests under the status bar")
+        keep("cards-heading-rest")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(
+            forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+            withVelocity: .slow, thenHoldForDuration: 0.5)
+        Thread.sleep(forTimeInterval: 1)
+        keep("cards-heading-scrolled")
+        XCTAssertTrue(!heading.exists || heading.frame.minY < rest.minY - 40, "the heading stayed put while the cards scrolled")
+    }
+
+    /// A swipe from the left edge, held partway and then let go, returns
+    /// from a document to the cards with their heading at rest.
+    func testSwipeBackToCards() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).press(
+            forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5)),
+            withVelocity: .slow, thenHoldForDuration: 1.5)
+        let heading = cardsHeading
+        let manual = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Personal Operating Manual'")).firstMatch
+        XCTAssertTrue(manual.waitForExistence(timeout: 8), "the swipe didn't return to the cards")
+        Thread.sleep(forTimeInterval: 1.5)
+        let bar = app.navigationBars.firstMatch.frame
+        XCTAssertTrue(heading.exists, "no heading over the cards after the swipe")
+        XCTAssertLessThan(heading.frame.minY, bar.maxY, "the heading rests below the bar after the swipe")
+        keep("cards-after-swipe-back")
+    }
+
     /// A flick to the top, and a pull held past it, leave the title where
     /// it was: on Personal Systems, the cards and Lifts.
     func testTopBounceSettles() {
         settles("Personal Systems")
         app.navigationBars.buttons.firstMatch.tap()
         Thread.sleep(forTimeInterval: 2)
-        // The cards' heading sits in the bar now, so watch the first card.
-        settles("the cards", element: app.buttons.matching(NSPredicate(format: "label CONTAINS 'Personal Operating Manual'")).firstMatch)
+        settles("the cards", element: cardsHeading)
         app.tabBars.buttons["Lifts"].tap()
         Thread.sleep(forTimeInterval: 4)
         settles("Lifts", title: "Chappy's Weightlifting")

@@ -10,21 +10,24 @@ struct SystemsView: View {
     @State private var navigation = SystemsNavigation.shared
 
     var body: some View {
-        NavigationStack(path: $navigation.path) {
-            SystemsCardsView()
-                .navigationDestination(for: SystemsPage.self) { page in
-                    switch page {
-                    case .systems:
-                        DaylightPageView(doc: .systems)
-                    case .manual:
-                        DaylightPageView(doc: .manual)
-                    case .routine:
-                        DaylightPageView(doc: .routine)
-                    case .site(let url):
-                        // The manual's link to the routine stays on this stack.
-                        BookPageView(page: BooksPage(url: url, stack: .systems))
+        // Outside the stack, the top safe area is the status bar alone.
+        GeometryReader { screen in
+            NavigationStack(path: $navigation.path) {
+                SystemsCardsView(statusBar: screen.safeAreaInsets.top)
+                    .navigationDestination(for: SystemsPage.self) { page in
+                        switch page {
+                        case .systems:
+                            DaylightPageView(doc: .systems)
+                        case .manual:
+                            DaylightPageView(doc: .manual)
+                        case .routine:
+                            DaylightPageView(doc: .routine)
+                        case .site(let url):
+                            // The manual's link to the routine stays on this stack.
+                            BookPageView(page: BooksPage(url: url, stack: .systems))
+                        }
                     }
-                }
+            }
         }
     }
 }
