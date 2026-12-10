@@ -21,8 +21,9 @@ final class AppStoreScreenshotsTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Books"].waitForExistence(timeout: 20))
 
-        // Home: the room, once it has drawn.
-        Thread.sleep(forTimeInterval: 25)
+        // Home: the room, once it has drawn (software WebGL on a simulator
+        // is slow; a blank shot here is left out of the listing).
+        Thread.sleep(forTimeInterval: 60)
         keep(app, "1-home")
 
         // Systems: the three cards.
@@ -38,7 +39,9 @@ final class AppStoreScreenshotsTests: XCTestCase {
         // Books opens the launch argument's book over the shelf: its notes,
         // then back to the shelf.
         app.tabBars.buttons["Books"].tap()
-        Thread.sleep(forTimeInterval: 8)
+        let title = app.staticTexts["The Evolution of Cooperation"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 45), "the book page didn't load")
+        Thread.sleep(forTimeInterval: 4)
         keep(app, "2-book")
         let back = app.navigationBars.buttons.element(boundBy: 0)
         if back.exists { back.tap() }
