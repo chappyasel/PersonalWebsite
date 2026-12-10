@@ -579,8 +579,9 @@ In the repo:
   time, refetching a copy older than three days. A book page that fails
   offline with no saved webarchive draws the notes natively
   (`OfflineBookView`, `NoteBlocks` for the markdown, Notion toggles opened
-  as headings); pulling down tries the page again. Settings shows the
-  count. Debug builds take `-ChappyOffline YES` to open books from the
+  as headings); pulling down tries the page again. Settings has an Offline
+  Reading switch, on by default; off deletes the saved notes. Its footer
+  shows the count. Debug builds take `-ChappyOffline YES` to open books from the
   saved notes; `OfflineReadingTests` uses it.
 
 Still to do, in order:
@@ -613,8 +614,8 @@ The Books, Lifts and Systems tabs and Search are native SwiftUI, not web
 views. They read the site's public data and keep it on the phone:
 
 1. Offline reading. Every book's notes are saved on the phone. While
-   online, open Books, then Search > Settings: Offline Reading counts the
-   saved books once the download finishes (about 30 seconds). Then turn
+   online, open Books, then Search > Settings: the Offline Reading footer
+   counts the saved books once the download finishes (about 30 seconds). Then turn
    on Airplane Mode, open Books, and tap any book: it opens from the
    saved notes.
 2. Widgets. Long-press the Home Screen and add Chappy's Currently Reading

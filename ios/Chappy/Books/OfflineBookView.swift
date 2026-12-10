@@ -135,6 +135,8 @@ struct OfflineBookView: View {
                 Label {
                     Text(book.notes?.isEmpty == false
                          ? "Offline. These are the notes saved on this phone."
+                         : book.notesNotSaved == true && !OfflineBooks.shared.isEnabled
+                         ? "Offline. Turn on Offline Reading in Settings to save notes."
                          : book.notesNotSaved == true
                          ? "Offline. This book's notes aren't saved on this phone yet."
                          : "Offline. This book has no notes.")

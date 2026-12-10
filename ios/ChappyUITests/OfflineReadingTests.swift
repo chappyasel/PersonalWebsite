@@ -24,10 +24,22 @@ final class OfflineReadingTests: XCTestCase {
         let settings = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Settings'")).firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 10))
         settings.tap()
-        let saved = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[1-9][0-9]* books'")).firstMatch
-        XCTAssertTrue(saved.waitForExistence(timeout: 120), "Settings never counted saved books")
+        let counted = NSPredicate(format: "label MATCHES '.* [1-9][0-9]* books saved.*'")
+        XCTAssertTrue(app.staticTexts.matching(counted).firstMatch.waitForExistence(timeout: 120),
+                      "Settings never counted saved books")
         Thread.sleep(forTimeInterval: 1)
         keep(app, "settings-offline-count")
+
+        // Off deletes the saved notes; on saves them again.
+        let toggle = app.switches["Offline Reading"]
+        XCTAssertTrue(toggle.exists)
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["Book notes aren't saved on this phone."].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        keep(app, "settings-offline-off")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts.matching(counted).firstMatch.waitForExistence(timeout: 120),
+                      "turning Offline Reading back on saved nothing")
         app.terminate()
 
         let offline = XCUIApplication()

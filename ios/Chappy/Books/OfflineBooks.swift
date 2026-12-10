@@ -28,6 +28,22 @@ final class OfflineBooks {
     /// Books whose notes are on the phone.
     private(set) var savedCount = 0
 
+    /// Settings' Offline Reading switch, on unless turned off. Off deletes
+    /// the saved notes and saves no more.
+    var isEnabled: Bool = UserDefaults.standard.object(forKey: OfflineBooks.settingKey) as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(isEnabled, forKey: Self.settingKey)
+            if isEnabled {
+                Task { await sync(BooksStore.shared.books) }
+            } else {
+                pending = nil
+                try? FileManager.default.removeItem(at: Self.directory)
+                savedCount = 0
+            }
+        }
+    }
+    private static let settingKey = "offlineReading"
+
     private var syncing = false
     /// A shelf that arrived during a sync, for one more pass after it.
     private var pending: [ShelfBook]?
@@ -57,7 +73,7 @@ final class OfflineBooks {
     }
 
     func book(id: String) -> OfflineBook? {
-        guard let file = Self.file(for: id), let data = try? Data(contentsOf: file) else { return nil }
+        guard isEnabled, let file = Self.file(for: id), let data = try? Data(contentsOf: file) else { return nil }
         return try? JSONDecoder().decode(OfflineBook.self, from: data)
     }
 
@@ -65,7 +81,7 @@ final class OfflineBooks {
     /// first, and drops books that left the shelf. Stops at the first
     /// network failure; the next launch carries on.
     func sync(_ shelf: [ShelfBook]) async {
-        guard !shelf.isEmpty else { return }
+        guard isEnabled, !shelf.isEmpty else { return }
         guard !syncing else {
             pending = shelf
             return
@@ -110,8 +126,10 @@ final class OfflineBooks {
                 group.addTask { await Self.fetch(id) }
             }
             for await result in group {
+                // Turned off mid-pass: save nothing more.
+                if !isEnabled { offline = true }
                 switch result {
-                case .saved(let book): save(book)
+                case .saved(let book): if isEnabled { save(book) }
                 // One book that fails is skipped; the next pass tries it again.
                 case .failed: break
                 // No connection: let the running fetches finish and start no more.
@@ -122,7 +140,7 @@ final class OfflineBooks {
                 }
             }
         }
-        savedCount = Self.savedIDs().intersection(wantedIDs).count
+        savedCount = isEnabled ? Self.savedIDs().intersection(wantedIDs).count : 0
     }
 
     private enum Fetch: Sendable {
