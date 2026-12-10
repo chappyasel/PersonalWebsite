@@ -121,10 +121,10 @@ enum TabCrossfade {
     /// A finger came down on the tab bar: the still goes up now, over the page
     /// it mirrors, in case the touch changes tabs.
     fileprivate static func touchBegan() {
-        if AppNavigation.shared.selection == .site(.home) {
-            SiteBrowser.existing(.home)?.holdLastFrame()
-        }
-        begin(touch: true)
+        // Home's frame goes up only with a still, whose fade takes it down
+        // again when the touch changes nothing.
+        guard begin(touch: true), AppNavigation.shared.selection == .site(.home) else { return }
+        SiteBrowser.existing(.home)?.holdLastFrame()
     }
 
     fileprivate static func touchEnded() {
@@ -132,20 +132,30 @@ enum TabCrossfade {
     }
 
     /// The selection changed. A tap's still is already up; a link's goes up
-    /// now, unless the new page is showing already.
+    /// now, unless UIKit has already selected the new tab and shows its page.
     static func run() {
         install()
         if let current, current.touch, !current.done { return }
         if let (tabs, pages) = pagesView(), let page = shownPage(in: pages),
+           tabs.selectedIndex == index(of: AppNavigation.shared.selection),
            let selected = tabs.selectedViewController?.viewIfLoaded, page.isDescendant(of: selected) {
             return
         }
         begin(touch: false)
     }
 
-    private static func begin(touch: Bool) {
+    /// The tab bar's index for a destination: the site tabs in order, then Search.
+    private static func index(of destination: AppNavigation.Destination) -> Int? {
+        switch destination {
+        case .site(let tab): SiteTab.bottomTabs.firstIndex(of: tab)
+        case .search: SiteTab.bottomTabs.count
+        }
+    }
+
+    @discardableResult
+    private static func begin(touch: Bool) -> Bool {
         guard let (tabs, pages) = pagesView(), let page = shownPage(in: pages),
-              let still = page.snapshotView(afterScreenUpdates: false) else { return }
+              let still = page.snapshotView(afterScreenUpdates: false) else { return false }
         current?.finish()
         // A snapshot view mirrors its source until the source leaves the
         // window, then keeps its last frame. So it's taken of the old page,
@@ -155,6 +165,7 @@ enum TabCrossfade {
         still.isUserInteractionEnabled = false
         tabs.view.insertSubview(still, aboveSubview: pages)
         current = Fade(still: still, pages: pages, before: page, touch: touch)
+        return true
     }
 
     /// The page view on show: the leaf of the transition view's first
