@@ -647,6 +647,43 @@ apps are usually rejected as "not sufficiently different from a mobile
 browsing experience." The notes lead with what a website can't do and give
 the reviewer steps to see each one.
 
+### Listing
+
+What App Store Connect shows, set from here (2026-12-10). Change it here
+first.
+
+- Name: Chappy. Subtitle: Book notes, lifts and systems.
+- Category: Books, then Lifestyle. Age rating: 4+ (nothing in the
+  questionnaire applies). Price: free, all countries.
+- Support URL: https://www.chappyasel.com. Marketing URL:
+  https://www.chappyasel.com. Privacy policy URL:
+  https://www.chappyasel.com/privacy. Copyright: 2026 Chappy Asel.
+- Keywords: `book notes,reading,books,notes,lifting,training log,workouts,routine,manual,personal`
+- Screenshots: `AppStoreScreenshotsTests` on an iPhone 17 Pro Max
+  simulator (1320 × 2868), run with `TEST_RUNNER_CHAPPY_SCREENSHOTS=1`.
+
+Description:
+
+```text
+Chappy is the iPhone app for chappyasel.com: my book notes, training log
+and personal systems.
+
+Books: the books I've read, with my notes on each. Sort and filter the
+shelf by tag, search inside the notes, and see reading stats. Every book's
+notes are saved on the phone, so they open without a connection.
+
+Lifts: my training records, charts and a calendar of workouts.
+
+Systems: my user manual, daily routine and the systems I run on.
+
+Home is the 3D room from the site, and Musings has my writing.
+
+Widgets show the book I'm reading and my latest post, and Spotlight finds
+any book.
+
+No account, no ads, nothing to buy.
+```
+
 ### Review notes
 
 Paste into App Store Connect, App Review Information, Notes:
