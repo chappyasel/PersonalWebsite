@@ -24,14 +24,19 @@ wait_for_deploy() {
     print -u2 "No Vercel login on this Mac, so installing without waiting for the deploy"
     return 0
   fi
-  local token state
-  token=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["token"])' "$auth")
+  local token serving
+  token=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["token"])' "$auth" 2>/dev/null) || token=
+  if [[ -z $token ]]; then
+    print -u2 "The Vercel login on this Mac has no token, so installing without waiting for the deploy"
+    return 0
+  fi
   local end=$(( $(date +%s) + 900 ))
   while true; do
-    # Ask which deploy www.chappyasel.com serves, not whether a deploy is
+    # Ask which commit www.chappyasel.com serves, not whether a deploy is
     # ready: a ready deploy can still be waiting for the domain. A failed or
-    # stalled request reads UNKNOWN and is retried inside the wait.
-    state=$(curl -s --max-time 30 -H "Authorization: Bearer $token" \
+    # stalled request reads UNKNOWN and is retried inside the wait. A later
+    # main counts, since it holds this commit.
+    serving=$(curl -s --max-time 30 -H "Authorization: Bearer $token" \
       "https://api.vercel.com/v13/deployments/www.chappyasel.com?slug=openlattice" |
       python3 -c '
 import json, sys
@@ -39,16 +44,23 @@ try:
     deployment = json.load(sys.stdin)
 except Exception:
     print("UNKNOWN"); sys.exit()
-serving = deployment.get("meta", {}).get("githubCommitSha")
-print("READY" if serving == sys.argv[1] else "SERVING_" + (serving or "UNKNOWN")[:8])' "$commit") || state=UNKNOWN
-    case $state in
-      READY) print "www.chappyasel.com serves ${commit[1,8]}"; return 0 ;;
-    esac
-    if (( $(date +%s) >= end )); then
-      print -u2 "www.chappyasel.com still shows $state after 15 minutes; installing anyway"
+print(deployment.get("meta", {}).get("githubCommitSha") or "UNKNOWN")') || serving=UNKNOWN
+    if [[ $serving == $commit ]]; then
+      print "www.chappyasel.com serves ${commit[1,8]}"
       return 0
     fi
-    print "Waiting for www.chappyasel.com to serve ${commit[1,8]} (now $state)"
+    if [[ $serving != UNKNOWN ]]; then
+      git fetch -q origin main 2>/dev/null || true
+      if git merge-base --is-ancestor "$commit" "$serving" 2>/dev/null; then
+        print "www.chappyasel.com serves ${serving[1,8]}, which includes ${commit[1,8]}"
+        return 0
+      fi
+    fi
+    if (( $(date +%s) >= end )); then
+      print -u2 "www.chappyasel.com still serves ${serving[1,8]} after 15 minutes; installing anyway"
+      return 0
+    fi
+    print "Waiting for www.chappyasel.com to serve ${commit[1,8]} (now ${serving[1,8]})"
     sleep 20
   done
 }
