@@ -52,5 +52,25 @@ final class AppStoreScreenshotsTests: XCTestCase {
         if back.exists { back.tap() }
         Thread.sleep(forTimeInterval: 6)
         keep(app, "1-shelf")
+
+        // Reading stats, from the shelf's chart button.
+        let stats = app.buttons["Reading Stats"].firstMatch
+        if stats.waitForExistence(timeout: 5) {
+            stats.tap()
+            Thread.sleep(forTimeInterval: 5)
+            keep(app, "5-stats")
+            app.swipeDown(velocity: .fast)
+            Thread.sleep(forTimeInterval: 2)
+        }
+
+        // Search across books, notes and the site.
+        app.tabBars.buttons["Search"].tap()
+        let field = app.searchFields.firstMatch
+        if field.waitForExistence(timeout: 5) {
+            field.tap()
+            field.typeText("habits")
+            Thread.sleep(forTimeInterval: 4)
+            keep(app, "6-search")
+        }
     }
 }
