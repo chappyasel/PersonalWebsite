@@ -56,7 +56,9 @@ final class OfflineBooks {
     private static let parallel = 4
 
     private init() {
-        savedCount = Self.savedIDs().count
+        // Switched off: a deletion that failed last time is tried again.
+        if !isEnabled { try? FileManager.default.removeItem(at: Self.directory) }
+        savedCount = isEnabled ? Self.savedIDs().count : 0
     }
 
     private static var directory: URL {
