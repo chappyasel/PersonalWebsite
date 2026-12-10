@@ -36,6 +36,9 @@ final class OfflineBooks {
             if isEnabled {
                 Task { await sync(BooksStore.shared.books) }
             } else {
+                // A pass in flight saves nothing more, even if the switch
+                // comes back on before it ends.
+                generation += 1
                 pending = nil
                 try? FileManager.default.removeItem(at: Self.directory)
                 savedCount = 0
@@ -43,6 +46,8 @@ final class OfflineBooks {
         }
     }
     private static let settingKey = "offlineReading"
+    /// Moves on each time the switch turns off.
+    private var generation = 0
 
     private var syncing = false
     /// A shelf that arrived during a sync, for one more pass after it.
@@ -97,6 +102,7 @@ final class OfflineBooks {
     }
 
     private func pass(_ shelf: [ShelfBook]) async {
+        let started = generation
 
         let fm = FileManager.default
         var directory = Self.directory
@@ -127,9 +133,9 @@ final class OfflineBooks {
             }
             for await result in group {
                 // Turned off mid-pass: save nothing more.
-                if !isEnabled { offline = true }
+                if generation != started { offline = true }
                 switch result {
-                case .saved(let book): if isEnabled { save(book) }
+                case .saved(let book): if generation == started { save(book) }
                 // One book that fails is skipped; the next pass tries it again.
                 case .failed: break
                 // No connection: let the running fetches finish and start no more.
@@ -169,7 +175,12 @@ final class OfflineBooks {
             return nil
         }
         if !images.isEmpty {
-            Task { for url in images { _ = await CoverImages.image(url) } }
+            let started = generation
+            Task {
+                for url in images where generation == started {
+                    _ = await CoverImages.image(url)
+                }
+            }
         }
     }
 }
