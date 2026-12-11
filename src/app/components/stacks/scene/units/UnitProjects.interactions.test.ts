@@ -78,7 +78,9 @@ describe("Projects shelf movable props", () => {
     expect(mount).toContain("rest={PHONE_REST_ROTATION}");
     expect(mount).toContain("controller={phoneApproach}");
     expect(mount).toContain("<group rotation={[0, Math.PI, 0]}>");
-    expect(mount).toContain('<PhoneScreen hoverKey="grab:phone:projects" />');
+    expect(mount).toContain(
+      '<PhoneScreen hoverKey="grab:phone:projects" dark={dark} />',
+    );
     expect(mount).toContain("<IPhone />");
     expect(mount).not.toContain("phone.glb");
     expect(source).toContain("Math.PI - 0.28");

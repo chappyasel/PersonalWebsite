@@ -24,15 +24,27 @@ import {
   phoneScreenLayout,
 } from "./phoneScreenLayout";
 
-const PHONE_SCREEN_IMAGE = "/images/stacks/v8/projects-phone-screen.webp";
+/** Chappy's book shelf in the app's dark and light appearance, matched to
+ * the room's night and day (Owner, 2026-12-10). */
+const PHONE_SCREEN_IMAGE = {
+  dark: "/images/stacks/v8/projects-phone-screen.webp",
+  light: "/images/stacks/v8/projects-phone-screen-light.webp",
+} as const;
 
-/** The display inside the iPhone's bezel (IPhone.tsx), at the 393:852
+/** The display inside the iPhone's bezel (IPhone.tsx), at the 402:874
  * proportion, 1.5 mm proud of the cover glass so it never fights it. */
 const PHONE_DISPLAY_WIDTH = IPHONE_DISPLAY.width;
 const PHONE_DISPLAY_CENTRE_Y = IPHONE_DISPLAY.centreY;
 const PHONE_DISPLAY_Z = IPHONE_DISPLAY.z;
 
-export default function PhoneScreen({ hoverKey }: { hoverKey: string }) {
+export default function PhoneScreen({
+  hoverKey,
+  dark,
+}: {
+  hoverKey: string;
+  dark: boolean;
+}) {
+  const src = dark ? PHONE_SCREEN_IMAGE.dark : PHONE_SCREEN_IMAGE.light;
   const gl = useThree((state) => state.gl);
   const screen = useMemo(() => {
     const layout = phoneScreenLayout(PHONE_SCREEN_TEXTURE_WIDTH);
@@ -48,14 +60,18 @@ export default function PhoneScreen({ hoverKey }: { hoverKey: string }) {
     texture.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
     return { ctx, layout, texture };
   }, [gl]);
-  const requested = useRef(false);
+  /** Once anyone has shown interest, a change of scene swaps the picture
+   * straight away; before that, nothing is fetched. */
+  const wanted = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
+    let loading = false;
     const load = () => {
-      if (requested.current) return;
-      requested.current = true;
-      new THREE.ImageLoader().load(PHONE_SCREEN_IMAGE, (image) => {
+      if (loading) return;
+      loading = true;
+      wanted.current = true;
+      new THREE.ImageLoader().load(src, (image) => {
         if (cancelled) return;
         paintPhoneScreen(screen.ctx, image, screen.layout);
         screen.texture.needsUpdate = true;
@@ -71,7 +87,7 @@ export default function PhoneScreen({ hoverKey }: { hoverKey: string }) {
       state.focusedInteraction === hoverKey;
     // A tap on a phone brings it up without a hover first.
     const up = () => nearPropApproach()?.id === hoverKey;
-    if (interested(useStacks.getState()) || up()) load();
+    if (wanted.current || interested(useStacks.getState()) || up()) load();
     const unsubscribe = useStacks.subscribe((state) => {
       if (interested(state)) load();
     });
@@ -83,7 +99,7 @@ export default function PhoneScreen({ hoverKey }: { hoverKey: string }) {
       unsubscribe();
       unsubscribeApproach();
     };
-  }, [hoverKey, screen]);
+  }, [hoverKey, screen, src]);
 
   React.useEffect(() => () => screen.texture.dispose(), [screen]);
 

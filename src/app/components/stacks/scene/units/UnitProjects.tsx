@@ -615,7 +615,7 @@ export default function UnitProjects({ palette, dark, index }: UnitProps) {
                   <group rotation={[0, Math.PI, 0]}>
                     <group scale={0.28}>
                       <IPhone />
-                      <PhoneScreen hoverKey="grab:phone:projects" />
+                      <PhoneScreen hoverKey="grab:phone:projects" dark={dark} />
                     </group>
                   </group>
                 </PropApproach>

@@ -212,11 +212,13 @@ export const REVIEWED_SHELF_LAYOUT = {
     // phone and the Mac. The Arduino lies flat mid-plank; the green card
     // stands behind it, level with the Mac, so the two boards overlap in x
     // but not in depth. Both sat 0.16 further forward at first ("shift both
-    // back further", 2026-08-23).
-    phoneX: -0.04,
+    // back further", 2026-08-23). 2026-12-10: the phone moved 0.06 right,
+    // clear of the Facebook frame ("a tad bit right ... easier to see"), and
+    // the Arduino moved with it to keep the gap.
+    phoneX: 0.02,
     phoneHalfX: 0.132,
     phoneSeat: 0.025,
-    arduinoX: 0.22,
+    arduinoX: 0.28,
     arduinoHalfX: 0.1,
     arduinoZ: 0.02,
     cardX: 0.46,
