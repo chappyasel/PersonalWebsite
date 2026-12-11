@@ -43,8 +43,39 @@ describe("iPhone 18 Pro model", () => {
     const body = box(geometry.body);
     const plateau = box(geometry.plateau);
     expect(plateau.max.z - body.max.z).toBeCloseTo(2.78 * MM, 3);
-    expect(plateau.min.y).toBeCloseTo(IPHONE_HEIGHT - 48.9 * MM, 3);
+    // Where it first stands 0.05 mm off the back: just above the cove's foot
+    // at 48.9 mm, since the cove leaves the back tangent to it.
+    const pos = geometry.plateau[0]!.getAttribute("position");
+    let foot = Infinity;
+    for (let i = 0; i < pos.count; i++)
+      if (pos.getZ(i) - body.max.z > 0.05 * MM)
+        foot = Math.min(foot, pos.getY(i));
+    expect(foot).toBeGreaterThan(IPHONE_HEIGHT - 49.0 * MM);
+    expect(foot).toBeLessThan(IPHONE_HEIGHT - 47.8 * MM);
     expect(plateau.max.x - plateau.min.x).toBeLessThanOrEqual(IPHONE_WIDTH);
+  });
+
+  it("climbs out of the back through a concave cove at the plateau's lower edge", () => {
+    // Up from the cove's foot at 48.9 mm: a convex shoulder
+    // would be more than half its 2.78 mm up within the first millimetre;
+    // a cove is barely off the back there and steepens toward the face.
+    const pos = geometry.plateau[0]!.getAttribute("position");
+    const back = IPHONE_FRONT_Z + 8.76 * MM;
+    const foot = IPHONE_HEIGHT - 48.9 * MM;
+    const rise = (from: number, to: number) => {
+      let r = 0;
+      for (let i = 0; i < pos.count; i++) {
+        // The straight lower edge, between the R12 corners.
+        if (Math.abs(pos.getX(i)) > (71.85 / 2 - 11.9) * MM) continue;
+        const d = (pos.getY(i) - foot) / MM;
+        if (d >= from && d <= to) r = Math.max(r, (pos.getZ(i) - back) / MM);
+      }
+      return r;
+    };
+    // Tangent to the back where it leaves it: no crease at the foot.
+    expect(rise(0, 0.4)).toBeLessThan(0.06);
+    expect(rise(0, 1.1)).toBeLessThan(0.45);
+    expect(rise(2.4, 2.8)).toBeGreaterThan(1.5);
   });
 
   it("follows Apple's corner: 3.80 mm in at the diagonal, not a round", () => {
