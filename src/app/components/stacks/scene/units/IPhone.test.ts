@@ -12,6 +12,7 @@ import {
   IPHONE_FRONT_Z,
   IPHONE_HEIGHT,
   IPHONE_MODEL_SCALE,
+  glacierColour,
   iphoneModelPlacement,
   prepareIPhoneMaterial,
 } from "./IPhone";
@@ -145,5 +146,21 @@ describe("the Projects iPhone model", () => {
     expect(prepareIPhoneMaterial(back)).toBe(true);
     expect(back.transparent).toBe(false);
     expect(back.opacity).toBe(1);
+  });
+
+  it("recolours every blue part but the screen, and nothing else", async () => {
+    const names = new Set<string>();
+    (await loadModel()).traverse((object) => {
+      if (object instanceof THREE.Mesh)
+        names.add((object.material as THREE.Material).name);
+    });
+    const blue = [...names].filter((name) => name.startsWith("COLOUR_Blue_"));
+    expect(blue.length).toBeGreaterThan(4);
+    for (const name of blue) {
+      const colour = glacierColour(name);
+      if (name === "COLOUR_Blue_Screen") expect(colour).toBeNull();
+      else expect(colour).toMatch(/^#[0-9a-f]{6}$/);
+    }
+    expect(glacierColour("BASE_Cam_Lens01")).toBeNull();
   });
 });

@@ -82,6 +82,26 @@ export function prepareIPhoneMaterial(material: THREE.Material) {
   return true;
 }
 
+/** The source's Glacier is true to the phone under a studio light, but the
+ * room's grade pulls it to grey by day and lavender at night (its renders on
+ * the #226 preview). These are the shades the hand-built phone used, which
+ * held their blue in both scenes: the aluminium, the glass back a shade
+ * deeper, the logo paler. */
+const GLACIER_IN_THE_ROOM: Record<string, string> = {
+  COLOUR_Blue_Backpanel: "#92b4d8",
+  COLOUR_Blue_Apple: "#cfe1f2",
+  COLOUR_Blue_Antenna: "#8eaccc",
+};
+const GLACIER_ALUMINIUM = "#a6c6e6";
+
+/** Recolours the source's blue parts (its materials named COLOUR_Blue_*)
+ * for the room; the black glass, lenses and screen keep their own colour. */
+export function glacierColour(name: string) {
+  if (!name.startsWith("COLOUR_Blue_") || name === "COLOUR_Blue_Screen")
+    return null;
+  return GLACIER_IN_THE_ROOM[name] ?? GLACIER_ALUMINIUM;
+}
+
 useGLTF.preload(IPHONE_MODEL_URL, false);
 
 export default function IPhone() {
@@ -93,6 +113,9 @@ export default function IPhone() {
       const mesh = object as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
       mesh.material = mesh.material.clone();
       mesh.visible = prepareIPhoneMaterial(mesh.material);
+      const colour = glacierColour(mesh.material.name);
+      if (colour && mesh.material instanceof THREE.MeshStandardMaterial)
+        mesh.material.color.set(colour);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
     });
