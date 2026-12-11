@@ -74,9 +74,12 @@ export function prepareIPhoneMaterial(material: THREE.Material) {
     material.opacity = 1;
     material.depthWrite = true;
   }
+  // 0.3 and 0.5 are the hand-built phone's: the aluminium (frame and
+  // plateau are one mesh) held its blue under the night lamps there, where
+  // a glossier finish caught them and the plateau read grey-white.
   if (material.metalness > 0.4) {
-    material.metalness = 0.35;
-    material.roughness = Math.max(material.roughness, 0.35);
+    material.metalness = 0.3;
+    material.roughness = Math.max(material.roughness, 0.5);
   }
   material.envMapIntensity = 2;
   return true;

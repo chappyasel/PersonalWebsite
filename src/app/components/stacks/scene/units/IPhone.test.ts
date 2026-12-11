@@ -132,8 +132,8 @@ describe("the Projects iPhone model", () => {
       roughness: 0.1,
     });
     expect(prepareIPhoneMaterial(metal)).toBe(true);
-    expect(metal.metalness).toBe(0.35);
-    expect(metal.roughness).toBe(0.35);
+    expect(metal.metalness).toBe(0.3);
+    expect(metal.roughness).toBe(0.5);
     const faint = new THREE.MeshStandardMaterial({
       transparent: true,
       opacity: 0.2,
