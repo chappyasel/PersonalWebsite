@@ -108,12 +108,14 @@ const PLATEAU_RAIL: [number, number][] = [
  * 48.9 mm and climbs ever steeper to a small round onto the face. Same knot
  * count and end as the rail, so the two blend round the R12 corners. */
 const PLATEAU_COVE: [number, number][] = [
-  [0.7, -3.8],
+  // A hair under the back, in line with it, so the spline leaves the back
+  // tangent to it rather than through a crease.
+  [0.5, BACK + 0.05],
   [0.75, BACK],
-  [1.75, -4.6],
-  [2.6, -5.15],
-  [3.2, -6.0],
-  [3.5, -6.85],
+  [1.75, -4.46],
+  [2.6, -4.9],
+  [3.15, -5.7],
+  [3.5, -6.6],
   [3.8, PLATEAU_TOP],
 ];
 const LENS_RISE = 2.11;
@@ -348,9 +350,9 @@ const curve: Corner = { kind: "curve" };
  * geometry test, which holds it to the drawing. */
 export function buildIPhoneGeometry() {
   const plan = outline(0, 0, W_MM, H_MM, curve, curve);
-  // The cove leaves the back 0.7 inside the outline, so the outline runs
-  // 0.7 past the drawn 48.9 for the lower edge to land on it.
-  const plateauPlan = outline(0, 0, W_MM, PLATEAU_BOTTOM + 0.7, curve, {
+  // The cove leaves the back 0.75 inside the outline, so the outline runs
+  // 0.75 past the drawn 48.9 for the lower edge to land on it.
+  const plateauPlan = outline(0, 0, W_MM, PLATEAU_BOTTOM + 0.75, curve, {
     kind: "arc",
     r: 12,
   });

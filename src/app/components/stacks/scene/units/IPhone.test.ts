@@ -43,7 +43,15 @@ describe("iPhone 18 Pro model", () => {
     const body = box(geometry.body);
     const plateau = box(geometry.plateau);
     expect(plateau.max.z - body.max.z).toBeCloseTo(2.78 * MM, 3);
-    expect(plateau.min.y).toBeCloseTo(IPHONE_HEIGHT - 48.9 * MM, 3);
+    // Where it first stands 0.05 mm off the back: just above the cove's foot
+    // at 48.9 mm, since the cove leaves the back tangent to it.
+    const pos = geometry.plateau[0]!.getAttribute("position");
+    let foot = Infinity;
+    for (let i = 0; i < pos.count; i++)
+      if (pos.getZ(i) - body.max.z > 0.05 * MM)
+        foot = Math.min(foot, pos.getY(i));
+    expect(foot).toBeGreaterThan(IPHONE_HEIGHT - 49.0 * MM);
+    expect(foot).toBeLessThan(IPHONE_HEIGHT - 47.8 * MM);
     expect(plateau.max.x - plateau.min.x).toBeLessThanOrEqual(IPHONE_WIDTH);
   });
 
@@ -64,6 +72,8 @@ describe("iPhone 18 Pro model", () => {
       }
       return r;
     };
+    // Tangent to the back where it leaves it: no crease at the foot.
+    expect(rise(0, 0.4)).toBeLessThan(0.06);
     expect(rise(0, 1.1)).toBeLessThan(0.45);
     expect(rise(2.4, 2.8)).toBeGreaterThan(1.5);
   });
