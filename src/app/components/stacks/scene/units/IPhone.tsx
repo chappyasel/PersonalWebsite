@@ -167,7 +167,7 @@ export default function IPhone() {
         receiveShadow
       >
         <meshStandardMaterial
-          color="#2f3d58"
+          color="#3a4e70"
           metalness={0.7}
           roughness={0.42}
           envMapIntensity={2}
@@ -186,14 +186,14 @@ export default function IPhone() {
       {/* Back glass below the plateau, matte and a shade lighter than the frame. */}
       <mesh geometry={geometry.panel} position={[0, 0, back + 0.0008]}>
         <meshStandardMaterial
-          color="#36455f"
+          color="#40547a"
           metalness={0.1}
           roughness={0.62}
         />
       </mesh>
       <mesh geometry={geometry.logo} position={[0, 0.6, back + 0.0016]}>
         <meshStandardMaterial
-          color="#566785"
+          color="#8a9cbe"
           metalness={0.9}
           roughness={0.4}
           envMapIntensity={2.2}
@@ -203,7 +203,7 @@ export default function IPhone() {
       {/* The camera plateau, the body's own aluminium. */}
       <mesh geometry={geometry.plateau} position={[0, 0, back]} castShadow>
         <meshStandardMaterial
-          color="#2f3d58"
+          color="#3a4e70"
           metalness={0.7}
           roughness={0.42}
           envMapIntensity={2}
@@ -273,7 +273,7 @@ export default function IPhone() {
         >
           <boxGeometry args={[0.014, length, 0.034]} />
           <meshStandardMaterial
-            color="#34435f"
+            color="#3f5477"
             metalness={0.7}
             roughness={0.4}
             envMapIntensity={2}
