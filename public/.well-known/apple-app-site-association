@@ -24,6 +24,7 @@
           { "/": "/youtube/*", "exclude": true },
           { "/": "/admin", "exclude": true },
           { "/": "/admin/*", "exclude": true },
+          { "/": "/*", "?": { "web": "1" }, "exclude": true, "comment": "Settings' Open chappyasel.com: Safari keeps it" },
           { "/": "/*", "comment": "Every other page opens in the app" }
         ]
       }

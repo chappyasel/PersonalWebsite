@@ -42,6 +42,7 @@ import {
   stepMacAutomaton,
 } from "../macScreen";
 import { DeskApple, reducedMotion } from "../objects";
+import { phoneApproach, phoneTurn } from "../phoneApproachState";
 import { DeskFrame, deskFrameHeight } from "../photos";
 import { type PixelLook, nextPixelLook } from "../pixelArt";
 import { ShelfUnit } from "../primitives";
@@ -485,9 +486,22 @@ const PROJECT_APPLE_NEAR_HEIGHT =
 const PROJECT_APPLE_NEAR_WIDTH =
   ABOUT_APPLE_BASE_WIDTH * PROJECT_APPLE_NEAR_SCALE;
 
+/** The phone's shelf pose, face down, with its screen carried on local +z:
+ * the old pose Rx(−π/2)·Rz(0.28) times the inner Ry(π) taken back out. */
+const PHONE_REST_ROTATION: [number, number, number] = [
+  Math.PI / 2,
+  0,
+  Math.PI - 0.28,
+];
+/** World extents of the phone (glass x ±0.35, y 0.024…1.484 in the model,
+ * plus the bezel) at the prop's 0.28 scale, for framing it near. */
+const PHONE_NEAR_HEIGHT = 1.51 * 0.28;
+const PHONE_NEAR_WIDTH = 0.74 * 0.28;
+
 export default function UnitProjects({ palette, dark, index }: UnitProps) {
   const textured = useUnitLod(index);
   const appleNear = usePropApproachNear(appleApproach);
+  const phoneNear = usePropApproachNear(phoneApproach);
   return (
     <group>
       <ShelfUnit
@@ -559,29 +573,58 @@ export default function UnitProjects({ palette, dark, index }: UnitProps) {
               shadeWidth={0.28}
               shape="box"
               massKg={0.19}
+              portalLabel="Chappy"
+              portalDetail={["This site as an iPhone app"]}
+              // A tap brings the phone up face first, like the Apple mark;
+              // the App Store is the button under it. A drag still carries it.
+              actionLabel="Closer look"
+              onTap={() =>
+                phoneApproach.near
+                  ? phoneApproach.dismiss()
+                  : phoneApproach.approach()
+              }
+              activateOnFirstTouch
+              draggable={!phoneNear}
+              onDragIntent={() => {
+                if (phoneApproach.near) beginPropTurn(phoneTurn);
+                else phoneApproach.dismiss();
+              }}
+              liveBounds
             >
-              {/* Face down at rest (the model's screen is its −z side, and the
-                  rest rotation puts +z up), so the glass is nothing from the
-                  room. A carry turns it to the camera: HeldFacing squares the
-                  content's front, and the front here is −z, hence the half
-                  turn about y. What it shows is on PhoneScreen. */}
+              {/* Face down at rest, so the glass is nothing from the room. The
+                  model's screen is its −z side; the inner half turn about y
+                  puts it on +z, the front both HeldFacing (a carry) and
+                  PropApproach (a tap) square to the camera. The rest pose is
+                  the old shelf pose with that half turn taken back out, so the
+                  phone lies exactly where it did. What it shows is on
+                  PhoneScreen. */}
               <HeldFacing
                 hoverKey="grab:phone:projects"
-                rest={[-Math.PI / 2, 0, 0.28]}
-                facingRotation={[0, Math.PI, 0]}
+                rest={PHONE_REST_ROTATION}
                 position={[0, REVIEWED_SHELF_LAYOUT.projects.phoneSeat, 0]}
               >
-                <React.Suspense fallback={null}>
-                  <ModelProp
-                    url="/models/phone.glb"
-                    dark={dark}
-                    variant="tinted"
-                    scale={0.28}
-                  />
-                </React.Suspense>
-                <group scale={0.28}>
-                  <PhoneScreen hoverKey="grab:phone:projects" />
-                </group>
+                <PropApproach
+                  controller={phoneApproach}
+                  unitIndex={index}
+                  height={PHONE_NEAR_HEIGHT}
+                  width={PHONE_NEAR_WIDTH}
+                  keepPressesOnProp
+                  turn={phoneTurn}
+                >
+                  <group rotation={[0, Math.PI, 0]}>
+                    <React.Suspense fallback={null}>
+                      <ModelProp
+                        url="/models/phone.glb"
+                        dark={dark}
+                        variant="tinted"
+                        scale={0.28}
+                      />
+                    </React.Suspense>
+                    <group scale={0.28}>
+                      <PhoneScreen hoverKey="grab:phone:projects" />
+                    </group>
+                  </group>
+                </PropApproach>
               </HeldFacing>
             </Grabbable>
             {/* The pixel-art switches (scene/pixelArt.ts): two circuit

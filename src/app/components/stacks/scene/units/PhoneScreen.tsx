@@ -1,6 +1,6 @@
 "use client";
 
-// The Weightlifting App on the phone's glass.
+// Chappy, this site's iPhone app, on the phone's glass.
 //
 // The phone lies face down on the Projects shelf, so the screen is nothing
 // from the room; a carry turns it to the camera (HeldFacing in UnitProjects)
@@ -8,6 +8,10 @@
 // shows interest in the phone, not with the unit: a hundred kilobytes nobody who
 // never touches the phone should pay for.
 import { useStacks } from "../../store";
+import {
+  nearPropApproach,
+  subscribePropApproaches,
+} from "../propApproachState";
 import { useThree } from "@react-three/fiber";
 import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -66,13 +70,19 @@ export default function PhoneScreen({ hoverKey }: { hoverKey: string }) {
       state.hovered === hoverKey ||
       state.dragging === hoverKey ||
       state.focusedInteraction === hoverKey;
-    if (interested(useStacks.getState())) load();
+    // A tap on a phone brings it up without a hover first.
+    const up = () => nearPropApproach()?.id === hoverKey;
+    if (interested(useStacks.getState()) || up()) load();
     const unsubscribe = useStacks.subscribe((state) => {
       if (interested(state)) load();
+    });
+    const unsubscribeApproach = subscribePropApproaches(() => {
+      if (up()) load();
     });
     return () => {
       cancelled = true;
       unsubscribe();
+      unsubscribeApproach();
     };
   }, [hoverKey, screen]);
 

@@ -11,7 +11,11 @@ import { describe, expect, it } from "vitest";
 const ROOT = join(__dirname, "../../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
-type Component = { "/": string; exclude?: boolean };
+type Component = {
+  "/": string;
+  "?"?: Record<string, string>;
+  exclude?: boolean;
+};
 const association = JSON.parse(
   read("public/.well-known/apple-app-site-association"),
 ) as {
@@ -51,6 +55,17 @@ describe("apple-app-site-association", () => {
       .map((c) => c["/"]);
     expect(excluded).toContain("/*.*");
     expect(excluded).toContain("/_next/*");
+  });
+
+  it("leaves the app's own link to the site in Safari", () => {
+    // Settings opens the site with ?web=1. Without this the link comes
+    // straight back to the app; even the bare domain does, through its
+    // redirect to www.
+    const settings = read("ios/Chappy/SettingsView.swift");
+    expect(settings).toContain('"https://www.chappyasel.com/?web=1"');
+    expect(details!.components).toContainEqual(
+      expect.objectContaining({ "/": "/*", "?": { web: "1" }, exclude: true }),
+    );
   });
 
   it("ends on the rule that sends every other page to the app", () => {

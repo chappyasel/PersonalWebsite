@@ -1,6 +1,14 @@
 {
   "projects": [
     {
+      "name": "Chappy",
+      "link": "https://apps.apple.com/us/app/id6845703706",
+      "image": "/images/projects/chappy-icon.webp",
+      "meta": "iOS · on the App Store since 2026",
+      "languages": ["Swift", "SwiftUI"],
+      "description": "This website as an iPhone app: the room, book notes that open offline, the training log, and the manual, routine and systems."
+    },
+    {
       "name": "Weightlifting App",
       "link": "https://apps.apple.com/us/app/id1266077653",
       "image": "/images/stacks/v8/512/projects-weightlifting-icon.webp",

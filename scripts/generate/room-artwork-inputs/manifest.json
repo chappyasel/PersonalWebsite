@@ -4109,7 +4109,7 @@
     },
     {
       "path": "public/images/stacks/v8/projects-phone-screen.webp",
-      "sha256": "b2dcfaa91a5be2612344489d8f644064edfb286b366a8d6ff81db4209c82c3a4",
+      "sha256": "382d3d13aa6421793214eb6ca3f151d32ff6c47626577937d905f9e62783a7b7",
       "archivedSha256": "b2dcfaa91a5be2612344489d8f644064edfb286b366a8d6ff81db4209c82c3a4"
     },
     {
@@ -5064,7 +5064,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/PhoneScreen.tsx",
-      "sha256": "a45e24220b730e009b809281da955f90bb99dd1bc54693203272977274c13186",
+      "sha256": "3f83bbae7a5cbcf77ed230de72721725821f25623bcd5142bc159950c697cc79",
       "archivedSha256": "a45e24220b730e009b809281da955f90bb99dd1bc54693203272977274c13186"
     },
     {
@@ -5109,7 +5109,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
-      "sha256": "3d47f193da87313faedf959af9f7bf284302501e99be3733f5de1a9ad9962040",
+      "sha256": "54c36550b598bda1bf70b83ff0b125506ff8b032e29b8077f7c4b5388889c77e",
       "archivedSha256": "2d266fba88fcae71fd486d614dbfee13d42aa155b22eeb48dadf697812a0bab7"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "0c1130dc727579fb03369a5f1189de72d868121d0838fa9fadcd2bcf43c826ad",
+  "sourceFingerprint": "41eaae595aed4246fda761b040e19e0146f5adf7f0c7724afee1fe6dba2e0a15",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -5969,6 +5969,28 @@
           "path": "src/app/components/stacks/scene/units/unitShelfLayout.ts",
           "previousSha256": "6d21f6b1940e7580e5d866bf75e36f720d9b716486897a2b7d95d7a30dd91691",
           "sha256": "4968a5492cb33bf22d643caff8fd13bcadb88820ad6dcd796ec3d2319c6d8a15"
+        }
+      ]
+    },
+    {
+      "reason": "Projects phone: Chappy's shelf on its screen and a tap brings it up with an App Store button; it still lies face down in the same pose, so no drawn shelf changes",
+      "previousFingerprint": "0c1130dc727579fb03369a5f1189de72d868121d0838fa9fadcd2bcf43c826ad",
+      "sourceFingerprint": "41eaae595aed4246fda761b040e19e0146f5adf7f0c7724afee1fe6dba2e0a15",
+      "changes": [
+        {
+          "path": "public/images/stacks/v8/projects-phone-screen.webp",
+          "previousSha256": "b2dcfaa91a5be2612344489d8f644064edfb286b366a8d6ff81db4209c82c3a4",
+          "sha256": "382d3d13aa6421793214eb6ca3f151d32ff6c47626577937d905f9e62783a7b7"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/PhoneScreen.tsx",
+          "previousSha256": "a45e24220b730e009b809281da955f90bb99dd1bc54693203272977274c13186",
+          "sha256": "3f83bbae7a5cbcf77ed230de72721725821f25623bcd5142bc159950c697cc79"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
+          "previousSha256": "3d47f193da87313faedf959af9f7bf284302501e99be3733f5de1a9ad9962040",
+          "sha256": "54c36550b598bda1bf70b83ff0b125506ff8b032e29b8077f7c4b5388889c77e"
         }
       ]
     }
