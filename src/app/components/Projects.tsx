@@ -7,6 +7,7 @@ import {
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import data from "public/data/projects.json";
+import chappyIcon from "public/images/projects/chappy-icon.webp";
 import liarsDiceTile from "public/images/projects/liars-dice-tile.webp";
 import metaKbTile from "public/images/projects/meta-kb-tile.webp";
 import thisWebsiteTile from "public/images/projects/this-website-tile.webp";
@@ -43,12 +44,13 @@ const PROJECTS: Project[] = data.projects;
 const REPO_DESCRIPTIONS: Record<string, string> = data.repoDescriptions;
 
 /**
- * Every project gets the same square tile, app icon or not, so the five
+ * Every project gets the same square tile, app icon or not, so the six
  * cards line up as one list. The three non-app tiles are 512px crops cut
  * for this square (scripts in the commit that added them); static imports
  * give Next the sizes and blur placeholders.
  */
 const PROJECT_TILES: Record<string, StaticImageData> = {
+  "/images/projects/chappy-icon.webp": chappyIcon,
   "/images/stacks/v8/512/projects-weightlifting-icon.webp": weightliftingIcon,
   "/images/stacks/v8/512/projects-homework-icon.webp": homeworkIcon,
   "/images/projects/meta-kb-tile.webp": metaKbTile,
@@ -113,7 +115,7 @@ function ProjectItem({ project }: { project: Project }) {
         className={`relative flex min-w-0 flex-1 flex-col justify-start ${tile ? "pl-[var(--homepage-card-padding)]" : ""}`}
         style={{ transform: "translateZ(20px)" }}
       >
-        <h3 className="flex items-start gap-2 homepage-card-title font-semibold">
+        <h3 className="homepage-card-title flex items-start gap-2 font-semibold">
           <span className="min-w-0 flex-1">{project.name}</span>
           {external ? (
             <ArrowUpRightIcon
@@ -126,7 +128,7 @@ function ProjectItem({ project }: { project: Project }) {
         <p className="homepage-card-meta font-semibold text-muted-foreground">
           {project.meta}
         </p>
-        <p className="mt-1 line-clamp-4 homepage-card-body opacity-80">
+        <p className="homepage-card-body mt-1 line-clamp-4 opacity-80">
           {project.description}
         </p>
       </div>
@@ -169,7 +171,7 @@ function RepoItem({ repo }: { repo: GitHubPlacardRepo }) {
         rel="noopener noreferrer"
         className="group/repo pointer-events-auto -mx-2 flex min-w-0 flex-col gap-1 rounded-xl p-2 transition-colors duration-200 hover:bg-foreground/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/45"
       >
-        <span className="flex min-w-0 items-start gap-2 homepage-card-body font-semibold text-foreground">
+        <span className="homepage-card-body flex min-w-0 items-start gap-2 font-semibold text-foreground">
           {repo.isFork ? (
             <GitForkIcon
               role="img"
@@ -197,7 +199,7 @@ function RepoItem({ repo }: { repo: GitHubPlacardRepo }) {
             {blurb}
           </p>
         ) : null}
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 homepage-card-meta text-muted-foreground opacity-60">
+        <span className="homepage-card-meta flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-muted-foreground opacity-60">
           {repo.language ? (
             <span className="flex items-center gap-1.5">
               <span
@@ -224,7 +226,10 @@ function RepoItem({ repo }: { repo: GitHubPlacardRepo }) {
 /** The ten most recently updated repositories, newest first. */
 function RepositoriesCard({ placard }: { placard: GitHubPlacard }) {
   return (
-    <TiltCard interactive className="w-full intersect:motion-scale-in-90 intersect:motion-blur-in-sm intersect:motion-opacity-in-50 intersect:motion-duration-1000">
+    <TiltCard
+      interactive
+      className="w-full intersect:motion-scale-in-90 intersect:motion-blur-in-sm intersect:motion-opacity-in-50 intersect:motion-duration-1000"
+    >
       <Card className="homepage-card-content group relative flex w-full flex-col rounded-3xl border-0 bg-transparent text-foreground shadow-none [transform-style:preserve-3d]">
         <div
           data-placard-background=""
@@ -245,7 +250,7 @@ function RepositoriesCard({ placard }: { placard: GitHubPlacard }) {
           style={{ transform: "translateZ(20px)" }}
         >
           <div className="flex items-center justify-between gap-3">
-            <h3 className="flex items-center gap-2 homepage-card-title font-semibold">
+            <h3 className="homepage-card-title flex items-center gap-2 font-semibold">
               <GithubLogoIcon
                 aria-hidden
                 weight="regular"

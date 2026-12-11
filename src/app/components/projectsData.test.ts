@@ -2,15 +2,18 @@ import projectsData from "../../../public/data/projects.json";
 import { describe, expect, it } from "vitest";
 
 describe("projects data", () => {
-  it("leads with the two shipped apps", () => {
+  it("leads with the three shipped apps", () => {
     expect(
-      projectsData.projects.slice(0, 2).map((project) => project.name),
-    ).toEqual(["Weightlifting App", "Homework App"]);
+      projectsData.projects.slice(0, 3).map((project) => project.name),
+    ).toEqual(["Chappy", "Weightlifting App", "Homework App"]);
     expect(projectsData.projects[0]?.link).toBe(
+      "https://apps.apple.com/us/app/id6845703706",
+    );
+    expect(projectsData.projects[1]?.link).toBe(
       "https://apps.apple.com/us/app/id1266077653",
     );
     // The acquired app links to its current product page.
-    expect(projectsData.projects[1]?.link).toBe(
+    expect(projectsData.projects[2]?.link).toBe(
       "https://softwar.io/app/homework-app",
     );
   });

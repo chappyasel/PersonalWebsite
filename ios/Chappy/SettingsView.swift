@@ -86,6 +86,10 @@ struct SettingsView: View {
                 // A button tints its label with the accent; the icon keeps
                 // the muted ink the other rows draw.
                 .tint(.primary)
+                Button(action: openWebsite) {
+                    SettingLabel(title: "Open chappyasel.com", icon: Icon.bold("GlobeHemisphereWest"))
+                }
+                .tint(.primary)
             }
         }
         .navigationTitle("Settings")
@@ -149,6 +153,15 @@ struct SettingsView: View {
     }
 
     static let privacyPolicy = URL(string: "https://www.chappyasel.com/privacy")!
+
+    /// The site in Safari. The bare domain isn't one of the app's universal
+    /// link domains, so iOS hands it to Safari rather than back to this app,
+    /// and the site redirects it to www there.
+    private func openWebsite() {
+        UIApplication.shared.open(Self.website)
+    }
+
+    static let website = URL(string: "https://chappyasel.com/")!
 
     /// A click on the room's own button: the gesture its audio needs.
     private func toggleSound() {

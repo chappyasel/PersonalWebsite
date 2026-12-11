@@ -988,9 +988,11 @@ Status: written
 
 Lying face down on the lower shelf. It slid left into the notebook's old place
 when the notebook went to Systems, so the two circuit boards could stand between
-it and the Mac. Pick it up and it turns to face you: the Weightlifting App's
-list view, an iPhone 15 screenshot with the Dynamic Island painted back in
-where the panel has it, since a screenshot never shows the hole.
+it and the Mac. Tap it and it comes up to the camera face first, the way the
+Apple mark does, with an App Store button under it; pick it up and it turns to
+face you. Either way it shows Chappy, this site's iPhone app, on its book shelf:
+a simulator capture with the Dynamic Island painted back in where the panel has
+it, since a screenshot never shows the hole.
 
 ## egg:pixel:arduino
 
