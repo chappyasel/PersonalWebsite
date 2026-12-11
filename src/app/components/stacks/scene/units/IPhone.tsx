@@ -157,9 +157,10 @@ export default function IPhone() {
 
   return (
     <group>
-      {/* Anodised aluminium, Deep Blue: Silver read beige and then gold under the room's warm lamps. Metal reads flat at the room's low
-          environment level unless it samples the probe louder, as the Apple
-          mark does; 0.42 roughness keeps it steady as the phone turns. */}
+      {/* Anodised aluminium, Deep Blue: Silver read beige by day and gold
+          under the night lamps. Mostly diffuse: at metalness 0.7 a dark
+          colour only reflects, and the room's environment is mostly black,
+          so the frame and plateau went black in daylight. */}
       <mesh
         geometry={geometry.body}
         position={[0, 0, IPHONE_FRONT_Z]}
@@ -168,8 +169,8 @@ export default function IPhone() {
       >
         <meshStandardMaterial
           color="#3a4e70"
-          metalness={0.7}
-          roughness={0.42}
+          metalness={0.3}
+          roughness={0.5}
           envMapIntensity={2}
         />
       </mesh>
@@ -194,7 +195,7 @@ export default function IPhone() {
       <mesh geometry={geometry.logo} position={[0, 0.6, back + 0.0016]}>
         <meshStandardMaterial
           color="#8a9cbe"
-          metalness={0.9}
+          metalness={0.55}
           roughness={0.4}
           envMapIntensity={2.2}
         />
@@ -204,8 +205,8 @@ export default function IPhone() {
       <mesh geometry={geometry.plateau} position={[0, 0, back]} castShadow>
         <meshStandardMaterial
           color="#3a4e70"
-          metalness={0.7}
-          roughness={0.42}
+          metalness={0.3}
+          roughness={0.5}
           envMapIntensity={2}
         />
       </mesh>
@@ -219,8 +220,8 @@ export default function IPhone() {
           <mesh position={[0, 0.011, 0]}>
             <cylinderGeometry args={[0.079, 0.081, 0.022, 32]} />
             <meshStandardMaterial
-              color="#4b4f55"
-              metalness={0.85}
+              color="#6b7280"
+              metalness={0.5}
               roughness={0.4}
               envMapIntensity={2}
             />
@@ -274,7 +275,7 @@ export default function IPhone() {
           <boxGeometry args={[0.014, length, 0.034]} />
           <meshStandardMaterial
             color="#3f5477"
-            metalness={0.7}
+            metalness={0.3}
             roughness={0.4}
             envMapIntensity={2}
           />
