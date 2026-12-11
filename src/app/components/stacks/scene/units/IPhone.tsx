@@ -157,7 +157,7 @@ export default function IPhone() {
 
   return (
     <group>
-      {/* Anodised aluminium, Silver. Metal reads flat grey at the room's low
+      {/* Anodised aluminium, Deep Blue: Silver read beige and then gold under the room's warm lamps. Metal reads flat at the room's low
           environment level unless it samples the probe louder, as the Apple
           mark does; 0.42 roughness keeps it steady as the phone turns. */}
       <mesh
@@ -167,7 +167,7 @@ export default function IPhone() {
         receiveShadow
       >
         <meshStandardMaterial
-          color="#d3d5d7"
+          color="#2f3d58"
           metalness={0.7}
           roughness={0.42}
           envMapIntensity={2}
@@ -183,17 +183,17 @@ export default function IPhone() {
         <meshStandardMaterial color="#050607" roughness={0.18} />
       </mesh>
 
-      {/* Back glass below the plateau, matte and a shade lighter. */}
+      {/* Back glass below the plateau, matte and a shade lighter than the frame. */}
       <mesh geometry={geometry.panel} position={[0, 0, back + 0.0008]}>
         <meshStandardMaterial
-          color="#e3e4e5"
+          color="#36455f"
           metalness={0.1}
           roughness={0.62}
         />
       </mesh>
       <mesh geometry={geometry.logo} position={[0, 0.6, back + 0.0016]}>
         <meshStandardMaterial
-          color="#b9bdc1"
+          color="#566785"
           metalness={0.9}
           roughness={0.4}
           envMapIntensity={2.2}
@@ -203,7 +203,7 @@ export default function IPhone() {
       {/* The camera plateau, the body's own aluminium. */}
       <mesh geometry={geometry.plateau} position={[0, 0, back]} castShadow>
         <meshStandardMaterial
-          color="#d3d5d7"
+          color="#2f3d58"
           metalness={0.7}
           roughness={0.42}
           envMapIntensity={2}
@@ -273,7 +273,7 @@ export default function IPhone() {
         >
           <boxGeometry args={[0.014, length, 0.034]} />
           <meshStandardMaterial
-            color="#c9cbcd"
+            color="#34435f"
             metalness={0.7}
             roughness={0.4}
             envMapIntensity={2}
