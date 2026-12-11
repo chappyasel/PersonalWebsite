@@ -14,8 +14,9 @@ export const IPHONE_15_SCREEN = {
   /** Display corner radius. */
   cornerPt: 55,
   /** The Dynamic Island: a centred pill with fully round ends, its top edge
-   * 11 pt below the top of the panel. */
-  island: { widthPt: 126, heightPt: 37, topPt: 11 },
+   * 11 pt below the top of the panel. The iPhone 18 Pro's is about a
+   * quarter narrower than the 15's 126 pt (a 15 mm cutout against 20). */
+  island: { widthPt: 95, heightPt: 37, topPt: 11 },
 } as const;
 
 /** Held up, the phone fills a good third of a retina viewport; 512 read as

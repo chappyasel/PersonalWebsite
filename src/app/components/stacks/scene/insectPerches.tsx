@@ -1111,11 +1111,13 @@ const UNIT_PERCHES: readonly (readonly PerchDefinition[])[] = [
     {
       // Measured at phoneX 0.54 as [0.4118, −0.7928, −0.0724]; the phone
       // slid to −0.04 on 2026-08-23 when the notebook left, so the anchor
-      // rides the layout constant by the same offset.
+      // rides the layout constant by the same offset. The iPhone (IPhone.tsx)
+      // is half the old model's depth, so its back sits 0.0246 lower
+      // (0.088 × the 0.28 scale).
       id: "projects:phone-face",
       position: [
         REVIEWED_SHELF_LAYOUT.projects.phoneX - 0.1282,
-        -0.7928,
+        -0.7928 - 0.0246,
         -0.0724,
       ],
       normal: [0, 1, 0],

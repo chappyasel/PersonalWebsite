@@ -1,8 +1,10 @@
 "use client";
 
-// The Projects phone, drawn as an iPhone 17/18 Pro rather than the generic
-// low-poly handset it used to be (Owner, 2026-12-10: "make it look like an
-// actual iPhone"). Built from shapes, in the units the old phone.glb used
+// The Projects phone, drawn as an iPhone 18 Pro in Sky Blue rather than the
+// generic low-poly handset it used to be (Owner, 2026-12-10: "make it look
+// like an actual iPhone", then "the iPhone 18 Pro in sky blue"). The 18 Pro
+// keeps the 17 Pro's body; its narrower Dynamic Island is in
+// phoneScreenLayout. Built from shapes, in the units the old phone.glb used
 // before its 0.28 scale: x centred, y from 0 to 1.504, the screen on −z.
 //
 // Proportions follow the real phone (71.9 × 150 × 8.75 mm): the body is 0.72
@@ -157,10 +159,10 @@ export default function IPhone() {
 
   return (
     <group>
-      {/* Anodised aluminium, Deep Blue: Silver read beige by day and gold
-          under the night lamps. Mostly diffuse: at metalness 0.7 a dark
+      {/* Anodised aluminium, Sky Blue. Mostly diffuse: at metalness 0.7 a
           colour only reflects, and the room's environment is mostly black,
-          so the frame and plateau went black in daylight. */}
+          so a metallic frame went black in daylight (Silver read beige by
+          day and gold under the night lamps). */}
       <mesh
         geometry={geometry.body}
         position={[0, 0, IPHONE_FRONT_Z]}
@@ -168,7 +170,7 @@ export default function IPhone() {
         receiveShadow
       >
         <meshStandardMaterial
-          color="#3a4e70"
+          color="#a6c6e6"
           metalness={0.3}
           roughness={0.5}
           envMapIntensity={2}
@@ -184,18 +186,19 @@ export default function IPhone() {
         <meshStandardMaterial color="#050607" roughness={0.18} />
       </mesh>
 
-      {/* Back glass below the plateau, matte and a shade lighter than the frame. */}
+      {/* Back glass below the plateau, matte and a shade deeper than the
+          frame, as the 18 Pro's is. */}
       <mesh geometry={geometry.panel} position={[0, 0, back + 0.0008]}>
         <meshStandardMaterial
-          color="#40547a"
+          color="#92b4d8"
           metalness={0.1}
           roughness={0.62}
         />
       </mesh>
       <mesh geometry={geometry.logo} position={[0, 0.6, back + 0.0016]}>
         <meshStandardMaterial
-          color="#8a9cbe"
-          metalness={0.55}
+          color="#cfe1f2"
+          metalness={0.3}
           roughness={0.4}
           envMapIntensity={2.2}
         />
@@ -204,7 +207,7 @@ export default function IPhone() {
       {/* The camera plateau, the body's own aluminium. */}
       <mesh geometry={geometry.plateau} position={[0, 0, back]} castShadow>
         <meshStandardMaterial
-          color="#3a4e70"
+          color="#a6c6e6"
           metalness={0.3}
           roughness={0.5}
           envMapIntensity={2}
@@ -220,7 +223,7 @@ export default function IPhone() {
           <mesh position={[0, 0.011, 0]}>
             <cylinderGeometry args={[0.079, 0.081, 0.022, 32]} />
             <meshStandardMaterial
-              color="#6b7280"
+              color="#5f6e80"
               metalness={0.5}
               roughness={0.4}
               envMapIntensity={2}
@@ -274,7 +277,7 @@ export default function IPhone() {
         >
           <boxGeometry args={[0.014, length, 0.034]} />
           <meshStandardMaterial
-            color="#3f5477"
+            color="#a1c0e0"
             metalness={0.3}
             roughness={0.4}
             envMapIntensity={2}

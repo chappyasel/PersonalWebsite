@@ -20,9 +20,9 @@ describe("phone screen layout", () => {
   it("centres the Dynamic Island as a pill 11 pt below the top", () => {
     const layout = phoneScreenLayout(393);
     expect(layout.island).toEqual({
-      x: (393 - 126) / 2,
+      x: (393 - 95) / 2,
       y: 11,
-      width: 126,
+      width: 95,
       height: 37,
     });
     expect(layout.island.x + layout.island.width / 2).toBe(393 / 2);
@@ -59,7 +59,7 @@ describe("phone screen painter", () => {
       "clip",
       "image",
       "begin",
-      "round 133.5,11,126,37,18.5",
+      "round 149,11,95,37,18.5",
       "fill #000000",
       "restore",
     ]);

@@ -5064,7 +5064,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/PhoneScreen.tsx",
-      "sha256": "d83f5803587949cf0370f23cf659e105bc4210c5874a444e7c2eb355c8e8f7a5",
+      "sha256": "46d8859beaf365b6ccc96def2d42a90e267f18fdea61d318fce6d08556d18015",
       "archivedSha256": "a45e24220b730e009b809281da955f90bb99dd1bc54693203272977274c13186"
     },
     {
@@ -5109,7 +5109,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
-      "sha256": "dafe66d8aaa64d4c04cb11c4b8eb0869b876a3bddb2d8cacfb8f7938c19a6327",
+      "sha256": "5f6bbf6a68e36ca56c2860d5f11921f0c921b4e9d64ced09a2c400acb420ef33",
       "archivedSha256": "2d266fba88fcae71fd486d614dbfee13d42aa155b22eeb48dadf697812a0bab7"
     },
     {
@@ -5154,7 +5154,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/phoneScreenLayout.ts",
-      "sha256": "f9bd47c4628de7bb612a520292b5fe920f337e6cda03c841c8a022a9ca1a2da5",
+      "sha256": "35d81e0da9adcde1c01c8b5158cd13c3970afdf934a41220297d23a2e54cb267",
       "archivedSha256": "f9bd47c4628de7bb612a520292b5fe920f337e6cda03c841c8a022a9ca1a2da5"
     },
     {
@@ -5194,7 +5194,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/unitShelfLayout.ts",
-      "sha256": "4968a5492cb33bf22d643caff8fd13bcadb88820ad6dcd796ec3d2319c6d8a15",
+      "sha256": "0e29836a24478753ea60a277d571862aa6ea3fbefa9e30e1693538fcc3325c4c",
       "archivedSha256": "f2972461f1f4b817dcdbccd613cb6914e374bed34d457444f467a1ef54795965"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "f2940d6a51d3748f45ee7de7b03b879d68daae7d00ad60aa6da4a827fb049ddd",
+  "sourceFingerprint": "aeb862d8d065a9abe45dc4fd92cae786a1abfce5ce3692cb8239f5eb23f4506d",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6013,6 +6013,33 @@
           "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
           "previousSha256": "54c36550b598bda1bf70b83ff0b125506ff8b032e29b8077f7c4b5388889c77e",
           "sha256": "dafe66d8aaa64d4c04cb11c4b8eb0869b876a3bddb2d8cacfb8f7938c19a6327"
+        }
+      ]
+    },
+    {
+      "reason": "Projects phone moved 0.06 right and the Arduino with it (Owner, 2026-12-10); the phone is now Sky Blue with the 18 Pro's narrower island, and its screen follows the scene's light/dark. The boot crops of the phone and Arduino sit 0.06 left of the live props until the next artwork capture; the screen is face down and unseen there",
+      "previousFingerprint": "f2940d6a51d3748f45ee7de7b03b879d68daae7d00ad60aa6da4a827fb049ddd",
+      "sourceFingerprint": "aeb862d8d065a9abe45dc4fd92cae786a1abfce5ce3692cb8239f5eb23f4506d",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/units/PhoneScreen.tsx",
+          "previousSha256": "d83f5803587949cf0370f23cf659e105bc4210c5874a444e7c2eb355c8e8f7a5",
+          "sha256": "46d8859beaf365b6ccc96def2d42a90e267f18fdea61d318fce6d08556d18015"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
+          "previousSha256": "dafe66d8aaa64d4c04cb11c4b8eb0869b876a3bddb2d8cacfb8f7938c19a6327",
+          "sha256": "5f6bbf6a68e36ca56c2860d5f11921f0c921b4e9d64ced09a2c400acb420ef33"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/phoneScreenLayout.ts",
+          "previousSha256": "f9bd47c4628de7bb612a520292b5fe920f337e6cda03c841c8a022a9ca1a2da5",
+          "sha256": "35d81e0da9adcde1c01c8b5158cd13c3970afdf934a41220297d23a2e54cb267"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/unitShelfLayout.ts",
+          "previousSha256": "4968a5492cb33bf22d643caff8fd13bcadb88820ad6dcd796ec3d2319c6d8a15",
+          "sha256": "0e29836a24478753ea60a277d571862aa6ea3fbefa9e30e1693538fcc3325c4c"
         }
       ]
     }
