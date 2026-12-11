@@ -614,7 +614,9 @@ export default function UnitProjects({ palette, dark, index }: UnitProps) {
                 >
                   <group rotation={[0, Math.PI, 0]}>
                     <group scale={0.28}>
-                      <IPhone />
+                      <React.Suspense fallback={null}>
+                        <IPhone />
+                      </React.Suspense>
                       <PhoneScreen hoverKey="grab:phone:projects" dark={dark} />
                     </group>
                   </group>

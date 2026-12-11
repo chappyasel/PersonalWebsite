@@ -5109,7 +5109,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
-      "sha256": "5f6bbf6a68e36ca56c2860d5f11921f0c921b4e9d64ced09a2c400acb420ef33",
+      "sha256": "ec6cfd2b1f5d56a81ea049dca19a776f51c3010556118715d276bfa7b078828c",
       "archivedSha256": "2d266fba88fcae71fd486d614dbfee13d42aa155b22eeb48dadf697812a0bab7"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "9b11f737db02752a46a888b7ecefa304f0a795a1404f8aa790be3b3fe6990168",
+  "sourceFingerprint": "b522b17d24b994b270cd8102f2126c69aa5b43cd1ec49538acbe3ad93047bb6d",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6057,6 +6057,18 @@
           "path": "src/app/components/stacks/scene/units/phoneScreenLayout.ts",
           "previousSha256": "35d81e0da9adcde1c01c8b5158cd13c3970afdf934a41220297d23a2e54cb267",
           "sha256": "d75ef357404212e9ac635c2a595a424670c8a1b85def5ad63ad92becc50df0f5"
+        }
+      ]
+    },
+    {
+      "reason": "Projects phone mount: IPhone now loads a GLB, wrapped in its own Suspense; same pose and frame",
+      "previousFingerprint": "9b11f737db02752a46a888b7ecefa304f0a795a1404f8aa790be3b3fe6990168",
+      "sourceFingerprint": "b522b17d24b994b270cd8102f2126c69aa5b43cd1ec49538acbe3ad93047bb6d",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
+          "previousSha256": "5f6bbf6a68e36ca56c2860d5f11921f0c921b4e9d64ced09a2c400acb420ef33",
+          "sha256": "ec6cfd2b1f5d56a81ea049dca19a776f51c3010556118715d276bfa7b078828c"
         }
       ]
     }
