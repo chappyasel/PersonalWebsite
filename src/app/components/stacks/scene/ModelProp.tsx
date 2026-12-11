@@ -125,7 +125,6 @@ export const MODEL_URLS = [
   // went in (owner's call). Same slot, same reason for being here: a
   // placed prop that is not preloaded pops in on its own after first paint.
   "/models/lighthouse.glb",
-  "/models/phone.glb",
   "/models/notebook.glb",
   "/models/harmonica.glb",
   // Systems: the frozen chicken bags (FrozenBag.tsx loads this directly, not

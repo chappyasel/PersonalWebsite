@@ -58,6 +58,7 @@ import {
 import React, { useMemo, useRef } from "react";
 import * as THREE from "three";
 
+import IPhone, { IPHONE_HEIGHT, IPHONE_WIDTH } from "./IPhone";
 import PhoneScreen from "./PhoneScreen";
 import { DicePyramid, ProjectIcon } from "./ProjectArtifacts";
 import {
@@ -493,10 +494,10 @@ const PHONE_REST_ROTATION: [number, number, number] = [
   0,
   Math.PI - 0.28,
 ];
-/** World extents of the phone (glass x ±0.35, y 0.024…1.484 in the model,
- * plus the bezel) at the prop's 0.28 scale, for framing it near. */
-const PHONE_NEAR_HEIGHT = 1.51 * 0.28;
-const PHONE_NEAR_WIDTH = 0.74 * 0.28;
+/** World extents of the iPhone at the prop's 0.28 scale, for framing it
+ * near. */
+const PHONE_NEAR_HEIGHT = IPHONE_HEIGHT * 0.28;
+const PHONE_NEAR_WIDTH = IPHONE_WIDTH * 0.28;
 
 export default function UnitProjects({ palette, dark, index }: UnitProps) {
   const textured = useUnitLod(index);
@@ -612,15 +613,8 @@ export default function UnitProjects({ palette, dark, index }: UnitProps) {
                   turn={phoneTurn}
                 >
                   <group rotation={[0, Math.PI, 0]}>
-                    <React.Suspense fallback={null}>
-                      <ModelProp
-                        url="/models/phone.glb"
-                        dark={dark}
-                        variant="tinted"
-                        scale={0.28}
-                      />
-                    </React.Suspense>
                     <group scale={0.28}>
+                      <IPhone />
                       <PhoneScreen hoverKey="grab:phone:projects" />
                     </group>
                   </group>

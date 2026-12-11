@@ -71,6 +71,7 @@ describe("Projects shelf movable props", () => {
     // Face down at rest; a carry (HeldFacing) or a tap (PropApproach)
     // turns the glass to the camera. The inner half turn puts the model's
     // −z glass on +z, the front both square, and the glass carries Chappy.
+    // The handset is IPhone.tsx, not the old generic phone.glb.
     const start = source.indexOf('hoverKey="grab:phone:projects"');
     const mount = source.slice(start, start + 3200);
     expect(mount).toContain("<HeldFacing");
@@ -78,6 +79,8 @@ describe("Projects shelf movable props", () => {
     expect(mount).toContain("controller={phoneApproach}");
     expect(mount).toContain("<group rotation={[0, Math.PI, 0]}>");
     expect(mount).toContain('<PhoneScreen hoverKey="grab:phone:projects" />');
+    expect(mount).toContain("<IPhone />");
+    expect(mount).not.toContain("phone.glb");
     expect(source).toContain("Math.PI - 0.28");
   });
 
