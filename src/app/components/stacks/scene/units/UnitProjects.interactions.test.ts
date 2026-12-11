@@ -68,14 +68,17 @@ describe("Projects shelf movable props", () => {
   });
 
   it("keeps the phone's screen for whoever picks it up", () => {
-    // Face down at rest; a carry turns the glass (the model's −z) to the
-    // camera, and the glass carries the Weightlifting App.
+    // Face down at rest; a carry (HeldFacing) or a tap (PropApproach)
+    // turns the glass to the camera. The inner half turn puts the model's
+    // −z glass on +z, the front both square, and the glass carries Chappy.
     const start = source.indexOf('hoverKey="grab:phone:projects"');
-    const mount = source.slice(start, start + 1600);
+    const mount = source.slice(start, start + 3200);
     expect(mount).toContain("<HeldFacing");
-    expect(mount).toContain("rest={[-Math.PI / 2, 0, 0.28]}");
-    expect(mount).toContain("facingRotation={[0, Math.PI, 0]}");
+    expect(mount).toContain("rest={PHONE_REST_ROTATION}");
+    expect(mount).toContain("controller={phoneApproach}");
+    expect(mount).toContain("<group rotation={[0, Math.PI, 0]}>");
     expect(mount).toContain('<PhoneScreen hoverKey="grab:phone:projects" />');
+    expect(source).toContain("Math.PI - 0.28");
   });
 
   it("moves Apple upstairs and puts Facebook in its lower-shelf place", () => {
