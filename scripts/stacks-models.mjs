@@ -704,6 +704,14 @@ const VENDORED_LICENSES = [
     source: "Local Apple+Vision+pro.rar archive",
   },
   {
+    file: "iphone-18-pro.glb",
+    title: "Apple iPhone 18 Pro Glacier 2026",
+    author: "UnknownOrigin",
+    license: "Sketchfab Free Standard",
+    source:
+      "https://sketchfab.com/3d-models/apple-iphone-18-pro-glacier-2026-45c182d5b0ae4e80a67038d04de0b573",
+  },
+  {
     file: "grass-tuft.glb",
     title: "FluffyGrass tuft LODs (with grass-tuft-alpha.webp)",
     author: "Ebenezer (thebenezer)",
