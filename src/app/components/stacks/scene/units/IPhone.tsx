@@ -18,7 +18,9 @@
 // - Edge profile, all sides (detail B): a tight round into the 69.45 cover
 //   glass at the front, a wider one (3.79 in) into the flat back.
 // - The aluminium plateau: the top 48.9 of the back, edge to edge, 2.78 proud
-//   of the back, its lower corners R12; on it the camera glass, and the
+//   of the back, its lower corners R12. The frame runs up its top and sides as
+//   a convex rail; its lower edge climbs out of the glass back through a
+//   concave cove (section S-S, Apple's product photos). On it the camera glass, and the
 //   lenses 2.11 proud of that (Ø16.58 at 14.37/14.37, 14.37/33.61 and
 //   32.49/23.99), flash and LiDAR Ø6.90 and the mic Ø1.15 at x 58.03.
 // - Below the plateau the glass back, the logo 16.32 × 20.04 centred 91.20
@@ -89,15 +91,29 @@ const BACK = -4.38;
 const PLATEAU_RISE = 2.78;
 const PLATEAU_TOP = BACK - PLATEAU_RISE;
 const PLATEAU_BOTTOM = 48.9;
-/** The plateau's own edge: it starts inside the frame and rounds over onto
- * its top, the frame running on past the back where it stands. */
-const PLATEAU_PROFILE: [number, number][] = [
+/** Along the top and sides the plateau is the frame itself, running on past
+ * the back: a convex rail rounding over onto the plateau's face. */
+const PLATEAU_RAIL: [number, number][] = [
   [0.8, -3.7],
   [0.5, -4.6],
   [0.62, -5.6],
   [1.15, -6.45],
   [1.95, -6.98],
   [2.85, -7.14],
+  [3.8, PLATEAU_TOP],
+];
+/** Along its lower edge the plateau rises out of the glass back through a
+ * cove, concave like a fillet, not a rounded shoulder (section S-S; Owner,
+ * 2026-12-10: "inward extruding, not outward"): it leaves the back flat at
+ * 48.9 mm and climbs ever steeper to a small round onto the face. Same knot
+ * count and end as the rail, so the two blend round the R12 corners. */
+const PLATEAU_COVE: [number, number][] = [
+  [0.7, -3.8],
+  [0.75, BACK],
+  [1.75, -4.6],
+  [2.6, -5.15],
+  [3.2, -6.0],
+  [3.5, -6.85],
   [3.8, PLATEAU_TOP],
 ];
 const LENS_RISE = 2.11;
@@ -194,10 +210,16 @@ function sweep(
   /** The band faces out when the profile runs front to back; a profile that
    * runs inward toward the front (the cover glass) turns it over. */
   flip = false,
+  /** A second profile with as many knots, blended in by the outward normal
+   * (scene axes) where `weight` says, 0 to 1. */
+  alt?: { knots: [number, number][]; weight: (n: THREE.Vector2) => number },
 ) {
-  const profile = new THREE.SplineCurve(
-    profileKnots.map(([i, z]) => new THREE.Vector2(i, z)),
-  ).getPoints(profileKnots.length * 3);
+  const sample = (knots: [number, number][]) =>
+    new THREE.SplineCurve(
+      knots.map(([i, z]) => new THREE.Vector2(i, z)),
+    ).getPoints(knots.length * 3);
+  const profile = sample(profileKnots);
+  const other = alt ? sample(alt.knots) : null;
   const n = plan.length;
   const normals = plan.map((p, i) => {
     const a = plan[(i - 1 + n) % n]!;
@@ -207,16 +229,26 @@ function sweep(
     const t = new THREE.Vector2(b.x - a.x, -(b.y - a.y)).normalize();
     return new THREE.Vector2(t.y, -t.x);
   });
-  const ring = (inset: number) =>
-    plan.map((p, i) => {
-      const nx = normals[i]!.x;
-      const ny = -normals[i]!.y;
-      return new THREE.Vector2(p.x - nx * inset, p.y - ny * inset);
-    });
+  const at = (i: number, inset: number) => {
+    const p = plan[i]!;
+    const nx = normals[i]!.x;
+    const ny = -normals[i]!.y;
+    return new THREE.Vector2(p.x - nx * inset, p.y - ny * inset);
+  };
+  const ring = (inset: number) => plan.map((_, i) => at(i, inset));
+  const weights = normals.map((v) => (alt ? alt.weight(v) : 0));
   const positions: number[] = [];
   const index: number[] = [];
-  for (const [inset, z] of profile.map((v) => [v.x, v.y] as const))
-    for (const p of ring(inset)) positions.push(sx(p.x), sy(p.y), sz(z));
+  profile.forEach((v, j) => {
+    for (let i = 0; i < n; i++) {
+      const w = weights[i]!;
+      const o = other ? other[j]! : v;
+      const inset = v.x + (o.x - v.x) * w;
+      const z = v.y + (o.y - v.y) * w;
+      const p = at(i, inset);
+      positions.push(sx(p.x), sy(p.y), sz(z));
+    }
+  });
   for (let j = 0; j < profile.length - 1; j++)
     for (let i = 0; i < n; i++) {
       const a = j * n + i;
@@ -316,16 +348,21 @@ const curve: Corner = { kind: "curve" };
  * geometry test, which holds it to the drawing. */
 export function buildIPhoneGeometry() {
   const plan = outline(0, 0, W_MM, H_MM, curve, curve);
-  // The plateau's profile keeps 0.5 off its outline, so the outline runs
-  // 0.5 past the drawn 48.9 for the lower edge to land on it.
-  const plateauPlan = outline(0, 0, W_MM, PLATEAU_BOTTOM + 0.5, curve, {
+  // The cove leaves the back 0.7 inside the outline, so the outline runs
+  // 0.7 past the drawn 48.9 for the lower edge to land on it.
+  const plateauPlan = outline(0, 0, W_MM, PLATEAU_BOTTOM + 0.7, curve, {
     kind: "arc",
     r: 12,
   });
   return {
     body: sweep(plan, BODY_PROFILE, 1),
     glass: sweep(plan, GLASS_PROFILE, -1, true),
-    plateau: sweep(plateauPlan, PLATEAU_PROFILE, 1),
+    // The cove takes over where the outline faces down the phone: the lower
+    // edge, blending through the R12 corners into the rail up the sides.
+    plateau: sweep(plateauPlan, PLATEAU_RAIL, 1, false, {
+      knots: PLATEAU_COVE,
+      weight: (v) => Math.max(0, -v.y) ** 2,
+    }),
     cameraGlass: flat(
       5,
       5,

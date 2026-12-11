@@ -47,6 +47,27 @@ describe("iPhone 18 Pro model", () => {
     expect(plateau.max.x - plateau.min.x).toBeLessThanOrEqual(IPHONE_WIDTH);
   });
 
+  it("climbs out of the back through a concave cove at the plateau's lower edge", () => {
+    // Up from the cove's foot at 48.9 mm: a convex shoulder
+    // would be more than half its 2.78 mm up within the first millimetre;
+    // a cove is barely off the back there and steepens toward the face.
+    const pos = geometry.plateau[0]!.getAttribute("position");
+    const back = IPHONE_FRONT_Z + 8.76 * MM;
+    const foot = IPHONE_HEIGHT - 48.9 * MM;
+    const rise = (from: number, to: number) => {
+      let r = 0;
+      for (let i = 0; i < pos.count; i++) {
+        // The straight lower edge, between the R12 corners.
+        if (Math.abs(pos.getX(i)) > (71.85 / 2 - 11.9) * MM) continue;
+        const d = (pos.getY(i) - foot) / MM;
+        if (d >= from && d <= to) r = Math.max(r, (pos.getZ(i) - back) / MM);
+      }
+      return r;
+    };
+    expect(rise(0, 1.1)).toBeLessThan(0.45);
+    expect(rise(2.4, 2.8)).toBeGreaterThan(1.5);
+  });
+
   it("follows Apple's corner: 3.80 mm in at the diagonal, not a round", () => {
     // At mid-thickness the body's outline passes the diagonal point of
     // detail A: 3.80 in from the side and down from the top.
