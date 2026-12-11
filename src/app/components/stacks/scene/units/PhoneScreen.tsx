@@ -16,6 +16,7 @@ import { useThree } from "@react-three/fiber";
 import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
+import { IPHONE_DISPLAY } from "./IPhone";
 import {
   PHONE_SCREEN_ASPECT,
   PHONE_SCREEN_TEXTURE_WIDTH,
@@ -25,13 +26,11 @@ import {
 
 const PHONE_SCREEN_IMAGE = "/images/stacks/v8/projects-phone-screen.webp";
 
-/** The glass face of the model is x ±0.35, y 0.024…1.484 on its −z side at
- * z −0.084 (decoded from the GLB). The panel sits a touch inside the glass,
- * and at the 393:852 proportion that makes it 1.431 tall, centred on the
- * face; 1.5 mm proud of the glass so it never fights it. */
-const PHONE_DISPLAY_WIDTH = 0.66;
-const PHONE_DISPLAY_CENTRE_Y = 0.754;
-const PHONE_DISPLAY_Z = -0.0855;
+/** The display inside the iPhone's bezel (IPhone.tsx), at the 393:852
+ * proportion, 1.5 mm proud of the cover glass so it never fights it. */
+const PHONE_DISPLAY_WIDTH = IPHONE_DISPLAY.width;
+const PHONE_DISPLAY_CENTRE_Y = IPHONE_DISPLAY.centreY;
+const PHONE_DISPLAY_Z = IPHONE_DISPLAY.z;
 
 export default function PhoneScreen({ hoverKey }: { hoverKey: string }) {
   const gl = useThree((state) => state.gl);

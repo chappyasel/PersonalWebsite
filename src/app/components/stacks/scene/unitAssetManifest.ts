@@ -101,7 +101,6 @@ export const UNIT_ASSETS: Record<UnitSlug, UnitAssets> = {
       "/models/arduino.glb",
       "/models/circuit-board.glb",
       "/models/mac.glb",
-      "/models/phone.glb",
       "/models/potted-plant.glb",
       "/models/trophy.glb",
       "/models/yucca-plant.glb",

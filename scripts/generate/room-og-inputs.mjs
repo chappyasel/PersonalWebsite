@@ -100,6 +100,7 @@ const CARD_INPUTS = Object.freeze({
     routes: ["src/app/projects/page.tsx"],
     extraPaths: [],
     unitSources: [
+      "IPhone.tsx",
       "PhoneScreen.tsx",
       "ProjectArtifacts.tsx",
       "UnitProjects.tsx",
@@ -110,7 +111,6 @@ const CARD_INPUTS = Object.freeze({
       "arduino.glb",
       "circuit-board.glb",
       "mac.glb",
-      "phone.glb",
       "potted-plant.glb",
       "trophy.glb",
       "yucca-plant.glb",
