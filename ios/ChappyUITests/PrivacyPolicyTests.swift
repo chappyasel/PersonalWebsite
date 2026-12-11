@@ -60,7 +60,12 @@ final class PrivacyPolicyTests: XCTestCase {
         website.tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 20), "Safari didn't open")
-        Thread.sleep(forTimeInterval: 8)
+        // A first launch shows a tip over the toolbar; the site then loads.
+        let close = safari.buttons["Close"].firstMatch
+        if close.waitForExistence(timeout: 5) { close.tap() }
+        let home = safari.webViews.firstMatch.staticTexts["Chappy Asel"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 45), "the site didn't load in Safari")
+        Thread.sleep(forTimeInterval: 3)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "safari-website"
         shot.lifetime = .keepAlways
