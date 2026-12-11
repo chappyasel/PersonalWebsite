@@ -154,14 +154,15 @@ struct SettingsView: View {
 
     static let privacyPolicy = URL(string: "https://www.chappyasel.com/privacy")!
 
-    /// The site in Safari. The bare domain isn't one of the app's universal
-    /// link domains, so iOS hands it to Safari rather than back to this app,
-    /// and the site redirects it to www there.
+    /// The site in Safari. Every www page is a universal link back to this
+    /// app, and so is the bare domain through its redirect to www (seen on
+    /// the simulator, 2026-12-10). `?web=1` is the one query the universal
+    /// links file excludes, so Safari keeps this link.
     private func openWebsite() {
         UIApplication.shared.open(Self.website)
     }
 
-    static let website = URL(string: "https://chappyasel.com/")!
+    static let website = URL(string: "https://www.chappyasel.com/?web=1")!
 
     /// A click on the room's own button: the gesture its audio needs.
     private func toggleSound() {
