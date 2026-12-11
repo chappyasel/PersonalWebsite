@@ -4479,7 +4479,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/ModelProp.tsx",
-      "sha256": "b34657a5ac891eb2948951293b180c0387cb62bf170d4bc5bcfb254c68fcb9cd",
+      "sha256": "60da996b4658dd2fea9dafbf7fed21ceed873affe438cd07872c6e8b10262816",
       "archivedSha256": "2d9e1eab12a99e3652c522936ecde2a3492d531479d426d019d582eb76881ab1"
     },
     {
@@ -5064,7 +5064,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/PhoneScreen.tsx",
-      "sha256": "3f83bbae7a5cbcf77ed230de72721725821f25623bcd5142bc159950c697cc79",
+      "sha256": "d83f5803587949cf0370f23cf659e105bc4210c5874a444e7c2eb355c8e8f7a5",
       "archivedSha256": "a45e24220b730e009b809281da955f90bb99dd1bc54693203272977274c13186"
     },
     {
@@ -5109,7 +5109,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
-      "sha256": "54c36550b598bda1bf70b83ff0b125506ff8b032e29b8077f7c4b5388889c77e",
+      "sha256": "dafe66d8aaa64d4c04cb11c4b8eb0869b876a3bddb2d8cacfb8f7938c19a6327",
       "archivedSha256": "2d266fba88fcae71fd486d614dbfee13d42aa155b22eeb48dadf697812a0bab7"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "41eaae595aed4246fda761b040e19e0146f5adf7f0c7724afee1fe6dba2e0a15",
+  "sourceFingerprint": "f2940d6a51d3748f45ee7de7b03b879d68daae7d00ad60aa6da4a827fb049ddd",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -5991,6 +5991,28 @@
           "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
           "previousSha256": "3d47f193da87313faedf959af9f7bf284302501e99be3733f5de1a9ad9962040",
           "sha256": "54c36550b598bda1bf70b83ff0b125506ff8b032e29b8077f7c4b5388889c77e"
+        }
+      ]
+    },
+    {
+      "reason": "Projects phone redrawn as an iPhone 17/18 Pro (IPhone.tsx) in place of phone.glb, same seat and face-down pose; its back changes on the shelf, and the boot crop (grab-phone-projects, 81x35) shows the old phone until the next artwork capture; phone.glb leaves the preload list",
+      "previousFingerprint": "41eaae595aed4246fda761b040e19e0146f5adf7f0c7724afee1fe6dba2e0a15",
+      "sourceFingerprint": "f2940d6a51d3748f45ee7de7b03b879d68daae7d00ad60aa6da4a827fb049ddd",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/ModelProp.tsx",
+          "previousSha256": "b34657a5ac891eb2948951293b180c0387cb62bf170d4bc5bcfb254c68fcb9cd",
+          "sha256": "60da996b4658dd2fea9dafbf7fed21ceed873affe438cd07872c6e8b10262816"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/PhoneScreen.tsx",
+          "previousSha256": "3f83bbae7a5cbcf77ed230de72721725821f25623bcd5142bc159950c697cc79",
+          "sha256": "d83f5803587949cf0370f23cf659e105bc4210c5874a444e7c2eb355c8e8f7a5"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
+          "previousSha256": "54c36550b598bda1bf70b83ff0b125506ff8b032e29b8077f7c4b5388889c77e",
+          "sha256": "dafe66d8aaa64d4c04cb11c4b8eb0869b876a3bddb2d8cacfb8f7938c19a6327"
         }
       ]
     }
