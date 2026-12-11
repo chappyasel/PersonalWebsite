@@ -49,6 +49,24 @@ final class PrivacyPolicyTests: XCTestCase {
         XCTAssertEqual(again.value as? String, "1")
     }
 
+    /// "Open chappyasel.com" leaves the app for Safari on the site.
+    func testSettingsOpensTheWebsiteInSafari() {
+        openSettings()
+        let website = app.buttons["Open chappyasel.com"]
+        XCTAssertTrue(website.waitForExistence(timeout: 5), "Settings has no website row")
+        Thread.sleep(forTimeInterval: 1)
+        keep("settings-website-row")
+
+        website.tap()
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 20), "Safari didn't open")
+        Thread.sleep(forTimeInterval: 8)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "safari-website"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testSettingsOpensThePrivacyPolicy() {
         openSettings()
 
