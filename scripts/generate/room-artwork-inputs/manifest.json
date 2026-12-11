@@ -5064,7 +5064,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/PhoneScreen.tsx",
-      "sha256": "46d8859beaf365b6ccc96def2d42a90e267f18fdea61d318fce6d08556d18015",
+      "sha256": "b1c86fd5d9f2f4fe37c9435e4bb4a390da4e936046c2df51b30277d38ce5c812",
       "archivedSha256": "a45e24220b730e009b809281da955f90bb99dd1bc54693203272977274c13186"
     },
     {
@@ -5154,7 +5154,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/phoneScreenLayout.ts",
-      "sha256": "35d81e0da9adcde1c01c8b5158cd13c3970afdf934a41220297d23a2e54cb267",
+      "sha256": "d75ef357404212e9ac635c2a595a424670c8a1b85def5ad63ad92becc50df0f5",
       "archivedSha256": "f9bd47c4628de7bb612a520292b5fe920f337e6cda03c841c8a022a9ca1a2da5"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "aeb862d8d065a9abe45dc4fd92cae786a1abfce5ce3692cb8239f5eb23f4506d",
+  "sourceFingerprint": "9b11f737db02752a46a888b7ecefa304f0a795a1404f8aa790be3b3fe6990168",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6040,6 +6040,23 @@
           "path": "src/app/components/stacks/scene/units/unitShelfLayout.ts",
           "previousSha256": "4968a5492cb33bf22d643caff8fd13bcadb88820ad6dcd796ec3d2319c6d8a15",
           "sha256": "0e29836a24478753ea60a277d571862aa6ea3fbefa9e30e1693538fcc3325c4c"
+        }
+      ]
+    },
+    {
+      "reason": "The phone's display moves to the iPhone 18 Pro panel from Apple's dimensional drawing (402x874 pt, 62 pt corners, island 95x37 at 14 pt); the phone lies face down, so the boot artwork never shows the screen",
+      "previousFingerprint": "aeb862d8d065a9abe45dc4fd92cae786a1abfce5ce3692cb8239f5eb23f4506d",
+      "sourceFingerprint": "9b11f737db02752a46a888b7ecefa304f0a795a1404f8aa790be3b3fe6990168",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/units/PhoneScreen.tsx",
+          "previousSha256": "46d8859beaf365b6ccc96def2d42a90e267f18fdea61d318fce6d08556d18015",
+          "sha256": "b1c86fd5d9f2f4fe37c9435e4bb4a390da4e936046c2df51b30277d38ce5c812"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/phoneScreenLayout.ts",
+          "previousSha256": "35d81e0da9adcde1c01c8b5158cd13c3970afdf934a41220297d23a2e54cb267",
+          "sha256": "d75ef357404212e9ac635c2a595a424670c8a1b85def5ad63ad92becc50df0f5"
         }
       ]
     }

@@ -31,7 +31,7 @@ const PHONE_SCREEN_IMAGE = {
   light: "/images/stacks/v8/projects-phone-screen-light.webp",
 } as const;
 
-/** The display inside the iPhone's bezel (IPhone.tsx), at the 393:852
+/** The display inside the iPhone's bezel (IPhone.tsx), at the 402:874
  * proportion, 1.5 mm proud of the cover glass so it never fights it. */
 const PHONE_DISPLAY_WIDTH = IPHONE_DISPLAY.width;
 const PHONE_DISPLAY_CENTRE_Y = IPHONE_DISPLAY.centreY;
