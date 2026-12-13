@@ -95,25 +95,50 @@ function fromPhone() {
     );
     process.exit(1);
   }
+  const copy = (source, destination) =>
+    devicectl(
+      "device",
+      "copy",
+      "from",
+      "--device",
+      phone.hardwareProperties.udid,
+      "--domain-type",
+      "appDataContainer",
+      "--domain-identifier",
+      "com.chappyasel.site",
+      "--source",
+      source,
+      "--destination",
+      destination,
+    );
+  // The app keys its frames by iOS appearance, but the room draws the site
+  // theme. With the theme forced (Settings > Theme), the dark frame could hold
+  // a light room, so import only when it follows iOS.
+  const prefs = join(scratch, "prefs.plist");
+  copy("Library/Preferences/com.chappyasel.site.plist", prefs);
+  let siteTheme = "system";
+  try {
+    siteTheme = execFileSync(
+      "plutil",
+      ["-extract", "siteTheme", "raw", prefs],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    ).trim();
+  } catch {
+    // No saved choice: the app follows iOS.
+  }
+  if (siteTheme !== "system") {
+    console.error(
+      `The app's theme is set to ${siteTheme}, so its saved frames may not match their names. Set Theme to System in the app's Settings, open Home in each appearance for 20 s, and run this again.`,
+    );
+    process.exit(1);
+  }
   for (const theme of themes) {
     const local = join(scratch, `${theme}.jpg`);
     try {
-      devicectl(
-        "device",
-        "copy",
-        "from",
-        "--device",
-        phone.hardwareProperties.udid,
-        "--domain-type",
-        "appDataContainer",
-        "--domain-identifier",
-        "com.chappyasel.site",
-        "--source",
-        `Library/Caches/room-cover/home-${theme}-402x874.jpg`,
-        "--destination",
-        local,
-      );
-    } catch {
+      copy(`Library/Caches/room-cover/home-${theme}-402x874.jpg`, local);
+    } catch (error) {
+      // CoreDeviceError 7000: no such file. Anything else is a real failure.
+      if (!/error 7000/.test(String(error.stderr ?? ""))) throw error;
       console.log(`${theme}: the phone has no saved frame; keeping the repo's`);
       continue;
     }

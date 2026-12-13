@@ -103,17 +103,19 @@ function readResults(device) {
 }
 
 async function runOnce(device, cold, index, store) {
-  const id = `${Date.now()}-${cold ? "cold" : "warm"}-${index}`;
-  const launchArgs = [
-    "-ChappyLaunchBenchmark",
-    id,
-    "-ChappyBenchmarkStore",
-    store,
-  ];
-  if (cold) launchArgs.push("-ChappyColdStart", "YES");
+  let id;
   // devicectl sometimes loses the new process's id (CoreDeviceError 10004)
-  // though the app launched; launching again starts the run over.
+  // though the app launched; launching again starts the run over, under a new
+  // id, so a line the first process wrote can't pass for the retry's.
   for (let attempt = 1; ; attempt++) {
+    id = `${Date.now()}-${cold ? "cold" : "warm"}-${index}-${attempt}`;
+    const launchArgs = [
+      "-ChappyLaunchBenchmark",
+      id,
+      "-ChappyBenchmarkStore",
+      store,
+    ];
+    if (cold) launchArgs.push("-ChappyColdStart", "YES");
     try {
       devicectl(
         "device",
