@@ -165,8 +165,50 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     // MARK: Room
 
+    /// The card is up before the room has reported (`showBeforeRoom`).
+    private var beforeRoom = false
+    private var wantsBeforeRoom = false
+
+    /// On launch, shows About's card at the site's peek height while the room
+    /// loads under its cover, instead of waiting for the room to report its
+    /// unit. The room's first report then takes over, and hears where the
+    /// card is. Before the card has a size it waits for the first layout.
+    func showBeforeRoom() {
+        guard unit == nil else { return }
+        wantsBeforeRoom = true
+        beforeRoom = true
+        showBeforeRoomIfSized()
+    }
+
+    private func showBeforeRoomIfSized() {
+        guard wantsBeforeRoom, unit == nil, bounds.height > 0, view.window != nil else { return }
+        wantsBeforeRoom = false
+        apply([
+            "unit": "about", "label": "About", "index": 0,
+            "peek": Self.sitePeek(height: bounds.height, bottomInset: view.safeAreaInsets.bottom),
+        ])
+    }
+
+    /// The site's `mobileSheetPeekHeight` for a portrait phone: 30% of the
+    /// room's height above the card's resting gap, from 168 to 280 points.
+    /// The room's height leaves out `--app-bottom-inset` (the tab bar's inset
+    /// plus 8, `SiteBrowser.applyBottomInset`).
+    static func sitePeek(height: CGFloat, bottomInset: CGFloat) -> CGFloat {
+        let usable = height - (bottomInset + 8).rounded()
+        return min(280, max(168, usable * 0.3)).rounded()
+    }
+
     /// What the room page posted on `chappyRoom`.
     func roomSaid(_ card: Any?) {
+        let early = beforeRoom
+        beforeRoom = false
+        wantsBeforeRoom = false
+        apply(card)
+        // The card's frame went out before the room could hear it.
+        if early { publish(force: true) }
+    }
+
+    private func apply(_ card: Any?) {
         guard let body = card as? [String: Any],
               let slug = body["unit"] as? String,
               let label = body["label"] as? String,
@@ -208,6 +250,8 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     /// The room page is loading again: it reports a new unit once it runs,
     /// and the card's contents reload with it, so they stay as fresh as the room.
     func roomNavigated() {
+        // The launch's first page: the card already shows for it.
+        guard !beforeRoom else { return }
         stale = true
         roomKnowsDismissed = false
         toldRoomDismissed = nil
@@ -522,6 +566,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     /// The view's size or safe area changed. A card at rest moves to where
     /// that rest now is; one in a drag or a spring keeps its own course.
     private func relayout() {
+        showBeforeRoomIfSized()
         if link == nil, !dragging, !away { top = restingTop(for: rest) }
         layout()
     }
