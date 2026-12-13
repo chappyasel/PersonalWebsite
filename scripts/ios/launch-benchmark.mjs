@@ -87,10 +87,16 @@ function readResults(device) {
       "--destination",
       file,
     );
+    // One line at a time, so a line cut short by a killed app hides nothing.
     return readFileSync(file, "utf8")
       .split("\n")
-      .filter(Boolean)
-      .map((line) => JSON.parse(line));
+      .flatMap((line) => {
+        try {
+          return line ? [JSON.parse(line)] : [];
+        } catch {
+          return [];
+        }
+      });
   } catch {
     return [];
   }
@@ -134,14 +140,19 @@ async function runOnce(device, cold, index, store) {
   return { run: id, cold, boot: "timeout", marks: {} };
 }
 
+let anyLine = false;
+
 // Times in ms after the process started. The page's own times are after its
 // timeOrigin, which the line also carries. Requests come from the read 5 s
-// after the room settled (`later`), so ones still in flight at `live` count;
-// "network quiet" is the last of them to finish. A run that didn't go live
-// keeps its numbers missing rather than zero.
+// after the room settled (`later`), so ones that finished after `live` count;
+// "last response" is the last of them to finish within that window, and a
+// request still loading then isn't counted. A late read from another document
+// (a reload) is ignored. A run that didn't go live keeps its numbers missing
+// rather than zero.
 function row(r) {
   const page = r.page ?? {};
-  const later = r.later ?? page;
+  const later =
+    r.later && r.later.timeOrigin === page.timeOrigin ? r.later : page;
   const offset = page.timeOrigin ? page.timeOrigin - r.processStart : null;
   const at = (t) => (offset != null && t ? Math.round(offset + t) : null);
   const kinds = later.resources;
@@ -156,7 +167,7 @@ function row(r) {
     firstByte: at(page.ttfb),
     html: at(page.html),
     domReady: at(page.domContentLoaded),
-    networkQuiet: at(later.lastResponseEnd),
+    lastResponse: at(later.lastResponseEnd),
     live: r.marks?.live ?? null,
     coverTimeout: r.marks?.coverTimeout ?? null,
     requests: total("count"),
@@ -181,9 +192,16 @@ for (let i = 0; i < runs; i++) {
   for (const cold of [true, false]) {
     const r = await runOnce(device, cold, i, store);
     results.push(r);
+    if (r.boot !== "timeout") anyLine = true;
+    else if (!anyLine) {
+      console.error(
+        "The app wrote no benchmark line. Is the phone's build from a main with LaunchBenchmark.swift (pnpm ios:phone)?",
+      );
+      process.exit(1);
+    }
     const x = row(r);
     console.log(
-      `${x.mode} ${i + 1}: ${x.boot} at ${s(x.live)} s, network quiet ${s(x.networkQuiet)} s, ${x.kb} KB`,
+      `${x.mode} ${i + 1}: ${x.boot} at ${s(x.live)} s, last response ${s(x.lastResponse)} s, ${x.kb} KB`,
     );
     // The line comes 5 s after the room settles; give the HTTP cache a little
     // longer before the next launch kills the app.
@@ -198,7 +216,7 @@ const columns = [
   "firstByte",
   "html",
   "domReady",
-  "networkQuiet",
+  "lastResponse",
   "live",
 ];
 console.log(
@@ -229,3 +247,10 @@ if (late)
     `${late} run(s) passed the 10 s cover limit, so the page showed before the room.`,
   );
 console.log(`\nEvery line: ${out}`);
+const missing = ["cold", "warm"].filter(
+  (mode) => !rows.some((x) => x.mode === mode && x.boot === "live"),
+);
+if (missing.length) {
+  console.error(`No ${missing.join(" or ")} run went live.`);
+  process.exit(1);
+}
