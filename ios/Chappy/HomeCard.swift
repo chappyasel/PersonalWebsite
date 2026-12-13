@@ -1206,7 +1206,14 @@ enum CardSnapshot {
         guard webView.bounds.height > 0 else { return }
         let target = file(slug: slug, screenWidth: screenWidth, style: style)
         let folder = directory
+        // The soft bottom edge is a live blur that a snapshot draws as a dark
+        // band (seen 2026-12-13), so it's off for the one frame the snapshot
+        // takes; the card's own fade still softens the still's bottom.
+        let edge = webView.scrollView.bottomEdgeEffect
+        let edgeWasHidden = edge.isHidden
+        edge.isHidden = true
         webView.takeSnapshot(with: nil) { image, _ in
+            edge.isHidden = edgeWasHidden
             guard let image else { return }
             Task.detached(priority: .utility) {
                 guard let pixels = image.cgImage, !isEmpty(pixels), let data = image.pngData() else { return }
