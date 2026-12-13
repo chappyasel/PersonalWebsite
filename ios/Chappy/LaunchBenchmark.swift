@@ -40,15 +40,20 @@ enum LaunchBenchmark {
     /// Home's data store for this run, or nil to use the app's own.
     static var dataStore: WKWebsiteDataStore? {
         guard enabled, let storeID else { return nil }
-        if cold { removeOtherStores(keeping: storeID) }
+        if cold { removeEarlierStores(keeping: storeID) }
         return WKWebsiteDataStore(forIdentifier: storeID)
     }
 
-    private static func removeOtherStores(keeping current: UUID) {
+    /// The stores benchmark runs made, so a cold run removes only those.
+    private static let storesKey = "launchBenchmarkStores"
+
+    private static func removeEarlierStores(keeping current: UUID) {
+        let earlier = (UserDefaults.standard.stringArray(forKey: storesKey) ?? [])
+            .compactMap(UUID.init(uuidString:))
+            .filter { $0 != current }
+        UserDefaults.standard.set([current.uuidString], forKey: storesKey)
         Task {
-            for id in await WKWebsiteDataStore.allDataStoreIdentifiers where id != current {
-                try? await WKWebsiteDataStore.remove(forIdentifier: id)
-            }
+            for id in earlier { try? await WKWebsiteDataStore.remove(forIdentifier: id) }
         }
     }
 

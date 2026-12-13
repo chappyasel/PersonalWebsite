@@ -162,11 +162,14 @@ function row(r) {
       : null;
   return {
     mode: r.cold ? "cold" : "warm",
-    boot: r.boot,
+    // A boot that failed and went live on the app's reload: its time spans
+    // both attempts, its requests only the second.
+    boot:
+      r.boot === "live" && r.marks?.failedReload != null ? "recovered" : r.boot,
     load: r.marks?.load ?? null,
-    firstByte: at(page.ttfb),
-    html: at(page.html),
-    domReady: at(page.domContentLoaded),
+    firstByte: at(later.ttfb),
+    html: at(later.html),
+    domReady: at(later.domContentLoaded),
     lastResponse: at(later.lastResponseEnd),
     live: r.marks?.live ?? null,
     coverTimeout: r.marks?.coverTimeout ?? null,
@@ -193,7 +196,7 @@ for (let i = 0; i < runs; i++) {
     const r = await runOnce(device, cold, i, store);
     results.push(r);
     if (r.boot !== "timeout") anyLine = true;
-    else if (!anyLine) {
+    else if (!anyLine && results.length >= 2) {
       console.error(
         "The app wrote no benchmark line. Is the phone's build from a main with LaunchBenchmark.swift (pnpm ios:phone)?",
       );
