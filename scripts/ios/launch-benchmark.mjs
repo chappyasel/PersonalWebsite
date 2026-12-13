@@ -103,33 +103,46 @@ function readResults(device) {
 }
 
 async function runOnce(device, cold, index, store) {
-  const id = `${Date.now()}-${cold ? "cold" : "warm"}-${index}`;
-  const launchArgs = [
-    "-ChappyLaunchBenchmark",
-    id,
-    "-ChappyBenchmarkStore",
-    store,
-  ];
-  if (cold) launchArgs.push("-ChappyColdStart", "YES");
-  try {
-    devicectl(
-      "device",
-      "process",
-      "launch",
-      "--device",
-      device,
-      "--terminate-existing",
-      BUNDLE,
-      ...launchArgs,
-    );
-  } catch (error) {
-    const text = String(error.stderr || error.message);
-    console.error(
-      /lock/i.test(text)
-        ? "The phone is locked: unlock it and run again."
-        : text.trim(),
-    );
-    process.exit(1);
+  let id;
+  // devicectl sometimes loses the new process's id (CoreDeviceError 10004)
+  // though the app launched; launching again starts the run over, under a new
+  // id, so a line the first process wrote can't pass for the retry's.
+  for (let attempt = 1; ; attempt++) {
+    id = `${Date.now()}-${cold ? "cold" : "warm"}-${index}-${attempt}`;
+    const launchArgs = [
+      "-ChappyLaunchBenchmark",
+      id,
+      "-ChappyBenchmarkStore",
+      store,
+    ];
+    if (cold) launchArgs.push("-ChappyColdStart", "YES");
+    try {
+      devicectl(
+        "device",
+        "process",
+        "launch",
+        "--device",
+        device,
+        "--terminate-existing",
+        BUNDLE,
+        // Without the separator devicectl reads `-ChappyBenchmarkStore` as
+        // its own clustered short flags.
+        "--",
+        ...launchArgs,
+      );
+      break;
+    } catch (error) {
+      const text = String(error.stderr || error.message);
+      if (/lock/i.test(text)) {
+        console.error("The phone is locked: unlock it and run again.");
+        process.exit(1);
+      }
+      if (attempt >= 3) {
+        console.error(text.trim());
+        process.exit(1);
+      }
+      await sleep(3000);
+    }
   }
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
