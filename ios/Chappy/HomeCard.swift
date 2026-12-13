@@ -385,13 +385,16 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     /// The next unit's cards, cross-faded in at the top.
     private func show(_ slug: String) {
-        // Before the page is ready, its `ready` message shows the unit.
-        guard pageReady else { return }
+        // Before the page is ready, its `ready` message shows the unit; the
+        // still under the new title is that unit's own.
+        guard pageReady else { return showPlaceholder(slug) }
         let page = content
         UIView.animate(withDuration: 0.1, delay: 0, options: [.beginFromCurrentState]) {
             page.alpha = 0
         } completion: { _ in
-            page.evaluateJavaScript("window.chappyCardShow?.(\(Self.jsString(slug))); null")
+            page.evaluateJavaScript("window.chappyCardShow?.(\(Self.jsString(slug))); null") { [weak self] _, _ in
+                self?.pageShowing(slug)
+            }
             page.scrollView.setContentOffset(.zero, animated: false)
             UIView.animate(withDuration: 0.22, delay: 0.04, options: [.beginFromCurrentState]) {
                 page.alpha = 1
@@ -1203,7 +1206,8 @@ enum CardSnapshot {
 
     @MainActor
     static func capture(_ webView: WKWebView, slug: String, screenWidth: CGFloat, style: UIUserInterfaceStyle) {
-        guard webView.bounds.height > 0 else { return }
+        // A benchmark run leaves the saved stills as the Owner's launches made them.
+        guard webView.bounds.height > 0, !LaunchBenchmark.enabled else { return }
         let target = file(slug: slug, screenWidth: screenWidth, style: style)
         let folder = directory
         // The soft bottom edge is a live blur that a snapshot draws as a dark
