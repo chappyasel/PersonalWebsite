@@ -84,6 +84,9 @@ def crop(render_path, zoom, top, size):
     ch = cw * H / W
     x0 = (CSS_W - cw) / 2
     box = (round(x0 * s), round(top * s), round((x0 + cw) * s), round((top + ch) * s))
+    if box[3] > im.height:
+        sys.exit(f"build: the crop needs {box[3]} px of height but the render is {im.width}x{im.height}; "
+                 "render with capture.mjs (1500x603 at 3x) or update X_CROP/LI_CROP")
     return np.asarray(im.crop(box).resize(size, Image.LANCZOS), dtype=np.float32) / 255
 
 
@@ -189,9 +192,14 @@ def mock(header, out_path, screenshot=PRIVATE_REF / "x-iphone-profile-screenshot
     top = ph[:H].copy()
     yy, xx = np.mgrid[0:H, 0:1206]
     diff = np.abs(top - old).max(-1)
-    # Dynamic Island
-    dark = (top.max(-1) < 45) & (yy > 25) & (yy < 170) & (xx > 300) & (xx < 950)
-    ys, xs = np.nonzero(dark)
+    # Dynamic Island: the near-black pill in its window. Dark banner artwork there would
+    # inflate the fit, so the pixels the old banner can't explain must span the same box.
+    window = (yy > 25) & (yy < 170) & (xx > 300) & (xx < 950)
+    ys, xs = np.nonzero((top.max(-1) < 45) & window)
+    us, ux = np.nonzero((top.max(-1) < 45) & (diff > 40) & window)
+    if (len(us) < 2000 or not (250 <= xs.max() - xs.min() <= 650 and 70 <= ys.max() - ys.min() <= 130)
+            or max(abs(xs.min() - ux.min()), abs(xs.max() - ux.max()), abs(ys.min() - us.min()), abs(ys.max() - us.max())) > 6):
+        sys.exit("mock: couldn't isolate the Dynamic Island: dark banner art touches it, or --banner isn't the banner the screenshot shows")
     y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
     rr = (y1 - y0) / 2
     cxl, cxr, cy = x0 + rr, x1 - rr, (y0 + y1) / 2
@@ -212,7 +220,8 @@ def mock(header, out_path, screenshot=PRIVATE_REF / "x-iphone-profile-screenshot
     gain = np.convolve(gain, np.ones(15) / 15, mode="same")
     gain[:8], gain[-8:] = gain[8], gain[-9]
     out = new * np.clip(gain, 0.5, 1.2)[:, None, None]
-    st = status & (yy > 55) & (yy < 140)
+    bat = (xx >= 1024) & (xx <= 1118) & (yy >= 74) & (yy <= 122)
+    st = status & (yy > 55) & (yy < 140) & ~bat  # the battery gets its own pass below
     wa = np.clip((top.min(-1) - 150) / 70, 0, 1) * st
     out = out * (1 - wa[..., None]) + top * wa[..., None]
     qx = np.clip(xx, cxl, cxr)
@@ -223,7 +232,6 @@ def mock(header, out_path, screenshot=PRIVATE_REF / "x-iphone-profile-screenshot
     # Battery: white UI at partial opacity over the banner. Solve each pixel's opacity
     # against the old banner (top = a*white + (1-a)*old), then lay it over the new one,
     # so its translucent body and knocked-out digits show the new banner.
-    bat = (xx >= 1024) & (xx <= 1118) & (yy >= 74) & (yy <= 122)
     ba = np.clip(((top - old) / np.maximum(255 - old, 1)).mean(-1), 0, 1) * bat
     out = out * (1 - ba[..., None]) + 255 * ba[..., None]
     aa = np.clip((diff - 20) / 30, 0, 1) * avatar
