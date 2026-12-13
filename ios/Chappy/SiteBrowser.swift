@@ -409,6 +409,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         coverTimeout?.cancel()
         coverTimeout = nil
         view.hideCover()
+        if tab == .home { card?.coverLifted() }
         // The room learns its quality from its first seconds live and keeps
         // what it learns, so a burst of the app's own work then (three pages
         // loading beside it) could cost it the grass on every later visit.

@@ -201,11 +201,44 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     /// What the room page posted on `chappyRoom`.
     func roomSaid(_ card: Any?) {
         let early = beforeRoom
+        endBeforeRoom()
+        guard early else { return apply(card) }
+        // Nothing the card told the room before its page ran arrived, so the
+        // card's own state stands and the room hears it now: a dismissal,
+        // then the card's frame.
+        let dismissedEarly = rest == .dismissed
+        toldRoomDismissed = nil
+        guard var body = card as? [String: Any] else { return apply(card) }
+        body["dismissed"] = dismissedEarly
+        apply(body)
+        if dismissedEarly {
+            room?.evaluateJavaScript("window.chappyNativeCard?.setDismissed(true); null") { _, _ in }
+        }
+        publish(force: true)
+    }
+
+    private var launchCommitSeen = false
+    private var beforeRoomExpiry: Task<Void, Never>?
+
+    private func endBeforeRoom() {
         beforeRoom = false
         wantsBeforeRoom = false
-        apply(card)
-        // The card's frame went out before the room could hear it.
-        if early { publish(force: true) }
+        beforeRoomExpiry?.cancel()
+        beforeRoomExpiry = nil
+    }
+
+    /// Home's cover lifted (the room live, a fallback, or the cover's time
+    /// limit). A launch card the room still hasn't claimed goes away shortly
+    /// after, so it never sits over a page that has no card.
+    func coverLifted() {
+        guard beforeRoom, beforeRoomExpiry == nil else { return }
+        beforeRoomExpiry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard let self, !Task.isCancelled, self.beforeRoom else { return }
+            self.endBeforeRoom()
+            self.unit = nil
+            self.setAway(true)
+        }
     }
 
     private func apply(_ card: Any?) {
@@ -250,8 +283,13 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     /// The room page is loading again: it reports a new unit once it runs,
     /// and the card's contents reload with it, so they stay as fresh as the room.
     func roomNavigated() {
-        // The launch's first page: the card already shows for it.
-        guard !beforeRoom else { return }
+        // The launch's first page: the card already shows for it. A later
+        // page before the room ever reported ends the launch card.
+        if beforeRoom, !launchCommitSeen {
+            launchCommitSeen = true
+            return
+        }
+        endBeforeRoom()
         stale = true
         roomKnowsDismissed = false
         toldRoomDismissed = nil
