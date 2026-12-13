@@ -111,25 +111,36 @@ async function runOnce(device, cold, index, store) {
     store,
   ];
   if (cold) launchArgs.push("-ChappyColdStart", "YES");
-  try {
-    devicectl(
-      "device",
-      "process",
-      "launch",
-      "--device",
-      device,
-      "--terminate-existing",
-      BUNDLE,
-      ...launchArgs,
-    );
-  } catch (error) {
-    const text = String(error.stderr || error.message);
-    console.error(
-      /lock/i.test(text)
-        ? "The phone is locked: unlock it and run again."
-        : text.trim(),
-    );
-    process.exit(1);
+  // devicectl sometimes loses the new process's id (CoreDeviceError 10004)
+  // though the app launched; launching again starts the run over.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      devicectl(
+        "device",
+        "process",
+        "launch",
+        "--device",
+        device,
+        "--terminate-existing",
+        BUNDLE,
+        // Without the separator devicectl reads `-ChappyBenchmarkStore` as
+        // its own clustered short flags.
+        "--",
+        ...launchArgs,
+      );
+      break;
+    } catch (error) {
+      const text = String(error.stderr || error.message);
+      if (/lock/i.test(text)) {
+        console.error("The phone is locked: unlock it and run again.");
+        process.exit(1);
+      }
+      if (attempt >= 3) {
+        console.error(text.trim());
+        process.exit(1);
+      }
+      await sleep(3000);
+    }
   }
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {

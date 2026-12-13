@@ -80,8 +80,10 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
 - The cover shows the room as it looked the last time it went live
   (`Library/Caches/room-cover/<page>-<theme>-<w>x<h>.jpg`). Before Home has
   one, as on the first launch after install, it shows the `RoomCover` picture
-  the app ships with (`pnpm ios:room-cover`, light and dark, rendered from
-  production in headless Chrome as the app frames it); other room pages show
+  the app ships with (`pnpm ios:room-cover`, light and dark, copied from the
+  frames the app saved on the Owner's phone; `--render` draws an approximate
+  one in headless Chrome, with the shelf about 65 pt low because a browser
+  can't frame the room above the native card); other room pages show
   the site's background color (`LaunchBackground`, also the launch screen).
   A blank snapshot is never saved or shown: the Owner's phone had kept an
   all-black dark cover (seen 2026-12-12).
@@ -157,6 +159,23 @@ new store doesn't clear WebKit's compiled shaders or anything iOS keeps
 outside the app, so a reinstall can still be slower than a cold run. The last
 response against live says whether item 4 (shipping the room's assets) is worth
 building.
+
+First run, build 697 (main 967a3a1e) on the Owner's iPhone 18 Pro over USB,
+2026-12-12 at 22:15, five pairs, every run live:
+
+| Launch | Room live (median, range) | Downloaded by live | Downloaded in all |
+| ------ | ------------------------- | ------------------ | ----------------- |
+| Cold   | 2.81 s (2.78 to 3.14)     | about 4.0 MB       | 7.0 MB, 258 req   |
+| Warm   | 1.62 s (1.60 to 1.83)     | about 0.1 MB       | 0.1 MB            |
+
+By live, a cold launch has fetched 2.1 MB of script, 0.8 MB of images and
+0.5 MB of models; the other 3 MB (far shelves) lands after the room is on
+screen. The gap between cold and warm, about 1.2 s, is the most item 4 could
+save, and the script, the largest share, can't ship in the app. Item 4 isn't
+worth building on this evidence. The 16.7 s first launch of 2026-11-27 didn't
+reproduce; a reinstall (fresh WebKit shader cache, first web process) is still
+unmeasured. Which network the phone used isn't recorded: Tailscale showed it
+on cellular earlier that evening.
 
 ## Native Books tab (Owner, 2026-12-06)
 
