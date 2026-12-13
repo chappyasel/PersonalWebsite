@@ -131,6 +131,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         content.isInspectable = true
         SiteAppearance.track(content)
         view.build(content: content)
+        placeholder.frame = content.bounds
+        placeholder.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        content.addSubview(placeholder)
         if !Self.pinned { view.titleButton.addTarget(self, action: #selector(toggle), for: .touchUpInside) }
         view.closeButton.addTarget(self, action: #selector(dismiss), for: .touchUpInside)
         view.pill.addTarget(self, action: #selector(restore), for: .touchUpInside)
@@ -328,7 +331,67 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     // MARK: Contents
 
+    /// A still of the unit's cards from the last time they showed (or the
+    /// one the app ships with for About), over the page until it's ready,
+    /// so the card is never empty while `/app/card` loads (Owner,
+    /// 2026-12-13: "Can't it load instantly with more info than that?").
+    private let placeholder = CardPlaceholder()
+    /// Stills saved this launch, by cache key, so each is saved once.
+    private var savedThisLaunch: Set<String> = []
+
+    /// Shows a unit on the card page, answering true only when the page has
+    /// a `chappyCardShow` to draw it with, so the still waits for a page
+    /// that can.
+    private static func showScript(_ slug: String) -> String {
+        "typeof window.chappyCardShow === 'function' ? (window.chappyCardShow(\(jsString(slug))), true) : false"
+    }
+
+    private func showPlaceholder(_ slug: String) {
+        placeholder.layer.removeAllAnimations()
+        placeholder.alpha = 1
+        placeholder.image = CardSnapshot.image(
+            slug: slug, screenWidth: bounds.width, style: content.traitCollection.userInterfaceStyle
+        )
+        // The page stays hidden under its still until they swap, so the two
+        // translucent panels never stack.
+        content.scrollView.alpha = placeholder.image == nil ? 1 : 0
+    }
+
+    private func dropPlaceholder() {
+        placeholder.image = nil
+        content.scrollView.alpha = 1
+    }
+
+    /// The page has drawn its unit: the still fades out, and a fresh one is
+    /// saved once the page has settled.
+    private func pageShowing(_ slug: String) {
+        // The still and the page draw the same cards, so they swap in one
+        // step once the hidden page has had a frame to paint: a fade stacks
+        // two translucent panels, which flashed brighter (seen 2026-12-13).
+        if placeholder.image != nil {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(0.2))
+                guard let self, self.pageReady, self.unit?.slug == slug else { return }
+                self.dropPlaceholder()
+            }
+        }
+        let style = content.traitCollection.userInterfaceStyle
+        let key = CardSnapshot.key(slug: slug, screenWidth: bounds.width, style: style)
+        guard !savedThisLaunch.contains(key) else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard let self, self.pageReady, self.unit?.slug == slug, self.rest == .peek, !self.away,
+                  self.placeholder.image == nil,
+                  self.content.scrollView.contentOffset.y <= 1 else { return }
+            guard self.content.traitCollection.userInterfaceStyle == style else { return }
+            CardSnapshot.capture(self.content, slug: slug, screenWidth: self.bounds.width, style: style) { saved in
+                if saved { self.savedThisLaunch.insert(key) }
+            }
+        }
+    }
+
     private func load(_ slug: String) {
+        showPlaceholder(slug)
         guard let root = origin(), var parts = URLComponents(url: root, resolvingAgainstBaseURL: false) else { return }
         parts.path = "/app/card"
         parts.fragment = nil
@@ -342,13 +405,16 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     /// The next unit's cards, cross-faded in at the top.
     private func show(_ slug: String) {
-        // Before the page is ready, its `ready` message shows the unit.
-        guard pageReady else { return }
+        // Before the page is ready, its `ready` message shows the unit; the
+        // still under the new title is that unit's own.
+        guard pageReady else { return showPlaceholder(slug) }
         let page = content
         UIView.animate(withDuration: 0.1, delay: 0, options: [.beginFromCurrentState]) {
             page.alpha = 0
         } completion: { _ in
-            page.evaluateJavaScript("window.chappyCardShow?.(\(Self.jsString(slug))); null")
+            page.evaluateJavaScript(Self.showScript(slug)) { [weak self] shown, _ in
+                if shown as? Bool == true { self?.pageShowing(slug) }
+            }
             page.scrollView.setContentOffset(.zero, animated: false)
             UIView.animate(withDuration: 0.22, delay: 0.04, options: [.beginFromCurrentState]) {
                 page.alpha = 1
@@ -373,7 +439,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             runDemoIfAsked()
             #endif
             if let slug = unit?.slug {
-                content.evaluateJavaScript("window.chappyCardShow?.(\(Self.jsString(slug))); null")
+                content.evaluateJavaScript(Self.showScript(slug)) { [weak self] shown, _ in
+                    if shown as? Bool == true { self?.pageShowing(slug) }
+                }
             }
             return
         }
@@ -1095,5 +1163,113 @@ final class EdgeBand: UIView {
         super.layoutSubviews()
         label.frame = bounds
         button.frame = bounds
+    }
+}
+
+/// Shows a card still at the card's width, from the top, as the page
+/// would draw it.
+final class CardPlaceholder: UIView {
+    private let picture = UIImageView()
+
+    var image: UIImage? {
+        get { picture.image }
+        set {
+            picture.image = newValue
+            setNeedsLayout()
+        }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        clipsToBounds = true
+        picture.contentMode = .scaleToFill
+        addSubview(picture)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let size = picture.image?.size, size.width > 0 else { return }
+        picture.frame = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.width * size.height / size.width)
+    }
+}
+
+/// The last drawn cards of each unit, per appearance and screen width, at
+/// `Library/Caches/home-card/`. A fresh install has About's from the app
+/// (`HomeCardAbout`, copied from a simulator's cache: docs/plans/ios-app.md).
+enum CardSnapshot {
+    private static var directory: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appending(path: "home-card", directoryHint: .isDirectory)
+    }
+
+    static func key(slug: String, screenWidth: CGFloat, style: UIUserInterfaceStyle) -> String {
+        let theme = style == .dark ? "dark" : "light"
+        let safe = slug.filter { $0.isLetter || $0.isNumber || $0 == "-" }
+        return "\(safe)-\(theme)-\(Int(screenWidth))"
+    }
+
+    private static func file(slug: String, screenWidth: CGFloat, style: UIUserInterfaceStyle) -> URL {
+        directory.appending(path: key(slug: slug, screenWidth: screenWidth, style: style) + ".png")
+    }
+
+    @MainActor
+    static func image(slug: String, screenWidth: CGFloat, style: UIUserInterfaceStyle) -> UIImage? {
+        guard screenWidth > 0 else { return nil }
+        if !LaunchBenchmark.cold,
+           let data = try? Data(contentsOf: file(slug: slug, screenWidth: screenWidth, style: style)),
+           let image = UIImage(data: data) {
+            return image
+        }
+        guard slug == "about" else { return nil }
+        return UIImage(named: "HomeCardAbout", in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: style))
+    }
+
+    @MainActor
+    static func capture(
+        _ webView: WKWebView, slug: String, screenWidth: CGFloat, style: UIUserInterfaceStyle,
+        done: @escaping @MainActor (Bool) -> Void
+    ) {
+        // A benchmark run leaves the saved stills as the Owner's launches made them.
+        guard webView.bounds.height > 0, !LaunchBenchmark.enabled else { return }
+        let target = file(slug: slug, screenWidth: screenWidth, style: style)
+        let folder = directory
+        // The soft bottom edge is a live blur that a snapshot draws as a dark
+        // band (seen 2026-12-13), so it's off for the one frame the snapshot
+        // takes; the card's own fade still softens the still's bottom.
+        let edge = webView.scrollView.bottomEdgeEffect
+        let edgeWasHidden = edge.isHidden
+        edge.isHidden = true
+        webView.takeSnapshot(with: nil) { image, _ in
+            edge.isHidden = edgeWasHidden
+            guard let image else { return done(false) }
+            Task.detached(priority: .utility) {
+                var saved = false
+                if let pixels = image.cgImage, !isEmpty(pixels), let data = image.pngData() {
+                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    saved = (try? data.write(to: target, options: .atomic)) != nil
+                }
+                await done(saved)
+            }
+        }
+    }
+
+    /// True when an 8 by 8 reduction is all clear: a page that hadn't drawn.
+    nonisolated static func isEmpty(_ image: CGImage) -> Bool {
+        var pixels = [UInt8](repeating: 0, count: 8 * 8 * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 32,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: 8, height: 8))
+            return true
+        }
+        guard drawn else { return false }
+        return stride(from: 3, to: pixels.count, by: 4).allSatisfy { pixels[$0] < 8 }
     }
 }

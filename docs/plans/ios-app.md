@@ -187,6 +187,15 @@ on cellular earlier that evening.
   height (`HomeCard.showBeforeRoom`, a port of `mobileSheetPeekHeight`), and
   goes back under the page's glass once the cover lifts. The room's first
   report takes over and hears the card's frame.
+- Home's card is never empty while `/app/card` loads (about 1.3 s on a fresh
+  install): a still of the unit's cards from its last showing sits over the
+  page until the page has drawn (`CardSnapshot` in `HomeCard.swift`, saved at
+  `Library/Caches/home-card/<slug>-<theme>-<screen width>.png`). A fresh install
+  has About's, `HomeCardAbout` in the asset catalog, copied from an iPhone 17 Pro
+  simulator's cache (402 pt wide, like the iPhone 18 Pro) in both themes after
+  opening the app; recopy it when About's text changes. The snapshot hides the
+  scroll view's soft bottom edge for its one frame, since a live blur comes
+  out as a dark band.
 - A fresh install's Books tab starts on the shelf the app ships with
   (`ios/Chappy/Books/BundledShelf.json`, `pnpm ios:books-shelf`) and
   refreshes on open. Covers still load from the network.
