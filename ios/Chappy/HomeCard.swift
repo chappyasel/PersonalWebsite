@@ -336,7 +336,15 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     /// so the card is never empty while `/app/card` loads (Owner,
     /// 2026-12-13: "Can't it load instantly with more info than that?").
     private let placeholder = CardPlaceholder()
+    /// Stills saved this launch, by cache key, so each is saved once.
     private var savedThisLaunch: Set<String> = []
+
+    /// Shows a unit on the card page, answering true only when the page has
+    /// a `chappyCardShow` to draw it with, so the still waits for a page
+    /// that can.
+    private static func showScript(_ slug: String) -> String {
+        "typeof window.chappyCardShow === 'function' ? (window.chappyCardShow(\(jsString(slug))), true) : false"
+    }
 
     private func showPlaceholder(_ slug: String) {
         placeholder.layer.removeAllAnimations()
@@ -367,17 +375,18 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
                 self.dropPlaceholder()
             }
         }
-        guard !savedThisLaunch.contains(slug) else { return }
+        let style = content.traitCollection.userInterfaceStyle
+        let key = CardSnapshot.key(slug: slug, screenWidth: bounds.width, style: style)
+        guard !savedThisLaunch.contains(key) else { return }
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.5))
             guard let self, self.pageReady, self.unit?.slug == slug, self.rest == .peek, !self.away,
                   self.placeholder.image == nil,
                   self.content.scrollView.contentOffset.y <= 1 else { return }
-            self.savedThisLaunch.insert(slug)
-            CardSnapshot.capture(
-                self.content, slug: slug, screenWidth: self.bounds.width,
-                style: self.content.traitCollection.userInterfaceStyle
-            )
+            guard self.content.traitCollection.userInterfaceStyle == style else { return }
+            CardSnapshot.capture(self.content, slug: slug, screenWidth: self.bounds.width, style: style) { saved in
+                if saved { self.savedThisLaunch.insert(key) }
+            }
         }
     }
 
@@ -403,8 +412,8 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         UIView.animate(withDuration: 0.1, delay: 0, options: [.beginFromCurrentState]) {
             page.alpha = 0
         } completion: { _ in
-            page.evaluateJavaScript("window.chappyCardShow?.(\(Self.jsString(slug))); null") { [weak self] _, _ in
-                self?.pageShowing(slug)
+            page.evaluateJavaScript(Self.showScript(slug)) { [weak self] shown, _ in
+                if shown as? Bool == true { self?.pageShowing(slug) }
             }
             page.scrollView.setContentOffset(.zero, animated: false)
             UIView.animate(withDuration: 0.22, delay: 0.04, options: [.beginFromCurrentState]) {
@@ -430,8 +439,8 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             runDemoIfAsked()
             #endif
             if let slug = unit?.slug {
-                content.evaluateJavaScript("window.chappyCardShow?.(\(Self.jsString(slug))); null") { [weak self] _, _ in
-                    self?.pageShowing(slug)
+                content.evaluateJavaScript(Self.showScript(slug)) { [weak self] shown, _ in
+                    if shown as? Bool == true { self?.pageShowing(slug) }
                 }
             }
             return
@@ -1197,10 +1206,14 @@ enum CardSnapshot {
             .appending(path: "home-card", directoryHint: .isDirectory)
     }
 
-    private static func file(slug: String, screenWidth: CGFloat, style: UIUserInterfaceStyle) -> URL {
+    static func key(slug: String, screenWidth: CGFloat, style: UIUserInterfaceStyle) -> String {
         let theme = style == .dark ? "dark" : "light"
         let safe = slug.filter { $0.isLetter || $0.isNumber || $0 == "-" }
-        return directory.appending(path: "\(safe)-\(theme)-\(Int(screenWidth)).png")
+        return "\(safe)-\(theme)-\(Int(screenWidth))"
+    }
+
+    private static func file(slug: String, screenWidth: CGFloat, style: UIUserInterfaceStyle) -> URL {
+        directory.appending(path: key(slug: slug, screenWidth: screenWidth, style: style) + ".png")
     }
 
     @MainActor
@@ -1216,7 +1229,10 @@ enum CardSnapshot {
     }
 
     @MainActor
-    static func capture(_ webView: WKWebView, slug: String, screenWidth: CGFloat, style: UIUserInterfaceStyle) {
+    static func capture(
+        _ webView: WKWebView, slug: String, screenWidth: CGFloat, style: UIUserInterfaceStyle,
+        done: @escaping @MainActor (Bool) -> Void
+    ) {
         // A benchmark run leaves the saved stills as the Owner's launches made them.
         guard webView.bounds.height > 0, !LaunchBenchmark.enabled else { return }
         let target = file(slug: slug, screenWidth: screenWidth, style: style)
@@ -1229,11 +1245,14 @@ enum CardSnapshot {
         edge.isHidden = true
         webView.takeSnapshot(with: nil) { image, _ in
             edge.isHidden = edgeWasHidden
-            guard let image else { return }
+            guard let image else { return done(false) }
             Task.detached(priority: .utility) {
-                guard let pixels = image.cgImage, !isEmpty(pixels), let data = image.pngData() else { return }
-                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try? data.write(to: target, options: .atomic)
+                var saved = false
+                if let pixels = image.cgImage, !isEmpty(pixels), let data = image.pngData() {
+                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    saved = (try? data.write(to: target, options: .atomic)) != nil
+                }
+                await done(saved)
             }
         }
     }
