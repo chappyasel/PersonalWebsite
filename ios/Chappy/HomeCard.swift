@@ -344,19 +344,27 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         placeholder.image = CardSnapshot.image(
             slug: slug, screenWidth: bounds.width, style: content.traitCollection.userInterfaceStyle
         )
+        // The page stays hidden under its still until they swap, so the two
+        // translucent panels never stack.
+        content.scrollView.alpha = placeholder.image == nil ? 1 : 0
+    }
+
+    private func dropPlaceholder() {
+        placeholder.image = nil
+        content.scrollView.alpha = 1
     }
 
     /// The page has drawn its unit: the still fades out, and a fresh one is
     /// saved once the page has settled.
     private func pageShowing(_ slug: String) {
-        // The still and the page draw the same cards, so the still goes in
-        // one step once the page has had a frame to paint: a fade stacks two
-        // translucent panels, which flashed brighter (seen 2026-12-13).
+        // The still and the page draw the same cards, so they swap in one
+        // step once the hidden page has had a frame to paint: a fade stacks
+        // two translucent panels, which flashed brighter (seen 2026-12-13).
         if placeholder.image != nil {
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(0.2))
                 guard let self, self.pageReady, self.unit?.slug == slug else { return }
-                self.placeholder.image = nil
+                self.dropPlaceholder()
             }
         }
         guard !savedThisLaunch.contains(slug) else { return }
