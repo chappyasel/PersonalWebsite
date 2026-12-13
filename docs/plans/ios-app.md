@@ -78,8 +78,13 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   `starting` by the load event, the cover lifts, which covers pages without
   the room and deploys from before this change. A 10-second limit backs both.
 - The cover shows the room as it looked the last time it went live
-  (`Library/Caches/room-cover/<page>-<theme>-<w>x<h>.jpg`), or the site's
-  background color (`LaunchBackground`, also the launch screen).
+  (`Library/Caches/room-cover/<page>-<theme>-<w>x<h>.jpg`). Before Home has
+  one, as on the first launch after install, it shows the `RoomCover` picture
+  the app ships with (`pnpm ios:room-cover`, light and dark, rendered from
+  production in headless Chrome as the app frames it); other room pages show
+  the site's background color (`LaunchBackground`, also the launch screen).
+  A blank snapshot is never saved or shown: the Owner's phone had kept an
+  all-black dark cover (seen 2026-12-12).
 - Each tab's web view lives for the app's life and is created when SwiftUI
   first shows the tab. Creating Home's in `ChappyApp.init` (the first cut of
   build 7) made every swipe crash: UIKit's gesture code inserted nil into its
@@ -135,6 +140,23 @@ remaining 1.6 to 1.8 s is on-device scene work that bundling can't remove.
    first launch after install (16.7 s in the test). WKWebView can't intercept
    `https` loads, so this needs a custom scheme or a service worker; test that
    first.
+
+### Launch benchmark (2026-12-12)
+
+`pnpm ios:launch-benchmark` times Home on the Owner's phone: it kills and
+relaunches the app over devicectl, alternating cold and warm runs, and prints
+medians in seconds after the process started: when Home's load began, first
+byte, HTML, DOM ready, the last response, and the room live, with request count,
+cache hits and KB. Home gets a WebKit data store of its own for these runs
+(`-ChappyBenchmarkStore`), so the app's real cache and storage are untouched.
+A cold run (`-ChappyColdStart YES`) starts on a new, empty store and the
+shipped cover; the warm run after it reuses the store
+(`ios/Chappy/LaunchBenchmark.swift`, `OWNER` builds only). Requests are read
+again 5 s after the room settles, so ones that finish after `live` count. A
+new store doesn't clear WebKit's compiled shaders or anything iOS keeps
+outside the app, so a reinstall can still be slower than a cold run. The last
+response against live says whether item 4 (shipping the room's assets) is worth
+building.
 
 ## Native Books tab (Owner, 2026-12-06)
 

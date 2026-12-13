@@ -66,6 +66,8 @@
     "ios:phone": "zsh scripts/ios/install-phone.sh",
     "ios:app-store": "zsh scripts/ios/app-store.sh",
     "ios:app-store-frames": "node scripts/ios/app-store-frames/render.mjs",
+    "ios:launch-benchmark": "node scripts/ios/launch-benchmark.mjs",
+    "ios:room-cover": "node scripts/ios/room-cover.mjs",
     "generate:scene-objects": "tsx ./scripts/generate/scene-object-notes.ts",
     "generate:github": "tsx ./scripts/generate/github-activity.ts",
     "generate:hdr-accent": "tsx ./scripts/generate/hdr-accent.ts",

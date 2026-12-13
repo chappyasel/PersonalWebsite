@@ -49,6 +49,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.applicationNameForUserAgent = "ChappyApp/1"
+        if tab == .home, let store = LaunchBenchmark.dataStore { config.websiteDataStore = store }
         webView = WKWebView(frame: .zero, configuration: config)
         view = BrowserView(webView: webView)
         glass = NativeGlass(webView: webView)
@@ -63,6 +64,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         if tab != .home { config.userContentController.addUserScript(TextSize.script) }
         if let font = SiteFont.script { config.userContentController.addUserScript(font) }
         config.userContentController.addUserScript(AnalyticsSetting.script)
+        if tab == .home, let benchmark = LaunchBenchmark.script {
+            config.userContentController.addUserScript(benchmark)
+        }
         config.userContentController.add(self, contentWorld: .defaultClient, name: SiteHaptics.handler)
         config.userContentController.addUserScript(NativeGlass.script)
         config.userContentController.add(glass, name: NativeGlass.handler)
@@ -116,6 +120,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     func start() {
         guard !started || (webView.url == nil && !webView.isLoading) else { return }
         started = true
+        if tab == .home { LaunchBenchmark.mark("load") }
         load(Self.testRoot(for: tab) ?? tab.rootURL)
     }
 
@@ -369,6 +374,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         coverTimeout = Task { [weak self] in
             try? await Task.sleep(for: Self.coverLimit)
             guard !Task.isCancelled else { return }
+            if self?.tab == .home { LaunchBenchmark.mark("coverTimeout") }
             self?.liftCover()
         }
     }
@@ -472,6 +478,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// The next launch's cover, taken once the room has settled rather than
     /// in its first seconds live, while it is still learning its quality.
     private func snapshotLater(_ url: URL) {
+        // A benchmark run's room isn't the Owner's (its own data store).
+        guard !LaunchBenchmark.enabled else { return }
         snapshotTask?.cancel()
         snapshotTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(20))
@@ -522,11 +530,18 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         guard let boot = body["boot"] as? String else { return }
         if boot == "starting" {
             roomAnnounced = true
+            if tab == .home { LaunchBenchmark.mark("starting") }
             return
         }
         if boot == "fallback", body["failure"] is String, message.frameInfo.isMainFrame,
-           reloadFailedRoom() { return }
+           reloadFailedRoom() {
+            if tab == .home { LaunchBenchmark.mark("failedReload") }
+            return
+        }
         liftCover()
+        if tab == .home, boot == "live" || boot == "fallback" {
+            LaunchBenchmark.roomSettled(boot, failure: body["failure"] as? String, in: webView)
+        }
         if boot == "live", let url = webView.url, isRoom(url) { snapshotLater(url) }
         #if DEBUG
         if boot == "live" { runLaunchScript() }
@@ -554,6 +569,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        if tab == .home { LaunchBenchmark.mark("commit") }
         card?.roomNavigated()
         glass.navigated()
     }
@@ -819,6 +835,8 @@ final class BrowserView: UIView {
 }
 
 /// The last live frame of each room page, per appearance and screen size.
+/// Before Home has one, as on the first launch after install, the cover is
+/// the `RoomCover` picture the app ships with (`pnpm ios:room-cover`).
 enum RoomSnapshot {
     private static var directory: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -833,11 +851,39 @@ enum RoomSnapshot {
 
     @MainActor
     static func image(for url: URL, size: CGSize, style: UIUserInterfaceStyle) -> UIImage? {
-        guard size.width > 0,
+        guard size.width > 0 else { return nil }
+        // A blank one saved before `isBlank` guarded `capture` is passed over,
+        // and a cold benchmark run shows what a fresh install would.
+        guard !LaunchBenchmark.cold,
               let data = try? Data(contentsOf: file(for: url, size: size, style: style)),
-              let pixels = UIImage(data: data)?.cgImage else { return nil }
+              let pixels = UIImage(data: data)?.cgImage, !isBlank(pixels) else {
+            let home = url.path == "/" || url.path.isEmpty
+            return home ? UIImage(named: "RoomCover", in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: style)) : nil
+        }
         // Saved at the screen's scale; recover it from the pixel width.
         return UIImage(cgImage: pixels, scale: CGFloat(pixels.width) / size.width, orientation: .up)
+    }
+
+    /// True when every pixel of an 8 by 8 reduction is close to black. A
+    /// snapshot taken while WebKit had dropped the room's drawing comes back
+    /// black, and was kept as the dark cover on the Owner's phone (seen
+    /// 2026-12-12), so every dark launch opened on black.
+    static func isBlank(_ image: CGImage) -> Bool {
+        var pixels = [UInt8](repeating: 0, count: 8 * 8 * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 32,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: 0, width: 8, height: 8))
+            return true
+        }
+        guard drawn else { return false }
+        return stride(from: 0, to: pixels.count, by: 4).allSatisfy { i in
+            max(pixels[i], pixels[i + 1], pixels[i + 2]) < 8
+        }
     }
 
     @MainActor
@@ -851,7 +897,8 @@ enum RoomSnapshot {
             // Encoding a full-screen JPEG takes the main thread long enough
             // to drop the room's frames.
             Task.detached(priority: .utility) {
-                guard let data = image.jpegData(compressionQuality: 0.8) else { return }
+                guard let pixels = image.cgImage, !RoomSnapshot.isBlank(pixels),
+                      let data = image.jpegData(compressionQuality: 0.8) else { return }
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try? data.write(to: target, options: .atomic)
             }
