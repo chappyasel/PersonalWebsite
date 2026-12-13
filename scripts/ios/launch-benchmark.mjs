@@ -1,10 +1,12 @@
 // Times how long the iOS app takes to show Home's room, on a real iPhone,
 // cold and warm. Each run kills the app and launches it over devicectl with
-// `-ChappyLaunchBenchmark <run id>`; a cold run adds `-ChappyColdStart YES`,
-// which clears the web cache, local storage and saved room covers first, as on
-// the first launch after install (cookies stay). The app writes one JSON line
-// per run to Documents/launch-benchmark.jsonl (ios/Chappy/LaunchBenchmark.swift),
-// and this script copies it back and prints a table.
+// `-ChappyLaunchBenchmark <run id>` and `-ChappyBenchmarkStore <uuid>`, which
+// gives Home a WebKit data store of its own, so the app's real cache and
+// storage stay as they were. A cold run (`-ChappyColdStart YES`) gets a new,
+// empty store, as on the first launch after install; the warm run after it
+// reuses that store. The app writes one JSON line per run to
+// Documents/launch-benchmark.jsonl (ios/Chappy/LaunchBenchmark.swift), and
+// this script copies it back and prints a table.
 //
 //   pnpm ios:launch-benchmark [--runs 5] [--device <udid or name>] [--out file.json]
 //
@@ -13,6 +15,7 @@
 // from a main that has LaunchBenchmark.swift (`pnpm ios:phone`). It loads the
 // production site, so measure over the network you care about.
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,7 +27,7 @@ const option = (name, fallback) => {
   return index === -1 ? fallback : args[index + 1];
 };
 const runs = Number(option("runs", 5));
-const settleMs = Number(option("settle-ms", 5000));
+const settleMs = Number(option("settle-ms", 2000));
 const timeoutMs = Number(option("timeout-ms", 90000));
 const scratch = mkdtempSync(join(tmpdir(), "chappy-launch-"));
 const out = option("out", join(scratch, "results.json"));
@@ -93,9 +96,14 @@ function readResults(device) {
   }
 }
 
-async function runOnce(device, cold, index) {
+async function runOnce(device, cold, index, store) {
   const id = `${Date.now()}-${cold ? "cold" : "warm"}-${index}`;
-  const launchArgs = ["-ChappyLaunchBenchmark", id];
+  const launchArgs = [
+    "-ChappyLaunchBenchmark",
+    id,
+    "-ChappyBenchmarkStore",
+    store,
+  ];
   if (cold) launchArgs.push("-ChappyColdStart", "YES");
   try {
     devicectl(
@@ -127,14 +135,20 @@ async function runOnce(device, cold, index) {
 }
 
 // Times in ms after the process started. The page's own times are after its
-// timeOrigin, which the line also carries.
+// timeOrigin, which the line also carries. Requests come from the read 5 s
+// after the room settled (`later`), so ones still in flight at `live` count;
+// "network quiet" is the last of them to finish. A run that didn't go live
+// keeps its numbers missing rather than zero.
 function row(r) {
   const page = r.page ?? {};
+  const later = r.later ?? page;
   const offset = page.timeOrigin ? page.timeOrigin - r.processStart : null;
   const at = (t) => (offset != null && t ? Math.round(offset + t) : null);
-  const kinds = page.resources ?? {};
+  const kinds = later.resources;
   const total = (key) =>
-    Object.values(kinds).reduce((sum, k) => sum + (k[key] ?? 0), 0);
+    kinds
+      ? Object.values(kinds).reduce((sum, k) => sum + (k[key] ?? 0), 0)
+      : null;
   return {
     mode: r.cold ? "cold" : "warm",
     boot: r.boot,
@@ -142,8 +156,8 @@ function row(r) {
     firstByte: at(page.ttfb),
     html: at(page.html),
     domReady: at(page.domContentLoaded),
-    networkQuiet: at(page.networkQuiet),
-    live: r.marks?.live ?? r.marks?.fallback ?? null,
+    networkQuiet: at(later.lastResponseEnd),
+    live: r.marks?.live ?? null,
     coverTimeout: r.marks?.coverTimeout ?? null,
     requests: total("count"),
     cached: total("cached"),
@@ -163,14 +177,16 @@ const device = findDevice();
 console.log(`iPhone ${device}: ${runs} cold and ${runs} warm launches`);
 const results = [];
 for (let i = 0; i < runs; i++) {
+  const store = randomUUID().toUpperCase();
   for (const cold of [true, false]) {
-    const r = await runOnce(device, cold, i);
+    const r = await runOnce(device, cold, i, store);
     results.push(r);
     const x = row(r);
     console.log(
       `${x.mode} ${i + 1}: ${x.boot} at ${s(x.live)} s, network quiet ${s(x.networkQuiet)} s, ${x.kb} KB`,
     );
-    // Let the HTTP cache finish writing before the next launch kills the app.
+    // The line comes 5 s after the room settles; give the HTTP cache a little
+    // longer before the next launch kills the app.
     await sleep(settleMs);
   }
 }
@@ -185,13 +201,19 @@ const columns = [
   "networkQuiet",
   "live",
 ];
-console.log(`\nSeconds after the app process started (median of ${runs}):`);
-console.log(["mode", ...columns, "requests", "cached", "KB"].join("\t"));
+console.log(
+  `\nSeconds after the app process started, median of the runs that went live:`,
+);
+console.log(
+  ["mode", "live runs", ...columns, "requests", "cached", "KB"].join("\t"),
+);
 for (const mode of ["cold", "warm"]) {
-  const group = rows.filter((x) => x.mode === mode);
+  const all = rows.filter((x) => x.mode === mode);
+  const group = all.filter((x) => x.boot === "live");
   console.log(
     [
       mode,
+      `${group.length}/${all.length}`,
       ...columns.map((c) => s(median(group.map((x) => x[c])))),
       median(group.map((x) => x.requests)),
       median(group.map((x) => x.cached)),
@@ -199,6 +221,8 @@ for (const mode of ["cold", "warm"]) {
     ].join("\t"),
   );
 }
+for (const x of rows.filter((x) => x.boot !== "live"))
+  console.log(`A ${x.mode} run ended in ${x.boot}, left out of the medians.`);
 const late = rows.filter((x) => x.coverTimeout != null).length;
 if (late)
   console.log(

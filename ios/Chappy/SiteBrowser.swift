@@ -49,6 +49,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.applicationNameForUserAgent = "ChappyApp/1"
+        if tab == .home, let store = LaunchBenchmark.dataStore { config.websiteDataStore = store }
         webView = WKWebView(frame: .zero, configuration: config)
         view = BrowserView(webView: webView)
         glass = NativeGlass(webView: webView)
@@ -117,23 +118,11 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// failed without a page (an offline launch preloads every tab, and a
     /// request that never commits leaves nothing to reload).
     func start() {
-        guard !waitingForBenchmark,
-              !started || (webView.url == nil && !webView.isLoading) else { return }
+        guard !started || (webView.url == nil && !webView.isLoading) else { return }
         started = true
-        let url = Self.testRoot(for: tab) ?? tab.rootURL
-        guard LaunchBenchmark.enabled else { return load(url) }
-        // A cold benchmark run clears the caches before the first load.
-        waitingForBenchmark = true
-        Task { [weak self] in
-            await LaunchBenchmark.prepare()
-            guard let self else { return }
-            waitingForBenchmark = false
-            if tab == .home { LaunchBenchmark.mark("load") }
-            load(url)
-        }
+        if tab == .home { LaunchBenchmark.mark("load") }
+        load(Self.testRoot(for: tab) ?? tab.rootURL)
     }
-
-    private var waitingForBenchmark = false
 
     /// Debug builds launched with `-ChappyHomeRoot <url>` (devicectl or the
     /// simulator) open Home on that URL, a local build served over the tailnet,
@@ -489,6 +478,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// The next launch's cover, taken once the room has settled rather than
     /// in its first seconds live, while it is still learning its quality.
     private func snapshotLater(_ url: URL) {
+        // A benchmark run's room isn't the Owner's (its own data store).
+        guard !LaunchBenchmark.enabled else { return }
         snapshotTask?.cancel()
         snapshotTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(20))
@@ -861,8 +852,10 @@ enum RoomSnapshot {
     @MainActor
     static func image(for url: URL, size: CGSize, style: UIUserInterfaceStyle) -> UIImage? {
         guard size.width > 0 else { return nil }
-        // A blank one saved before `isBlank` guarded `capture` is passed over.
-        guard let data = try? Data(contentsOf: file(for: url, size: size, style: style)),
+        // A blank one saved before `isBlank` guarded `capture` is passed over,
+        // and a cold benchmark run shows what a fresh install would.
+        guard !LaunchBenchmark.cold,
+              let data = try? Data(contentsOf: file(for: url, size: size, style: style)),
               let pixels = UIImage(data: data)?.cgImage, !isBlank(pixels) else {
             let home = url.path == "/" || url.path.isEmpty
             return home ? UIImage(named: "RoomCover", in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: style)) : nil

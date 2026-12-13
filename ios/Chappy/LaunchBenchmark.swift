@@ -7,14 +7,18 @@ import WebKit
 /// room going live. Only an `OWNER` build (the Owner's phone) launched with
 /// `-ChappyLaunchBenchmark <run id>` does anything.
 ///
-/// `-ChappyColdStart YES` first clears what a fresh install wouldn't have:
-/// every kind of website data except cookies (the HTTP cache, local storage
-/// with the room's learned quality, service workers) and the saved room
-/// covers. Cookies stay, since the site theme and sign-ins live there.
+/// Home's web view then uses a WebKit data store of its own, named by
+/// `-ChappyBenchmarkStore <uuid>`, so the app's real cache, local storage and
+/// cookies are never touched. A cold run (`-ChappyColdStart YES`) gets a new
+/// store, as empty as a fresh install's, and removes the earlier benchmark
+/// stores; the warm run after it reuses the same store. A benchmark run also
+/// shows the shipped first-launch cover on a cold run, and saves no cover.
 ///
-/// When the room says `live` or `fallback`, the run appends one JSON line to
+/// When the room says `live` or `fallback`, the run reads the page's timing,
+/// waits `lateWindow` and reads it again, since requests still in flight at
+/// `live` have no entry yet. It then appends one JSON line to
 /// `Documents/launch-benchmark.jsonl`: the app's own marks in ms after the
-/// process started, and the page's navigation and resource timing.
+/// process started, and both reads of the page's timing.
 @MainActor
 enum LaunchBenchmark {
     private static let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
@@ -26,12 +30,27 @@ enum LaunchBenchmark {
         #endif
     }()
     static var enabled: Bool { run != nil }
-    private static let cold = (arguments["ChappyColdStart"] as? String) == "YES"
+    static var cold: Bool { enabled && (arguments["ChappyColdStart"] as? String) == "YES" }
+    private static let storeID = (arguments["ChappyBenchmarkStore"] as? String).flatMap(UUID.init(uuidString:))
+    private static let lateWindow: Duration = .seconds(5)
 
     private static var marks: [String: Double] = [:]
-    private static var preparing: Task<Void, Never>?
     private static var written = false
-    private static var cachesBefore: [String]?
+
+    /// Home's data store for this run, or nil to use the app's own.
+    static var dataStore: WKWebsiteDataStore? {
+        guard enabled, let storeID else { return nil }
+        if cold { removeOtherStores(keeping: storeID) }
+        return WKWebsiteDataStore(forIdentifier: storeID)
+    }
+
+    private static func removeOtherStores(keeping current: UUID) {
+        Task {
+            for id in await WKWebsiteDataStore.allDataStoreIdentifiers where id != current {
+                try? await WKWebsiteDataStore.remove(forIdentifier: id)
+            }
+        }
+    }
 
     /// The page's resource timing keeps 250 entries by default, and the room
     /// boot makes about that many requests.
@@ -51,37 +70,26 @@ enum LaunchBenchmark {
         marks[name] = epochMs() - processStart
     }
 
-    /// Clears the caches for a cold run, once, before the first page loads.
-    static func prepare() async {
-        guard enabled else { return }
-        if preparing == nil { preparing = Task { await clear() } }
-        await preparing?.value
-    }
-
-    private static func clear() async {
-        mark("prepare")
-        guard cold else { return }
-        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        cachesBefore = (try? FileManager.default.contentsOfDirectory(atPath: caches.path))?.sorted()
-        var types = WKWebsiteDataStore.allWebsiteDataTypes()
-        types.remove(WKWebsiteDataTypeCookies)
-        await WKWebsiteDataStore.default().removeData(ofTypes: types, modifiedSince: .distantPast)
-        try? FileManager.default.removeItem(at: caches.appending(path: "room-cover", directoryHint: .isDirectory))
-        mark("cleared")
-    }
-
-    /// Home's room settled. Reads the page's timing and writes the run's line.
+    /// Home's room settled. Reads the page's timing now and `lateWindow`
+    /// later, then writes the run's line.
     static func roomSettled(_ boot: String, failure: String?, in webView: WKWebView) {
         guard enabled, !written else { return }
         written = true
         mark(boot)
-        webView.evaluateJavaScript(pageTiming) { result, _ in
-            let page = result as? String
-            Task { @MainActor in write(boot: boot, failure: failure, page: page) }
+        webView.evaluateJavaScript(pageTiming) { [weak webView] atSettle, _ in
+            let first = atSettle as? String
+            Task { @MainActor [weak webView] in
+                try? await Task.sleep(for: lateWindow)
+                guard let webView else { return write(boot: boot, failure: failure, page: first, later: nil) }
+                webView.evaluateJavaScript(pageTiming) { later, _ in
+                    let second = later as? String
+                    Task { @MainActor in write(boot: boot, failure: failure, page: first, later: second) }
+                }
+            }
         }
     }
 
-    private static func write(boot: String, failure: String?, page: String?) {
+    private static func write(boot: String, failure: String?, page: String?, later: String?) {
         var line: [String: Any] = [
             "run": run ?? "",
             "cold": cold,
@@ -91,11 +99,11 @@ enum LaunchBenchmark {
             "marks": marks,
         ]
         if let failure { line["failure"] = failure }
-        if let cachesBefore { line["cachesBefore"] = cachesBefore }
-        if let page, let data = page.data(using: .utf8),
-           let json = try? JSONSerialization.jsonObject(with: data) {
-            line["page"] = json
+        let parse = { (text: String?) -> Any? in
+            text.flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0) }
         }
+        if let page = parse(page) { line["page"] = page }
+        if let later = parse(later) { line["later"] = later }
         guard var data = try? JSONSerialization.data(withJSONObject: line, options: [.sortedKeys]) else { return }
         data.append(0x0A)
         let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -121,9 +129,10 @@ enum LaunchBenchmark {
         return Double(start.tv_sec) * 1000 + Double(start.tv_usec) / 1000
     }()
 
-    /// The page's timing as JSON, in ms after its own `timeOrigin` (also
-    /// returned, in ms since 1970, so the script can line it up with the
-    /// app's marks). A resource with no transfer but a body came from cache.
+    /// The page's completed requests as JSON, in ms after its own
+    /// `timeOrigin` (also returned, in ms since 1970, so the script can line
+    /// it up with the app's marks). A request with no transfer but a body
+    /// came from cache.
     private static let pageTiming = """
     (() => {
       const nav = performance.getEntriesByType("navigation")[0] || {};
@@ -136,14 +145,14 @@ enum LaunchBenchmark {
         return "other";
       };
       const kinds = {};
-      let quiet = 0;
+      let lastEnd = 0;
       for (const e of performance.getEntriesByType("resource")) {
         const k = kinds[kind(e)] ||= { count: 0, kb: 0, cached: 0, end: 0 };
         k.count += 1;
         k.kb += (e.transferSize || 0) / 1024;
         if (e.transferSize === 0 && e.decodedBodySize > 0) k.cached += 1;
         k.end = Math.max(k.end, e.responseEnd);
-        quiet = Math.max(quiet, e.responseEnd);
+        lastEnd = Math.max(lastEnd, e.responseEnd);
       }
       for (const k of Object.values(kinds)) { k.kb = Math.round(k.kb); k.end = Math.round(k.end); }
       return JSON.stringify({
@@ -153,7 +162,7 @@ enum LaunchBenchmark {
         html: nav.responseEnd,
         domContentLoaded: nav.domContentLoadedEventEnd,
         load: nav.loadEventEnd,
-        networkQuiet: Math.round(quiet),
+        lastResponseEnd: Math.round(lastEnd),
         resources: kinds,
       });
     })()

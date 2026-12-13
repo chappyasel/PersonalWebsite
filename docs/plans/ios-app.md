@@ -147,12 +147,16 @@ remaining 1.6 to 1.8 s is on-device scene work that bundling can't remove.
 relaunches the app over devicectl, alternating cold and warm runs, and prints
 medians in seconds after the process started: when Home's load began, first
 byte, HTML, DOM ready, network quiet, and the room live, with request count,
-cache hits and KB. A cold run (`-ChappyColdStart YES`) clears every kind of
-website data except cookies, and the saved room covers, before the first
-load (`ios/Chappy/LaunchBenchmark.swift`, `OWNER` builds only). It doesn't
-clear WebKit's compiled shaders or anything iOS keeps outside the app, so a
-reinstall can still be slower than a cold run. Network quiet against live
-says whether item 4 (shipping the room's assets) is worth building.
+cache hits and KB. Home gets a WebKit data store of its own for these runs
+(`-ChappyBenchmarkStore`), so the app's real cache and storage are untouched.
+A cold run (`-ChappyColdStart YES`) starts on a new, empty store and the
+shipped cover; the warm run after it reuses the store
+(`ios/Chappy/LaunchBenchmark.swift`, `OWNER` builds only). Requests are read
+again 5 s after the room settles, so ones still in flight at `live` count. A
+new store doesn't clear WebKit's compiled shaders or anything iOS keeps
+outside the app, so a reinstall can still be slower than a cold run. Network
+quiet against live says whether item 4 (shipping the room's assets) is worth
+building.
 
 ## Native Books tab (Owner, 2026-12-06)
 
