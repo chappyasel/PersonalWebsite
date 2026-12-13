@@ -219,6 +219,10 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             room?.evaluateJavaScript("window.chappyNativeCard?.setDismissed(true); null") { _, _ in }
         }
         publish(force: true)
+        if let script = pendingRoomScript {
+            pendingRoomScript = nil
+            room?.evaluateJavaScript(script) { _, _ in }
+        }
     }
 
     private var launchCommitSeen = false
@@ -240,6 +244,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             try? await Task.sleep(for: .seconds(1.5))
             guard let self, !Task.isCancelled, self.beforeRoom else { return }
             self.endBeforeRoom()
+            self.pendingRoomScript = nil
             self.unit = nil
             self.setAway(true)
         }
@@ -294,6 +299,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             return
         }
         endBeforeRoom()
+        pendingRoomScript = nil
         stale = true
         roomKnowsDismissed = false
         toldRoomDismissed = nil
@@ -373,11 +379,11 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         }
         if let hash = body["section"] as? String {
             if rest == .expanded { settle(to: .peek) }
-            room?.evaluateJavaScript("window.chappyNativeCard?.goTo(\(Self.jsString(hash))); null") { _, _ in }
+            tellRoom("window.chappyNativeCard?.goTo(\(Self.jsString(hash))); null")
             return
         }
         if body["action"] as? String == "vision-ride" {
-            room?.evaluateJavaScript("window.chappyNativeCard?.visionRide(); null") { _, _ in }
+            tellRoom("window.chappyNativeCard?.visionRide(); null")
             return
         }
         if let href = body["open"] as? String, let url = URL(string: href, relativeTo: content.url)?.absoluteURL {
@@ -596,8 +602,23 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         return rest == .expanded ? .peek : .dismissed
     }
 
+    /// Sends the room a control from the card. Before the room's page has
+    /// reported (the launch card), its bridge isn't there yet, so the last
+    /// control waits and goes once it reports.
+    private func tellRoom(_ script: String) {
+        guard !beforeRoom else {
+            pendingRoomScript = script
+            return
+        }
+        room?.evaluateJavaScript(script) { _, _ in }
+    }
+
+    private var pendingRoomScript: String?
+
     private func travel(_ direction: Int) -> Bool {
         guard let room else { return false }
+        // The launch card stays on About until the room can move.
+        guard !beforeRoom else { return false }
         room.evaluateJavaScript("window.chappyNativeCard?.travel(\(direction)) ?? false") { _, _ in }
         // The room answers with its next unit; the card follows that.
         return true
