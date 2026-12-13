@@ -48,6 +48,7 @@
     "generate:home-og:local": "node ./scripts/generate/room-og-local.mjs --unit about",
     "generate:room-og": "node ./scripts/generate/room-og-scene.mjs",
     "generate:room-og:local": "node ./scripts/generate/room-og-local.mjs",
+    "generate:social-headers": "node ./scripts/generate/social-headers/capture.mjs",
     "check:home-og": "node ./scripts/check-home-og-freshness.mjs",
     "check:home-og:staged": "node ./scripts/check-home-og-freshness.mjs --staged",
     "generate:about-boot": "tsx ./scripts/generate-about-boot-silhouettes.mjs",
