@@ -212,6 +212,10 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         body["dismissed"] = dismissedEarly
         apply(body)
         if dismissedEarly {
+            // Pending until the room reports it back, as `settle` does, so a
+            // report sent before the room heard it can't reopen the card.
+            roomKnowsDismissed = true
+            toldRoomDismissed = true
             room?.evaluateJavaScript("window.chappyNativeCard?.setDismissed(true); null") { _, _ in }
         }
         publish(force: true)

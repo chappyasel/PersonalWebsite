@@ -746,6 +746,9 @@ final class BrowserView: UIView {
         addSubview(webView)
         cover.backgroundColor = UIColor(named: "LaunchBackground")
         cover.clipsToBounds = true
+        // Touches pass through to the page, as they did through the image
+        // view this replaced (WebKit's back swipe).
+        cover.isUserInteractionEnabled = false
         cover.isHidden = true
         coverPicture.contentMode = .scaleAspectFill
         cover.addSubview(coverPicture)
