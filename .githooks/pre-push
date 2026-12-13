@@ -1,0 +1,4 @@
+#!/bin/sh
+# prereview pre-push hook, committed here because core.hooksPath is .githooks (Fleet's prereview, docs/plans/unified-review.md).
+[ -x "$HOME/.local/bin/prereview" ] || exit 0
+exec "$HOME/.local/bin/prereview" pre-push "$@"
