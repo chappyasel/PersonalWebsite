@@ -1,4 +1,7 @@
 #!/bin/sh
 # prereview pre-push hook, committed here because core.hooksPath is .githooks (Fleet's prereview, docs/plans/unified-review.md).
-[ -x "$HOME/.local/bin/prereview" ] || exit 0
+if [ ! -x "$HOME/.local/bin/prereview" ]; then
+  echo "pre-push: prereview isn't installed on this Mac (Fleet's scripts/deploy-agents.py prereview), so this push isn't reviewed." >&2
+  exit 0
+fi
 exec "$HOME/.local/bin/prereview" pre-push "$@"
