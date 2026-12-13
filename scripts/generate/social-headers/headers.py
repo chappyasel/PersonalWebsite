@@ -151,7 +151,8 @@ def build(render, out_dir, ref=HERE / "look-reference.jpg", punchier=True):
     ms, mr, k = row_transform(x_lab, ref_lab)
     x_out = (x_lab - ms[:, None]) * k[:, None] + mr[:, None]
     x_out = tone(jpeg(cool(x_out, COOL), 94), **TONE)
-    save_lab(x_out, out_dir / "x-header-1500x500.jpg", quality=94)
+    written = [out_dir / "x-header-1500x500.jpg"]
+    save_lab(x_out, written[-1], quality=94)
 
     # LinkedIn: replay X's row transform at the same scene height
     li_lab = to_lab(jpeg(crop(render, **LI_CROP), 95, is_lab=False))
@@ -164,10 +165,12 @@ def build(render, out_dir, ref=HERE / "look-reference.jpg", punchier=True):
         i = int(np.clip(round((y - X_CROP["top"]) * Hx / x_css_h), 0, Hx - 1))
         li_out[j] = (li_lab[j] - ms[i]) * k[i] + mr[i]
     li_out = cool_corner(jpeg(tone(jpeg(cool(li_out, COOL), 95), **TONE), 94))
-    save_lab(li_out, out_dir / "linkedin-banner-1584x396.jpg", quality=94)
+    written.append(out_dir / "linkedin-banner-1584x396.jpg")
+    save_lab(li_out, written[-1], quality=94)
     if punchier:
-        save_lab(punch(jpeg(li_out, 94)), out_dir / "linkedin-banner-1584x396-punchier.jpg")
-    print("wrote", *sorted(p.name for p in out_dir.glob("*.jpg")))
+        written.append(out_dir / "linkedin-banner-1584x396-punchier.jpg")
+        save_lab(punch(jpeg(li_out, 94)), written[-1])
+    print("wrote", *(p.name for p in written))
 
 
 def mock(header, out_path, screenshot=PRIVATE_REF / "x-iphone-profile-screenshot.png",
@@ -222,8 +225,11 @@ def mock(header, out_path, screenshot=PRIVATE_REF / "x-iphone-profile-screenshot
     out = new * np.clip(gain, 0.5, 1.2)[:, None, None]
     bat = (xx >= 1024) & (xx <= 1118) & (yy >= 74) & (yy <= 122)
     st = status & (yy > 55) & (yy < 140) & ~bat  # the battery gets its own pass below
-    wa = np.clip((top.min(-1) - 150) / 70, 0, 1) * st
-    out = out * (1 - wa[..., None]) + top * wa[..., None]
+    # Clock and icons: white at partial opacity over the scrimmed old banner (top =
+    # a*white + (1-a)*gain*old), so bright banner art behind them isn't mistaken for UI.
+    bg = old * np.clip(gain, 0.5, 1.2)[:, None, None]
+    wa = np.clip(((top - bg) / np.maximum(255 - bg, 1)).min(-1), 0, 1) * st
+    out = out * (1 - wa[..., None]) + 255 * wa[..., None]
     qx = np.clip(xx, cxl, cxr)
     sd = np.hypot(xx - qx, yy - cy) - rr - 0.5
     out = out * (1 - np.clip(1.0 - sd, 0, 1)[..., None])
