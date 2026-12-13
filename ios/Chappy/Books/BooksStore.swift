@@ -57,8 +57,11 @@ final class BooksStore {
            FileManager.default.fileExists(atPath: legacy.path) {
             try? FileManager.default.moveItem(at: legacy, to: Self.cacheFile)
         }
-        if let data = try? Data(contentsOf: Self.cacheFile),
-           let cached = try? JSONDecoder().decode([ShelfBook].self, from: data) {
+        // A fresh install has no saved shelf yet, so it starts on the one the
+        // app shipped with (`pnpm ios:books-shelf`) and refreshes on open.
+        let saved = (try? Data(contentsOf: Self.cacheFile))
+            ?? Bundle.main.url(forResource: "BundledShelf", withExtension: "json").flatMap { try? Data(contentsOf: $0) }
+        if let saved, let cached = try? JSONDecoder().decode([ShelfBook].self, from: saved) {
             books = cached
         }
         if let data = try? Data(contentsOf: Self.tagsFile),

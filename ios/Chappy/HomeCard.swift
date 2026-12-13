@@ -165,8 +165,92 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     // MARK: Room
 
+    /// The card is up before the room has reported (`showBeforeRoom`).
+    private var beforeRoom = false
+    private var wantsBeforeRoom = false
+
+    /// On launch, shows About's card at the site's peek height while the room
+    /// loads under its cover, instead of waiting for the room to report its
+    /// unit. The room's first report then takes over, and hears where the
+    /// card is. Before the card has a size it waits for the first layout.
+    func showBeforeRoom() {
+        guard unit == nil else { return }
+        wantsBeforeRoom = true
+        beforeRoom = true
+        showBeforeRoomIfSized()
+    }
+
+    private func showBeforeRoomIfSized() {
+        guard wantsBeforeRoom, unit == nil, bounds.height > 0, view.window != nil else { return }
+        wantsBeforeRoom = false
+        apply([
+            "unit": "about", "label": "About", "index": 0,
+            "peek": Self.sitePeek(height: bounds.height, bottomInset: view.safeAreaInsets.bottom),
+        ])
+    }
+
+    /// The site's `mobileSheetPeekHeight` for a portrait phone: 30% of the
+    /// room's height above the card's resting gap, from 168 to 280 points.
+    /// The room's height leaves out `--app-bottom-inset` (the tab bar's inset
+    /// plus 8, `SiteBrowser.applyBottomInset`).
+    static func sitePeek(height: CGFloat, bottomInset: CGFloat) -> CGFloat {
+        let usable = height - (bottomInset + 8).rounded()
+        return min(280, max(168, usable * 0.3)).rounded()
+    }
+
     /// What the room page posted on `chappyRoom`.
     func roomSaid(_ card: Any?) {
+        let early = beforeRoom
+        endBeforeRoom()
+        guard early else { return apply(card) }
+        // Nothing the card told the room before its page ran arrived, so the
+        // card's own state stands and the room hears it now: a dismissal,
+        // then the card's frame.
+        let dismissedEarly = rest == .dismissed
+        toldRoomDismissed = nil
+        guard var body = card as? [String: Any] else { return apply(card) }
+        body["dismissed"] = dismissedEarly
+        apply(body)
+        if dismissedEarly {
+            // Pending until the room reports it back, as `settle` does, so a
+            // report sent before the room heard it can't reopen the card.
+            roomKnowsDismissed = true
+            toldRoomDismissed = true
+            room?.evaluateJavaScript("window.chappyNativeCard?.setDismissed(true); null") { _, _ in }
+        }
+        publish(force: true)
+        if let script = pendingRoomScript {
+            pendingRoomScript = nil
+            room?.evaluateJavaScript(script) { _, _ in }
+        }
+    }
+
+    private var launchCommitSeen = false
+    private var beforeRoomExpiry: Task<Void, Never>?
+
+    private func endBeforeRoom() {
+        beforeRoom = false
+        wantsBeforeRoom = false
+        beforeRoomExpiry?.cancel()
+        beforeRoomExpiry = nil
+    }
+
+    /// Home's cover lifted (the room live, a fallback, or the cover's time
+    /// limit). A launch card the room still hasn't claimed goes away shortly
+    /// after, so it never sits over a page that has no card.
+    func coverLifted() {
+        guard beforeRoom, beforeRoomExpiry == nil else { return }
+        beforeRoomExpiry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard let self, !Task.isCancelled, self.beforeRoom else { return }
+            self.endBeforeRoom()
+            self.pendingRoomScript = nil
+            self.unit = nil
+            self.setAway(true)
+        }
+    }
+
+    private func apply(_ card: Any?) {
         guard let body = card as? [String: Any],
               let slug = body["unit"] as? String,
               let label = body["label"] as? String,
@@ -208,6 +292,14 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     /// The room page is loading again: it reports a new unit once it runs,
     /// and the card's contents reload with it, so they stay as fresh as the room.
     func roomNavigated() {
+        // The launch's first page: the card already shows for it. A later
+        // page before the room ever reported ends the launch card.
+        if beforeRoom, !launchCommitSeen {
+            launchCommitSeen = true
+            return
+        }
+        endBeforeRoom()
+        pendingRoomScript = nil
         stale = true
         roomKnowsDismissed = false
         toldRoomDismissed = nil
@@ -287,11 +379,11 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         }
         if let hash = body["section"] as? String {
             if rest == .expanded { settle(to: .peek) }
-            room?.evaluateJavaScript("window.chappyNativeCard?.goTo(\(Self.jsString(hash))); null") { _, _ in }
+            tellRoom("window.chappyNativeCard?.goTo(\(Self.jsString(hash))); null")
             return
         }
         if body["action"] as? String == "vision-ride" {
-            room?.evaluateJavaScript("window.chappyNativeCard?.visionRide(); null") { _, _ in }
+            tellRoom("window.chappyNativeCard?.visionRide(); null")
             return
         }
         if let href = body["open"] as? String, let url = URL(string: href, relativeTo: content.url)?.absoluteURL {
@@ -510,8 +602,23 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         return rest == .expanded ? .peek : .dismissed
     }
 
+    /// Sends the room a control from the card. Before the room's page has
+    /// reported (the launch card), its bridge isn't there yet, so the last
+    /// control waits and goes once it reports.
+    private func tellRoom(_ script: String) {
+        guard !beforeRoom else {
+            pendingRoomScript = script
+            return
+        }
+        room?.evaluateJavaScript(script) { _, _ in }
+    }
+
+    private var pendingRoomScript: String?
+
     private func travel(_ direction: Int) -> Bool {
         guard let room else { return false }
+        // The launch card stays on About until the room can move.
+        guard !beforeRoom else { return false }
         room.evaluateJavaScript("window.chappyNativeCard?.travel(\(direction)) ?? false") { _, _ in }
         // The room answers with its next unit; the card follows that.
         return true
@@ -522,6 +629,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     /// The view's size or safe area changed. A card at rest moves to where
     /// that rest now is; one in a drag or a spring keeps its own course.
     private func relayout() {
+        showBeforeRoomIfSized()
         if link == nil, !dragging, !away { top = restingTop(for: rest) }
         layout()
     }

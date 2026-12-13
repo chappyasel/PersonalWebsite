@@ -120,7 +120,12 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     func start() {
         guard !started || (webView.url == nil && !webView.isLoading) else { return }
         started = true
-        if tab == .home { LaunchBenchmark.mark("load") }
+        if tab == .home {
+            LaunchBenchmark.mark("load")
+            // The card shows over the room's cover while the room loads.
+            view.raiseCardOverCover()
+            card?.showBeforeRoom()
+        }
         load(Self.testRoot(for: tab) ?? tab.rootURL)
     }
 
@@ -404,6 +409,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         coverTimeout?.cancel()
         coverTimeout = nil
         view.hideCover()
+        if tab == .home { card?.coverLifted() }
         // The room learns its quality from its first seconds live and keeps
         // what it learns, so a burst of the app's own work then (three pages
         // loading beside it) could cost it the grass on every later visit.
@@ -711,7 +717,10 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 /// The web view with the room cover above it.
 final class BrowserView: UIView {
     let webView: WKWebView
-    private let cover = UIImageView()
+    /// Clips `coverPicture`, which moves inside it (`CoverMotion`).
+    private let cover = UIView()
+    private let coverPicture = UIImageView()
+    private lazy var coverMotion = CoverMotion(picture: coverPicture)
     /// The cover goes up when the first page loads, before this view has a
     /// window, a size or an appearance, so its image is looked up at layout.
     private var coverImage: ((CGSize, UIUserInterfaceStyle) -> UIImage?)?
@@ -736,9 +745,13 @@ final class BrowserView: UIView {
         backgroundColor = UIColor(named: "LaunchBackground")
         addSubview(webView)
         cover.backgroundColor = UIColor(named: "LaunchBackground")
-        cover.contentMode = .scaleAspectFill
         cover.clipsToBounds = true
+        // Touches pass through to the page, as they did through the image
+        // view this replaced (WebKit's back swipe).
+        cover.isUserInteractionEnabled = false
         cover.isHidden = true
+        coverPicture.contentMode = .scaleAspectFill
+        cover.addSubview(coverPicture)
         addSubview(cover)
     }
 
@@ -756,6 +769,8 @@ final class BrowserView: UIView {
         card?.frame = bounds
         glass?.frame = bounds
         cover.frame = bounds
+        coverPicture.bounds = CGRect(origin: .zero, size: bounds.size)
+        coverPicture.center = CGPoint(x: bounds.midX, y: bounds.midY)
         heldFrame?.frame = bounds
         tabBarEdge?.layout(in: self)
         if safeAreaInsets.bottom != bottomInset, window != nil {
@@ -764,7 +779,8 @@ final class BrowserView: UIView {
         }
         if let coverImage, window != nil, bounds.size != .zero {
             self.coverImage = nil
-            cover.image = coverImage(bounds.size, traitCollection.userInterfaceStyle)
+            coverPicture.image = coverImage(bounds.size, traitCollection.userInterfaceStyle)
+            if coverPicture.image != nil { coverMotion.start() }
         }
     }
 
@@ -786,6 +802,19 @@ final class BrowserView: UIView {
         insertSubview(card, belowSubview: glass ?? cover)
     }
 
+    /// On launch the card shows above the cover, so a reader has it while the
+    /// room loads (`HomeCard.showBeforeRoom`). It goes back under the glass
+    /// once the cover has gone.
+    func raiseCardOverCover() {
+        guard let card else { return }
+        bringSubviewToFront(card)
+    }
+
+    private func lowerCard() {
+        guard let card, subviews.firstIndex(of: card) ?? 0 > subviews.firstIndex(of: cover) ?? 0 else { return }
+        insertSubview(card, belowSubview: glass ?? cover)
+    }
+
     /// The page's glass controls (`NativeGlass`): above the card, which the
     /// room puts away while an overlay is up, and under the cover.
     private var glass: UIView?
@@ -797,7 +826,8 @@ final class BrowserView: UIView {
 
     func showCover(_ image: @escaping (CGSize, UIUserInterfaceStyle) -> UIImage?) {
         cover.layer.removeAllAnimations()
-        cover.image = nil
+        coverMotion.stop()
+        coverPicture.image = nil
         coverImage = image
         cover.alpha = 1
         cover.isHidden = false
@@ -829,8 +859,65 @@ final class BrowserView: UIView {
         UIView.animate(withDuration: 0.25, delay: 0, options: [.beginFromCurrentState]) {
             self.cover.alpha = 0
         } completion: { finished in
-            if finished { self.cover.isHidden = true }
+            guard finished else { return }
+            self.cover.isHidden = true
+            self.coverMotion.stop()
+            self.lowerCard()
         }
+    }
+}
+
+/// Moves the room's cover while the room loads, so a still picture doesn't
+/// read as a frozen app (Owner, 2026-12-12). The picture starts 5% larger and
+/// eases to its true size over 4 s, so by the time the room goes live (about
+/// 2.8 s on a first launch, 1.6 s after) it matches the live frame and the
+/// crossfade doesn't jump. While it's larger than the screen it also leans
+/// with the phone's tilt (`DeviceTilt`), as the live room does, by up to
+/// 10 pt and never past its own edge. Off under Reduce Motion.
+@MainActor
+final class CoverMotion {
+    private static let startScale: CGFloat = 1.05
+    private static let duration: CFTimeInterval = 4
+    private static let maxLean: CGFloat = 10
+
+    private let picture: UIView
+    private var link: CADisplayLink?
+    private var startedAt: CFTimeInterval = 0
+
+    init(picture: UIView) { self.picture = picture }
+
+    func start() {
+        stop()
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        startedAt = CACurrentMediaTime()
+        DeviceTilt.shared.addViewer()
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+        tick()
+    }
+
+    func stop() {
+        guard let link else { return }
+        link.invalidate()
+        self.link = nil
+        DeviceTilt.shared.removeViewer()
+        picture.transform = .identity
+    }
+
+    @objc private func tick() {
+        let progress = min(1, (CACurrentMediaTime() - startedAt) / Self.duration)
+        let eased = 1 - pow(1 - progress, 3)
+        let scale = Self.startScale - (Self.startScale - 1) * CGFloat(eased)
+        let size = picture.bounds.size
+        let room = (x: (scale - 1) * size.width / 2, y: (scale - 1) * size.height / 2)
+        let tilt = DeviceTilt.shared.eased
+        let lean = (
+            x: -CGFloat(tilt.x) * min(Self.maxLean, room.x),
+            y: -CGFloat(tilt.y) * min(Self.maxLean, room.y)
+        )
+        picture.transform = CGAffineTransform(translationX: lean.x, y: lean.y).scaledBy(x: scale, y: scale)
+        if progress >= 1 { stop() }
     }
 }
 

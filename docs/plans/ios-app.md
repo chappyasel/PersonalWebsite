@@ -177,6 +177,20 @@ reproduce; a reinstall (fresh WebKit shader cache, first web process) is still
 unmeasured. Which network the phone used isn't recorded: Tailscale showed it
 on cellular earlier that evening.
 
+### Covering the first open (Owner, 2026-12-12)
+
+- The cover moves: it starts 5% large and eases to its true size over 4 s,
+  leaning with the phone's tilt while it has room to (`CoverMotion` in
+  `SiteBrowser.swift`), so it matches the live frame by the time the room
+  goes live. Off under Reduce Motion.
+- Home's card shows over the cover from launch, on About at the site's peek
+  height (`HomeCard.showBeforeRoom`, a port of `mobileSheetPeekHeight`), and
+  goes back under the page's glass once the cover lifts. The room's first
+  report takes over and hears the card's frame.
+- A fresh install's Books tab starts on the shelf the app ships with
+  (`ios/Chappy/Books/BundledShelf.json`, `pnpm ios:books-shelf`) and
+  refreshes on open. Covers still load from the network.
+
 ## Native Books tab (Owner, 2026-12-06)
 
 The Books list, search, sort and filters are SwiftUI (`ios/Chappy/Books/`).
