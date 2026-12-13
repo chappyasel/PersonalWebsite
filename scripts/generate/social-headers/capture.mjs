@@ -32,6 +32,13 @@ const theme = option("theme", "light");
 const params = option("params", "&screenshot-fov=24&screenshot-dolly=6&screenshot-tilt=0");
 const settleMs = Number(option("settle-ms", 25000));
 
+// Check for uv before spending a minute on the render.
+const uvCheck = spawnSync("uv", ["--version"], { stdio: "ignore" });
+if (uvCheck.error || uvCheck.status !== 0) {
+  console.error("generate:social-headers needs uv on PATH to run headers.py (https://docs.astral.sh/uv/).");
+  process.exit(1);
+}
+
 mkdirSync(outDir, { recursive: true });
 const render = join(outDir, "room.png");
 
@@ -61,4 +68,5 @@ await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 5000
 const build = spawnSync("uv", ["run", "-q", join(here, "headers.py"), "build", render, outDir], {
   stdio: "inherit",
 });
+if (build.error) console.error("headers.py build could not start:", build.error.message);
 process.exit(build.status ?? 1);

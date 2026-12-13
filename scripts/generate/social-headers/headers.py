@@ -175,6 +175,10 @@ def mock(header, out_path, screenshot=PRIVATE_REF / "x-iphone-profile-screenshot
     cropping about 8% off each side; the status bar and Dynamic Island cover the top 31%.
     """
     ph = np.asarray(Image.open(screenshot).convert("RGB"), dtype=np.float32)
+    if ph.shape[1] != 1206 or ph.shape[0] < 700:
+        # The banner placement, island, buttons and avatar below were fitted to a
+        # 1206-px-wide iPhone screenshot; another resolution needs them refitted.
+        sys.exit(f"mock: expected a 1206-px-wide iPhone screenshot, got {ph.shape[1]}x{ph.shape[0]}")
     H, W, OX = 483, 1448, 121
 
     def mapped(p):
@@ -216,8 +220,12 @@ def mock(header, out_path, screenshot=PRIVATE_REF / "x-iphone-profile-screenshot
     out = out * (1 - np.clip(1.0 - sd, 0, 1)[..., None])
     inner = sd < -3
     out[inner] = top[inner]
-    bat = (xx >= 1030) & (xx <= 1110) & (yy >= 78) & (yy <= 118)
-    out[bat] = top[bat]
+    # Battery: white UI at partial opacity over the banner. Solve each pixel's opacity
+    # against the old banner (top = a*white + (1-a)*old), then lay it over the new one,
+    # so its translucent body and knocked-out digits show the new banner.
+    bat = (xx >= 1024) & (xx <= 1118) & (yy >= 74) & (yy <= 122)
+    ba = np.clip(((top - old) / np.maximum(255 - old, 1)).mean(-1), 0, 1) * bat
+    out = out * (1 - ba[..., None]) + 255 * ba[..., None]
     aa = np.clip((diff - 20) / 30, 0, 1) * avatar
     out = out * (1 - aa[..., None]) + top * aa[..., None]
     blur = np.asarray(Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14)), dtype=np.float32)

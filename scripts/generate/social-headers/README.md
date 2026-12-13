@@ -7,13 +7,14 @@ These scripts render the room and grade it into the X header (1500×500) and the
 - The color is neutral-cool, matched to the blue sky and palm-leaf green behind the profile photo.
 
 ```bash
-pnpm generate:social-headers ~/Desktop/Agents/social-headers/$(date +%F)
-uv run scripts/generate/social-headers/headers.py mock <out>/x-header-1500x500.jpg <out>/mock.png
+out=~/Desktop/Agents/social-headers/$(date +%F)
+pnpm generate:social-headers "$out"
+uv run scripts/generate/social-headers/headers.py mock "$out/x-header-1500x500.jpg" "$out/mock.png"
 ```
 
 The first command renders the room from production into `room.png`, which takes about a minute. It then writes three files: `x-header-1500x500.jpg`, `linkedin-banner-1584x396.jpg` and `linkedin-banner-1584x396-punchier.jpg`. The rendered and graded images are personal artifacts, so write them under `~/Desktop/Agents/social-headers/`, not into the repo.
 
-The second command places the X header in an iPhone screenshot of the X profile, so you can check it before uploading. X on iPhone shows the banner at full height but crops about 8% off each side, and the status bar and Dynamic Island cover the top 31%. That screenshot, and the banner X was showing in it, stay out of this public repo, in `~/Desktop/Agents/social-headers/ref/`. Pass `--screenshot` and `--banner` to use a newer pair.
+The second command places the X header in an iPhone screenshot of the X profile, so you can check it before uploading. X on iPhone shows the banner at full height but crops about 8% off each side, and the status bar and Dynamic Island cover the top 31%. That screenshot, and the banner X was showing in it, stay out of this public repo, in `~/Desktop/Agents/social-headers/ref/`. Pass `--screenshot` and `--banner` to use a newer pair. The layout is fitted to a 1206-px-wide screenshot, and `mock` stops with an error on any other width.
 
 The scripts need Google Chrome, which Playwright drives through `channel: "chrome"`, and `uv`.
 
