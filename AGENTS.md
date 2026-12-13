@@ -69,6 +69,10 @@ meaningful combinations with existing modes. Follow the
 click, failed attempt, or analytics event. In the final handoff, name the added
 ID or the quality-bar test that ruled it out.
 
+## Reviews and merging
+
+Merge a PR only with `prereview pr --squash` from the branch's checkout, with the Bash timeout at 600000. It reviews the PR's diff through Fleet's review picker, Codex on the ChatGPT subscription first and then the paid OpenAI API, posts the verdict on the PR, and merges on a pass. A P0 to P2 finding stops it: fix it and run it again, or answer it with `prereview answer <id> "<why it's wrong>"`. A PR gets two reviews. When no pool can review, it says why and merges. A push of `main` is reviewed the same way by the pre-push hook. Never run `gh pr merge` yourself, and never push with `--no-verify` (Owner, 2026-12-13). Here the hook is `.githooks/pre-push`, committed, since `core.hooksPath` points there.
+
 ## iOS phone installs
 
 The Owner's phone only ever gets `main` (Owner, 2026-12-08: "it should always be deploying from main. All the things should merge into main so that we can, from there, always have deployed the latest of all the combined work trees").
