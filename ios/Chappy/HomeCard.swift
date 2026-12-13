@@ -349,11 +349,14 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     /// The page has drawn its unit: the still fades out, and a fresh one is
     /// saved once the page has settled.
     private func pageShowing(_ slug: String) {
+        // The still and the page draw the same cards, so the still goes in
+        // one step once the page has had a frame to paint: a fade stacks two
+        // translucent panels, which flashed brighter (seen 2026-12-13).
         if placeholder.image != nil {
-            UIView.animate(withDuration: 0.2, delay: 0.15, options: [.beginFromCurrentState]) {
-                self.placeholder.alpha = 0
-            } completion: { finished in
-                if finished { self.placeholder.image = nil }
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(0.2))
+                guard let self, self.pageReady, self.unit?.slug == slug else { return }
+                self.placeholder.image = nil
             }
         }
         guard !savedThisLaunch.contains(slug) else { return }
