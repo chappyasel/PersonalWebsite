@@ -29,8 +29,9 @@ final class CoverLoadingPillTests: XCTestCase {
         let pill = app.descendants(matching: .any)["coverLoadingPill"]
         XCTAssertFalse(pill.exists, "no pill before a tap")
 
-        // A tap in the sky, above the shelf and away from the card.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        // A tap in empty sky: under the cover the page is live, and a tap on
+        // the portrait would open it and lift the cover.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.17)).tap()
         XCTAssertTrue(pill.waitForExistence(timeout: 2), "a tap on the cover brings the pill")
         keep(app, "1-tapped")
 
