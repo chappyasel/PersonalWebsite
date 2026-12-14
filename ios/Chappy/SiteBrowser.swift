@@ -380,7 +380,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             try? await Task.sleep(for: Self.coverLimit)
             guard !Task.isCancelled else { return }
             if self?.tab == .home { LaunchBenchmark.mark("coverTimeout") }
-            self?.liftCover()
+            self?.liftCover(atLimit: true)
         }
     }
 
@@ -396,7 +396,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// room that was never going to run (no WebGL, reduced motion) reports no
     /// failure and isn't reloaded.
     private func reloadFailedRoom() -> Bool {
-        guard let url = webView.url, isRoom(url) else { return false }
+        guard let url = webView.url, isRoom(url), !(Self.coverHeldToLimit && coverTimeout != nil) else { return false }
         let now = ContinuousClock.now
         if let last = failedRoomReloadedAt, now - last < Self.failedRoomRetryGap { return false }
         failedRoomReloadedAt = now
@@ -405,7 +405,13 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         return true
     }
 
-    private func liftCover() {
+    /// Debug builds launched with `-ChappyCoverLimit` keep the cover until that
+    /// limit, whatever the room reports, and don't reload a failed room, which
+    /// would put up a new cover, so `CoverLoadingPillTests` can tap it.
+    private static let coverHeldToLimit = debugSeconds("ChappyCoverLimit") != nil
+
+    private func liftCover(atLimit: Bool = false) {
+        if Self.coverHeldToLimit, !atLimit, coverTimeout != nil { return }
         coverTimeout?.cancel()
         coverTimeout = nil
         view.hideCover()
