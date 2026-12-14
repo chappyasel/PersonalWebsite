@@ -29,7 +29,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     static func existing(_ tab: SiteTab) -> SiteBrowser? { browsers[tab] }
 
     /// Past this the page shows its own boot screen or fallback.
-    private static let coverLimit: Duration = .seconds(10)
+    private static let coverLimit: Duration = .seconds(debugSeconds("ChappyCoverLimit") ?? 10)
 
     let tab: SiteTab
     let view: BrowserView
@@ -724,6 +724,14 @@ final class BrowserView: UIView {
     /// The cover goes up when the first page loads, before this view has a
     /// window, a size or an appearance, so its image is looked up at layout.
     private var coverImage: ((CGSize, UIUserInterfaceStyle) -> UIImage?)?
+    /// Says the room is still coming when the cover has been up a while, or
+    /// at once when a reader taps the picture, which does nothing until the
+    /// room is live (Owner, 2026-12-14: "they might think it's just an image").
+    private let loadingPill = CoverLoadingPill()
+    private var loadingPillTimer: Task<Void, Never>?
+    /// About 2.3 s on a first launch and 1.9 s after it on Wi-Fi (build 702),
+    /// so most launches are live before the pill would show.
+    private static let loadingPillDelay: Duration = .seconds(debugSeconds("ChappyLoadingPillDelay") ?? 3)
 
     var isCovered: Bool { !cover.isHidden && cover.alpha > 0 }
     /// A still of the page (`holdFrame`), over the web view and under the
@@ -753,6 +761,9 @@ final class BrowserView: UIView {
         coverPicture.contentMode = .scaleAspectFill
         cover.addSubview(coverPicture)
         addSubview(cover)
+        // Above the cover and under the card, which comes up over the cover
+        // on launch (`raiseCardOverCover`), so an expanded card hides it.
+        addSubview(loadingPill)
     }
 
     @available(*, unavailable)
@@ -772,6 +783,13 @@ final class BrowserView: UIView {
         coverPicture.bounds = CGRect(origin: .zero, size: bounds.size)
         coverPicture.center = CGPoint(x: bounds.midX, y: bounds.midY)
         heldFrame?.frame = bounds
+        let pillSize = loadingPill.sizeThatFits(bounds.size)
+        // In the sky, under the room's title and above the shelf.
+        loadingPill.frame = CGRect(
+            x: (bounds.width - pillSize.width) / 2,
+            y: safeAreaInsets.top + 44,
+            width: pillSize.width, height: pillSize.height
+        )
         tabBarEdge?.layout(in: self)
         if safeAreaInsets.bottom != bottomInset, window != nil {
             bottomInset = safeAreaInsets.bottom
@@ -831,7 +849,28 @@ final class BrowserView: UIView {
         coverImage = image
         cover.alpha = 1
         cover.isHidden = false
+        loadingPill.hide(animated: false)
+        loadingPillTimer?.cancel()
+        loadingPillTimer = Task { [weak self] in
+            try? await Task.sleep(for: Self.loadingPillDelay)
+            guard !Task.isCancelled, let self, self.isCovered else { return }
+            self.loadingPill.show()
+        }
         setNeedsLayout()
+    }
+
+    /// A touch on the cover's picture brings the pill at once. It's seen
+    /// here, where UIKit picks the touch's view, because WebKit's own gestures
+    /// keep a tap recognizer on this view from firing, and the page still gets
+    /// the touch. Touches on the card and glass, which work before the room is
+    /// live, don't count.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        if isCovered, event?.type == .touches, let hit, hit === webView || hit.isDescendant(of: webView) {
+            loadingPillTimer?.cancel()
+            loadingPill.show()
+        }
+        return hit
     }
 
     func holdFrame() {
@@ -856,6 +895,8 @@ final class BrowserView: UIView {
 
     func hideCover() {
         guard isCovered else { return }
+        loadingPillTimer?.cancel()
+        loadingPill.hide(animated: true)
         UIView.animate(withDuration: 0.25, delay: 0, options: [.beginFromCurrentState]) {
             self.cover.alpha = 0
         } completion: { finished in
@@ -864,6 +905,112 @@ final class BrowserView: UIView {
             self.coverMotion.stop()
             self.lowerCard()
         }
+    }
+}
+
+/// Debug builds take `-ChappyCoverLimit <s>` and `-ChappyLoadingPillDelay <s>`,
+/// so a UI test, whose taps over a web view take seconds to land, can hold the
+/// cover and keep the pill's timer out of the way (`CoverLoadingPillTests`).
+func debugSeconds(_ name: String) -> Double? {
+    #if DEBUG
+    let value = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)[name]
+    let seconds = (value as? String).flatMap(Double.init) ?? (value as? NSNumber)?.doubleValue
+    return seconds.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+    #else
+    return nil
+    #endif
+}
+
+/// A dark glass capsule with a spinner and "Loading the room", in the style
+/// of Home's card pill (`HomeCardView`).
+final class CoverLoadingPill: UIView {
+    private let glass = UIVisualEffectView()
+    private let spinner = UIActivityIndicatorView(style: .medium)
+    private let label = UILabel()
+    private static let padding = UIEdgeInsets(top: 10, left: 14, bottom: 10, right: 16)
+    private static let gap: CGFloat = 8
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        alpha = 0
+        isHidden = true
+        let effect = UIGlassEffect(style: .regular)
+        glass.effect = effect
+        glass.overrideUserInterfaceStyle = .dark
+        glass.cornerConfiguration = .capsule()
+        addSubview(glass)
+        spinner.color = .white
+        label.text = String(localized: "Loading the room")
+        label.font = HomeCardView.boldSerif(.subheadline, .subheadline)
+        label.adjustsFontForContentSizeCategory = true
+        // At the largest text sizes it shrinks rather than run off a narrow screen.
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.5
+        label.textColor = .white
+        glass.contentView.addSubview(spinner)
+        glass.contentView.addSubview(label)
+        isAccessibilityElement = true
+        accessibilityLabel = label.text
+        accessibilityTraits = .updatesFrequently
+        accessibilityIdentifier = "coverLoadingPill"
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Keeps the pill this far from each side of the screen.
+    private static let margin: CGFloat = 16
+
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        let text = label.sizeThatFits(size)
+        let spin = spinner.intrinsicContentSize
+        let pad = Self.padding
+        let width = pad.left + spin.width + Self.gap + text.width + pad.right
+        return CGSize(
+            width: ceil(min(width, size.width - 2 * Self.margin)),
+            height: ceil(pad.top + max(spin.height, text.height) + pad.bottom)
+        )
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        glass.frame = bounds
+        let spin = spinner.intrinsicContentSize
+        let text = label.sizeThatFits(bounds.size)
+        let pad = Self.padding
+        spinner.frame = CGRect(x: pad.left, y: (bounds.height - spin.height) / 2, width: spin.width, height: spin.height)
+        label.frame = CGRect(
+            x: spinner.frame.maxX + Self.gap, y: (bounds.height - text.height) / 2,
+            width: min(text.width, bounds.width - spinner.frame.maxX - Self.gap - pad.right), height: text.height
+        )
+    }
+
+    func show() {
+        guard isHidden || alpha < 1 else { return }
+        isHidden = false
+        spinner.startAnimating()
+        UIView.animate(withDuration: 0.3, delay: 0, options: [.beginFromCurrentState]) { self.alpha = 1 }
+        // Only on screen: Home can load behind another tab.
+        if window != nil {
+            UIAccessibility.post(notification: .announcement, argument: accessibilityLabel)
+        }
+    }
+
+    func hide(animated: Bool) {
+        guard !isHidden else { return }
+        let done = { (_: Bool) in
+            guard self.alpha == 0 else { return }
+            self.isHidden = true
+            self.spinner.stopAnimating()
+        }
+        guard animated else {
+            layer.removeAllAnimations()
+            alpha = 0
+            done(true)
+            return
+        }
+        UIView.animate(withDuration: 0.25, delay: 0, options: [.beginFromCurrentState], animations: { self.alpha = 0 }, completion: done)
     }
 }
 
