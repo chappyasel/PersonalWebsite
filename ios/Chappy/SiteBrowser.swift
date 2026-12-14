@@ -941,6 +941,9 @@ final class CoverLoadingPill: UIView {
         label.text = String(localized: "Loading the room")
         label.font = HomeCardView.boldSerif(.subheadline, .subheadline)
         label.adjustsFontForContentSizeCategory = true
+        // At the largest text sizes it shrinks rather than run off a narrow screen.
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.5
         label.textColor = .white
         glass.contentView.addSubview(spinner)
         glass.contentView.addSubview(label)
@@ -953,12 +956,16 @@ final class CoverLoadingPill: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    /// Keeps the pill this far from each side of the screen.
+    private static let margin: CGFloat = 16
+
     override func sizeThatFits(_ size: CGSize) -> CGSize {
         let text = label.sizeThatFits(size)
         let spin = spinner.intrinsicContentSize
         let pad = Self.padding
+        let width = pad.left + spin.width + Self.gap + text.width + pad.right
         return CGSize(
-            width: ceil(pad.left + spin.width + Self.gap + text.width + pad.right),
+            width: ceil(min(width, size.width - 2 * Self.margin)),
             height: ceil(pad.top + max(spin.height, text.height) + pad.bottom)
         )
     }
@@ -972,7 +979,7 @@ final class CoverLoadingPill: UIView {
         spinner.frame = CGRect(x: pad.left, y: (bounds.height - spin.height) / 2, width: spin.width, height: spin.height)
         label.frame = CGRect(
             x: spinner.frame.maxX + Self.gap, y: (bounds.height - text.height) / 2,
-            width: text.width, height: text.height
+            width: min(text.width, bounds.width - spinner.frame.maxX - Self.gap - pad.right), height: text.height
         )
     }
 
@@ -982,7 +989,10 @@ final class CoverLoadingPill: UIView {
         isHidden = false
         spinner.startAnimating()
         UIView.animate(withDuration: 0.3, delay: 0, options: [.beginFromCurrentState]) { self.alpha = 1 }
-        UIAccessibility.post(notification: .announcement, argument: accessibilityLabel)
+        // Only on screen: Home can load behind another tab.
+        if window != nil {
+            UIAccessibility.post(notification: .announcement, argument: accessibilityLabel)
+        }
     }
 
     func hide(animated: Bool) {
