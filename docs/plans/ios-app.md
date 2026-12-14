@@ -667,8 +667,8 @@ In the repo:
   words, and Settings opens it (guideline 5.1.1 wants it inside the app).
   Change the page and the manifest together.
 - `ITSAppUsesNonExemptEncryption` is NO and the version comes from
-  `MARKETING_VERSION` (1.0); the build number is main's commit count, as on
-  the phone.
+  `MARKETING_VERSION` (1.1 since 2026-12-14; 1.0 shipped as build 688);
+  the build number is main's commit count, as on the phone.
 - `pnpm ios:app-store` archives origin/main without OWNER and exports
   `Chappy.ipa`; `--upload` sends it to App Store Connect. It signs with the
   team's API key, the one Daybreak's TestFlight upload uses:
