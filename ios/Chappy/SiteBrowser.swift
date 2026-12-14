@@ -396,7 +396,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// room that was never going to run (no WebGL, reduced motion) reports no
     /// failure and isn't reloaded.
     private func reloadFailedRoom() -> Bool {
-        guard let url = webView.url, isRoom(url), !Self.coverHeldToLimit else { return false }
+        guard let url = webView.url, isRoom(url), !(Self.coverHeldToLimit && coverTimeout != nil) else { return false }
         let now = ContinuousClock.now
         if let last = failedRoomReloadedAt, now - last < Self.failedRoomRetryGap { return false }
         failedRoomReloadedAt = now
