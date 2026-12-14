@@ -29,7 +29,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     static func existing(_ tab: SiteTab) -> SiteBrowser? { browsers[tab] }
 
     /// Past this the page shows its own boot screen or fallback.
-    private static let coverLimit: Duration = .seconds(10)
+    private static let coverLimit: Duration = .seconds(debugSeconds("ChappyCoverLimit") ?? 10)
 
     let tab: SiteTab
     let view: BrowserView
@@ -731,7 +731,7 @@ final class BrowserView: UIView {
     private var loadingPillTimer: Task<Void, Never>?
     /// About 2.3 s on a first launch and 1.9 s after it on Wi-Fi (build 702),
     /// so most launches are live before the pill would show.
-    private static let loadingPillDelay: Duration = .seconds(3)
+    private static let loadingPillDelay: Duration = .seconds(debugSeconds("ChappyLoadingPillDelay") ?? 3)
 
     var isCovered: Bool { !cover.isHidden && cover.alpha > 0 }
     /// A still of the page (`holdFrame`), over the web view and under the
@@ -905,6 +905,18 @@ final class BrowserView: UIView {
             self.lowerCard()
         }
     }
+}
+
+/// Debug builds take `-ChappyCoverLimit <s>` and `-ChappyLoadingPillDelay <s>`,
+/// so a UI test, whose taps over a web view take seconds to land, can hold the
+/// cover and keep the pill's timer out of the way (`CoverLoadingPillTests`).
+func debugSeconds(_ name: String) -> Double? {
+    #if DEBUG
+    let value = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)[name]
+    return (value as? String).flatMap(Double.init) ?? (value as? NSNumber)?.doubleValue
+    #else
+    return nil
+    #endif
 }
 
 extension BrowserView: UIGestureRecognizerDelegate {
