@@ -762,12 +762,6 @@ final class BrowserView: UIView {
         cover.addSubview(coverPicture)
         addSubview(cover)
         addSubview(loadingPill)
-        // Watches taps without taking them, so the page still gets every one.
-        let tap = UITapGestureRecognizer(target: self, action: #selector(tappedWhileCovered))
-        tap.cancelsTouchesInView = false
-        tap.delaysTouchesEnded = false
-        tap.delegate = self
-        addGestureRecognizer(tap)
     }
 
     @available(*, unavailable)
@@ -863,13 +857,18 @@ final class BrowserView: UIView {
         setNeedsLayout()
     }
 
-    @objc private func tappedWhileCovered(_ tap: UITapGestureRecognizer) {
-        guard isCovered else { return }
-        // Only a tap on the room: the card and glass work before it's live.
-        let point = tap.location(in: self)
-        guard let hit = hitTest(point, with: nil), hit === webView || hit.isDescendant(of: webView) else { return }
-        loadingPillTimer?.cancel()
-        loadingPill.show()
+    /// A touch on the cover's picture brings the pill at once. It's seen
+    /// here, where UIKit picks the touch's view, because WebKit's own gestures
+    /// keep a tap recognizer on this view from firing, and the page still gets
+    /// the touch. Touches on the card and glass, which work before the room is
+    /// live, don't count.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        if isCovered, event?.type == .touches, let hit, hit === webView || hit.isDescendant(of: webView) {
+            loadingPillTimer?.cancel()
+            loadingPill.show()
+        }
+        return hit
     }
 
     func holdFrame() {
@@ -917,13 +916,6 @@ func debugSeconds(_ name: String) -> Double? {
     #else
     return nil
     #endif
-}
-
-extension BrowserView: UIGestureRecognizerDelegate {
-    func gestureRecognizer(
-        _ gestureRecognizer: UIGestureRecognizer,
-        shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
-    ) -> Bool { true }
 }
 
 /// A dark glass capsule with a spinner and "Loading the room", in the style
