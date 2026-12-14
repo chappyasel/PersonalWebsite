@@ -915,7 +915,7 @@ extension BrowserView: UIGestureRecognizerDelegate {
 }
 
 /// A dark glass capsule with a spinner and "Loading the room", in the style
-/// of Home's card pill (`HomeCard`).
+/// of Home's card pill (`HomeCardView`).
 final class CoverLoadingPill: UIView {
     private let glass = UIVisualEffectView()
     private let spinner = UIActivityIndicatorView(style: .medium)
@@ -935,7 +935,7 @@ final class CoverLoadingPill: UIView {
         addSubview(glass)
         spinner.color = .white
         label.text = String(localized: "Loading the room")
-        label.font = HomeCard.boldSerif(.subheadline, .subheadline)
+        label.font = HomeCardView.boldSerif(.subheadline, .subheadline)
         label.adjustsFontForContentSizeCategory = true
         label.textColor = .white
         glass.contentView.addSubview(spinner)
