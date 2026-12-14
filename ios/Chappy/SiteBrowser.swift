@@ -396,7 +396,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// room that was never going to run (no WebGL, reduced motion) reports no
     /// failure and isn't reloaded.
     private func reloadFailedRoom() -> Bool {
-        guard let url = webView.url, isRoom(url) else { return false }
+        guard let url = webView.url, isRoom(url), !Self.coverHeldToLimit else { return false }
         let now = ContinuousClock.now
         if let last = failedRoomReloadedAt, now - last < Self.failedRoomRetryGap { return false }
         failedRoomReloadedAt = now
@@ -406,7 +406,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     }
 
     /// Debug builds launched with `-ChappyCoverLimit` keep the cover until that
-    /// limit, whatever the room reports, so `CoverLoadingPillTests` can tap it.
+    /// limit, whatever the room reports, and don't reload a failed room, which
+    /// would put up a new cover, so `CoverLoadingPillTests` can tap it.
     private static let coverHeldToLimit = debugSeconds("ChappyCoverLimit") != nil
 
     private func liftCover(atLimit: Bool = false) {
