@@ -1018,7 +1018,7 @@ final class HomeCardView: UIView {
 
     /// Georgia Bold on the app's type scale (`BooksInk.serif`), for UIKit:
     /// the style's standard size, scaled with the phone's text size.
-    private static func boldSerif(_ style: Font.TextStyle, _ metrics: UIFont.TextStyle) -> UIFont {
+    static func boldSerif(_ style: Font.TextStyle, _ metrics: UIFont.TextStyle) -> UIFont {
         let base = UIFont(name: "Georgia-Bold", size: BooksInk.size(of: style))
             ?? .preferredFont(forTextStyle: metrics)
         return UIFontMetrics(forTextStyle: metrics).scaledFont(for: base)
