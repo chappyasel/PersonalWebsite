@@ -761,6 +761,8 @@ final class BrowserView: UIView {
         coverPicture.contentMode = .scaleAspectFill
         cover.addSubview(coverPicture)
         addSubview(cover)
+        // Above the cover and under the card, which comes up over the cover
+        // on launch (`raiseCardOverCover`), so an expanded card hides it.
         addSubview(loadingPill)
     }
 
@@ -912,7 +914,8 @@ final class BrowserView: UIView {
 func debugSeconds(_ name: String) -> Double? {
     #if DEBUG
     let value = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)[name]
-    return (value as? String).flatMap(Double.init) ?? (value as? NSNumber)?.doubleValue
+    let seconds = (value as? String).flatMap(Double.init) ?? (value as? NSNumber)?.doubleValue
+    return seconds.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
     #else
     return nil
     #endif
@@ -985,7 +988,6 @@ final class CoverLoadingPill: UIView {
 
     func show() {
         guard isHidden || alpha < 1 else { return }
-        superview?.bringSubviewToFront(self)
         isHidden = false
         spinner.startAnimating()
         UIView.animate(withDuration: 0.3, delay: 0, options: [.beginFromCurrentState]) { self.alpha = 1 }
