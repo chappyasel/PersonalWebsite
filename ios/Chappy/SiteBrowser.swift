@@ -380,7 +380,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             try? await Task.sleep(for: Self.coverLimit)
             guard !Task.isCancelled else { return }
             if self?.tab == .home { LaunchBenchmark.mark("coverTimeout") }
-            self?.liftCover()
+            self?.liftCover(atLimit: true)
         }
     }
 
@@ -405,7 +405,12 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         return true
     }
 
-    private func liftCover() {
+    /// Debug builds launched with `-ChappyCoverLimit` keep the cover until that
+    /// limit, whatever the room reports, so `CoverLoadingPillTests` can tap it.
+    private static let coverHeldToLimit = debugSeconds("ChappyCoverLimit") != nil
+
+    private func liftCover(atLimit: Bool = false) {
+        if Self.coverHeldToLimit, !atLimit, coverTimeout != nil { return }
         coverTimeout?.cancel()
         coverTimeout = nil
         view.hideCover()

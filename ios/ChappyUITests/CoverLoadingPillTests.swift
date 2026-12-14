@@ -2,10 +2,11 @@ import XCTest
 
 /// The room cover's loading pill (`CoverLoadingPill`): a tap on the cover's
 /// picture brings it up at once, before its 3 s timer, and it leaves with the
-/// cover. The simulator's room never goes live, so the cover holds for its
+/// cover. The simulator's room rarely goes live, so the cover holds for its
 /// limit and hands over to the flat drawing. A tap over the web view takes
-/// XCUITest 10 s or more to land, so the test stretches the cover to 60 s and
-/// keeps the pill's own timer past it.
+/// XCUITest 10 s or more to land, so the test holds the cover to 60 s
+/// (`-ChappyCoverLimit` also ignores the room's reports, which on a busy Mac
+/// can come before the tap) and keeps the pill's own timer past it.
 final class CoverLoadingPillTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
