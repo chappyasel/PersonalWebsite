@@ -199,6 +199,19 @@ on cellular earlier that evening.
 - A fresh install's Books tab starts on the shelf the app ships with
   (`ios/Chappy/Books/BundledShelf.json`, `pnpm ios:books-shelf`) and
   refreshes on open. Covers still load from the network.
+- A slow room says it's loading (Owner, 2026-12-14: "The user might be
+  confused and think it's just like ... an image"): a dark glass pill with a
+  spinner and "Loading the room" fades in under the room's title 3 s after
+  the cover goes up, or at once when a touch lands on the cover's picture
+  (`CoverLoadingPill` in `SiteBrowser.swift`). Touches are seen in
+  `BrowserView.hitTest`, since WebKit's gestures keep a tap recognizer from
+  firing, and the page still gets them. It sits under the launch card and
+  leaves with the cover. On Wi-Fi the room is live at about 2.3 s on a
+  first open and 1.9 s after (build 702), so most launches never show it.
+  Debug builds take `-ChappyCoverLimit <s>`, which holds the cover to that
+  limit whatever the room reports, and `-ChappyLoadingPillDelay <s>`, for
+  `CoverLoadingPillTests`: an XCUITest tap over the web view takes 8 to 15 s
+  to land.
 
 ## Native Books tab (Owner, 2026-12-06)
 
@@ -667,7 +680,8 @@ In the repo:
   words, and Settings opens it (guideline 5.1.1 wants it inside the app).
   Change the page and the manifest together.
 - `ITSAppUsesNonExemptEncryption` is NO and the version comes from
-  `MARKETING_VERSION` (1.1 since 2026-12-14; 1.0 shipped as build 688);
+  `MARKETING_VERSION` (1.2 since 2026-12-14; 1.0 shipped as build 688,
+  1.1 as build 702);
   the build number is main's commit count, as on the phone.
 - `pnpm ios:app-store` archives origin/main without OWNER and exports
   `Chappy.ipa`; `--upload` sends it to App Store Connect. It signs with the
