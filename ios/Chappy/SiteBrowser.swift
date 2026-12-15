@@ -731,8 +731,8 @@ final class BrowserView: UIView {
     /// window, a size or an appearance, so its image is looked up at layout.
     private var coverImage: ((CGSize, UIUserInterfaceStyle) -> UIImage?)?
     /// Says the room is still coming when the cover has been up a while, or
-    /// at once when a reader taps the picture, which does nothing until the
-    /// room is live (Owner, 2026-12-14: "they might think it's just an image").
+    /// at once when a reader touches the picture, so nobody takes the picture
+    /// for the room (Owner, 2026-12-14).
     private let loadingPill = CoverLoadingPill()
     private var loadingPillTimer: Task<Void, Never>?
     /// About 2.3 s on a first launch and 1.9 s after it on Wi-Fi (build 702),
