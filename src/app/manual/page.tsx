@@ -1,13 +1,8 @@
 import rawData from "../../../public/data/manual.json";
-import type { ResolvingMetadata } from "next";
 import React from "react";
 
 import { lookupInlineBooks } from "~/lib/books/inlineLookup";
 import { loadSitePageCards } from "~/lib/site/pageCards";
-import {
-  type SectionSearchParams,
-  sectionMetadata,
-} from "~/lib/site/sectionMetadata";
 
 import ManualHero from "./components/ManualHero";
 import ManualOverview from "./components/ManualOverview";
@@ -22,12 +17,11 @@ import type { ManualData } from "./types";
 
 const data = rawData as unknown as ManualData;
 
-export function generateMetadata(
-  { searchParams }: { searchParams: SectionSearchParams },
-  parent: ResolvingMetadata,
-) {
-  return sectionMetadata("manual", searchParams, parent);
-}
+// Static, refreshed daily like the homepage. A shared section link
+// (/manual?section=<id>) is rewritten to share/[section] in next.config.js,
+// so its preview card never makes this page read searchParams, which
+// would render it on every request.
+export const revalidate = 86400;
 
 export default async function ManualPage() {
   // The page is static JSON. The library only decorates its book links, and

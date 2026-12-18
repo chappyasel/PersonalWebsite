@@ -98,15 +98,24 @@ function buildPreviews(page: SectionSharePage): Map<string, SectionPreview> {
 
 const previews = new Map<SectionSharePage, Map<string, SectionPreview>>();
 
-export function getSectionPreview(
-  page: SectionSharePage,
-  id: string | string[] | undefined,
-): SectionPreview | null {
-  if (typeof id !== "string" || !id) return null;
+function pagePreviews(page: SectionSharePage) {
   let entries = previews.get(page);
   if (!entries) {
     entries = buildPreviews(page);
     previews.set(page, entries);
   }
-  return entries.get(id) ?? null;
+  return entries;
+}
+
+export function getSectionPreview(
+  page: SectionSharePage,
+  id: string | string[] | undefined,
+): SectionPreview | null {
+  if (typeof id !== "string" || !id) return null;
+  return pagePreviews(page).get(id) ?? null;
+}
+
+/** Every section id a page can share, for the share-route rewrite's test. */
+export function sectionPreviewIds(page: SectionSharePage): string[] {
+  return [...pagePreviews(page).keys()];
 }

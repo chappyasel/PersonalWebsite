@@ -100,14 +100,35 @@ const config = {
     ];
   },
   async rewrites() {
-    return [
-      // Nothing links /favicon.ico any more, but crawlers and old bookmarks
-      // still ask for it. Serve the generated tab icon; the subdomain proxy
-      // exempts the path, so every host gets the same face.
-      { source: "/favicon.ico", destination: "/icon" },
-      // /aic, /aic/15, /personal, and the like are /meet/[slug] pages.
-      ...meetRewrites(),
-    ];
+    return {
+      // A shared section link (/systems?section=<id>, from the copy-link
+      // button and the iOS app) gets its own preview card. Serving that card
+      // from the page itself meant reading searchParams, which rendered
+      // /systems, /manual, and /routine on every request. The share routes
+      // are cached per id instead. beforeFiles, because the pages exist and
+      // a later rewrite would never be reached. A value outside the id
+      // alphabet falls through to the static page and its own card.
+      beforeFiles: ["systems", "manual", "routine"].map((page) => ({
+        source: `/${page}`,
+        has: [
+          {
+            type: /** @type {const} */ ("query"),
+            key: "section",
+            value: "(?<section>[A-Za-z0-9_-]+)",
+          },
+        ],
+        destination: `/${page}/share/:section`,
+      })),
+      afterFiles: [
+        // Nothing links /favicon.ico any more, but crawlers and old bookmarks
+        // still ask for it. Serve the generated tab icon; the subdomain proxy
+        // exempts the path, so every host gets the same face.
+        { source: "/favicon.ico", destination: "/icon" },
+        // /aic, /aic/15, /personal, and the like are /meet/[slug] pages.
+        ...meetRewrites(),
+      ],
+      fallback: [],
+    };
   },
   async headers() {
     return [
