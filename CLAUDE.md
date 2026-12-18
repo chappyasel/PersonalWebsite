@@ -88,7 +88,7 @@ the same imports into `no-unsafe-assignment` errors. `pnpm verify` and
 ```bash
 ./start-database.sh   # Start local PostgreSQL in Docker
 pnpm db:generate      # Generate Drizzle migrations from schema changes
-pnpm db:migrate:dev   # Run migrations on local database
+pnpm db:migrate:dev   # Runs on PRODUCTION unless .env.development.local sets DATABASE_URL
 pnpm db:migrate:prod  # Run migrations on production database
 ```
 
@@ -156,7 +156,7 @@ Schema changes workflow:
 
 1. Edit `src/server/db/schema.ts`
 2. Run `pnpm db:generate` to create a migration
-3. Run `pnpm db:migrate:dev` to apply it locally
+3. To apply it locally, run `./start-database.sh`, set `DATABASE_URL` in `.env.development.local`, then run `pnpm db:migrate:dev`. With that line commented out, as it is by default, the command migrates the production database ([facts](docs/facts.md))
 
 ### Styling
 
