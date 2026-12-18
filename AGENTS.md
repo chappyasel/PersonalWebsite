@@ -8,6 +8,10 @@ Run and review work on localhost by default. When Chappy asks to ship or deploy,
 
 Reuse the standard site password configuration for new private sections. Do not generate a separate password or add another sign-in provider unless requested.
 
+## Facts
+
+Before debugging an area, read its section of [docs/facts.md](docs/facts.md), or of [the room's facts](src/app/components/stacks/docs/facts.md) for anything under `src/app/components/stacks/`. Add a fact there when one costs you a round, and delete one that stops being true. This repository is public: details about people, accounts, health or money stay out of it, in `~/Desktop/Agents/guides/notes/personalwebsite.md` on Chappy's Macs.
+
 ## Browser automation
 
 Do not use browser-control tools, Chrome, the in-app browser, Playwright browser
@@ -44,6 +48,22 @@ add footer text explaining alternate modifiers or legacy shortcuts. Show Command
 for search and theme shortcuts, with Phosphor modifier icons. Keep Control
 alternatives and the legacy Command-Option-L theme shortcut supported silently.
 
+New collapsibles use `DisclosureCaret` and `DisclosurePanel` from
+`src/components/ui/disclosure.tsx`, the book notes' filled caret.
+
+## Design and copy
+
+Chappy's rules for what the site shows and says, with the dates he set them:
+
+- Site copy matches his prose on /manual, /routine and About: plain first-person declaratives, spaced en dashes, no fragments for emphasis, no "not just X" contrasts, and only facts he gave (2026-08-05). Copy he wrote himself is final, punctuation included (2026-08-26). App Store and listing copy stays plain, with no "I" or "my" (2026-12-10).
+- No category pills, self-assigned theme labels or engagement counts ("it's clearly kinda bs", 2026-08-03). Meta rows carry verifiable facts; counts the site shows as facts, such as the Books shelf's tag and year counts, stay, in the app too (2026-12-07).
+- Icons, favicons and OG cards start from his own compositions (`src/lib/og/daylight.tsx`, Georgia Pro in `public/fonts/v1`), never a glyph on a tile, which he called "pretty generic" (2026-09-04).
+- One row anatomy per list: one icon slot (`ICON_SLOT` in `UniversalSearchPalette.tsx`) and one text column; a richer row gets a description line, not a bigger picture (2026-09-07).
+- Personal pages are titled "Chappy's X" and their children "Y ~ Chappy's X". OG cards keep the bare title under the eyebrow, and in-site chrome uses bare labels (2026-09-09).
+- Section headings on the Books site use Title Case ("Related Books"); prose and docs keep sentence case (2026-10-03).
+- The manual, routine and systems pages use no sans-serif: labels are Georgia Pro, uppercase and tracked where needed, and figures stay mono (2026-09-09).
+- For scene visuals, match the reference he names literally; passing every check is not approval (2026-08-13). When he asks for "more" of a motion or size, multiply it.
+
 ## Debug controls
 
 Every boolean control in Scene Diagnostics uses the existing native checkbox
@@ -72,6 +92,8 @@ ID or the quality-bar test that ruled it out.
 ## Reviews and merging
 
 Merge a PR only with `prereview pr --squash` from the branch's checkout, with the Bash timeout at 600000. It reviews the PR's diff through Fleet's review picker, Codex on the ChatGPT subscription first and then the paid OpenAI API, posts the verdict on the PR, and merges on a pass. A P0 to P2 finding stops it: fix it and run it again, or answer it with `prereview answer <id> "<why it's wrong>"`. A PR gets two reviews. When no pool can review, it says why and merges. A push of `main` is reviewed the same way by the pre-push hook. Never run `gh pr merge` yourself, and never push with `--no-verify` (Owner, 2026-12-13). Here the hook is `.githooks/pre-push`, committed, since `core.hooksPath` points there.
+
+A finished PR merges by default once its checks pass on the head commit and its findings are answered (Owner, 2026-12-09: "You should deploy by default"). `main` has no required checks, so watch `gh pr checks <n> --watch` first. "Here", "locally" and "on main" mean the working tree Chappy is looking at; say which branch a change landed on.
 
 ## iOS phone installs
 

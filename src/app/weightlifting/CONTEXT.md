@@ -74,6 +74,13 @@ references and conversion tests, or explicit zone metadata from the app.
   Biceps, Cardio, Chest, Legs, Olympic, Shoulders, Triceps, Other), each
   with a fixed color used everywhere both app and site color exercises.
 
+## Rejected directions
+
+Chappy turned these down on 2026-08-26: annotation markers on the charts ("I
+don't want stupid markers"), pipeline details such as S3 in page copy, and
+self-deprecating framing ("don't sound so weak"). This page uses sans type, and
+its analysis is by weight, not reps.
+
 ## Bodyweight-conditioned strength
 
 Each exercise detail's Show More panel includes Strength at Bodyweight, which

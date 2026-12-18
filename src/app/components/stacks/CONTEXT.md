@@ -617,6 +617,11 @@ materials, and frame updates stay the same. The meadow placement test checks
 root coverage inside both former gaps at Safety density; the frustum script
 checks the exterior edges and camera views separately.
 
+The meadow is never removed for performance (Chappy, 2026-12-08: "we should
+be able to do it well enough in terms of performance that we never have to get
+rid of the grass"). The survival tier thins it to its lowest rung, with insects
+off, instead of unmounting it.
+
 ## Development layout editor
 
 Free roam is how the owner reaches props, and it never captures the mouse:

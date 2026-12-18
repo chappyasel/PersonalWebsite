@@ -444,6 +444,17 @@ the completed state until the visitor finds the new entry.
     - First hint: Fill every other page of this journal.
     - Notes:
 
+## Adding a stamp
+
+A new stamp touches all of these: `fieldNotes/catalog.ts` (the artwork union
+and the entry), the rarity counts in `catalog.test.ts`, the event and reducer in
+`progress.ts` plus a `progress.test.ts` row, `FieldNotesChrome.tsx`
+(`STAMP_DESIGNS` with a unique recipe, `STAMP_LETTERING`,
+`STAMP_ICON_TREATMENTS`), the `toHaveLength` pins and `echo: true` count in
+`FieldNotesChrome.presentation.test.ts`, `FieldNoteArtwork.tsx` (`ARTWORK`,
+`ACCENT_ARTWORK`), and this catalog. Keep each `STAMP_DESIGNS` entry on one
+line: the test reads it with a line-anchored regex.
+
 ## Open editorial questions
 
 - Is `Clear View` worth keeping despite being limited to keyboard-capable
