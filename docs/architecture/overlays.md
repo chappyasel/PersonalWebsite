@@ -71,6 +71,12 @@ returns below the image. Covered viewers yield to the top overlay.
 - All backdrops over the live or illustrated room share a 16% tint, including
   mobile Field Notes. Standalone pages retain their reading and media backdrop
   colors. Blur stays with each viewer; reading panels still avoid it.
+- Phones get the full page, never a sheet. Below 640px wide or 500px tall
+  (`FULL_PAGE_QUERY` in `src/components/modal-sheet/sheetRoute.ts`) every sheet
+  launcher and every book-modal opener does a full document load, and
+  `launchers.presentation.test.ts` pins the set. Screen size alone decides. New
+  launchers go through `SheetLink` or `openSheetRoute`. When Chappy reports
+  "the modal", he means every card-over-page surface (2026-09-08).
 
 ## Presentation families
 

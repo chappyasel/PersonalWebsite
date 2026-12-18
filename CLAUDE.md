@@ -23,7 +23,7 @@ pnpm verify           # Code gate: types, lint, unit suite, meadow check
 pnpm verify:artifacts # Artifact gate: committed generated files still fresh
 pnpm dev              # Start development server (http://localhost:3000)
 pnpm build            # Build the application for production
-pnpm fix              # Run ESLint with auto-fix (includes Prettier formatting)
+pnpm fix              # Run ESLint with auto-fix (no Prettier: format only the lines you change)
 pnpm lint             # Run ESLint
 pnpm typecheck        # next typegen, then tsc --noEmit
 pnpm typegen          # Write next-env.d.ts and .next/types without a build
@@ -175,7 +175,8 @@ Schema changes workflow:
   migrations or imports, or writes to an outside service. Otherwise it is
   on-screen.
 - Work lands as a squash-merged PR. Merging to `main` deploys production
-  through Vercel, so merge only when the owner says to, even during Phase 2.
+  through Vercel; a finished PR merges by default once its checks pass and its
+  findings are answered (owner, 2026-12-09), as AGENTS.md "Reviews and merging" says.
 - UI checks run on the worker Mac and are shown to the owner on a ParaDev page.
 
 ## Development Philosophy
