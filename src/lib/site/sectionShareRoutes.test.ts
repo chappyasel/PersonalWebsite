@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { sectionPreviewIds } from "./sectionPreviews.server";
 import type { SectionSharePage } from "./sectionShare";
+import { requireSharedSection } from "./sectionShareRoute";
 
 vi.mock("server-only", () => ({}));
 
@@ -45,6 +46,7 @@ describe("section share routes", () => {
       });
       const share = source(`src/app/${page}/share/[section]/page.tsx`);
       expect(share).toContain(`sectionMetadata("${page}", params, parent)`);
+      expect(share).toContain(`await requireSharedSection("${page}", params);`);
       expect(share).toMatch(/generateStaticParams\(\) \{\n {2}return \[\];/);
     },
   );
@@ -59,4 +61,23 @@ describe("section share routes", () => {
     expect(ids.filter((id) => !value.test(id))).toEqual([]);
     expect(value.test("a/b")).toBe(false);
   });
+
+  // An unknown id must not render and cache a whole copy of the document.
+  it.each(PAGES)(
+    "redirects an unknown %s id to the plain page",
+    async (page) => {
+      const [known] = sectionPreviewIds(page);
+      await expect(
+        requireSharedSection(page, Promise.resolve({ section: known! })),
+      ).resolves.toBeUndefined();
+      await expect(
+        requireSharedSection(
+          page,
+          Promise.resolve({ section: "not-a-heading" }),
+        ),
+      ).rejects.toMatchObject({
+        digest: expect.stringContaining(`;/${page};`) as string,
+      });
+    },
+  );
 });
