@@ -1,17 +1,12 @@
 import rawData from "../../../public/data/systems.json";
-import type { ResolvingMetadata } from "next";
 import React from "react";
 
+import { systemsToc } from "./lib/outline";
 import { lookupInlineBooks } from "~/lib/books/inlineLookup";
 import { loadSitePageCards } from "~/lib/site/pageCards";
-import {
-  type SectionSearchParams,
-  sectionMetadata,
-} from "~/lib/site/sectionMetadata";
 
 import SystemsHero from "./components/SystemsHero";
 import SystemsSection from "./components/SystemsSection";
-import { systemsToc } from "./lib/outline";
 import { DaylightTOCSidebar } from "~/components/daylight/DaylightTOC";
 import SkyFooter from "~/components/daylight/SkyFooter";
 import { DocumentGallery } from "~/components/images/DocumentGallery";
@@ -21,12 +16,11 @@ import type { SystemsData } from "./types";
 
 const data = rawData as unknown as SystemsData;
 
-export function generateMetadata(
-  { searchParams }: { searchParams: SectionSearchParams },
-  parent: ResolvingMetadata,
-) {
-  return sectionMetadata("systems", searchParams, parent);
-}
+// Static, refreshed daily like the homepage. A shared section link
+// (/systems?section=<id>) is rewritten to share/[section] in next.config.js,
+// so its preview card never makes this page read searchParams, which
+// would render it on every request.
+export const revalidate = 86400;
 
 export default async function SystemsPage() {
   // The page is static JSON. The library only decorates its book links (the

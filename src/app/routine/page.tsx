@@ -1,12 +1,7 @@
 import rawData from "../../../public/data/routine.json";
-import type { ResolvingMetadata } from "next";
 
 import { lookupInlineBooks } from "~/lib/books/inlineLookup";
 import { loadSitePageCards } from "~/lib/site/pageCards";
-import {
-  type SectionSearchParams,
-  sectionMetadata,
-} from "~/lib/site/sectionMetadata";
 
 import RoutineHero from "./components/RoutineHero";
 import RoutineSection from "./components/RoutineSection";
@@ -18,17 +13,22 @@ import { HashScrollSpacer } from "~/components/daylight/hashTarget";
 import { DocumentGallery } from "~/components/images/DocumentGallery";
 import { SitePageCardsProvider } from "~/components/site/SitePageCards";
 
-import { WHY_EARLY, RANTS_START_FOLDED, SUPP_STACKS, otherRants, routineToc } from "./outline";
+import {
+  RANTS_START_FOLDED,
+  SUPP_STACKS,
+  WHY_EARLY,
+  otherRants,
+  routineToc,
+} from "./outline";
 import type { RoutineData } from "./types";
 
 const data = rawData as unknown as RoutineData;
 
-export function generateMetadata(
-  { searchParams }: { searchParams: SectionSearchParams },
-  parent: ResolvingMetadata,
-) {
-  return sectionMetadata("routine", searchParams, parent);
-}
+// Static, refreshed daily like the homepage. A shared section link
+// (/routine?section=<id>) is rewritten to share/[section] in next.config.js,
+// so its preview card never makes this page read searchParams, which
+// would render it on every request.
+export const revalidate = 86400;
 
 export default async function RoutinePage() {
   // The page is static JSON. The library only decorates its book links, and
