@@ -2,10 +2,16 @@ import * as THREE from "three";
 
 import { ABOUT_LANDMARK_NODE_PREFIX as landmark } from "./aboutBootComposition";
 import { type GlassFrame } from "./coordinationHandoff";
-import { waterFragment } from "./coordinationTideWater";
+import {
+  SHELF_RELEASE as release,
+  waterFragment,
+} from "./coordinationTideWater";
 
 const ease = THREE.MathUtils.smoothstep;
 const targetX = 0.21;
+// Half the acceleration, in viewport heights per squared shader second
+// at the shelf's depth. The shader clock already applies slow motion.
+const halfGravity = 1.55;
 // The framed CR renderer starts showing its globe at 2.95 seconds.
 // Settle on its waterline before either silhouette can show through.
 const afloat = 2.95;
@@ -27,8 +33,8 @@ export function globePose(
   width: number,
   height: number,
   horizon: number,
+  fallFactor = halfGravity,
 ) {
-  const release = 1.54;
   if (t <= release) return { x: origin.x, y: origin.y, scale: 1, turn: 0 };
   const finalRadius =
     Math.min(0.063 * width, THREE.MathUtils.clamp(0.037 * height, 18, 36)) /
@@ -38,7 +44,8 @@ export function globePose(
     THREE.MathUtils.lerp(radius, finalRadius, rollAt(time));
   const floatingY = (time: number) =>
     waterline(time, horizon) - radiusAt(time) * 0.46;
-  const fallingY = (time: number) => origin.y + 1.55 * (time - release) ** 2;
+  const fallingY = (time: number) =>
+    origin.y + fallFactor * (time - release) ** 2;
 
   const roll = rollAt(t);
   const r = radiusAt(t);
@@ -117,7 +124,7 @@ void main(){
   gl_FragColor=vec4(ink*(gl_FrontFacing?1.:.63),1.);
 }`;
 
-function makeShelf(
+export function makeShelf(
   scene: THREE.Scene,
   eye: THREE.Camera,
   plate: THREE.Texture,
@@ -136,6 +143,14 @@ function makeShelf(
   const wood = base?.children.find((o) =>
     o.name.startsWith("shelf-structure:"),
   );
+  // Drift is a screen offset. Use one reference depth so the front and
+  // back of the shelf drop the same distance in camera space.
+  const reference = wood ?? mark;
+  const depth = reference
+    ? -reference
+        .getWorldPosition(new THREE.Vector3())
+        .applyMatrix4(eye.matrixWorldInverse).z
+    : 0;
   const add = (id: string, mesh: THREE.Mesh) => {
     if (!bodies.has(id)) bodies.set(id, []);
     bodies.get(id)!.push(mesh);
@@ -205,17 +220,7 @@ function makeShelf(
     // The mark is waiting just left of centre. Let the frame fall on its
     // other side, even if the camera started a little to the right.
     const direction = name === "portrait" || origin.x >= 0.5 ? 1 : -1;
-    const start = board
-      ? 0.89
-      : ball
-        ? 1.54
-        : name === "portrait"
-          ? 1.89
-          : name === "stand"
-            ? 1.48
-            : origin.y > 0.45
-              ? 1.08 + 0.31 * origin.x
-              : 1.47 + 0.26 * origin.x;
+    const fallFactor = halfGravity * (depth > 0 ? depth / -pivot.z : 1);
     const uniforms = {
       plate: { value: plate },
       mapping,
@@ -264,19 +269,17 @@ function makeShelf(
     const rotation = new THREE.Matrix4(),
       angles = new THREE.Euler();
     updates.push((t, w, h, horizon) => {
-      const dt = Math.max(0, t - start);
+      const dt = Math.max(0, t - release);
       const lean = ease(dt, 0, board ? 0.98 : 1.09);
-      let dx =
-        direction *
-        (name === "portrait"
-          ? 0.18 * ease(dt, 0, 0.72)
-          : lean * (board ? 0.025 : 0.112));
-      let dy = dt * dt * (board ? 1.08 : 1.55);
+      // Carry the portrait sideways with its neighbours so it cannot
+      // overtake the smaller frames while they fall together.
+      let dx = direction * lean * (board ? 0.025 : 0.112);
+      let dy = fallFactor * dt * dt;
       let turn = board
         ? -0.16 * lean
         : -direction * lean * (name === "portrait" ? 0.72 : 1.3);
       if (ball) {
-        const pose = globePose(t, origin, radius, w, h, horizon);
+        const pose = globePose(t, origin, radius, w, h, horizon, fallFactor);
         dx = pose.x - origin.x;
         dy = pose.y - origin.y;
         uniforms.size.value = pose.scale;

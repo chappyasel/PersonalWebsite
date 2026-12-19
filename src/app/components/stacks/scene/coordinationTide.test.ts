@@ -1,4 +1,13 @@
-import { Vector2 } from "three";
+import {
+  BoxGeometry,
+  Group,
+  Mesh,
+  PerspectiveCamera,
+  Scene,
+  ShaderMaterial,
+  Texture,
+  Vector2,
+} from "three";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,7 +16,7 @@ import {
   TIDE_MS_PER_SECOND,
   tideHour,
 } from "./coordinationHandoff";
-import { globePose, waterline } from "./coordinationTide";
+import { globePose, makeShelf, waterline } from "./coordinationTide";
 
 describe("the shelf's last floating object", () => {
   it.each([
@@ -71,3 +80,55 @@ it.each([100, 500])(
     expect(clock.elapsedMs).toBe(SEA_CROSSING_MS);
   },
 );
+
+it("drops both rows, the portrait, and the globe with their support", () => {
+  const room = new Scene();
+  const camera = new PerspectiveCamera(90, 1, 0.1, 100);
+  camera.position.z = 5;
+  camera.updateMatrixWorld();
+  const add = (name: string, y: number, z = 0) => {
+    const group = new Group();
+    group.name =
+      name === "wood" ? "shelf-structure:0" : "stacks-about-landmark:" + name;
+    const mesh = new Mesh(new BoxGeometry(0.4, 0.4, 0.1));
+    if (name === "globe") mesh.name = "stacks-spin";
+    mesh.position.set(0, y, z);
+    group.add(mesh);
+    room.add(group);
+    return mesh.geometry;
+  };
+  add("coordination-globe", 0);
+  const board = add("wood", 0);
+  const items = [
+    add("portrait", 2),
+    add("reading-stack", -1),
+    add("globe", 2),
+    add("family-frame", 2, -0.25),
+    add("desk-lamp", -0.9, 0.25),
+  ];
+  room.updateMatrixWorld();
+  const props = makeShelf(room, camera, new Texture());
+  const fall = (geometry: BoxGeometry) => {
+    const piece = props.shelf.children.find(
+      (child) => child instanceof Mesh && child.geometry === geometry,
+    ) as Mesh<BoxGeometry, ShaderMaterial>;
+    const drift = piece.material.uniforms.drift!.value as Vector2;
+    // Undo the perspective division used to place the mesh in the shader.
+    const depth = 5 - piece.matrix.elements[14];
+    return 2 * depth * drift.y;
+  };
+  try {
+    let last = 0;
+    for (const t of [1.05, 1.35, 1.54, 1.59, 1.64, 1.69]) {
+      props.update(t, 1000, 1000, 0.5);
+      const distance = fall(board);
+      for (const item of items) expect(fall(item)).toBeCloseTo(distance, 6);
+      if (t > 1.54) expect(distance).toBeGreaterThan(last);
+      last = distance;
+    }
+    props.update(1.74, 1000, 1000, 0.5);
+    expect(fall(board)).toBeCloseTo(4 * 1.55 * 0.1 ** 2 * 10, 6);
+  } finally {
+    props.dispose();
+  }
+});

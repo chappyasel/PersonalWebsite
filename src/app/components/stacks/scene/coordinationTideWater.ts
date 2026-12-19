@@ -1,3 +1,6 @@
+// Clear the frozen room before the real pieces leave their resting places.
+export const SHELF_RELEASE = 1.54;
+
 // The water itself is CR's live canvas underneath. This pass only paints
 // what remains of the room. Return premultiplied colour to the compositor.
 export const waterFragment = /* glsl */ `
@@ -43,7 +46,7 @@ void main(){
   float ground=smoothstep(.37,.61,p.y-.08*wind-.027*ripple);
   float wet=mix(sky,pool,ground);
   // The last far corners of very wide and portrait windows clear too.
-  float land=(1.-wet)*(1.-smoothstep(1.16,1.78,time));
+  float land=(1.-wet)*(1.-smoothstep(1.16,${SHELF_RELEASE},time));
   vec4 color=vec4(meadow*land,land);
   float foam=ridge*ground*(.12+.36*pow(max(.0,wind+ripple+.12),2.)+.17*pow(max(0.,cos(d*82.+3.*ripple)),9.));
   float line=water+.009*wind+.006*sin(30.*q.x-4.*time)+.008*ripple;
