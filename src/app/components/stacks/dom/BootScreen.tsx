@@ -70,6 +70,7 @@ import {
   COORDINATION_STEM_HEIGHT,
   COORDINATION_STEM_TOP_RADIUS,
 } from "../scene/coordinationGlobeGeometry";
+import { GLASS_DIAMETER } from "../scene/coordinationHandoff";
 import {
   COORDINATION_CORE_RADIUS,
   coordinationNodePosition,
@@ -145,6 +146,7 @@ const BOOT_COORDINATION_POINTS = BOOT_COORDINATION_NETWORK.nodes.map((node) =>
 );
 /** Transcendental math can differ in its last bits across JS engines. React
  * hydration needs the server and client SVG attribute strings to match. */
+const readGlass = () => coordinationCrossing.getSnapshot().glass;
 const readDustOrb = () => coordinationCrossing.getSnapshot().dustOrb;
 
 function bootSvgNumber(value: number): string {
@@ -893,9 +895,35 @@ function CoordinationGlobeGlyph({
     readDustOrb,
     readDustOrb,
   );
+  const glass = useSyncExternalStore(
+    coordinationCrossing.subscribe,
+    readGlass,
+    readGlass,
+  );
   const sceneScale =
     height / (COORDINATION_GLOBE_PROFILE_HEIGHT * SCENE_TO_BOOT_SVG);
   const pixels = SCENE_TO_BOOT_SVG * sceneScale;
+  if (glass) {
+    const size = GLASS_DIAMETER * pixels;
+    return (
+      <g data-boot-coordination-glass="">
+        <ellipse
+          rx={size * 0.34}
+          ry={size * 0.034}
+          cy={-size * 0.022}
+          fill="#ffbc72"
+          opacity={0.36}
+        />
+        <image
+          href="/images/stacks/coordination/mark.svg"
+          x={-size / 2}
+          y={-COORDINATION_CORE_CENTER_Y * pixels - size / 2}
+          width={size}
+          height={size}
+        />
+      </g>
+    );
+  }
   const plinthPixels = pixels * COORDINATION_PLINTH_SCALE;
   const neckPixels = pixels * COORDINATION_NECK_SCALE;
   const baseBottomRadius = COORDINATION_BASE_BOTTOM_RADIUS * plinthPixels;

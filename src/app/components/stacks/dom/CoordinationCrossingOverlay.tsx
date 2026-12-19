@@ -9,9 +9,12 @@ import {
   CROSSING_TIMELINE as T,
   coordinationCrossing,
 } from "../scene/coordinationCrossing";
-import { CoordinationBlinkerPlate } from "./CoordinationBlinkerPlate";
+import { SEA_CROSSING_MS } from "../scene/coordinationHandoff";
 import { useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+
+import { CoordinationBlinkerPlate } from "./CoordinationBlinkerPlate";
+import { GlassCrossing } from "./GlassCrossing";
 
 const rgb = (color: readonly number[]) => color.join(" ");
 
@@ -28,7 +31,12 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         }
         rest = window.setTimeout(coordinationCrossing.finish, T.previewRest);
       },
-      Math.max(0, run.startedAt + T.hold - performance.now()),
+      Math.max(
+        0,
+        run.startedAt +
+          (run.glass ? SEA_CROSSING_MS : T.hold) -
+          performance.now(),
+      ),
     );
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) coordinationCrossing.finish();
@@ -101,16 +109,22 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
             0 0 1.5em rgb(${accent} / 0.22);
         }
       `}</style>
-      <div className="coordination-crossing-stage">
-        <div className="coordination-crossing-mark">
-          <span
-            id={CROSSING_BLOCK_ID}
-            className="coordination-crossing-block"
-          />
-        </div>
-      </div>
-      {/* Over the stage, which covers the room's plate as it fades in. */}
-      <CoordinationBlinkerPlate theme={run.theme} />
+      {run.glass ? (
+        <GlassCrossing frame={run.glass} />
+      ) : (
+        <>
+          <div className="coordination-crossing-stage">
+            <div className="coordination-crossing-mark">
+              <span
+                id={CROSSING_BLOCK_ID}
+                className="coordination-crossing-block"
+              />
+            </div>
+          </div>
+          {/* Over the stage, which covers the room's plate as it fades in. */}
+          <CoordinationBlinkerPlate theme={run.theme} />
+        </>
+      )}
     </div>,
     document.body,
   );

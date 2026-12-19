@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-268 -268 536 536">
+<mask id="gaps" maskUnits="userSpaceOnUse" x="-512" y="-512" width="1024" height="1024"><rect x="-512" y="-512" width="1024" height="1024" fill="#fff"/><circle cx="157" cy="-157" r="148" fill="#000"/><circle cx="-157" cy="157" r="148" fill="#000"/></mask>
+<g fill="none" stroke-width="74"><circle r="222" stroke="#fff" stroke-opacity="0.55" mask="url(#gaps)"/><circle cx="-157" cy="157" r="74" stroke="#fff"/><circle cx="157" cy="-157" r="74" stroke="#ff9e47"/></g>
+</svg>

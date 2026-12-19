@@ -2381,17 +2381,39 @@ const descriptors: readonly MutableDescriptor[] = Object.freeze([
       ),
   }),
   booleanDescriptor({
+    id: "render.coordination-glass",
+    panel: "render",
+    group: "render.scene-effects",
+    label: "Coordination glass",
+    help: "Show the CR mark with refraction and an ocean preview. Off restores the globe and its original crossing.",
+    defaultValue: true,
+    experimental: false,
+    productionCost: {
+      activeValues: [true],
+      enabled:
+        "A cropped framebuffer copy behind the glass, two light cards and one still of the sea.",
+      offPath: {
+        renderTargetAllocations: 0,
+        textureSamples: 0,
+        perFrameWork: false,
+      },
+    },
+    store: coordinationCrossing,
+    read: () => coordinationCrossing.getSnapshot().glass,
+    update: (value) => coordinationCrossing.setGlass(Boolean(value)),
+  }),
+  booleanDescriptor({
     id: "render.coordination-crossing",
     panel: "render",
     group: "render.scene-effects",
     label: "Coordination crossing",
-    help: "Clicking the orb fades the grass and city, turns the props to wireframe, brings in coordination.inc's blinker with bloom, then breaks the room into its dot grid.",
+    help: "Carry the mark from the shelf into the sky on coordination.inc.",
     defaultValue: CROSSING_DEFAULT_ON,
     experimental: false,
     productionCost: {
       activeValues: [true],
       enabled:
-        "For 8 s after the click: two extra scene draws, one frame copy, and a full-screen composite.",
+        "A full-screen still and the mark for the crossing. The diagnostic globe uses the original wireframe pass.",
       offPath: {
         renderTargetAllocations: 0,
         textureSamples: 0,
