@@ -19,8 +19,8 @@ export function GlassCrossing({
     // An iframe load event can also mean the browser drew an error page.
     const reveal = (event: MessageEvent) => {
       const frame = sea.current;
+      if (!frame?.contentWindow) return;
       if (
-        frame &&
         event.source === frame.contentWindow &&
         event.origin === new URL(COORDINATION_HREF).origin &&
         event.data === "cr:sea-ready"
