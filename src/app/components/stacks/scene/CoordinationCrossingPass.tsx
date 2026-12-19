@@ -402,6 +402,7 @@ function ActiveTide({ run }: { run: CrossingRun }) {
     }
     try {
       pass.current ??= createTide(gl, scene, camera, run.glass);
+      clock.globe = pass.current.globe;
       pass.current.draw(clock.step(performance.now()));
       if (!host.current.dataset.drawing) {
         host.current.dataset.drawing = "true";

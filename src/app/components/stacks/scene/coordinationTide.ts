@@ -8,7 +8,6 @@ import {
 } from "./coordinationTideWater";
 
 const ease = THREE.MathUtils.smoothstep;
-const targetX = 0.21;
 // Half the acceleration, in viewport heights per squared shader second
 // at the globe's depth. The shader clock already applies slow motion.
 const halfGravity = 1.55;
@@ -16,14 +15,19 @@ const halfGravity = 1.55;
 // Settle on its waterline before either silhouette can show through.
 const afloat = 2.95;
 
-// Coordinates here and in the compositing shader are viewport fractions,
-// with positive y pointing down. CR's waterline is 5.7% below its horizon.
+// Keep the contact point two fifths of the way down the visible sea.
+// CR samples its swell at the same depth, including on short screens.
 export function waterline(t: number, horizon: number) {
-  return (
-    0.76 -
-    0.065 * ease(t, 0.56, 2.2) -
-    (0.695 - horizon - 0.057) * ease(t, 2.08, afloat)
-  );
+  const surface = horizon + 0.4 * (1 - horizon);
+  return surface + 0.06 * (1 - ease(t, 0.56, 2.2));
+}
+
+// Preserve the projected footprint. Only pull an offscreen globe in
+// far enough to let the waves rock it without clipping the edges.
+function landing(x: number, radius: number, aspect: number) {
+  const r = Math.min(radius, 0.16, 0.18 * aspect);
+  const edge = (1.25 * r) / aspect;
+  return { x: THREE.MathUtils.clamp(x, edge, 1 - edge), radius: r };
 }
 
 export function globePose(
@@ -35,12 +39,10 @@ export function globePose(
   horizon: number,
 ) {
   if (t <= release) return { x: origin.x, y: origin.y, scale: 1, turn: 0 };
-  const finalRadius =
-    Math.min(0.063 * width, THREE.MathUtils.clamp(0.037 * height, 18, 36)) /
-    height;
+  const spot = landing(origin.x, radius, width / height);
   const rollAt = (time: number) => ease(time, 1.64, afloat);
   const radiusAt = (time: number) =>
-    THREE.MathUtils.lerp(radius, finalRadius, rollAt(time));
+    THREE.MathUtils.lerp(radius, spot.radius, rollAt(time));
   const floatingY = (time: number) =>
     waterline(time, horizon) - radiusAt(time) * 0.46;
   const fallingY = (time: number) =>
@@ -58,8 +60,8 @@ export function globePose(
       ease(t, release, release + 0.42),
     );
   } else if (y >= floatingY(t)) {
-    // Find contact with the rising surface while the globe recedes. Solve
-    // from elapsed time so a dropped frame doesn't delay the first bounce.
+    // Solve for contact from elapsed time so a dropped frame doesn't
+    // delay the first bounce.
     let low = release,
       high = t;
     for (let i = 0; i < 15; i++) {
@@ -71,10 +73,10 @@ export function globePose(
     y = floatingY(t) + Math.sin(12 * age) * Math.exp(-3.9 * age) * r * 1.15;
   }
   return {
-    x: THREE.MathUtils.lerp(origin.x, targetX, roll),
+    x: THREE.MathUtils.lerp(origin.x, spot.x, roll),
     y,
     scale: r / Math.max(radius, 0.0001),
-    turn: roll * 1.04,
+    turn: roll * 0.3,
   };
 }
 
@@ -189,6 +191,7 @@ export function makeShelf(
   // Keep the globe's screen trajectory fixed for the CR handoff. All
   // pieces use its depth once the loop has collected the whole shelf.
   // Fall back to the boards when the globe hasn't loaded.
+  let globe: string | undefined;
   let referenceDepth: number | undefined;
   let drops = 0;
   for (const [name, meshes] of bodies) {
@@ -216,8 +219,13 @@ export function makeShelf(
     // other side, even if the camera started a little to the right.
     const direction = name === "portrait" || origin.x >= 0.5 ? 1 : -1;
     const depth = -pivot.z;
-    if (ball) referenceDepth = depth;
-    else if (board) referenceDepth ??= depth;
+    if (ball) {
+      referenceDepth = depth;
+      const projection = eye.projectionMatrix.elements;
+      const spot = landing(origin.x, radius, projection[5] / projection[0]);
+      // Only the two rounded viewport fractions cross to CR.
+      globe = Math.round(spot.x * 1000) + "-" + Math.round(spot.radius * 1000);
+    } else if (board) referenceDepth ??= depth;
     const uniforms = {
       plate: { value: plate },
       mapping,
@@ -299,6 +307,7 @@ export function makeShelf(
   }
   return {
     shelf,
+    globe,
     impacts,
     captureOwners(gl: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget) {
       if (!mapping.value) return;
@@ -374,6 +383,7 @@ export function createTide(
   const lens = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const clear = new THREE.Color();
   return {
+    globe: props.globe,
     draw(t: number) {
       const w = window.innerWidth,
         h = window.innerHeight;

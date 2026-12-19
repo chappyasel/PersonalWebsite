@@ -6,10 +6,14 @@ export const SEA_CROSSING_MS = 8400;
 // as the original shader. The last second lets the mark settle over CR.
 export const TIDE_MS_PER_SECOND = 2000;
 
+const globeHandoff = 2.95;
+
 export class SeaPlayback {
   elapsedMs = 0;
   lastFrameAt: number | null = null;
   fallback = false;
+  globe: string | undefined;
+  seaReady = false;
   private previousGap = 0;
 
   // Starting the renderer or resuming a background tab can cost seconds.
@@ -24,12 +28,15 @@ export class SeaPlayback {
       this.elapsedMs = Math.min(SEA_CROSSING_MS, this.elapsedMs + delta);
     }
     this.lastFrameAt = now;
-    return this.elapsedMs / TIDE_MS_PER_SECOND;
+    const time = this.elapsedMs / TIDE_MS_PER_SECOND;
+    // The still now has empty water. Hold the floating mesh until the
+    // live sea can take it, without delaying the logo or navigation.
+    return this.globe && !this.seaReady ? Math.min(globeHandoff, time) : time;
   }
 
   // Hand the globe to the sea only once it has reached the waterline.
   get afloat() {
-    const start = 2.95 * TIDE_MS_PER_SECOND;
+    const start = globeHandoff * TIDE_MS_PER_SECOND;
     const duration = 0.65 * TIDE_MS_PER_SECOND;
     const t = Math.min(1, Math.max(0, (this.elapsedMs - start) / duration));
     return t * t * (3 - 2 * t);
@@ -60,7 +67,6 @@ export function glassStart(
   return { ...origin, image: seaImage(hour) };
 }
 
-// Only a UTC hour travels between sites. CR counts the water and cloud
-// motion from this same hour even if the next document opens at midnight.
+// Both seas count waves and clouds from this UTC hour, even across midnight.
 export const tideHour = (startedAt: number) =>
   new Date(performance.timeOrigin + startedAt).getUTCHours();

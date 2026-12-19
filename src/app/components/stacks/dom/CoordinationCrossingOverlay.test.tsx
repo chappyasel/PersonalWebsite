@@ -61,6 +61,7 @@ it("holds the sea globe until the shelf lands and exits only on the last frame",
     "#cr-underlay iframe",
   )!;
   const clock = coordinationCrossing.getSnapshot().run!.playback!;
+  clock.globe = "305-66";
   const send = vi.spyOn(frame.contentWindow!, "postMessage");
   frame.dataset.ready = "true";
   const draw = (ms: number) => {
@@ -74,17 +75,17 @@ it("holds the sea globe until the shelf lands and exits only on the last frame",
   draw(5900);
   expect(send).toHaveBeenCalledTimes(1);
   expect(send).toHaveBeenLastCalledWith(
-    { type: "cr:float", amount: 0 },
+    { type: "cr:float", globe: "305-66", amount: 0 },
     "https://coordination.inc",
   );
   draw(650);
   expect(send).toHaveBeenLastCalledWith(
-    { type: "cr:float", amount: 0.5 },
+    { type: "cr:float", globe: "305-66", amount: 0.5 },
     "https://coordination.inc",
   );
   draw(650);
   expect(send).toHaveBeenLastCalledWith(
-    { type: "cr:float", amount: 1 },
+    { type: "cr:float", globe: "305-66", amount: 1 },
     "https://coordination.inc",
   );
   expect(frame.isConnected).toBe(true);

@@ -37,6 +37,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         const destination = new URL(COORDINATION_ARRIVAL_HREF);
         if (run.glass)
           destination.searchParams.set("tide", String(tideHour(run.startedAt)));
+        if (clock?.globe) destination.searchParams.set("globe", clock.globe);
         window.location.assign(destination.href);
         return;
       }
@@ -76,9 +77,10 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         last = clock.lastFrameAt;
         node?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
         if (sea?.dataset.ready && sent !== clock.afloat) {
+          clock.seaReady = true;
           sent = clock.afloat;
           sea.contentWindow?.postMessage(
-            { type: "cr:float", amount: sent },
+            { type: "cr:float", amount: sent, globe: clock.globe },
             origin,
           );
         }

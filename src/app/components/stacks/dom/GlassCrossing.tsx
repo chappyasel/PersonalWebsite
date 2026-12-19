@@ -52,7 +52,7 @@ export function GlassCrossing({
       .cr-water iframe { opacity:0 }
       .cr-water iframe[data-ready] { opacity:1 }
       .cr-water {
-        background:var(--sea) 21% 55.7% / cover no-repeat,var(--preview) 21% 55.7% / cover no-repeat,#152747;
+        background:var(--sea) center / cover no-repeat,var(--preview) center / cover no-repeat,#152747;
       }
       .cr-backup{animation:cr-fallback var(--flight) ease both}
       body:has(#cr-underlay[data-drawing]) .cr-backup{display:none}
