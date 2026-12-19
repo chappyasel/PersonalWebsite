@@ -76,7 +76,10 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
           if (!document.hidden) clock.step(now);
         }
         last = clock.lastFrameAt;
-        node?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
+        // Sample every display frame, even between slower water draws.
+        // A paused CSS timeline cannot run ahead during a long browser task.
+        if (!document.hidden)
+          node?.style.setProperty("--cr-at", -clock.timeAt(now) + "ms");
         if (!underlay?.dataset.drawing)
           underlay?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
         if (sea?.dataset.ready) clock.seaReady();

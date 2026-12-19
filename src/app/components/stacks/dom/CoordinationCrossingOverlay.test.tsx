@@ -49,6 +49,53 @@ it("has a local first frame even when the large sea image is missing", () => {
   );
 });
 
+it("lets the mark make one full turn without stopping its climb to spin", () => {
+  const css = document.querySelector(".cr-crossing style")!.textContent!;
+  const motion = css.split("@keyframes cr-lift{")[1]!.split("@media")[0]!;
+  expect(motion).toContain("var(--start-y)");
+  expect(motion.match(/translateY\(/g)).toHaveLength(2);
+  expect(motion).not.toMatch(/\b(top|left|width):/);
+  expect(motion).toContain("rotate(360deg)");
+});
+
+it("interpolates the mark between draws without advancing the water", () => {
+  const clock = coordinationCrossing.getSnapshot().run!.playback!;
+  const stage = document.querySelector(".cr-crossing")!.parentElement!;
+  const markTime = () => -parseFloat(stage.style.getPropertyValue("--cr-at"));
+  advance(100);
+  expect(markTime()).toBeCloseTo(0);
+  clock.step(performance.now());
+  advance(32);
+  const between = markTime();
+  expect(between).toBeGreaterThan(0);
+  expect(between).toBeLessThanOrEqual(32);
+  expect(clock.elapsedMs).toBe(0);
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  try {
+    advance(200);
+    expect(markTime()).toBe(between);
+  } finally {
+    hidden.mockRestore();
+  }
+  advance(100);
+  expect(markTime()).toBe(50);
+  clock.step(performance.now());
+  expect(clock.elapsedMs).toBe(50);
+  advance(32);
+  expect(markTime()).toBeGreaterThan(50);
+});
+
+it("holds the turn through a long task and resumes without skipping the splash", () => {
+  const clock = coordinationCrossing.getSnapshot().run!.playback!;
+  clock.step(0);
+  clock.step(16);
+  expect(clock.timeAt(32)).toBe(32);
+  expect(clock.timeAt(4016)).toBe(66);
+  clock.step(4016);
+  expect(clock.elapsedMs).toBe(66);
+  expect(clock.timeAt(4032)).toBe(82);
+});
+
 it("lets the local sea finish if the WebGL canvas never draws", () => {
   advance(SEA_CROSSING_MS);
   expect(coordinationCrossing.getSnapshot().run?.playback?.fallback).toBe(true);
