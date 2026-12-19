@@ -70,7 +70,9 @@ export function globePose(
       else high = mid;
     }
     const age = t - high;
-    y = floatingY(t) + Math.sin(12 * age) * Math.exp(-3.9 * age) * r * 1.15;
+    // Settle the impact bounce before CR takes over with the live swell.
+    const bounce = Math.sin(12 * age) * Math.exp(-3.9 * age) * r * 1.15;
+    y = floatingY(t) + bounce * (1 - ease(t, afloat - 0.4, afloat));
   }
   return {
     x: THREE.MathUtils.lerp(origin.x, spot.x, roll),
