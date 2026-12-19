@@ -730,7 +730,15 @@ describe("Homepage entrance", () => {
     }
   });
 
+  it("puts the glass mark in the illustrated room before WebGL starts", () => {
+    const markup = renderBoot();
+    expect(markup).toContain("/images/stacks/coordination/mark.svg");
+    expect(markup).not.toContain("stacks-boot-coordination-blinker-block");
+  });
+
   it("projects the complete live Coordination network into the boot orb", () => {
+    coordinationCrossing.setGlass(false);
+    onTestFinished(() => coordinationCrossing.setGlass(true));
     coordinationCrossing.setDustOrb(false);
     onTestFinished(() => coordinationCrossing.setDustOrb(true));
     const markup = renderBoot();
@@ -761,6 +769,8 @@ describe("Homepage entrance", () => {
   });
 
   it("draws the dust orb's flat twin in place of the network", () => {
+    coordinationCrossing.setGlass(false);
+    onTestFinished(() => coordinationCrossing.setGlass(true));
     const markup = renderBoot();
     expect(markup).not.toContain("stacks-boot-coordination-network");
     expect(markup).not.toContain("stacks-boot-coordination-node");
@@ -777,6 +787,8 @@ describe("Homepage entrance", () => {
   });
 
   it("embeds the full stem top in solid square pixels in every dither frame", () => {
+    coordinationCrossing.setGlass(false);
+    onTestFinished(() => coordinationCrossing.setGlass(true));
     const markup = renderBoot();
     const stem = /class="stacks-boot-coordination-stem" points="([^"]+)"/.exec(
       markup,
@@ -822,6 +834,8 @@ describe("Homepage entrance", () => {
   });
 
   it("serializes Coordination network geometry at a canonical precision", () => {
+    coordinationCrossing.setGlass(false);
+    onTestFinished(() => coordinationCrossing.setGlass(true));
     coordinationCrossing.setDustOrb(false);
     onTestFinished(() => coordinationCrossing.setDustOrb(true));
     const markup = renderBoot();

@@ -76,7 +76,7 @@ export function illustrationLabel(
           id,
           title: "Coordination Research",
           href: "https://coordination.inc/",
-          action: "View site",
+          action: "Read the manifesto",
           external: true,
         };
       case "globe":

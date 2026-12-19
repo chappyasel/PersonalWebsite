@@ -1,11 +1,13 @@
 import { lastPointerPosition } from "~/lib/originFlight";
 
-/** The experimental same-tab exit from the coordination orb: the shared
+import { type GlassFrame, glassStart } from "./coordinationHandoff";
+
+/** The same-tab exit from the coordination orb: the shared
  * timeline and session state, free of Three so the diagnostics registry and
  * the DOM overlay can read them. */
 
 export const COORDINATION_HREF = "https://coordination.inc/";
-/** coordination.inc ignores the fragment until it ships its arrival rule. */
+/** The landing page keeps the mark in place and reveals the name. */
 export const COORDINATION_ARRIVAL_HREF = `${COORDINATION_HREF}#room`;
 export const CROSSING_BLOCK_ID = "coordination-crossing-block";
 /** The orb's blinker and grains, which the crossing takes over from the scene. */
@@ -223,6 +225,7 @@ export function crossingGrid(time: number) {
 export type CrossingRun = Readonly<{
   id: number;
   startedAt: number;
+  glass?: GlassFrame;
   origin: Readonly<{ x: number; y: number }>;
   theme: CrossingTheme;
 }>;
@@ -230,6 +233,7 @@ export type CrossingRun = Readonly<{
 export type CoordinationCrossingSnapshot = Readonly<{
   enabled: boolean;
   leaveRoom: boolean;
+  glass: boolean;
   dustOrb: boolean;
   hdrBlinker: boolean;
   run: CrossingRun | null;
@@ -241,6 +245,7 @@ export const CROSSING_DEFAULT_ON = true;
 const INITIAL: CoordinationCrossingSnapshot = Object.freeze({
   enabled: CROSSING_DEFAULT_ON,
   leaveRoom: CROSSING_DEFAULT_ON,
+  glass: true,
   dustOrb: CROSSING_DEFAULT_ON,
   hdrBlinker: CROSSING_DEFAULT_ON,
   run: null,
@@ -265,6 +270,9 @@ export function createCoordinationCrossingController() {
     },
     setLeaveRoom: (leaveRoom: boolean) => {
       if (leaveRoom !== snapshot.leaveRoom) publish({ ...snapshot, leaveRoom });
+    },
+    setGlass: (glass: boolean) => {
+      if (glass !== snapshot.glass) publish({ ...snapshot, glass });
     },
     setDustOrb: (dustOrb: boolean) => {
       if (dustOrb !== snapshot.dustOrb) publish({ ...snapshot, dustOrb });
@@ -296,12 +304,16 @@ const CROSSING_THEME: CrossingTheme = "dark";
 export function beginCoordinationCrossing() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
     return false;
+  const origin = lastPointerPosition() ?? {
+    x: window.innerWidth / 2,
+    y: window.innerHeight / 2,
+  };
   return coordinationCrossing.begin({
     startedAt: performance.now(),
-    origin: lastPointerPosition() ?? {
-      x: window.innerWidth / 2,
-      y: window.innerHeight / 2,
-    },
+    origin,
+    glass: coordinationCrossing.getSnapshot().glass
+      ? glassStart(origin)
+      : undefined,
     theme: CROSSING_THEME,
   });
 }
@@ -309,6 +321,7 @@ export function beginCoordinationCrossing() {
 /** The orb's tap while the switch is on. It stands in for the portal path, so
  * it records no portal analytics. */
 export function openCoordinationWithCrossing() {
-  if (beginCoordinationCrossing()) return;
+  if (coordinationCrossing.getSnapshot().run || beginCoordinationCrossing())
+    return;
   window.open(COORDINATION_HREF, "_blank", "noopener,noreferrer");
 }

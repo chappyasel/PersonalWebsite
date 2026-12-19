@@ -9,26 +9,46 @@ import {
   CROSSING_TIMELINE as T,
   coordinationCrossing,
 } from "../scene/coordinationCrossing";
-import { CoordinationBlinkerPlate } from "./CoordinationBlinkerPlate";
-import { useEffect, useSyncExternalStore } from "react";
+import { SEA_CROSSING_MS } from "../scene/coordinationHandoff";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+
+import { CoordinationBlinkerPlate } from "./CoordinationBlinkerPlate";
+import { GlassCrossing } from "./GlassCrossing";
 
 const rgb = (color: readonly number[]) => color.join(" ");
 
-/** The hold frame and the DOM half of the crossing. Timers own the timeline
- * rather than the render loop, so a frozen canvas cannot strand a visitor. */
+/** Use the CSS flight itself as the clock. A timer still gets the visitor
+ * through if the browser never dispatches animationend. */
 function ActiveOverlay({ run }: { run: CrossingRun }) {
-  useEffect(() => {
+  const stage = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = stage.current;
     let rest = 0;
+    let finished = false;
+    const arrive = () => {
+      if (finished || coordinationCrossing.getSnapshot().run !== run) return;
+      finished = true;
+      window.clearTimeout(hold);
+      if (coordinationCrossing.getSnapshot().leaveRoom) {
+        window.location.assign(COORDINATION_ARRIVAL_HREF);
+        return;
+      }
+      rest = window.setTimeout(coordinationCrossing.finish, T.previewRest);
+    };
+    const onEnd = (event: AnimationEvent) => {
+      if (event.animationName === "cr-lift") arrive();
+    };
+    if (run.glass) {
+      node?.addEventListener("animationend", onEnd);
+      // Switching on reduced motion cancels the running CSS flight.
+      node?.addEventListener("animationcancel", onEnd);
+    }
     const hold = window.setTimeout(
-      () => {
-        if (coordinationCrossing.getSnapshot().leaveRoom) {
-          window.location.assign(COORDINATION_ARRIVAL_HREF);
-          return;
-        }
-        rest = window.setTimeout(coordinationCrossing.finish, T.previewRest);
-      },
-      Math.max(0, run.startedAt + T.hold - performance.now()),
+      arrive,
+      run.glass
+        ? SEA_CROSSING_MS + 850
+        : Math.max(0, run.startedAt + T.hold - performance.now()),
     );
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) coordinationCrossing.finish();
@@ -37,6 +57,8 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
     return () => {
       window.clearTimeout(hold);
       window.clearTimeout(rest);
+      node?.removeEventListener("animationend", onEnd);
+      node?.removeEventListener("animationcancel", onEnd);
       window.removeEventListener("pageshow", onPageShow);
     };
   }, [run]);
@@ -45,6 +67,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
   const accent = rgb(tokens.accent);
   return createPortal(
     <div
+      ref={stage}
       aria-hidden
       style={{
         position: "fixed",
@@ -101,16 +124,22 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
             0 0 1.5em rgb(${accent} / 0.22);
         }
       `}</style>
-      <div className="coordination-crossing-stage">
-        <div className="coordination-crossing-mark">
-          <span
-            id={CROSSING_BLOCK_ID}
-            className="coordination-crossing-block"
-          />
-        </div>
-      </div>
-      {/* Over the stage, which covers the room's plate as it fades in. */}
-      <CoordinationBlinkerPlate theme={run.theme} />
+      {run.glass ? (
+        <GlassCrossing frame={run.glass} />
+      ) : (
+        <>
+          <div className="coordination-crossing-stage">
+            <div className="coordination-crossing-mark">
+              <span
+                id={CROSSING_BLOCK_ID}
+                className="coordination-crossing-block"
+              />
+            </div>
+          </div>
+          {/* Over the stage, which covers the room's plate as it fades in. */}
+          <CoordinationBlinkerPlate theme={run.theme} />
+        </>
+      )}
     </div>,
     document.body,
   );

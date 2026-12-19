@@ -68,6 +68,7 @@ describe("openCoordinationWithCrossing", () => {
     openCoordinationWithCrossing();
 
     expect(coordinationCrossing.getSnapshot().run).not.toBeNull();
+    expect(coordinationCrossing.getSnapshot().run?.glass).toBeDefined();
     expect(open).not.toHaveBeenCalled();
   });
 

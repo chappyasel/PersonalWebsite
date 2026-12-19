@@ -23,6 +23,7 @@ import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeome
 
 import { CoordinationBurstFragments } from "./CoordinationBurstFragments";
 import { CoordinationDustCore } from "./CoordinationDustCore";
+import { CoordinationGlass, StillCoordinationMark } from "./CoordinationGlass";
 import Grabbable from "./Grabbable";
 import { aboutLandmarkNodeName } from "./aboutBootComposition";
 import {
@@ -1048,6 +1049,11 @@ export function CoordinationGlobe({
     !focused &&
     !dragged &&
     !crossingRunning;
+  const glass = useSyncExternalStore(
+    coordinationCrossing.subscribe,
+    () => coordinationCrossing.getSnapshot().glass,
+    () => true,
+  );
   const dustOrb = useSyncExternalStore(
     coordinationCrossing.subscribe,
     () => coordinationCrossing.getSnapshot().dustOrb,
@@ -1153,16 +1159,48 @@ export function CoordinationGlobe({
       external
     >
       <group ref={shockwaveOrigin} scale={scale}>
-        <CoordinationGlobeBody
-          unitIndex={unitIndex}
-          dark={dark}
-          dustOrb={dustOrb}
-          effectEnabled={effectEnabled}
-          still={still}
-          burstSignal={burstSignal}
-          chargeSignal={chargeSignal}
-          burstDebrisEnabled={diagnostics.burstDebrisEnabled}
-        />
+        {glass ? (
+          <group name={aboutLandmarkNodeName("coordination-globe")}>
+            {effectEnabled ? (
+              <CoordinationGlass
+                unitIndex={unitIndex}
+                engaged={hovered || focused}
+                dragged={dragged}
+                still={still}
+                dark={dark}
+                burstSignal={burstSignal}
+              />
+            ) : (
+              <StillCoordinationMark />
+            )}
+            <mesh
+              name="interaction-hit:coordination-globe"
+              position={[0, COORDINATION_CORE_CENTER_Y, 0]}
+              userData={{ physicsIgnore: true }}
+            >
+              <sphereGeometry
+                args={[COORDINATION_INTERACTION_RADIUS, 20, 14]}
+              />
+              <meshBasicMaterial
+                transparent
+                opacity={0}
+                depthWrite={false}
+                colorWrite={false}
+              />
+            </mesh>
+          </group>
+        ) : (
+          <CoordinationGlobeBody
+            unitIndex={unitIndex}
+            dark={dark}
+            dustOrb={dustOrb}
+            effectEnabled={effectEnabled}
+            still={still}
+            burstSignal={burstSignal}
+            chargeSignal={chargeSignal}
+            burstDebrisEnabled={diagnostics.burstDebrisEnabled}
+          />
+        )}
       </group>
     </Grabbable>
   );

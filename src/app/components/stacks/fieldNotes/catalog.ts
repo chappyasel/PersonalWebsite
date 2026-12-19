@@ -151,8 +151,8 @@ export const FIELD_NOTES = [
     rarity: "Common",
     artwork: "ripple",
     hidden: false,
-    hint: "The Coordination globe can make waves.",
-    foundCopy: "Sent a shockwave through the Coordination globe.",
+    hint: "The Coordination Research logo can make waves.",
+    foundCopy: "Sent a ripple across the About shelf.",
   },
   {
     id: "task-light",

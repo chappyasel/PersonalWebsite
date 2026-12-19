@@ -356,5 +356,7 @@ export function CoordinationCrossingPass() {
     () => coordinationCrossing.getSnapshot().run,
     () => null,
   );
-  return run ? <ActiveCrossingPass key={run.id} run={run} /> : null;
+  return run && !run.glass ? (
+    <ActiveCrossingPass key={run.id} run={run} />
+  ) : null;
 }
