@@ -53,7 +53,7 @@ export function GlassCrossing({
   return (
     <div aria-hidden className="cr-crossing" style={style}>
       <style>{`
-      .cr-crossing{position:absolute;inset:0;overflow:hidden;--size:clamp(108px,9.6vw,156px)}
+      .cr-crossing{position:absolute;inset:0;overflow:hidden;container-type:inline-size;--size:clamp(108px,9.6vw,156px)}
       .cr-water,.cr-water iframe{
         position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border:0;
       }
@@ -70,8 +70,9 @@ export function GlassCrossing({
       /* Bend around the falling portrait. The rise has one unbroken
          easing curve, even as the dots turn and settle inside the mark. */
       .cr-sign{
-        --offset:calc(var(--start-x) - 50vw);
-        --edge:calc(50vw - var(--size) / 2);
+        --center:50vw;
+        --offset:calc(var(--start-x) - var(--center));
+        --edge:calc(var(--center) - var(--size) / 2);
         position:absolute;z-index:2;width:var(--size);aspect-ratio:1;top:11svh;left:calc(50% - var(--size) / 2);
         animation:cr-lift var(--flight) cubic-bezier(.51,0,.47,1) both;
       }
@@ -80,9 +81,8 @@ export function GlassCrossing({
         background:url("/images/stacks/coordination/mark.svg") center / contain no-repeat;
         animation:cr-turn var(--flight) cubic-bezier(.5,0,.38,1) both;
       }
-      .cr-sign,.cr-sign::before{animation-play-state:paused}
-      [data-cr-playing] .cr-sign,[data-cr-playing] .cr-sign::before{animation-play-state:running}
-      .cr-backup{animation-play-state:paused;animation-delay:var(--cr-at,0ms)}
+      @supports(width:1cqw){.cr-sign{--center:50cqw}}
+      .cr-sign,.cr-sign::before,.cr-backup{animation-play-state:paused;animation-delay:var(--cr-at,0ms)}
       @keyframes cr-fallback{from,7%{opacity:0}45%,to{opacity:1}}
       @keyframes cr-lift{
         from{transform:translateY(calc(var(--start-y) - 11svh - 50%))}

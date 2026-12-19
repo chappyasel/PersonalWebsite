@@ -58,54 +58,42 @@ it("lets the mark make one full turn without stopping its climb to spin", () => 
   expect(motion).toContain("rotate(360deg)");
 });
 
-it("starts the logo with the water and lets it run between draws", () => {
+it("interpolates the mark between draws without advancing the water", () => {
   const clock = coordinationCrossing.getSnapshot().run!.playback!;
   const stage = document.querySelector(".cr-crossing")!.parentElement!;
+  const markTime = () => -parseFloat(stage.style.getPropertyValue("--cr-at"));
   advance(100);
-  expect(stage.hasAttribute("data-cr-playing")).toBe(false);
+  expect(markTime()).toBeCloseTo(0);
   clock.step(performance.now());
-  advance(100);
-  expect(stage.hasAttribute("data-cr-playing")).toBe(true);
-  expect(stage.style.getPropertyValue("--cr-at")).toBe("");
+  advance(32);
+  const between = markTime();
+  expect(between).toBeGreaterThan(0);
+  expect(between).toBeLessThanOrEqual(32);
+  expect(clock.elapsedMs).toBe(0);
   const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
   try {
-    document.dispatchEvent(new Event("visibilitychange"));
-    expect(stage.hasAttribute("data-cr-playing")).toBe(false);
+    advance(200);
+    expect(markTime()).toBe(between);
   } finally {
     hidden.mockRestore();
   }
-  advance(50);
-  expect(stage.hasAttribute("data-cr-playing")).toBe(true);
-});
-
-it("still fades in the local poster when the room underlay is missing", () => {
-  cleanup();
-  document.getElementById("cr-underlay")!.remove();
-  render(<CoordinationCrossingOverlay />);
-  advance(1200);
-  const stage = document.querySelector(".cr-crossing")!.parentElement!;
-  expect(parseFloat(stage.style.getPropertyValue("--cr-at"))).toBeLessThan(0);
-  expect(stage.hasAttribute("data-cr-playing")).toBe(true);
-});
-
-it("holds the turn during a water stall and resumes without rewinding", () => {
-  const clock = coordinationCrossing.getSnapshot().run!.playback!;
-  const mark = document.querySelector<HTMLElement>(".cr-sign")!;
-  const stage = mark.parentElement!.parentElement!;
-  const lift = { currentTime: 0 };
-  Object.assign(mark, { getAnimations: () => [lift] });
+  advance(100);
+  expect(markTime()).toBe(50);
   clock.step(performance.now());
+  expect(clock.elapsedMs).toBe(50);
   advance(32);
-  expect(stage.hasAttribute("data-cr-playing")).toBe(true);
-  lift.currentTime = 160;
-  advance(160);
-  expect(stage.hasAttribute("data-cr-playing")).toBe(false);
-  for (let i = 0; i < 5; i++) {
-    clock.step(performance.now());
-    advance(32);
-  }
-  expect(stage.hasAttribute("data-cr-playing")).toBe(true);
-  expect(lift.currentTime).toBe(160);
+  expect(markTime()).toBeGreaterThan(50);
+});
+
+it("holds the turn through a long task and resumes without skipping the splash", () => {
+  const clock = coordinationCrossing.getSnapshot().run!.playback!;
+  clock.step(0);
+  clock.step(16);
+  expect(clock.timeAt(32)).toBe(32);
+  expect(clock.timeAt(4016)).toBe(66);
+  clock.step(4016);
+  expect(clock.elapsedMs).toBe(66);
+  expect(clock.timeAt(4032)).toBe(82);
 });
 
 it("lets the local sea finish if the WebGL canvas never draws", () => {

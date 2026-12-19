@@ -48,7 +48,6 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
     // the first frame time to start and suspend the limit in a hidden tab.
     const limitFlight = () => {
       window.clearTimeout(hold);
-      if (document.hidden) node?.removeAttribute("data-cr-playing");
       if (!document.hidden && !finished)
         hold = window.setTimeout(arrive, 12000);
     };
@@ -62,7 +61,6 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
       let last = clock.lastFrameAt;
       let idle = 0;
       let previous = performance.now();
-      let lift: Animation | undefined;
       const tick = () => {
         if (finished) return;
         const now = performance.now();
@@ -78,19 +76,12 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
           if (!document.hidden) clock.step(now);
         }
         last = clock.lastFrameAt;
-        // Let CSS run between draws. If the renderer stalls, hold both
-        // transforms until the water catches up. Never seek the logo back.
-        const lead = Number(lift?.currentTime ?? 0) - clock.timeAt(now);
-        const tolerance = node?.hasAttribute("data-cr-playing") ? 50 : 0;
-        node?.toggleAttribute(
-          "data-cr-playing",
-          last !== null && !document.hidden && lead <= tolerance,
-        );
+        // Sample every display frame, even between slower water draws.
+        // A paused CSS timeline cannot run ahead during a long browser task.
+        if (!document.hidden)
+          node?.style.setProperty("--cr-at", -clock.timeAt(now) + "ms");
         if (!underlay?.dataset.drawing)
-          (underlay ?? node)?.style.setProperty(
-            "--cr-at",
-            -clock.elapsedMs + "ms",
-          );
+          underlay?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
         if (sea?.dataset.ready) clock.seaReady();
         if (
           sea?.dataset.ready &&
@@ -107,7 +98,6 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         else frame = window.requestAnimationFrame(tick);
       };
       frame = window.requestAnimationFrame(() => {
-        lift = node?.querySelector(".cr-sign")?.getAnimations?.()[0];
         limitFlight();
         tick();
       });
