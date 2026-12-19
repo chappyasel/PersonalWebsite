@@ -53,6 +53,14 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         ? SEA_CROSSING_MS + 850
         : Math.max(0, run.startedAt + T.hold - performance.now()),
     );
+    const motion = run.glass
+      ? window.matchMedia?.("(prefers-reduced-motion: reduce)")
+      : undefined;
+    const checkMotion = () => {
+      if (motion?.matches) arrive();
+    };
+    motion?.addEventListener?.("change", checkMotion);
+    checkMotion();
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) coordinationCrossing.finish();
     };
@@ -60,6 +68,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
     return () => {
       window.clearTimeout(hold);
       window.clearTimeout(rest);
+      motion?.removeEventListener?.("change", checkMotion);
       node?.removeEventListener("animationend", onEnd);
       node?.removeEventListener("animationcancel", onEnd);
       window.removeEventListener("pageshow", onPageShow);

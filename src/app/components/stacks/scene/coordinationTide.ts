@@ -78,7 +78,10 @@ uniform vec2 drift;
 uniform mat3 spin;
 uniform float size;
 varying vec4 source;
+varying vec2 paintUv;
+uniform mat3 paintTransform;
 void main(){
+  paintUv=(paintTransform*vec3(uv,1.)).xy;
   vec4 local=modelViewMatrix*vec4(position,1.);
   source=projectionMatrix*local;
   vec3 pos=pivot+spin*(local.xyz-pivot)*size;
@@ -86,11 +89,28 @@ void main(){
   gl_Position=projectionMatrix*vec4(pos,1.);
 }`;
 const pieceFragment = `
-uniform sampler2D plate;
+uniform sampler2D plate, owners, paint;
+uniform bool mapping, textured;
+uniform float piece;
+uniform vec3 tint;
 varying vec4 source;
+varying vec2 paintUv;
 void main(){
-  vec2 uv=.5+.5*source.xy/source.w;
-  vec3 ink=texture2D(plate,uv).rgb;
+  if(mapping){
+    gl_FragColor=vec4(piece,0.,0.,1.);
+    return;
+  }
+  vec2 p=.5+.5*source.xy/source.w;
+  // Use the lit room only where this piece was visible. Newly exposed
+  // faces get their own material, never the cover of the book in front.
+  vec3 ink;
+  if(abs(texture2D(owners,p).r-piece)<.5/255. && all(equal(clamp(p,0.,1.),p))){
+    ink=texture2D(plate,p).rgb;
+  }else{
+    vec3 color=tint;
+    if(textured) color*=texture2D(paint,paintUv).rgb;
+    ink=.65*sqrt(max(color,vec3(0.)));
+  }
   gl_FragColor=vec4(ink*(gl_FrontFacing?1.:.63),1.);
 }`;
 
@@ -155,6 +175,8 @@ function makeShelf(
     (t: number, w: number, h: number, horizon: number) => void
   > = [];
   const materials: THREE.ShaderMaterial[] = [];
+  const mapping = { value: true };
+  const owners = { value: null as THREE.Texture | null };
   let drops = 0;
   for (const [name, meshes] of bodies) {
     const box = new THREE.Box3(),
@@ -193,20 +215,43 @@ function makeShelf(
               : 1.47 + 0.26 * origin.x;
     const uniforms = {
       plate: { value: plate },
+      mapping,
+      owners,
+      piece: { value: (updates.length + 1) / 255 },
       pivot: { value: pivot },
       size: { value: 1 },
       drift: { value: new THREE.Vector2() },
       spin: { value: new THREE.Matrix3() },
     };
-    const mat = new THREE.ShaderMaterial({
-      uniforms,
-      vertexShader: pieceVertex,
-      fragmentShader: pieceFragment,
-      side: THREE.DoubleSide,
-    });
-    materials.push(mat);
+    const materialFor = (source: THREE.Material) => {
+      const paint =
+        "map" in source && source.map instanceof THREE.Texture
+          ? source.map
+          : null;
+      const tint =
+        "color" in source && source.color instanceof THREE.Color
+          ? source.color
+          : new THREE.Color(1, 1, 1);
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          ...uniforms,
+          tint: { value: tint },
+          textured: { value: !!paint },
+          paint: { value: paint },
+          paintTransform: { value: paint?.matrix ?? new THREE.Matrix3() },
+        },
+        vertexShader: pieceVertex,
+        fragmentShader: pieceFragment,
+        side: THREE.DoubleSide,
+      });
+      materials.push(mat);
+      return mat;
+    };
     for (const original of meshes) {
-      const mesh = new THREE.Mesh(original.geometry, mat);
+      const material = Array.isArray(original.material)
+        ? original.material.map(materialFor)
+        : materialFor(original.material);
+      const mesh = new THREE.Mesh(original.geometry, material);
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(original.matrixWorld);
       mesh.frustumCulled = false;
@@ -251,6 +296,14 @@ function makeShelf(
   return {
     shelf,
     impacts,
+    captureOwners(gl: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget) {
+      if (!mapping.value) return;
+      gl.setRenderTarget(target);
+      gl.clear();
+      gl.render(shelf, eye);
+      mapping.value = false;
+      owners.value = target.texture;
+    },
     update(t: number, w: number, h: number, horizon: number) {
       for (const update of updates) update(t, w, h, horizon);
     },
@@ -280,6 +333,13 @@ export function createTide(
     Math.round(buffer.x * k),
     Math.round(buffer.y * k),
   );
+  // One depth-tested ID pass at rest separates overlapping props before
+  // they move. Keep it on the GPU and sample without interpolating IDs.
+  const owners = new THREE.WebGLRenderTarget(layer.width, layer.height, {
+    format: THREE.RedFormat,
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+  });
   const uniforms = {
     plate: { value: room },
     objects: { value: layer.texture },
@@ -338,6 +398,7 @@ export function createTide(
         gl.autoClear = false;
         gl.setClearColor(0, 0);
         if (t < 3.72) {
+          props.captureOwners(gl, owners);
           props.update(t, w, h, horizon);
           gl.setRenderTarget(layer);
           gl.clear();
@@ -353,6 +414,7 @@ export function createTide(
       }
     },
     dispose() {
+      owners.dispose();
       layer.dispose();
       room.dispose();
       props.dispose();

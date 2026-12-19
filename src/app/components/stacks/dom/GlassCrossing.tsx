@@ -1,6 +1,6 @@
 import { COORDINATION_HREF } from "../scene/coordinationCrossing";
 import { type GlassFrame, SEA_CROSSING_MS } from "../scene/coordinationHandoff";
-import { type CSSProperties } from "react";
+import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 import { seaPreview } from "./coordinationSeaPreview";
@@ -14,6 +14,22 @@ export function GlassCrossing({
   frame: GlassFrame;
   hour: number;
 }) {
+  const sea = useRef<HTMLIFrameElement>(null);
+  useLayoutEffect(() => {
+    // An iframe load event can also mean the browser drew an error page.
+    const reveal = (event: MessageEvent) => {
+      const frame = sea.current;
+      if (
+        frame &&
+        event.source === frame.contentWindow &&
+        event.origin === new URL(COORDINATION_HREF).origin &&
+        event.data === "cr:sea-ready"
+      )
+        frame.dataset.ready = "true";
+    };
+    window.addEventListener("message", reveal);
+    return () => window.removeEventListener("message", reveal);
+  }, []);
   const host = document.getElementById("cr-underlay");
   const preview = frame.image.endsWith("/sun.webp")
     ? seaPreview.sun
@@ -33,6 +49,8 @@ export function GlassCrossing({
       .cr-water,.cr-water iframe{
         position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border:0;
       }
+      .cr-water iframe { opacity:0 }
+      .cr-water iframe[data-ready] { opacity:1 }
       .cr-water {
         background:var(--sea) 21% 55.7% / cover no-repeat,var(--preview) 21% 55.7% / cover no-repeat,#152747;
       }
@@ -58,6 +76,7 @@ export function GlassCrossing({
         createPortal(
           <div className="cr-water" style={style}>
             <iframe
+              ref={sea}
               aria-label="Coordination Research sea"
               tabIndex={-1}
               src={COORDINATION_HREF + "home/room/tide.html?tide=" + hour}
