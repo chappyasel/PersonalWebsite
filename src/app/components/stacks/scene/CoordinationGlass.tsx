@@ -42,6 +42,7 @@ function makeLens() {
     uTime: { value: 0 },
     uHot: { value: 0 },
     uPulse: { value: 0 },
+    uFlat: { value: 0 },
     uPatch: { value: new THREE.Vector3() },
     uSize: { value: 0 },
     uDisplay: { value: 0 },
@@ -52,19 +53,22 @@ function makeLens() {
     vertexShader: GLASS_VERTEX,
     fragmentShader: GLASS_FRAGMENT,
     transparent: true,
-    depthWrite: false,
+    // The lens composites the room itself. Leave its own depth for
+    // optical focus instead of focusing through it onto the far meadow.
+    depthWrite: true,
     toneMapped: false,
   });
   const lens = new THREE.Mesh(geometry, material);
+  lens.name = "cr-lens";
   lens.raycast = noHit;
   lens.renderOrder = 12;
-  lens.onBeforeRender = (renderer, _scene, camera) => {
+  lens.onBeforeRender = function (this: THREE.Mesh, renderer, _scene, camera) {
     const target = renderer.getRenderTarget();
     if (target) viewport.set(target.width, target.height);
     else renderer.getDrawingBufferSize(viewport);
     const { x: w, y: h } = viewport;
-    center.setFromMatrixPosition(lens.matrixWorld);
-    const radius = 268 * lens.matrixWorld.getMaxScaleOnAxis();
+    center.setFromMatrixPosition(this.matrixWorld);
+    const radius = 268 * this.matrixWorld.getMaxScaleOnAxis();
     right
       .setFromMatrixColumn(camera.matrixWorld, 0)
       .multiplyScalar(radius)
@@ -289,6 +293,7 @@ export function CoordinationGlass({
     <>
       <group ref={object} position={[0, COORDINATION_CORE_CENTER_Y, 0]}>
         <mesh
+          name="cr-window"
           position={[0, 0, -0.009]}
           renderOrder={11}
           raycast={noHit}
@@ -301,7 +306,7 @@ export function CoordinationGlass({
             fragmentShader={SEA_FRAGMENT}
             uniforms={previewUniforms}
             transparent
-            depthWrite={false}
+            depthWrite
             toneMapped={false}
           />
         </mesh>

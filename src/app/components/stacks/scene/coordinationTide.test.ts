@@ -194,3 +194,75 @@ it("drops both rows, the portrait, and the globe with their support", () => {
     props.dispose();
   }
 });
+
+it("carries the fall through the surface and hands off below the waves", () => {
+  const clock = new SeaPlayback();
+  clock.seaReady(true);
+  const at = (t: number) => {
+    clock.elapsedMs = 2000 * t;
+    const origin = new Vector2(
+      0.3,
+      waterline(2, 0.5) - 0.08 * 0.46 - 1.55 * (2 - 1.54) ** 2,
+    );
+    return globePose(t, origin, 0.08, 1080, 680, 0.5, clock).y;
+  };
+  const before = at(1.999);
+  expect(clock.diveAt).toBeNull();
+  const contact = at(2);
+  const after = at(2.001);
+  expect((after - contact) / 0.001).toBeCloseTo((contact - before) / 0.001, 1);
+  expect(clock.diveAt).toBeCloseTo(2);
+  expect(at(2.216) - 0.08).toBeGreaterThan(waterline(2.216, 0.5));
+  expect(clock.surfacing).toBeCloseTo(0.22);
+  at(2.98);
+  expect(clock.surfacing).toBeCloseTo(1);
+  expect(clock.afloat).toBeLessThan(0.01);
+});
+
+it("never replays the plunge after a late load or with an older sea", () => {
+  for (const late of [true, false]) {
+    const clock = new SeaPlayback();
+    clock.elapsedMs = late ? 5100 : 100;
+    clock.seaReady(late);
+    clock.contact(2);
+    expect(clock.diveAt).toBeNull();
+    expect(clock.surfacing).toBe(0);
+    clock.elapsedMs = 7200;
+    expect(clock.surfacing).toBe(1);
+  }
+});
+
+it("measures the globe before spinning its boxes into world space", () => {
+  const room = new Scene();
+  const camera = new PerspectiveCamera(90, 1, 0.1, 100);
+  camera.position.z = 5;
+  camera.updateMatrixWorld();
+  const globe = new Group(),
+    axle = new Group();
+  globe.name = "stacks-about-landmark:globe";
+  axle.name = "stacks-spin";
+  axle.rotation.z = Math.PI / 4;
+  const shape = new BoxGeometry(2, 2, 2);
+  axle.add(new Mesh(shape));
+  globe.add(axle);
+  room.add(globe);
+  room.updateMatrixWorld();
+  const props = makeShelf(room, camera, new Texture());
+  try {
+    expect(props.globe).toBe("500-100");
+  } finally {
+    props.dispose();
+    shape.dispose();
+  }
+});
+
+it("keeps the local rebound when the map arrives after the sea", () => {
+  const clock = new SeaPlayback();
+  clock.seaReady(false);
+  clock.elapsedMs = 4400;
+  clock.seaReady(true);
+  clock.contact(2);
+  clock.contact(2.3);
+  expect(clock.diveAt).toBeNull();
+  expect(clock.surfacing).toBe(0);
+});
