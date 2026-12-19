@@ -154,7 +154,9 @@ function makeShelf(
     );
     const ball = name === "globe",
       board = name === "wood";
-    const direction = origin.x < 0.5 ? -1 : 1;
+    // The mark is waiting just left of centre. Let the frame fall on its
+    // other side, even if the camera started a little to the right.
+    const direction = name === "portrait" || origin.x >= 0.5 ? 1 : -1;
     const start = board
       ? 0.89
       : ball
@@ -193,7 +195,11 @@ function makeShelf(
     updates.push((t, w, h, horizon) => {
       const dt = Math.max(0, t - start);
       const lean = ease(dt, 0, board ? 0.98 : 1.09);
-      let dx = direction * lean * (board ? 0.025 : 0.112);
+      let dx =
+        direction *
+        (name === "portrait"
+          ? 0.18 * ease(dt, 0, 0.72)
+          : lean * (board ? 0.025 : 0.112));
       let dy = dt * dt * (board ? 1.08 : 1.55);
       let turn = board
         ? -0.16 * lean
