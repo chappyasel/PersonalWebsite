@@ -20,7 +20,7 @@ export function liftGlass(room: THREE.Scene, eye: THREE.Camera) {
   }
   const glass = new THREE.Scene();
   const lens = source.clone(false);
-  lens.onBeforeRender = source.onBeforeRender;
+  lens.onBeforeRender = source.onBeforeRender.bind(lens);
   const sea = windowMesh.clone(false);
   glass.add(sea, lens);
   const opening = source.getWorldQuaternion(new THREE.Quaternion());
@@ -35,7 +35,7 @@ export function liftGlass(room: THREE.Scene, eye: THREE.Camera) {
     // By the middle of the turn both drawings have the same face, scale
     // and orientation. Stop the extra pass and its layout reads there.
     if (t >= 2.05) {
-      if (!sign.dataset.flat) sign.dataset.flat = "true";
+      sign.dataset.flat ??= "true";
       return;
     }
     const rect = sign.getBoundingClientRect();
