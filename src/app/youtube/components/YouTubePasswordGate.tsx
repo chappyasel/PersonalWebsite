@@ -4,34 +4,30 @@ import { setYoutubeAccessCookie } from "../actions";
 import { YoutubeLogo } from "@phosphor-icons/react/dist/ssr";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-
-import { api } from "~/trpc/react";
+import { useState, useTransition } from "react";
 
 export function YouTubePasswordGate() {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const verify = api.youtube.verifyPassword.useMutation({
-    onSuccess: async (data) => {
-      if (data.valid) {
-        const saved = await setYoutubeAccessCookie(password);
-        if (saved) router.refresh();
-      } else {
-        setError("Incorrect password");
-        setPassword("");
-      }
-    },
-    onError: () => {
-      setError("Something went wrong. Please try again.");
-    },
-  });
+  const [isPending, startTransition] = useTransition();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    verify.mutate({ password });
+    startTransition(async () => {
+      try {
+        if (await setYoutubeAccessCookie(password)) {
+          router.refresh();
+        } else {
+          setError("Incorrect password");
+          setPassword("");
+        }
+      } catch {
+        setError("Something went wrong. Please try again.");
+      }
+    });
   };
 
   return (
@@ -71,10 +67,10 @@ export function YouTubePasswordGate() {
 
           <button
             type="submit"
-            disabled={verify.isPending || !password}
+            disabled={isPending || !password}
             className="text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
           >
-            {verify.isPending ? "Checking..." : "Enter"}
+            {isPending ? "Checking..." : "Enter"}
           </button>
         </form>
       </motion.div>

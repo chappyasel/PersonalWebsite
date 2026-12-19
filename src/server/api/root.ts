@@ -1,7 +1,6 @@
 import { nativeAppRouter } from "~/server/api/routers/app";
 import { bookingRouter } from "~/server/api/routers/booking";
 import { booksRouter } from "~/server/api/routers/books";
-import { dadRouter } from "~/server/api/routers/dad";
 import { liarsdiceRouter } from "~/server/api/routers/liarsdice";
 import { postRouter } from "~/server/api/routers/post";
 import { weightLogRouter } from "~/server/api/routers/weightLog";
@@ -19,7 +18,6 @@ export const appRouter = createTRPCRouter({
   app: nativeAppRouter,
   booking: bookingRouter,
   books: booksRouter,
-  dad: dadRouter,
   liarsdice: liarsdiceRouter,
   weightLog: weightLogRouter,
   weightlifting: weightliftingRouter,
