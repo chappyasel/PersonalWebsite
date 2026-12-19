@@ -31,10 +31,11 @@ export function GlassCrossing({
       if (!frame?.contentWindow) return;
       if (
         event.source === frame.contentWindow &&
-        event.origin === new URL(COORDINATION_HREF).origin &&
-        event.data === "cr:sea-ready"
-      )
-        frame.dataset.ready = "true";
+        event.origin === new URL(COORDINATION_HREF).origin
+      ) {
+        if (event.data === "cr:dive-ready") frame.dataset.dive = "true";
+        if (event.data === "cr:sea-ready") frame.dataset.ready = "true";
+      }
     };
     window.addEventListener("message", reveal);
     return () => window.removeEventListener("message", reveal);
@@ -77,10 +78,11 @@ export function GlassCrossing({
         animation:cr-lift var(--flight) cubic-bezier(.51,0,.47,1) both;
       }
       .cr-sign::before{
-        content:"";position:absolute;inset:0;
+        content:"";position:absolute;inset:0;visibility:hidden;
         background:url("/images/stacks/coordination/mark.svg") center / contain no-repeat;
         animation:cr-turn var(--flight) cubic-bezier(.5,0,.38,1) both;
       }
+      .cr-sign[data-flat]::before,[data-poster] .cr-sign::before{visibility:visible}
       @supports(width:1cqw){.cr-sign{--center:50cqw}}
       .cr-sign,.cr-sign::before,.cr-backup{animation-play-state:paused;animation-delay:var(--cr-at,0ms)}
       @keyframes cr-fallback{from,7%{opacity:0}45%,to{opacity:1}}

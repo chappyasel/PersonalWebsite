@@ -1,10 +1,11 @@
 export const GLASS_VERTEX = /* glsl */ `
   attribute float role;
+  uniform float uFlat;
   varying vec3 vNormalView, vEye;
   varying vec2 vLocal;
   varying float vRole;
   void main(){
-    vec4 eye = modelViewMatrix * vec4(position,1.);
+    vec4 eye = modelViewMatrix * vec4(position.xy,position.z*(1.-.999*uFlat),1.);
     vNormalView = normalMatrix * normal;
     vEye = -eye.xyz;
     vLocal = position.xy;
@@ -19,7 +20,7 @@ export const GLASS_FRAGMENT = /* glsl */ `
   varying float vRole;
   uniform sampler2D uRoom;
   uniform vec3 uPatch;
-  uniform float uSize,uTime,uHot,uPulse,uDisplay;
+  uniform float uSize,uTime,uHot,uPulse,uDisplay,uFlat;
   void main(){
     vec3 N = normalize(vNormalView);
     vec3 V = normalize(vEye);
@@ -47,7 +48,15 @@ export const GLASS_FRAGMENT = /* glsl */ `
     vec3 tint = mix(behind*ink,ink,vRole<.5?.39:.85);
     vec3 color = mix(tint,image,.09+edge*.37)+edge*vec3(.74,.84,.98);
     color += windowLight*.47+shine*(.93+uHot)+uPulse*.19;
-    gl_FragColor=vec4(color,uPatch.z>0.?1.:(vRole<.5?.70:.97));
+    // A glint rolls down the bevel as the solid glass becomes the flat
+    // CR strokes. Work in linear light until the output conversion.
+    float front=1.6*uFlat-.3+dot(vLocal,vec2(.00065,.00085));
+    float finish=smoothstep(.03,.97,front);
+    float glintBand=exp(-55.*(front-.43)*(front-.43));
+    color+=vec3(.76,.89,1.)*.42*glintBand;
+    vec3 face=mix(vec3(1.),sRGBTransferEOTF(vec4(1.,158./255.,71./255.,1.)).rgb,sun);
+    float opacity=uPatch.z>0.?1.:(vRole<.5?.70:.97);
+    gl_FragColor=vec4(mix(color,face,finish),mix(opacity,vRole<.5?.55:1.,finish));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
