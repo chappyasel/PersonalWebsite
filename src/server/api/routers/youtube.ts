@@ -18,7 +18,6 @@ import {
   cookieProtectedProcedure,
   createTRPCRouter,
   ownerProcedure,
-  publicProcedure,
 } from "~/server/api/trpc";
 import { db } from "~/server/db";
 import {
@@ -27,8 +26,6 @@ import {
   ytSyncMetadata,
   ytWatchHistory,
 } from "~/server/db/schema";
-
-import { env } from "~/env";
 
 /** Average playback speed — divides raw duration to estimate actual watch time */
 const PLAYBACK_SPEED = 2.2;
@@ -412,14 +409,6 @@ async function dietPercentiles(
 }
 
 export const youtubeRouter = createTRPCRouter({
-  /** Verify content password */
-  verifyPassword: publicProcedure
-    .input(z.object({ password: z.string() }))
-    .mutation(({ input }) => {
-      const valid = input.password === env.DAD_CONTENT_PASSWORD;
-      return { valid };
-    }),
-
   /** Canonical 30-day information-diet scores and independent coverage. */
   getInformationDietSummary: cookieProtectedProcedure.query(async () => {
     const coverageThrough = await readCoverageThrough();

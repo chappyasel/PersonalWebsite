@@ -24,13 +24,9 @@ vi.mock("~/lib/youtube/sync", () => ({ syncYouTube: vi.fn() }));
 
 type AnyProcedure = (input?: unknown) => Promise<unknown>;
 
-// The only procedure that answers without a token. It reports whether a
-// password is right and nothing else.
-const PUBLIC_PROCEDURES = new Set(["verifyPassword"]);
-
-const procedureNames = Object.keys(youtubeRouter._def.procedures).filter(
-  (name) => !PUBLIC_PROCEDURES.has(name),
-);
+// Every procedure needs a token, so a password check added here fails these
+// tests: the login server actions are the only place to try a password.
+const procedureNames = Object.keys(youtubeRouter._def.procedures);
 
 const createCaller = createCallerFactory(
   createTRPCRouter({ youtube: youtubeRouter }),
@@ -112,11 +108,5 @@ describe("YouTube tRPC procedures", () => {
         code: "UNAUTHORIZED",
       });
     }
-  });
-
-  it("verifyPassword reveals only whether the password is right", async () => {
-    await expect(
-      youtubeCaller().verifyPassword!({ password: "wrong-password" }),
-    ).resolves.toEqual({ valid: false });
   });
 });

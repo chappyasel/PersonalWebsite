@@ -3,39 +3,30 @@
 import { setDadAccessCookie } from "../actions";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-
-import { api } from "~/trpc/react";
+import { useState, useTransition } from "react";
 
 export function PasswordGate() {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const verify = api.dad.verifyPassword.useMutation({
-    onSuccess: async (data) => {
-      if (data.valid) {
-        const saved = await setDadAccessCookie(password);
-        if (saved) {
+  const [isPending, startTransition] = useTransition();
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    startTransition(async () => {
+      try {
+        if (await setDadAccessCookie(password)) {
           router.refresh();
         } else {
           setError("Incorrect password");
           setPassword("");
         }
-      } else {
-        setError("Incorrect password");
-        setPassword("");
+      } catch {
+        setError("Something went wrong. Please try again.");
       }
-    },
-    onError: () => {
-      setError("Something went wrong. Please try again.");
-    },
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    verify.mutate({ password });
+    });
   };
 
   return (
@@ -74,10 +65,10 @@ export function PasswordGate() {
 
           <button
             type="submit"
-            disabled={verify.isPending || !password}
+            disabled={isPending || !password}
             className="font-serif text-xs uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
           >
-            {verify.isPending ? "Checking..." : "Enter"}
+            {isPending ? "Checking..." : "Enter"}
           </button>
         </form>
       </motion.div>
