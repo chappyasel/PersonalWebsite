@@ -11,6 +11,9 @@ import { CoordinationCrossingOverlay } from "./CoordinationCrossingOverlay";
 
 beforeEach(() => {
   vi.useFakeTimers();
+  const backdrop = document.createElement("div");
+  backdrop.id = "cr-underlay";
+  document.body.appendChild(backdrop);
   coordinationCrossing.setEnabled(true);
   coordinationCrossing.setLeaveRoom(false);
   coordinationCrossing.begin({
@@ -24,6 +27,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  document.getElementById("cr-underlay")?.remove();
   coordinationCrossing.finish();
   coordinationCrossing.setLeaveRoom(true);
   vi.useRealTimers();
@@ -57,6 +61,21 @@ it.each(["animationend", "animationcancel"])(
 );
 
 it("still exits if the CSS animation never runs", () => {
-  advance(5000);
+  advance(SEA_CROSSING_MS + 850 + CROSSING_TIMELINE.previewRest);
   expect(coordinationCrossing.getSnapshot().run).toBeNull();
+});
+
+it("loads only the sea behind the room and removes it on return", () => {
+  const frame = document.querySelector<HTMLIFrameElement>(
+    "#cr-underlay iframe",
+  )!;
+  const url = new URL(frame.src);
+  expect(url.origin).toBe("https://coordination.inc");
+  expect(url.pathname).toBe("/home/room/tide.html");
+  expect(url.searchParams.get("tide")).toMatch(/^(?:[0-9]|1[0-9]|2[0-3])$/);
+  expect(frame.tabIndex).toBe(-1);
+  act(() => {
+    coordinationCrossing.finish();
+  });
+  expect(frame.isConnected).toBe(false);
 });

@@ -9,7 +9,7 @@ import {
   CROSSING_TIMELINE as T,
   coordinationCrossing,
 } from "../scene/coordinationCrossing";
-import { SEA_CROSSING_MS } from "../scene/coordinationHandoff";
+import { SEA_CROSSING_MS, tideHour } from "../scene/coordinationHandoff";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
@@ -31,7 +31,10 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
       finished = true;
       window.clearTimeout(hold);
       if (coordinationCrossing.getSnapshot().leaveRoom) {
-        window.location.assign(COORDINATION_ARRIVAL_HREF);
+        const destination = new URL(COORDINATION_ARRIVAL_HREF);
+        if (run.glass)
+          destination.searchParams.set("tide", String(tideHour(run.startedAt)));
+        window.location.assign(destination.href);
         return;
       }
       rest = window.setTimeout(coordinationCrossing.finish, T.previewRest);
@@ -125,7 +128,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         }
       `}</style>
       {run.glass ? (
-        <GlassCrossing frame={run.glass} />
+        <GlassCrossing frame={run.glass} hour={tideHour(run.startedAt)} />
       ) : (
         <>
           <div className="coordination-crossing-stage">

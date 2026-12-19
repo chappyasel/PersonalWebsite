@@ -1,9 +1,15 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import * as THREE from "three";
 
+import { aboutLandmarkNodeName } from "./aboutBootComposition";
 import { blinkerPlate } from "./coordinationBlinkerPlate";
 import { blinkerSpot, isShown } from "./coordinationBlinkerSpot";
 import {
@@ -25,6 +31,7 @@ import {
 } from "./coordinationCrossingShader";
 import { CROSSING_WIRE_IGNORE } from "./coordinationCrossingWire";
 import { BLINKER_EM } from "./coordinationDust";
+import { createTide } from "./coordinationTide";
 
 /** With the dust orb switched off there is no blinker to pick up, so a small
  * one sets out from the click. */
@@ -348,6 +355,54 @@ function ActiveCrossingPass({ run }: { run: CrossingRun }) {
   return null;
 }
 
+function ActiveTide({ run }: { run: CrossingRun }) {
+  const pass = useRef<ReturnType<typeof createTide> | null>(null);
+  const mark = useRef<THREE.Object3D | null>(null);
+  const host = useRef<HTMLElement | null>(null);
+  const failed = useRef(false);
+  useLayoutEffect(() => {
+    host.current = document.getElementById("cr-underlay");
+    return () => {
+      if (mark.current) mark.current.visible = true;
+      if (host.current) delete host.current.dataset.drawing;
+      pass.current?.dispose();
+      pass.current = null;
+      mark.current = null;
+    };
+  }, [run]);
+  // The DOM already owns the mark. Omit it from the captured meadow before
+  // either the composer or the basic renderer draws the first frame.
+  useFrame(({ scene }) => {
+    if (mark.current) return;
+    const object = scene.getObjectByName(
+      aboutLandmarkNodeName("coordination-globe"),
+    );
+    if (object?.visible) {
+      object.visible = false;
+      mark.current = object;
+    }
+  }, 0);
+  useFrame(({ gl, scene, camera, internal }) => {
+    if (!pass.current && internal.priority <= 1) gl.render(scene, camera);
+    if (!host.current || failed.current || !run.glass) return;
+    if (gl.getContext().isContextLost()) {
+      delete host.current.dataset.drawing;
+      failed.current = true;
+      return;
+    }
+    try {
+      pass.current ??= createTide(gl, scene, camera, run.glass);
+      pass.current.draw((performance.now() - run.startedAt) / 1000);
+      host.current.dataset.drawing = "true";
+    } catch {
+      // Leave the CSS sea and its independent navigation clock in charge.
+      delete host.current.dataset.drawing;
+      failed.current = true;
+    }
+  }, CROSSING_RENDER_PRIORITY);
+  return null;
+}
+
 /** Mounts its frame subscriber only during a crossing, so the off path has no
  * render targets, texture samples, or per-frame work. */
 export function CoordinationCrossingPass() {
@@ -356,7 +411,6 @@ export function CoordinationCrossingPass() {
     () => coordinationCrossing.getSnapshot().run,
     () => null,
   );
-  return run && !run.glass ? (
-    <ActiveCrossingPass key={run.id} run={run} />
-  ) : null;
+  if (run?.glass) return <ActiveTide key={run.id} run={run} />;
+  return run ? <ActiveCrossingPass key={run.id} run={run} /> : null;
 }

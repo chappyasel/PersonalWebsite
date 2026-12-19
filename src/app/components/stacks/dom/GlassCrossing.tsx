@@ -1,11 +1,20 @@
+import { COORDINATION_HREF } from "../scene/coordinationCrossing";
 import { type GlassFrame, SEA_CROSSING_MS } from "../scene/coordinationHandoff";
 import { type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 import { seaPreview } from "./coordinationSeaPreview";
 
-// Match the CSS box of .hero .mark on coordination.inc. The sea behind it
-// grows from the same window that opened inside the glass on hover.
-export function GlassCrossing({ frame }: { frame: GlassFrame }) {
+// CR draws its own sea underneath the transparent room canvas. Keep local
+// artwork underneath the frame for a cold load, a blocked frame or no WebGL.
+export function GlassCrossing({
+  frame,
+  hour,
+}: {
+  frame: GlassFrame;
+  hour: number;
+}) {
+  const host = document.getElementById("cr-underlay");
   const preview = frame.image.endsWith("/sun.webp")
     ? seaPreview.sun
     : seaPreview.moon;
@@ -21,39 +30,43 @@ export function GlassCrossing({ frame }: { frame: GlassFrame }) {
     <div aria-hidden className="cr-crossing" style={style}>
       <style>{`
       .cr-crossing{position:absolute;inset:0;overflow:hidden;--size:clamp(108px,9.6vw,156px)}
-      .cr-crossing .cr-sea{
-        position:absolute; inset:0;
-        animation:cr-reveal var(--flight) cubic-bezier(.45,0,.24,1) both;
+      .cr-water,.cr-water iframe{
+        position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border:0;
       }
-      .cr-crossing .cr-water{
-        position:absolute; inset:0;
-        background:var(--sea) center / cover no-repeat, var(--preview) center / cover no-repeat, #152747;
-        animation:cr-expand var(--flight) cubic-bezier(.35,0,.25,1) both;
+      .cr-water {
+        background:var(--sea) 21% 55.7% / cover no-repeat,var(--preview) 21% 55.7% / cover no-repeat,#152747;
       }
-      .cr-crossing .cr-sign{
-        position:absolute; width:var(--size); aspect-ratio:1;
-        top:calc(11svh + var(--size) / 2);left:50%;
+      .cr-backup{animation:cr-fallback var(--flight) ease both}
+      body:has(#cr-underlay[data-drawing]) .cr-backup{display:none}
+      .cr-sign{
+        position:absolute;width:var(--size);aspect-ratio:1;top:calc(11svh + var(--size) / 2);left:50%;
         transform:translate(-50%,-50%);
         background:url("/images/stacks/coordination/mark.svg") center / contain no-repeat;
         animation:cr-lift var(--flight) cubic-bezier(.4,0,.22,1) both;
       }
-      @keyframes cr-reveal{
-        from{clip-path:circle(calc(var(--start-size) * .54) at var(--start-x) var(--start-y))}
-        to{clip-path:circle(74vmax at 50% 50%)}
-      }
-      @keyframes cr-expand{
-        from{transform:translate(calc(var(--start-x) - 50%),calc(var(--start-y) - 50%)) scale(.32)}
-        46%,to{transform:none}
-      }
+      @keyframes cr-fallback{from,7%{opacity:0}45%,to{opacity:1}}
       @keyframes cr-lift{
         from{top:var(--start-y);left:var(--start-x);width:var(--start-size)}
-        38%{width:max(var(--size),calc(1.12 * var(--start-size)))}
+        13%{top:calc(var(--start-y) - 1.8vh);left:var(--start-x);width:calc(1.06 * var(--start-size))}
+        43%{top:55%;left:39%;width:var(--size);filter:drop-shadow(0 0 15px rgb(217 238 255 / .68));transform:translate(-50%,-50%) rotate(-6deg)}
+        57%{top:50%;left:41%;transform:translate(-50%,-50%) rotate(3deg)}
+        94%,to{top:calc(11svh + var(--size) / 2);left:50%;filter:none}
       }
-      @media(prefers-reduced-motion:reduce){.cr-crossing .cr-sign, .cr-crossing .cr-sea, .cr-crossing .cr-water{animation:none}}
+      @media(prefers-reduced-motion:reduce){.cr-sign,.cr-backup{animation:none}}
     `}</style>
-      <div className="cr-sea">
-        <div className="cr-water" />
-      </div>
+      {host &&
+        createPortal(
+          <div className="cr-water" style={style}>
+            <iframe
+              aria-label="Coordination Research sea"
+              tabIndex={-1}
+              src={COORDINATION_HREF + "home/room/tide.html?tide=" + hour}
+              referrerPolicy="no-referrer"
+            />
+          </div>,
+          host,
+        )}
+      <div className="cr-water cr-backup" />
       <div className="cr-sign" />
     </div>
   );

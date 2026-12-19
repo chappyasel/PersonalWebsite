@@ -2650,6 +2650,7 @@ export default function StacksCanvas({
     >
       <LoadReporter />
       <CoordinationCrossingOverlay />
+      <div id="cr-underlay" aria-hidden="true" />
       <Activity mode={roomActive ? "visible" : "hidden"}>
         <TouchInteractionLayer />
         <AutomaticPerformanceDiagnostic />
