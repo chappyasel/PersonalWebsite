@@ -16,17 +16,20 @@ export class SeaPlayback {
   private readyAt: number | null = null;
   private previousGap = 0;
 
-  // Starting the renderer or resuming a background tab can cost seconds.
+  // Between draws the logo can move up to the next expected water frame.
+  // One long gap is a stall. Two in a row are the device's cadence.
+  timeAt(now: number) {
+    if (this.lastFrameAt === null) return 0;
+    const gap = Math.max(0, now - this.lastFrameAt);
+    const delta = Math.min(gap, Math.max(50, this.previousGap), 500);
+    return Math.min(SEA_CROSSING_MS, this.elapsedMs + delta);
+  }
+
   // Start at frame zero and never buy back a stall by skipping the splash.
   step(now: number) {
-    if (this.lastFrameAt !== null) {
-      // One long gap is a stall. Two in a row are the device's cadence.
-      // Allow a steady 2–20 fps to keep pace with the rest of the flight.
-      const gap = Math.max(0, now - this.lastFrameAt);
-      const delta = Math.min(gap, Math.max(50, this.previousGap), 500);
-      this.previousGap = gap;
-      this.elapsedMs = Math.min(SEA_CROSSING_MS, this.elapsedMs + delta);
-    }
+    this.elapsedMs = this.timeAt(now);
+    if (this.lastFrameAt !== null)
+      this.previousGap = Math.max(0, now - this.lastFrameAt);
     this.lastFrameAt = now;
     return this.elapsedMs / TIDE_MS_PER_SECOND;
   }

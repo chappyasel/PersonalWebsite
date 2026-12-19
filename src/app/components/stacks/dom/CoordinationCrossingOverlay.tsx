@@ -62,6 +62,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
       let last = clock.lastFrameAt;
       let idle = 0;
       let previous = performance.now();
+      let lift: Animation | undefined;
       const tick = () => {
         if (finished) return;
         const now = performance.now();
@@ -77,16 +78,19 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
           if (!document.hidden) clock.step(now);
         }
         last = clock.lastFrameAt;
-        // Wait for the first water frame, then let the browser run the
-        // transform between WebGL draws. The water still decides when to leave.
-        if (
-          last !== null &&
-          !document.hidden &&
-          !node?.hasAttribute("data-cr-playing")
-        )
-          node?.setAttribute("data-cr-playing", "");
+        // Let CSS run between draws. If the renderer stalls, hold both
+        // transforms until the water catches up. Never seek the logo back.
+        const lead = Number(lift?.currentTime ?? 0) - clock.timeAt(now);
+        const tolerance = node?.hasAttribute("data-cr-playing") ? 50 : 0;
+        node?.toggleAttribute(
+          "data-cr-playing",
+          last !== null && !document.hidden && lead <= tolerance,
+        );
         if (!underlay?.dataset.drawing)
-          (underlay ?? node)?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
+          (underlay ?? node)?.style.setProperty(
+            "--cr-at",
+            -clock.elapsedMs + "ms",
+          );
         if (sea?.dataset.ready) clock.seaReady();
         if (
           sea?.dataset.ready &&
@@ -103,6 +107,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         else frame = window.requestAnimationFrame(tick);
       };
       frame = window.requestAnimationFrame(() => {
+        lift = node?.querySelector(".cr-sign")?.getAnimations?.()[0];
         limitFlight();
         tick();
       });

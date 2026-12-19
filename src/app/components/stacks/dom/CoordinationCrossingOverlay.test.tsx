@@ -88,6 +88,26 @@ it("still fades in the local poster when the room underlay is missing", () => {
   expect(stage.hasAttribute("data-cr-playing")).toBe(true);
 });
 
+it("holds the turn during a water stall and resumes without rewinding", () => {
+  const clock = coordinationCrossing.getSnapshot().run!.playback!;
+  const mark = document.querySelector<HTMLElement>(".cr-sign")!;
+  const stage = mark.parentElement!.parentElement!;
+  const lift = { currentTime: 0 };
+  Object.assign(mark, { getAnimations: () => [lift] });
+  clock.step(performance.now());
+  advance(32);
+  expect(stage.hasAttribute("data-cr-playing")).toBe(true);
+  lift.currentTime = 160;
+  advance(160);
+  expect(stage.hasAttribute("data-cr-playing")).toBe(false);
+  for (let i = 0; i < 5; i++) {
+    clock.step(performance.now());
+    advance(32);
+  }
+  expect(stage.hasAttribute("data-cr-playing")).toBe(true);
+  expect(lift.currentTime).toBe(160);
+});
+
 it("lets the local sea finish if the WebGL canvas never draws", () => {
   advance(SEA_CROSSING_MS);
   expect(coordinationCrossing.getSnapshot().run?.playback?.fallback).toBe(true);
