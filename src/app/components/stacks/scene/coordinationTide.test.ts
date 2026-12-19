@@ -25,6 +25,27 @@ describe("the shelf's last floating object", () => {
     },
   );
 
+  it("lifts a low globe only after release without first snapping to the water", () => {
+    const at = (t: number) =>
+      globePose(t, new Vector2(0.28, 0.7), 0.08, 1080, 680, 0.5);
+    for (const t of [0, 0.94, 1.54])
+      expect(at(t)).toEqual({ x: 0.28, y: 0.7, scale: 1, turn: 0 });
+    expect(at(1.541).y).toBeCloseTo(0.7, 5);
+    expect(at(1.8).y).toBeLessThan(0.7);
+  });
+
+  it("starts its bounce exactly where the moving water meets the shrinking globe", () => {
+    const hit = 1.9;
+    const radius = 0.08;
+    const at = (y: number, t: number) =>
+      globePose(t, new Vector2(0.38, y), radius, 1080, 680, 0.5);
+    const contact = waterline(hit, 0.5) - radius * at(0, hit).scale * 0.46;
+    const start = contact - 1.55 * (hit - 1.54) ** 2;
+    expect(at(start, hit - 0.0001).y).toBeLessThan(contact);
+    expect(at(start, hit).y).toBeCloseTo(contact, 6);
+    expect(at(start, hit + 0.0001).y).toBeGreaterThan(contact);
+  });
+
   it("keeps the epoch of the click through a change of day", () => {
     const click = Date.UTC(2026, 11, 19, 23, 59, 58) - performance.timeOrigin;
     expect(tideHour(click)).toBe(23);

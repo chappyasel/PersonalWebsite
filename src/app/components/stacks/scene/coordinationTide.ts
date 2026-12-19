@@ -25,22 +25,45 @@ export function globePose(
   height: number,
   horizon: number,
 ) {
-  const sea = waterline(t, horizon);
-  const roll = ease(t, 1.64, 3.37);
-  const r = THREE.MathUtils.lerp(
-    radius,
+  const release = 1.54;
+  if (t <= release) return { x: origin.x, y: origin.y, scale: 1, turn: 0 };
+  const finalRadius =
     Math.min(0.063 * width, THREE.MathUtils.clamp(0.037 * height, 18, 36)) /
-      height,
-    roll,
-  );
-  const fall = Math.max(0, t - 1.54);
-  const hit = Math.sqrt(Math.max(0, 0.695 - radius * 0.46 - origin.y) / 1.55);
-  const age = fall - hit;
-  const bounce =
-    age <= 0 ? 0 : Math.sin(12 * age) * Math.exp(-3.9 * age) * r * 1.15;
+    height;
+  const rollAt = (time: number) => ease(time, 1.64, 3.37);
+  const radiusAt = (time: number) =>
+    THREE.MathUtils.lerp(radius, finalRadius, rollAt(time));
+  const floatingY = (time: number) =>
+    waterline(time, horizon) - radiusAt(time) * 0.46;
+  const fallingY = (time: number) => origin.y + 1.55 * (time - release) ** 2;
+
+  const roll = rollAt(t);
+  const r = radiusAt(t);
+  let y = fallingY(t);
+  if (origin.y >= floatingY(release)) {
+    // On a low shelf the tide can already be above the stand at release.
+    // Let buoyancy lift the globe from that exact position, without a drop.
+    y = THREE.MathUtils.lerp(
+      origin.y,
+      floatingY(t),
+      ease(t, release, release + 0.42),
+    );
+  } else if (y >= floatingY(t)) {
+    // Find contact with the rising surface while the globe recedes. Solve
+    // from elapsed time so a dropped frame doesn't delay the first bounce.
+    let low = release,
+      high = t;
+    for (let i = 0; i < 15; i++) {
+      const mid = (low + high) / 2;
+      if (fallingY(mid) < floatingY(mid)) low = mid;
+      else high = mid;
+    }
+    const age = t - high;
+    y = floatingY(t) + Math.sin(12 * age) * Math.exp(-3.9 * age) * r * 1.15;
+  }
   return {
     x: THREE.MathUtils.lerp(origin.x, targetX, roll),
-    y: age < 0 ? origin.y + 1.55 * fall * fall : sea - r * 0.46 + bounce,
+    y,
     scale: r / Math.max(radius, 0.0001),
     turn: roll * 1.04,
   };
