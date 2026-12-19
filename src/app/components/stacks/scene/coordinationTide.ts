@@ -89,7 +89,7 @@ const pieceVertex = `
 uniform vec3 pivot;
 uniform vec2 drift;
 uniform mat3 spin;
-uniform float size;
+uniform float size, widthScale;
 varying vec4 source;
 varying vec2 paintUv;
 uniform mat3 paintTransform;
@@ -98,6 +98,7 @@ void main(){
   vec4 local=modelViewMatrix*vec4(position,1.);
   source=projectionMatrix*local;
   vec3 pos=pivot+spin*(local.xyz-pivot)*size;
+  pos.x=pivot.x+(pos.x-pivot.x)*widthScale;
   pos.xy+=vec2(2.,-2.)*drift*(-pivot.z)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
   gl_Position=projectionMatrix*vec4(pos,1.);
 }`;
@@ -223,10 +224,10 @@ export function makeShelf(
     const depth = -pivot.z;
     if (ball) {
       referenceDepth = depth;
-      const projection = eye.projectionMatrix.elements;
-      const spot = landing(origin.x, radius, projection[5] / projection[0]);
-      // Only the two rounded viewport fractions cross to CR.
-      globe = Math.round(spot.x * 1000) + "-" + Math.round(spot.radius * 1000);
+      // Send the captured fractions before the screen-edge clamp. Both
+      // renderers then fit them to the current viewport, even on rotation.
+      const x = THREE.MathUtils.clamp(Math.round(origin.x * 1000), 1, 999);
+      globe = x + "-" + Math.round(Math.min(radius, 0.16) * 1000);
     } else if (board) referenceDepth ??= depth;
     const uniforms = {
       plate: { value: plate },
@@ -235,6 +236,7 @@ export function makeShelf(
       piece: { value: (updates.length + 1) / 255 },
       pivot: { value: pivot },
       size: { value: 1 },
+      widthScale: { value: 1 },
       drift: { value: new THREE.Vector2() },
       spin: { value: new THREE.Matrix3() },
     };
@@ -291,6 +293,10 @@ export function makeShelf(
         dx = pose.x - origin.x;
         dy = pose.y - origin.y;
         uniforms.size.value = pose.scale;
+        // The still uses the original lens. Keep the sphere round after
+        // rotation even as the captured room stretches to the new aspect.
+        const projection = eye.projectionMatrix.elements;
+        uniforms.widthScale.value = (projection[5] / projection[0]) * (h / w);
         turn = pose.turn;
       }
       if (
@@ -359,6 +365,7 @@ export function createTide(
     plate: { value: room },
     objects: { value: layer.texture },
     time: { value: 0 },
+    afloat: { value: 0 },
     water: { value: 0.76 },
     origin: {
       value: new THREE.Vector2(
@@ -386,7 +393,7 @@ export function createTide(
   const clear = new THREE.Color();
   return {
     globe: props.globe,
-    draw(t: number) {
+    draw(t: number, handoff: number) {
       const w = window.innerWidth,
         h = window.innerHeight;
       // A narrow title wraps onto two lines and pushes the horizon down.
@@ -404,6 +411,7 @@ export function createTide(
         ),
       );
       uniforms.time.value = t;
+      uniforms.afloat.value = handoff;
       uniforms.aspect.value = w / h;
       uniforms.water.value = waterline(t, horizon);
       const oldAlpha = gl.getClearAlpha(),
@@ -413,7 +421,7 @@ export function createTide(
       try {
         gl.autoClear = false;
         gl.setClearColor(0, 0);
-        if (t < 3.72) {
+        if (handoff < 1) {
           props.captureOwners(gl, owners);
           props.update(t, w, h, horizon);
           gl.setRenderTarget(layer);
@@ -422,7 +430,7 @@ export function createTide(
         }
         gl.setRenderTarget(null);
         gl.clear();
-        if (t < 3.72) gl.render(screen, lens);
+        if (handoff < 1) gl.render(screen, lens);
       } finally {
         gl.setClearColor(clear, oldAlpha);
         gl.autoClear = oldAuto;

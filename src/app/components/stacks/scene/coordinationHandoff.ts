@@ -13,7 +13,7 @@ export class SeaPlayback {
   lastFrameAt: number | null = null;
   fallback = false;
   globe: string | undefined;
-  seaReady = false;
+  private readyAt: number | null = null;
   private previousGap = 0;
 
   // Starting the renderer or resuming a background tab can cost seconds.
@@ -28,16 +28,23 @@ export class SeaPlayback {
       this.elapsedMs = Math.min(SEA_CROSSING_MS, this.elapsedMs + delta);
     }
     this.lastFrameAt = now;
-    const time = this.elapsedMs / TIDE_MS_PER_SECOND;
-    // The still now has empty water. Hold the floating mesh until the
-    // live sea can take it, without delaying the logo or navigation.
-    return this.globe && !this.seaReady ? Math.min(globeHandoff, time) : time;
+    return this.elapsedMs / TIDE_MS_PER_SECOND;
   }
 
-  // Hand the globe to the sea only once it has reached the waterline.
+  seaReady() {
+    this.readyAt ??= this.elapsedMs;
+  }
+
+  // Only the dissolve waits for CR. Ripples, impacts and the logo keep
+  // running. A late first frame gets the remaining time for the fade.
   get afloat() {
-    const start = globeHandoff * TIDE_MS_PER_SECOND;
-    const duration = 0.65 * TIDE_MS_PER_SECOND;
+    if (this.readyAt === null) return 0;
+    const start = Math.max(globeHandoff * TIDE_MS_PER_SECOND, this.readyAt);
+    const duration = Math.min(
+      0.65 * TIDE_MS_PER_SECOND,
+      SEA_CROSSING_MS - start,
+    );
+    if (duration <= 0) return 1;
     const t = Math.min(1, Math.max(0, (this.elapsedMs - start) / duration));
     return t * t * (3 - 2 * t);
   }

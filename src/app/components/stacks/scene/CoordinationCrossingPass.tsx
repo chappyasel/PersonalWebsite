@@ -403,7 +403,8 @@ function ActiveTide({ run }: { run: CrossingRun }) {
     try {
       pass.current ??= createTide(gl, scene, camera, run.glass);
       clock.globe = pass.current.globe;
-      pass.current.draw(clock.step(performance.now()));
+      const time = clock.step(performance.now());
+      pass.current.draw(time, clock.afloat);
       if (!host.current.dataset.drawing) {
         host.current.dataset.drawing = "true";
         coordinationCrossing.capture(run);

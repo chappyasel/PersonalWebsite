@@ -7,7 +7,7 @@ export const waterFragment = /* glsl */ `
 varying vec2 v;
 uniform sampler2D plate, objects;
 uniform vec2 origin;
-uniform float time, aspect, water;
+uniform float time, aspect, water, afloat;
 uniform vec3 hits[10];
 float hash(vec2 p) {
   vec3 b=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -54,7 +54,7 @@ void main(){
   vec2 offset=vec2((.035*fine+.016*ripple)/aspect,.008*ripple+.005*fine);
   float edge=smoothstep(-.006,.008,h);
   float appear=smoothstep(.18,.45,time);
-  float fade=1.-smoothstep(3.02,3.66,time);
+  float fade=1.-afloat;
   float amount=appear*fade;
   vec4 prop=objectAt(p);
   vec4 mirror=objectAt(vec2(p.x,line-1.35*h)+offset);

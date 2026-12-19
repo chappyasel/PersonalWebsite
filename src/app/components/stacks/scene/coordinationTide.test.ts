@@ -74,12 +74,17 @@ describe("the shelf's last floating object", () => {
   it("keeps the floating mesh over a late sea without holding up the link", () => {
     const clock = new SeaPlayback();
     clock.globe = "305-66";
-    for (let ms = 0; ms < SEA_CROSSING_MS; ms += 50) clock.step(ms);
-    expect(clock.step(SEA_CROSSING_MS)).toBe(2.95);
-    expect(clock.elapsedMs).toBe(SEA_CROSSING_MS);
+    for (let ms = 0; ms < 7600; ms += 50) clock.step(ms);
+    expect(clock.step(7600)).toBe(3.8);
+    expect(clock.afloat).toBe(0);
+    clock.seaReady();
+    expect(clock.afloat).toBe(0);
+    for (let ms = 7650; ms <= 8000; ms += 50) clock.step(ms);
+    clock.seaReady();
+    expect(clock.afloat).toBe(0.5);
+    for (let ms = 8050; ms < SEA_CROSSING_MS; ms += 50) clock.step(ms);
+    expect(clock.step(SEA_CROSSING_MS)).toBe(4.2);
     expect(clock.afloat).toBe(1);
-    clock.seaReady = true;
-    expect(clock.step(SEA_CROSSING_MS + 16)).toBe(4.2);
   });
 
   it("keeps the epoch of the click through a change of day", () => {
@@ -97,6 +102,35 @@ it.each([100, 500])(
     expect(clock.elapsedMs).toBe(SEA_CROSSING_MS);
   },
 );
+
+it("fits the same captured globe to each screen after a rotation", () => {
+  const room = new Scene();
+  const camera = new PerspectiveCamera(90, 0.5, 0.1, 100);
+  camera.position.z = 5;
+  camera.updateMatrixWorld();
+  const group = new Group();
+  group.name = "stacks-about-landmark:globe";
+  const sphere = new Mesh(new BoxGeometry(2, 2, 2));
+  sphere.name = "stacks-spin";
+  sphere.position.x = -2;
+  group.add(sphere);
+  room.add(group);
+  room.updateMatrixWorld();
+  const props = makeShelf(room, camera, new Texture());
+  const uniforms = (
+    props.shelf.children[0] as Mesh<BoxGeometry, ShaderMaterial>
+  ).material.uniforms;
+  try {
+    expect(props.globe).toBe("100-100");
+    props.update(3, 400, 800, 0.5);
+    expect((uniforms.drift!.value as Vector2).x).toBeCloseTo(0.225 - 0.1);
+    props.update(3, 800, 400, 0.5);
+    expect((uniforms.drift!.value as Vector2).x).toBeCloseTo(0);
+    expect(uniforms.widthScale!.value).toBeCloseTo(0.25);
+  } finally {
+    props.dispose();
+  }
+});
 
 it("drops both rows, the portrait, and the globe with their support", () => {
   const room = new Scene();

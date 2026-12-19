@@ -54,10 +54,10 @@ export function GlassCrossing({
       .cr-water {
         background:var(--sea) center / cover no-repeat,var(--preview) center / cover no-repeat,#152747;
       }
-      .cr-backup{animation:cr-fallback var(--flight) ease both}
-      body:has(#cr-underlay[data-drawing]) .cr-backup{display:none}
+      .cr-backup{z-index:1;animation:cr-fallback var(--flight) ease both}
+      #cr-underlay[data-drawing] .cr-backup{z-index:auto;animation:none}
       .cr-sign{
-        position:absolute;width:var(--size);aspect-ratio:1;top:calc(11svh + var(--size) / 2);left:50%;
+        position:absolute;z-index:2;width:var(--size);aspect-ratio:1;top:calc(11svh + var(--size) / 2);left:50%;
         transform:translate(-50%,-50%);
         background:url("/images/stacks/coordination/mark.svg") center / contain no-repeat;
         animation:cr-lift var(--flight) cubic-bezier(.4,0,.22,1) both;
@@ -73,9 +73,11 @@ export function GlassCrossing({
       }
       @media(prefers-reduced-motion:reduce){.cr-sign,.cr-backup{animation:none}}
     `}</style>
-      {host &&
+      {/* Raise the same sea above a stalled canvas. A separate poster
+          would cover the globe and moving the iframe would reload it. */}
+      {host ? (
         createPortal(
-          <div className="cr-water" style={style}>
+          <div className="cr-water cr-backup" style={style}>
             <iframe
               ref={sea}
               aria-label="Coordination Research sea"
@@ -90,8 +92,10 @@ export function GlassCrossing({
             />
           </div>,
           host,
-        )}
-      <div className="cr-water cr-backup" />
+        )
+      ) : (
+        <div className="cr-water cr-backup" />
+      )}
       <div className="cr-sign" />
     </div>
   );
