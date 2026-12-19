@@ -49,23 +49,58 @@ it("has a local first frame even when the large sea image is missing", () => {
   );
 });
 
-it.each(["animationend", "animationcancel"])(
-  "waits for %s even after a late mount",
-  (eventName) => {
-    const sign = document.querySelector(".cr-sign")!;
-    advance(SEA_CROSSING_MS);
-    expect(sign.isConnected).toBe(true);
-    const end = new Event(eventName, { bubbles: true });
-    Object.defineProperty(end, "animationName", { value: "cr-lift" });
-    fireEvent(sign, end);
-    advance(CROSSING_TIMELINE.previewRest);
-    expect(sign.isConnected).toBe(false);
-  },
-);
-
-it("still exits if the CSS animation never runs", () => {
-  advance(SEA_CROSSING_MS + 850 + CROSSING_TIMELINE.previewRest);
+it("lets the local sea finish if the WebGL canvas never draws", () => {
+  advance(SEA_CROSSING_MS);
+  expect(coordinationCrossing.getSnapshot().run?.playback?.fallback).toBe(true);
+  advance(1100 + CROSSING_TIMELINE.previewRest);
   expect(coordinationCrossing.getSnapshot().run).toBeNull();
+});
+
+it("holds the sea globe until the shelf lands and exits only on the last frame", () => {
+  const frame = document.querySelector<HTMLIFrameElement>(
+    "#cr-underlay iframe",
+  )!;
+  const clock = coordinationCrossing.getSnapshot().run!.playback!;
+  const send = vi.spyOn(frame.contentWindow!, "postMessage");
+  frame.dataset.ready = "true";
+  const draw = (ms: number) => {
+    for (let i = 0; i < ms; i += 50) {
+      advance(50);
+      clock.step(performance.now());
+    }
+    advance(16);
+  };
+  clock.step(performance.now());
+  draw(5900);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send).toHaveBeenLastCalledWith(
+    { type: "cr:float", amount: 0 },
+    "https://coordination.inc",
+  );
+  draw(650);
+  expect(send).toHaveBeenLastCalledWith(
+    { type: "cr:float", amount: 0.5 },
+    "https://coordination.inc",
+  );
+  draw(650);
+  expect(send).toHaveBeenLastCalledWith(
+    { type: "cr:float", amount: 1 },
+    "https://coordination.inc",
+  );
+  expect(frame.isConnected).toBe(true);
+  draw(1200);
+  advance(CROSSING_TIMELINE.previewRest);
+  expect(frame.isConnected).toBe(false);
+});
+
+it("cancels the flight when returning through the back-forward cache", () => {
+  act(() => {
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    );
+  });
+  expect(coordinationCrossing.getSnapshot().run).toBeNull();
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 it("loads only the sea behind the room and removes it on return", () => {
@@ -76,6 +111,7 @@ it("loads only the sea behind the room and removes it on return", () => {
   expect(url.origin).toBe("https://coordination.inc");
   expect(url.pathname).toBe("/home/room/tide.html");
   expect(url.searchParams.get("tide")).toMatch(/^(?:[0-9]|1[0-9]|2[0-3])$/);
+  expect(url.searchParams.get("sync")).toBe("1");
   expect(frame.tabIndex).toBe(-1);
   act(() => {
     coordinationCrossing.finish();
@@ -106,4 +142,40 @@ it("only reveals the sea when its own CR frame reports ready", () => {
   expect(frame.dataset.ready).toBeUndefined();
   signal(cr, frame.contentWindow);
   expect(frame.dataset.ready).toBe("true");
+});
+
+it.each(["animationend", "animationcancel"])(
+  "ignores %s before the water has played",
+  (name) => {
+    const end = new Event(name, { bubbles: true });
+    Object.defineProperty(end, "animationName", { value: "cr-lift" });
+    fireEvent(document.querySelector(".cr-sign")!, end);
+    advance(CROSSING_TIMELINE.previewRest);
+    expect(coordinationCrossing.getSnapshot().run).not.toBeNull();
+  },
+);
+
+it("still exits if animation frames stop completely after the first tick", () => {
+  vi.stubGlobal("requestAnimationFrame", () => 0);
+  advance(10000);
+  expect(coordinationCrossing.getSnapshot().run).not.toBeNull();
+  advance(2100 + CROSSING_TIMELINE.previewRest);
+  expect(coordinationCrossing.getSnapshot().run).toBeNull();
+});
+
+it("suspends the exit deadline while the crossing is in a background tab", () => {
+  const hidden = vi.spyOn(document, "hidden", "get");
+  try {
+    advance(32);
+    hidden.mockReturnValue(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    advance(15000);
+    expect(coordinationCrossing.getSnapshot().run).not.toBeNull();
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    advance(SEA_CROSSING_MS + 1100 + CROSSING_TIMELINE.previewRest);
+    expect(coordinationCrossing.getSnapshot().run).toBeNull();
+  } finally {
+    hidden.mockRestore();
+  }
 });

@@ -2,6 +2,7 @@
 
 import {
   COORDINATION_ARRIVAL_HREF,
+  COORDINATION_HREF,
   CROSSING_BLOCK_ID,
   CROSSING_MARK_SCALE,
   CROSSING_TOKENS,
@@ -18,17 +19,19 @@ import { GlassCrossing } from "./GlassCrossing";
 
 const rgb = (color: readonly number[]) => color.join(" ");
 
-/** Use the CSS flight itself as the clock. A timer still gets the visitor
- * through if the browser never dispatches animationend. */
+/** The rendered water drives the logo, the floating globe and navigation. */
 function ActiveOverlay({ run }: { run: CrossingRun }) {
   const stage = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const node = stage.current;
     let rest = 0;
+    let frame = 0;
+    let hold = 0;
     let finished = false;
     const arrive = () => {
       if (finished || coordinationCrossing.getSnapshot().run !== run) return;
       finished = true;
+      window.cancelAnimationFrame(frame);
       window.clearTimeout(hold);
       if (coordinationCrossing.getSnapshot().leaveRoom) {
         const destination = new URL(COORDINATION_ARRIVAL_HREF);
@@ -39,20 +42,59 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
       }
       rest = window.setTimeout(coordinationCrossing.finish, T.previewRest);
     };
-    const onEnd = (event: AnimationEvent) => {
-      if (event.animationName === "cr-lift") arrive();
+    const clock = run.playback;
+    // A pathological renderer must not block the link indefinitely. Give
+    // the first frame time to start and suspend the limit in a hidden tab.
+    const limitFlight = () => {
+      window.clearTimeout(hold);
+      if (!document.hidden && !finished)
+        hold = window.setTimeout(arrive, 12000);
     };
-    if (run.glass) {
-      node?.addEventListener("animationend", onEnd);
-      // Switching on reduced motion cancels the running CSS flight.
-      node?.addEventListener("animationcancel", onEnd);
+    if (clock) {
+      document.addEventListener("visibilitychange", limitFlight);
+      const underlay = document.getElementById("cr-underlay");
+      const sea = underlay?.querySelector("iframe");
+      const origin = new URL(COORDINATION_HREF).origin;
+      let sent = -1;
+      let last = clock.lastFrameAt;
+      let idle = 0;
+      let previous = performance.now();
+      const tick = () => {
+        if (finished) return;
+        const now = performance.now();
+        // If the canvas never mounts or stops rendering, give the local
+        // poster the clock. Only count frames the browser could present.
+        if (last === clock.lastFrameAt && !document.hidden)
+          idle += Math.min(500, now - previous);
+        else idle = 0;
+        previous = now;
+        if (idle >= 850) clock.fallback = true;
+        if (clock.fallback) {
+          if (underlay) delete underlay.dataset.drawing;
+          if (!document.hidden) clock.step(now);
+        }
+        last = clock.lastFrameAt;
+        node?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
+        if (sea?.dataset.ready && sent !== clock.afloat) {
+          sent = clock.afloat;
+          sea.contentWindow?.postMessage(
+            { type: "cr:float", amount: sent },
+            origin,
+          );
+        }
+        if (clock.elapsedMs >= SEA_CROSSING_MS) arrive();
+        else frame = window.requestAnimationFrame(tick);
+      };
+      frame = window.requestAnimationFrame(() => {
+        limitFlight();
+        tick();
+      });
+    } else {
+      hold = window.setTimeout(
+        arrive,
+        Math.max(0, run.startedAt + T.hold - performance.now()),
+      );
     }
-    const hold = window.setTimeout(
-      arrive,
-      run.glass
-        ? SEA_CROSSING_MS + 850
-        : Math.max(0, run.startedAt + T.hold - performance.now()),
-    );
     const motion = run.glass
       ? window.matchMedia?.("(prefers-reduced-motion: reduce)")
       : undefined;
@@ -68,9 +110,9 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
     return () => {
       window.clearTimeout(hold);
       window.clearTimeout(rest);
+      document.removeEventListener("visibilitychange", limitFlight);
       motion?.removeEventListener?.("change", checkMotion);
-      node?.removeEventListener("animationend", onEnd);
-      node?.removeEventListener("animationcancel", onEnd);
+      window.cancelAnimationFrame(frame);
       window.removeEventListener("pageshow", onPageShow);
     };
   }, [run]);

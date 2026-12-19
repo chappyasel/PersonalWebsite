@@ -360,7 +360,7 @@ function ActiveTide({ run }: { run: CrossingRun }) {
   const pass = useRef<ReturnType<typeof createTide> | null>(null);
   const mark = useRef<THREE.Object3D | null>(null);
   const host = useRef<HTMLElement | null>(null);
-  const failed = useRef(false);
+  const clock = run.playback;
   const motion = useMemo(
     () => window.matchMedia("(prefers-reduced-motion: reduce)"),
     [],
@@ -388,21 +388,31 @@ function ActiveTide({ run }: { run: CrossingRun }) {
     }
   }, 0);
   useFrame(({ gl, scene, camera, internal }) => {
-    if (!pass.current && internal.priority <= 1) gl.render(scene, camera);
-    if (!host.current || failed.current || !run.glass) return;
-    if (motion.matches || gl.getContext().isContextLost()) {
+    const lost = gl.getContext().isContextLost();
+    // Once capture stops the composer, this subscriber owns the room too.
+    // Keep it visible while the fallback poster is still translucent.
+    const drawRoom = internal.priority <= 1 && !lost;
+    if (drawRoom && (!pass.current || clock?.fallback))
+      gl.render(scene, camera);
+    if (!host.current || !clock || clock.fallback || !run.glass) return;
+    if (motion.matches || lost) {
       delete host.current.dataset.drawing;
-      failed.current = true;
+      clock.fallback = true;
       return;
     }
     try {
       pass.current ??= createTide(gl, scene, camera, run.glass);
-      pass.current.draw((performance.now() - run.startedAt) / 1000);
-      host.current.dataset.drawing = "true";
+      pass.current.draw(clock.step(performance.now()));
+      if (!host.current.dataset.drawing) {
+        host.current.dataset.drawing = "true";
+        coordinationCrossing.capture(run);
+      }
     } catch {
-      // Leave the CSS sea and its independent navigation clock in charge.
+      // The poster continues from this frame on the same clock.
       delete host.current.dataset.drawing;
-      failed.current = true;
+      clock.fallback = true;
+      if (drawRoom && !gl.getContext().isContextLost())
+        gl.render(scene, camera);
     }
   }, CROSSING_RENDER_PRIORITY);
   return null;

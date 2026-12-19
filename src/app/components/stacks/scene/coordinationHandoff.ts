@@ -1,7 +1,41 @@
 // CR uses a 536-unit square. The two 74-unit strokes have 37 units of
 // clearance, measured from the *curved* end of each arc to its neighbour.
 export const GLASS_DIAMETER = 0.197;
-export const SEA_CROSSING_MS = 4900;
+export const SEA_CROSSING_MS = 8400;
+// Play the water and every impact at half speed, in the same time units
+// as the original shader. The last second lets the mark settle over CR.
+export const TIDE_MS_PER_SECOND = 2000;
+
+export class SeaPlayback {
+  elapsedMs = 0;
+  lastFrameAt: number | null = null;
+  fallback = false;
+  private previousGap = 0;
+
+  // Starting the renderer or resuming a background tab can cost seconds.
+  // Start at frame zero and never buy back a stall by skipping the splash.
+  step(now: number) {
+    if (this.lastFrameAt !== null) {
+      // One long gap is a stall. Two in a row are the device's cadence.
+      // Allow a steady 2–20 fps to keep pace with the rest of the flight.
+      const gap = Math.max(0, now - this.lastFrameAt);
+      const delta = Math.min(gap, Math.max(50, this.previousGap), 500);
+      this.previousGap = gap;
+      this.elapsedMs = Math.min(SEA_CROSSING_MS, this.elapsedMs + delta);
+    }
+    this.lastFrameAt = now;
+    return this.elapsedMs / TIDE_MS_PER_SECOND;
+  }
+
+  // Hand the globe to the sea only once it has reached the waterline.
+  get afloat() {
+    const start = 2.95 * TIDE_MS_PER_SECOND;
+    const duration = 0.65 * TIDE_MS_PER_SECOND;
+    const t = Math.min(1, Math.max(0, (this.elapsedMs - start) / duration));
+    return t * t * (3 - 2 * t);
+  }
+}
+
 export const seaImage = (hour: number) =>
   "/images/stacks/coordination/" +
   (hour >= 6 && hour < 18 ? "sun" : "moon") +
