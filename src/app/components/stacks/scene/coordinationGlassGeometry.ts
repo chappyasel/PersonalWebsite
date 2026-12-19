@@ -35,7 +35,9 @@ export function glassGeometry() {
       const role = arc ? 0 : side === 1 ? 2 : 1;
       const steps = arc ? 42 : 64;
       const first = roles.length;
-      const start = side === 1 ? -Math.PI / 4 : (3 * Math.PI) / 4;
+      // Three's Y axis points up. The sun at (157, -157) in the SVG
+      // sits at (157, 157) on the shelf.
+      const start = side === 1 ? Math.PI / 4 : (5 * Math.PI) / 4;
       for (let i = 0; i < (arc ? steps + 1 : steps); i++) {
         for (const [delta, z] of section) {
           const radius = (arc ? 222 : 74) + delta;
@@ -50,7 +52,7 @@ export function glassGeometry() {
           const offset = arc ? 0 : side * 157;
           vertex(
             offset + radius * Math.cos(angle),
-            -offset + radius * Math.sin(angle),
+            offset + radius * Math.sin(angle),
             z,
             role,
           );

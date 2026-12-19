@@ -40,7 +40,8 @@ export const GLASS_FRAGMENT = /* glsl */ `
     float a = fract(uTime/4.6+.28);
     float angle = 3.141593*(a-.25);
     vec2 glint = 222.*vec2(cos(angle),sin(angle));
-    float strength = pow(sin(3.141593*a),2.);
+    float strength = sin(3.141593*a);
+    strength *= strength;
     vec3 shine = (vec3(1.,.64,.28)*exp(-length(vLocal-glint)*.023)
                  +vec3(.57,.87,1.)*exp(-length(vLocal+glint)*.023))*strength;
     vec3 tint = mix(behind*ink,ink,vRole<.5?.39:.85);

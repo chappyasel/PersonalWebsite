@@ -21,12 +21,12 @@ describe("the glass Coordination mark", () => {
         y = vertices.getY(i),
         tag = role.getX(i);
       const offset = tag === 0 ? 0 : tag === 2 ? 157 : -157;
-      rings[tag]!.push(Math.hypot(x - offset, y + offset));
+      rings[tag]!.push(Math.hypot(x - offset, y - offset));
       if (tag === 0)
         clearance = Math.min(
           clearance,
-          Math.hypot(x - 157, y + 157),
-          Math.hypot(x + 157, y - 157),
+          Math.hypot(x - 157, y - 157),
+          Math.hypot(x + 157, y + 157),
         );
       if (!Number.isFinite(normal.getX(i) + normal.getY(i) + normal.getZ(i)))
         throw new Error("Invalid surface normal");
@@ -35,6 +35,14 @@ describe("the glass Coordination mark", () => {
       expect(Math.min(...radii)).toBeCloseTo(i === 0 ? 185 : 37, 2);
       expect(Math.max(...radii)).toBeCloseTo(i === 0 ? 259 : 111, 2);
     }
+    // A direct check in screen coordinates guards the handoff to the SVG.
+    const sun = Array.from({ length: vertices.count }, (_, i) => i).filter(
+      (i) => role.getX(i) === 2,
+    );
+    expect(sun.length).toBeGreaterThan(0);
+    expect(
+      sun.every((i) => vertices.getX(i) > 0 && -vertices.getY(i) < 0),
+    ).toBe(true);
     expect(clearance - 111).toBeCloseTo(37, 1);
     shape.dispose();
   });
