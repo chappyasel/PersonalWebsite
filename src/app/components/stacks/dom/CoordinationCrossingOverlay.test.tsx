@@ -35,16 +35,26 @@ function advance(ms: number) {
   });
 }
 
-it("waits for the logo even if mounting took longer than the entire flight", () => {
-  const sign = document.querySelector(".cr-sign")!;
-  advance(SEA_CROSSING_MS);
-  expect(sign.isConnected).toBe(true);
-  const end = new Event("animationend", { bubbles: true });
-  Object.defineProperty(end, "animationName", { value: "cr-lift" });
-  fireEvent(sign, end);
-  advance(CROSSING_TIMELINE.previewRest);
-  expect(sign.isConnected).toBe(false);
+it("has a local first frame even when the large sea image is missing", () => {
+  const crossing = document.querySelector<HTMLElement>(".cr-crossing")!;
+  expect(crossing.style.getPropertyValue("--preview")).toContain(
+    "data:image/webp;base64,",
+  );
 });
+
+it.each(["animationend", "animationcancel"])(
+  "waits for %s even after a late mount",
+  (eventName) => {
+    const sign = document.querySelector(".cr-sign")!;
+    advance(SEA_CROSSING_MS);
+    expect(sign.isConnected).toBe(true);
+    const end = new Event(eventName, { bubbles: true });
+    Object.defineProperty(end, "animationName", { value: "cr-lift" });
+    fireEvent(sign, end);
+    advance(CROSSING_TIMELINE.previewRest);
+    expect(sign.isConnected).toBe(false);
+  },
+);
 
 it("still exits if the CSS animation never runs", () => {
   advance(5000);

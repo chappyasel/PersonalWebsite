@@ -39,7 +39,11 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
     const onEnd = (event: AnimationEvent) => {
       if (event.animationName === "cr-lift") arrive();
     };
-    if (run.glass) node?.addEventListener("animationend", onEnd);
+    if (run.glass) {
+      node?.addEventListener("animationend", onEnd);
+      // Switching on reduced motion cancels the running CSS flight.
+      node?.addEventListener("animationcancel", onEnd);
+    }
     const hold = window.setTimeout(
       arrive,
       run.glass
@@ -54,6 +58,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
       window.clearTimeout(hold);
       window.clearTimeout(rest);
       node?.removeEventListener("animationend", onEnd);
+      node?.removeEventListener("animationcancel", onEnd);
       window.removeEventListener("pageshow", onPageShow);
     };
   }, [run]);

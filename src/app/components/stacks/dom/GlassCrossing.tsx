@@ -1,14 +1,20 @@
 import { type GlassFrame, SEA_CROSSING_MS } from "../scene/coordinationHandoff";
 import { type CSSProperties } from "react";
 
+import { seaPreview } from "./coordinationSeaPreview";
+
 // Match the CSS box of .hero .mark on coordination.inc. The sea behind it
 // grows from the same window that opened inside the glass on hover.
 export function GlassCrossing({ frame }: { frame: GlassFrame }) {
+  const preview = frame.image.endsWith("/sun.webp")
+    ? seaPreview.sun
+    : seaPreview.moon;
   const style = {
     "--start-x": frame.x + "px",
     "--start-y": frame.y + "px",
     "--start-size": frame.diameter + "px",
     "--flight": SEA_CROSSING_MS + "ms",
+    "--preview": 'url("' + preview + '")',
     "--sea": 'url("' + frame.image + '")',
   } as CSSProperties;
   return (
@@ -21,7 +27,7 @@ export function GlassCrossing({ frame }: { frame: GlassFrame }) {
       }
       .cr-crossing .cr-water{
         position:absolute; inset:0;
-        background:var(--sea) center / cover no-repeat, #152747;
+        background:var(--sea) center / cover no-repeat, var(--preview) center / cover no-repeat, #152747;
         animation:cr-expand var(--flight) cubic-bezier(.35,0,.25,1) both;
       }
       .cr-crossing .cr-sign{
@@ -43,7 +49,7 @@ export function GlassCrossing({ frame }: { frame: GlassFrame }) {
         from{top:var(--start-y);left:var(--start-x);width:var(--start-size)}
         38%{width:max(var(--size),calc(1.12 * var(--start-size)))}
       }
-      @media(prefers-reduced-motion:reduce){.cr-crossing > *, .cr-crossing .cr-water{animation:none}}
+      @media(prefers-reduced-motion:reduce){.cr-crossing .cr-sign, .cr-crossing .cr-sea, .cr-crossing .cr-water{animation:none}}
     `}</style>
       <div className="cr-sea">
         <div className="cr-water" />
