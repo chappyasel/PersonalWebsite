@@ -11,6 +11,11 @@ import { CoordinationCrossingOverlay } from "./CoordinationCrossingOverlay";
 
 beforeEach(() => {
   vi.useFakeTimers();
+  const motion = Object.assign(new EventTarget(), { matches: false });
+  vi.stubGlobal("matchMedia", () => motion);
+  const backdrop = document.createElement("div");
+  backdrop.id = "cr-underlay";
+  document.body.appendChild(backdrop);
   coordinationCrossing.setEnabled(true);
   coordinationCrossing.setLeaveRoom(false);
   coordinationCrossing.begin({
@@ -24,8 +29,10 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  document.getElementById("cr-underlay")?.remove();
   coordinationCrossing.finish();
   coordinationCrossing.setLeaveRoom(true);
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -57,6 +64,46 @@ it.each(["animationend", "animationcancel"])(
 );
 
 it("still exits if the CSS animation never runs", () => {
-  advance(5000);
+  advance(SEA_CROSSING_MS + 850 + CROSSING_TIMELINE.previewRest);
   expect(coordinationCrossing.getSnapshot().run).toBeNull();
+});
+
+it("loads only the sea behind the room and removes it on return", () => {
+  const frame = document.querySelector<HTMLIFrameElement>(
+    "#cr-underlay iframe",
+  )!;
+  const url = new URL(frame.src);
+  expect(url.origin).toBe("https://coordination.inc");
+  expect(url.pathname).toBe("/home/room/tide.html");
+  expect(url.searchParams.get("tide")).toMatch(/^(?:[0-9]|1[0-9]|2[0-3])$/);
+  expect(frame.tabIndex).toBe(-1);
+  act(() => {
+    coordinationCrossing.finish();
+  });
+  expect(frame.isConnected).toBe(false);
+});
+
+it("ends the crossing when reduced motion is enabled without an animation event", () => {
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  Object.assign(motion, { matches: true });
+  motion.dispatchEvent(new Event("change"));
+  advance(CROSSING_TIMELINE.previewRest);
+  expect(coordinationCrossing.getSnapshot().run).toBeNull();
+});
+
+it("only reveals the sea when its own CR frame reports ready", () => {
+  const frame = document.querySelector<HTMLIFrameElement>(
+    "#cr-underlay iframe",
+  )!;
+  const signal = (origin: string, source: Window | null) =>
+    window.dispatchEvent(
+      new MessageEvent("message", { data: "cr:sea-ready", source, origin }),
+    );
+  const cr = "https://coordination.inc";
+  fireEvent.load(frame);
+  signal("https://example.com", frame.contentWindow);
+  signal(cr, window);
+  expect(frame.dataset.ready).toBeUndefined();
+  signal(cr, frame.contentWindow);
+  expect(frame.dataset.ready).toBe("true");
 });
