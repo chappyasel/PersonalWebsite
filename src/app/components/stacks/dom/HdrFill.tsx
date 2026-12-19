@@ -19,6 +19,7 @@ function subscribeHdrBlinker(listener: () => void) {
 }
 
 const readHdrBlinker = () =>
+  !coordinationCrossing.getSnapshot().glass &&
   coordinationCrossing.getSnapshot().hdrBlinker &&
   matchMedia(HDR).matches;
 

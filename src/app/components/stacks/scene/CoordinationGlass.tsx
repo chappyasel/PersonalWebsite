@@ -98,7 +98,7 @@ function makeLens(image: string) {
     if (side <= 0 || size > side) return;
     let texture = uniforms.uRoom.value;
     const type = target?.texture.type ?? THREE.UnsignedByteType;
-    if (!texture || texture.image.width !== side || texture.type !== type) {
+    if (texture?.image.width !== side || texture.type !== type) {
       texture?.dispose();
       texture = new THREE.FramebufferTexture(side, side);
       texture.type = type;

@@ -5,7 +5,7 @@ import { blinkerPlate } from "../scene/coordinationBlinkerPlate";
 import { coordinationCrossing } from "../scene/coordinationCrossing";
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CoordinationBlinkerPlate } from "./CoordinationBlinkerPlate";
 import { HdrFill } from "./HdrFill";
@@ -33,11 +33,16 @@ function mount(element: React.ReactNode) {
   return host;
 }
 
+beforeEach(() => {
+  coordinationCrossing.setGlass(false);
+});
+
 afterEach(() => {
   act(() => root?.unmount());
   root = null;
   document.body.replaceChildren();
   coordinationCrossing.setHdrBlinker(true);
+  coordinationCrossing.setGlass(true);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -83,6 +88,12 @@ describe("HdrFill", () => {
 });
 
 describe("CoordinationBlinkerPlate", () => {
+  it("keeps the old HDR block off the glass mark", () => {
+    stubScreen(true);
+    coordinationCrossing.setGlass(true);
+    const host = mount(<CoordinationBlinkerPlate theme="dark" />);
+    expect(host.querySelector("video")).toBeNull();
+  });
   const spot = { x: 300, y: 200, em: 40 };
 
   it("renders nothing on an SDR screen, so the frame loop writes nowhere", () => {
