@@ -495,15 +495,15 @@ function heightAt(column: HeightColumn, row: HeightRow): number {
 /** `meadowHeight` over a whole grid, row-major, with each column's and row's
  * share of the terrain worked out once. */
 export function terrainGridHeights(
-  xs: ArrayLike<number>,
-  zs: ArrayLike<number>,
+  xs: readonly number[],
+  zs: readonly number[],
 ): Float64Array {
-  const columns = Array.from(xs, (x) => new HeightColumn().set(x));
+  const columns = xs.map((x) => new HeightColumn().set(x));
   const row = new HeightRow();
   const heights = new Float64Array(xs.length * zs.length);
   let i = 0;
-  for (let r = 0; r < zs.length; r++) {
-    row.set(zs[r]!);
+  for (const z of zs) {
+    row.set(z);
     for (const column of columns) heights[i++] = heightAt(column, row);
   }
   return heights;
