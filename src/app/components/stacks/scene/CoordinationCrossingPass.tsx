@@ -378,8 +378,8 @@ function ActiveTide({ run }: { run: CrossingRun }) {
       mark.current = null;
     };
   }, [run]);
-  // The DOM already owns the mark. Omit it from the captured meadow before
-  // either the composer or the basic renderer draws the first frame.
+  // The flight renders the glass separately above the tide. Keep it out
+  // of the room plate so no second mark stays behind on the shelf.
   useFrame(({ scene }) => {
     if (mark.current || motion.matches) return;
     const object = scene.getObjectByName(
@@ -404,7 +404,7 @@ function ActiveTide({ run }: { run: CrossingRun }) {
       return;
     }
     try {
-      pass.current ??= createTide(gl, scene, camera, run.glass);
+      pass.current ??= createTide(gl, scene, camera, run.glass, clock);
       clock.globe = pass.current.globe;
       const time = clock.step(performance.now());
       pass.current.draw(time, clock.afloat);

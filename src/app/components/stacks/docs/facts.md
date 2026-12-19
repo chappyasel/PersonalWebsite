@@ -145,3 +145,8 @@ Peculiarities of three.js, react-three-fiber, the room's shaders, input, boot, a
 - **A style injected with `page.addStyleTag` loses to `PlacardLayer`'s later body `<style>`.** Append the override to `document.body` with higher specificity and confirm with `getComputedStyle`.
 - **Playwright's `recordVideo` with `isMobile` draws the page into the top-left 322×632 of the frame.** Crop with ffmpeg `crop=W:H:0:0`; `sips --cropOffset` crops from the centre. CDP `Page.startScreencast` frames joined with ffmpeg work when `recordVideo` lacks its ffmpeg.
 - **Measure an animation instead of modelling it.** Log the DOM rect against the projected object each frame with `__stacks.bbox` to compare a preview morph with the print it came from.
+
+## About shelf crossing
+
+- The optical pass reads the depth behind transparent materials with depth writes off. The glass mark and its sea window need their own depth or the camera blurs both with the grass. The light pool stays out of the depth buffer.
+- Measure the eight map slices together in the spin frame. The world bounds of their rotated boxes overstate the diameter and change it as the globe turns.

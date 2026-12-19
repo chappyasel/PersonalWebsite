@@ -7,6 +7,11 @@ export const SEA_CROSSING_MS = 8400;
 export const TIDE_MS_PER_SECOND = 2000;
 
 const globeHandoff = 2.95;
+// Shader seconds from first contact through the buoyant return. CR
+// starts lifting its sphere at 22%, with both poles still under water.
+const diveDuration = 0.98;
+export const DIP_END = 0.22;
+export const DIP_SECONDS = diveDuration * DIP_END;
 
 export class SeaPlayback {
   elapsedMs = 0;
@@ -14,6 +19,9 @@ export class SeaPlayback {
   fallback = false;
   globe: string | undefined;
   private readyAt: number | null = null;
+  private diveReadyAt: number | null = null;
+  private landed = false;
+  diveAt: number | null = null;
   private previousGap = 0;
 
   // Between draws the logo can move up to the next expected water frame.
@@ -34,8 +42,33 @@ export class SeaPlayback {
     return this.elapsedMs / TIDE_MS_PER_SECOND;
   }
 
-  seaReady() {
+  seaReady(dive = false) {
     this.readyAt ??= this.elapsedMs;
+    if (dive) this.diveReadyAt ??= this.elapsedMs;
+  }
+
+  // A late frame must never restart the impact. In that case keep the
+  // local bounce and the original late dissolve.
+  contact(t: number) {
+    if (this.landed) return;
+    this.landed = true;
+    if (
+      this.diveReadyAt !== null &&
+      this.diveReadyAt <= t * TIDE_MS_PER_SECOND &&
+      t < globeHandoff
+    )
+      this.diveAt ??= t;
+  }
+
+  get surfacing() {
+    if (this.diveAt === null) return this.afloat;
+    return Math.min(
+      1,
+      Math.max(
+        0,
+        (this.elapsedMs / TIDE_MS_PER_SECOND - this.diveAt) / diveDuration,
+      ),
+    );
   }
 
   // Only the dissolve waits for CR. Ripples, impacts and the logo keep

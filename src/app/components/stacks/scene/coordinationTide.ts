@@ -1,7 +1,13 @@
 import * as THREE from "three";
 
 import { ABOUT_LANDMARK_NODE_PREFIX as landmark } from "./aboutBootComposition";
-import { type GlassFrame } from "./coordinationHandoff";
+import { liftGlass } from "./coordinationGlassFlight";
+import {
+  DIP_END,
+  DIP_SECONDS,
+  type GlassFrame,
+  type SeaPlayback,
+} from "./coordinationHandoff";
 import {
   SHELF_RELEASE as release,
   waterFragment,
@@ -37,6 +43,7 @@ export function globePose(
   width: number,
   height: number,
   horizon: number,
+  clock?: SeaPlayback,
 ) {
   if (t <= release) return { x: origin.x, y: origin.y, scale: 1, turn: 0 };
   const spot = landing(origin.x, radius, width / height);
@@ -52,6 +59,7 @@ export function globePose(
   const r = radiusAt(t);
   let y = fallingY(t);
   if (origin.y >= floatingY(release)) {
+    clock?.contact(release);
     // On a low shelf the tide can already be above the stand at release.
     // Let buoyancy lift the globe from that exact position, without a drop.
     y = THREE.MathUtils.lerp(
@@ -69,10 +77,25 @@ export function globePose(
       if (fallingY(mid) < floatingY(mid)) low = mid;
       else high = mid;
     }
+    clock?.contact(high);
     const age = t - high;
     // Settle the impact bounce before CR takes over with the live swell.
     const bounce = Math.sin(12 * age) * Math.exp(-3.9 * age) * r * 1.15;
     y = floatingY(t) + bounce * (1 - ease(t, afloat - 0.4, afloat));
+  }
+  if (clock && clock.diveAt !== null) {
+    // Carry the fall velocity into the first dip. A cubic brakes it
+    // under water, with zero velocity where CR begins the upswing.
+    const phase = Math.min(1, clock.surfacing / DIP_END);
+    const depth = Math.max(0, origin.y - floatingY(release));
+    const distance = Math.max(0, 1.6 * r - depth);
+    const velocity = 2 * halfGravity * (clock.diveAt - release);
+    const tangent = Math.min(3 * distance, velocity * DIP_SECONDS);
+    y =
+      floatingY(t) +
+      depth +
+      distance * ease(phase, 0, 1) +
+      tangent * phase * (1 - phase) ** 2;
   }
   return {
     x: THREE.MathUtils.lerp(origin.x, spot.x, roll),
@@ -105,7 +128,7 @@ void main(){
 const pieceFragment = `
 uniform sampler2D plate, owners, paint;
 uniform bool mapping, textured;
-uniform float piece;
+uniform float piece, visibility;
 uniform vec3 tint;
 varying vec4 source;
 varying vec2 paintUv;
@@ -114,6 +137,7 @@ void main(){
     gl_FragColor=vec4(piece,0.,0.,1.);
     return;
   }
+  if (visibility <= 0.) discard;
   vec2 p=.5+.5*source.xy/source.w;
   // Use the lit room only where this piece was visible. Newly exposed
   // faces get their own material, never the cover of the book in front.
@@ -125,13 +149,14 @@ void main(){
     if(textured) color*=texture2D(paint,paintUv).rgb;
     ink=.65*sqrt(max(color,vec3(0.)));
   }
-  gl_FragColor=vec4(ink*(gl_FrontFacing?1.:.63),1.);
+  gl_FragColor=vec4(ink*(gl_FrontFacing?1.:.63),1.)*visibility;
 }`;
 
 export function makeShelf(
   scene: THREE.Scene,
   eye: THREE.Camera,
   plate: THREE.Texture,
+  clock?: SeaPlayback,
 ) {
   const mark = scene.getObjectByName(landmark + "coordination-globe");
   const shelf = new THREE.Scene();
@@ -206,6 +231,19 @@ export function makeShelf(
       box.union(local);
     }
     if (box.isEmpty()) continue;
+    // The map is eight octants. Rotating their bounding boxes can add
+    // over 40% to the radius. Measure in the common axle frame first.
+    const axle = meshes[0]?.parent;
+    if (name === "globe" && axle?.name === "stacks-spin") {
+      box.makeEmpty();
+      for (const mesh of meshes) box.union(mesh.geometry.boundingBox!);
+      const r =
+        box.getSize(new THREE.Vector3()).y *
+        0.5 *
+        axle.matrixWorld.getMaxScaleOnAxis();
+      const point = new THREE.Vector3().setFromMatrixPosition(axle.matrixWorld);
+      box.setFromCenterAndSize(point, new THREE.Vector3().setScalar(2 * r));
+    }
     const center = box.getCenter(new THREE.Vector3());
     const pivot = center.clone().applyMatrix4(eye.matrixWorldInverse);
     if (pivot.z >= 0) continue;
@@ -233,6 +271,7 @@ export function makeShelf(
       plate: { value: plate },
       mapping,
       owners,
+      visibility: { value: 1 },
       piece: { value: (updates.length + 1) / 255 },
       pivot: { value: pivot },
       size: { value: 1 },
@@ -259,7 +298,13 @@ export function makeShelf(
         },
         vertexShader: pieceVertex,
         fragmentShader: pieceFragment,
-        side: THREE.DoubleSide,
+        // The closed sphere needs only its front surface. Draw it last
+        // over the opaque props, so its underwater fade reveals the
+        // pieces behind it without blending in the back hemisphere.
+        side: ball ? THREE.FrontSide : THREE.DoubleSide,
+        transparent: ball,
+        depthWrite: !ball,
+        premultipliedAlpha: ball,
       });
       materials.push(mat);
       return mat;
@@ -289,7 +334,9 @@ export function makeShelf(
         ? -0.16 * lean
         : -direction * lean * (name === "portrait" ? 0.72 : 1.3);
       if (ball) {
-        const pose = globePose(t, origin, radius, w, h, horizon);
+        const pose = globePose(t, origin, radius, w, h, horizon, clock);
+        if (clock && clock.diveAt !== null)
+          uniforms.visibility.value = 1 - ease(clock.surfacing, 0.19, DIP_END);
         dx = pose.x - origin.x;
         dy = pose.y - origin.y;
         uniforms.size.value = pose.scale;
@@ -343,6 +390,7 @@ export function createTide(
   scene: THREE.Scene,
   camera: THREE.Camera,
   frame: GlassFrame,
+  clock?: SeaPlayback,
 ) {
   const buffer = gl.getDrawingBufferSize(new THREE.Vector2());
   const room = new THREE.FramebufferTexture(buffer.x, buffer.y);
@@ -352,7 +400,8 @@ export function createTide(
   eye.matrix.copy(camera.matrixWorld);
   eye.matrixAutoUpdate = false;
   eye.updateMatrixWorld(true);
-  const props = makeShelf(scene, eye, room);
+  const props = makeShelf(scene, eye, room, clock);
+  const glass = liftGlass(scene, eye);
   const k = Math.min(1, 1600 / Math.max(buffer.x, buffer.y));
   const layer = new THREE.WebGLRenderTarget(
     Math.round(buffer.x * k),
@@ -435,6 +484,7 @@ export function createTide(
         gl.setRenderTarget(null);
         gl.clear();
         if (handoff < 1) gl.render(screen, lens);
+        glass?.(gl, t);
       } finally {
         gl.setClearColor(clear, oldAlpha);
         gl.autoClear = oldAuto;

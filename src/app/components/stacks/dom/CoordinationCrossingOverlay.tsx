@@ -72,6 +72,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         previous = now;
         if (idle >= 850) clock.fallback = true;
         if (clock.fallback) {
+          if (node && !node.dataset.poster) node.dataset.poster = "true";
           if (underlay) delete underlay.dataset.drawing;
           if (!document.hidden) clock.step(now);
         }
@@ -82,15 +83,20 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
           node?.style.setProperty("--cr-at", -clock.timeAt(now) + "ms");
         if (!underlay?.dataset.drawing)
           underlay?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
-        if (sea?.dataset.ready) clock.seaReady();
+        if (sea?.dataset.ready) clock.seaReady(!!sea.dataset.dive);
         if (
           sea?.dataset.ready &&
-          (sent !== clock.afloat || sentGlobe !== clock.globe)
+          (sent !== clock.surfacing || sentGlobe !== clock.globe)
         ) {
           sentGlobe = clock.globe;
-          sent = clock.afloat;
+          sent = clock.surfacing;
           sea.contentWindow?.postMessage(
-            { type: "cr:float", amount: sent, globe: clock.globe },
+            {
+              type: "cr:float",
+              amount: sent,
+              globe: clock.globe,
+              ...(clock.diveAt !== null && { dive: true }),
+            },
             origin,
           );
         }
