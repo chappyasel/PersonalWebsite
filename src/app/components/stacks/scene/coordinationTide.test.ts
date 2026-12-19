@@ -122,6 +122,8 @@ it("fits the same captured globe to each screen after a rotation", () => {
   ).material.uniforms;
   try {
     expect(props.globe).toBe("100-100");
+    props.update(1, 800, 400, 0.5);
+    expect(uniforms.widthScale!.value).toBeCloseTo(1);
     props.update(3, 400, 800, 0.5);
     expect((uniforms.drift!.value as Vector2).x).toBeCloseTo(0.225 - 0.1);
     props.update(3, 800, 400, 0.5);

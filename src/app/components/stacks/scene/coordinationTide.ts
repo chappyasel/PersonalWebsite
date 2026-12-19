@@ -293,10 +293,14 @@ export function makeShelf(
         dx = pose.x - origin.x;
         dy = pose.y - origin.y;
         uniforms.size.value = pose.scale;
-        // The still uses the original lens. Keep the sphere round after
-        // rotation even as the captured room stretches to the new aspect.
+        // Match the captured room until it clears, then restore the
+        // globe's round outline if the phone rotated during the crossing.
         const projection = eye.projectionMatrix.elements;
-        uniforms.widthScale.value = (projection[5] / projection[0]) * (h / w);
+        uniforms.widthScale.value = THREE.MathUtils.lerp(
+          1,
+          (projection[5] / projection[0]) * (h / w),
+          ease(t, release, release + 0.35),
+        );
         turn = pose.turn;
       }
       if (

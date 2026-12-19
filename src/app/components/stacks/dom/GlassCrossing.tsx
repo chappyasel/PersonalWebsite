@@ -55,7 +55,10 @@ export function GlassCrossing({
         background:var(--sea) center / cover no-repeat,var(--preview) center / cover no-repeat,#152747;
       }
       .cr-backup{z-index:1;animation:cr-fallback var(--flight) ease both}
-      #cr-underlay[data-drawing] .cr-backup{z-index:auto;animation:none}
+      /* Once the room has shown the sea, never restart the opening fade
+         if its canvas stalls. Only the stacking order changes. */
+      #cr-underlay[data-captured] .cr-backup{animation:none}
+      #cr-underlay[data-drawing] .cr-backup{z-index:auto}
       .cr-sign{
         position:absolute;z-index:2;width:var(--size);aspect-ratio:1;top:calc(11svh + var(--size) / 2);left:50%;
         transform:translate(-50%,-50%);

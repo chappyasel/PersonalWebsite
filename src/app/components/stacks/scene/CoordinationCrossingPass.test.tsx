@@ -74,9 +74,13 @@ it("keeps drawing the room under the poster if the second tide frame fails", () 
   });
   frame(16, 1);
   expect(host.dataset.drawing).toBeUndefined();
+  expect(host.dataset.captured).toBe("true");
+
   expect(coordinationCrossing.getSnapshot().run?.playback?.fallback).toBe(true);
   expect(renderRoom).toHaveBeenCalledTimes(1);
   frame(16, 1);
   expect(renderRoom).toHaveBeenCalledTimes(2);
   expect(draw).toHaveBeenCalledTimes(2);
+  cleanup();
+  expect(host.dataset.captured).toBeUndefined();
 });
