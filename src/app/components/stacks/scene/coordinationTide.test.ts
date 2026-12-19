@@ -98,11 +98,14 @@ it("drops both rows, the portrait, and the globe with their support", () => {
     return mesh.geometry;
   };
   add("coordination-globe", 0);
-  const board = add("wood", 0);
+  // Exaggerate the depth difference. Even a board six times closer to
+  // the camera must not slow the globe down at the handoff.
+  const board = add("wood", 0, 5 - 5 / 6);
+  const globe = add("globe", 2);
   const items = [
     add("portrait", 2),
     add("reading-stack", -1),
-    add("globe", 2),
+    globe,
     add("family-frame", 2, -0.25),
     add("desk-lamp", -0.9, 0.25),
   ];
@@ -128,6 +131,11 @@ it("drops both rows, the portrait, and the globe with their support", () => {
     }
     props.update(1.74, 1000, 1000, 0.5);
     expect(fall(board)).toBeCloseTo(4 * 1.55 * 0.1 ** 2 * 10, 6);
+
+    props.update(2.95, 720, 300, 0.84);
+    const globeY = (0.3 + fall(globe) / 10) * 300;
+    const targetY = waterline(2.95, 0.84) * 300 - 0.46 * 18;
+    expect(Math.abs(globeY - targetY)).toBeLessThan(2);
   } finally {
     props.dispose();
   }

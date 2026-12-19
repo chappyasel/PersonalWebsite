@@ -10,7 +10,7 @@ import {
 const ease = THREE.MathUtils.smoothstep;
 const targetX = 0.21;
 // Half the acceleration, in viewport heights per squared shader second
-// at the shelf's depth. The shader clock already applies slow motion.
+// at the globe's depth. The shader clock already applies slow motion.
 const halfGravity = 1.55;
 // The framed CR renderer starts showing its globe at 2.95 seconds.
 // Settle on its waterline before either silhouette can show through.
@@ -33,7 +33,6 @@ export function globePose(
   width: number,
   height: number,
   horizon: number,
-  fallFactor = halfGravity,
 ) {
   if (t <= release) return { x: origin.x, y: origin.y, scale: 1, turn: 0 };
   const finalRadius =
@@ -45,7 +44,7 @@ export function globePose(
   const floatingY = (time: number) =>
     waterline(time, horizon) - radiusAt(time) * 0.46;
   const fallingY = (time: number) =>
-    origin.y + fallFactor * (time - release) ** 2;
+    origin.y + halfGravity * (time - release) ** 2;
 
   const roll = rollAt(t);
   const r = radiusAt(t);
@@ -143,14 +142,6 @@ export function makeShelf(
   const wood = base?.children.find((o) =>
     o.name.startsWith("shelf-structure:"),
   );
-  // Drift is a screen offset. Use one reference depth so the front and
-  // back of the shelf drop the same distance in camera space.
-  const reference = wood ?? mark;
-  const depth = reference
-    ? -reference
-        .getWorldPosition(new THREE.Vector3())
-        .applyMatrix4(eye.matrixWorldInverse).z
-    : 0;
   const add = (id: string, mesh: THREE.Mesh) => {
     if (!bodies.has(id)) bodies.set(id, []);
     bodies.get(id)!.push(mesh);
@@ -195,6 +186,10 @@ export function makeShelf(
   const materials: THREE.ShaderMaterial[] = [];
   const mapping = { value: true };
   const owners = { value: null as THREE.Texture | null };
+  // Keep the globe's screen trajectory fixed for the CR handoff. All
+  // pieces use its depth once the loop has collected the whole shelf.
+  // Fall back to the boards when the globe hasn't loaded.
+  let referenceDepth: number | undefined;
   let drops = 0;
   for (const [name, meshes] of bodies) {
     const box = new THREE.Box3(),
@@ -220,7 +215,9 @@ export function makeShelf(
     // The mark is waiting just left of centre. Let the frame fall on its
     // other side, even if the camera started a little to the right.
     const direction = name === "portrait" || origin.x >= 0.5 ? 1 : -1;
-    const fallFactor = halfGravity * (depth > 0 ? depth / -pivot.z : 1);
+    const depth = -pivot.z;
+    if (ball) referenceDepth = depth;
+    else if (board) referenceDepth ??= depth;
     const uniforms = {
       plate: { value: plate },
       mapping,
@@ -274,12 +271,13 @@ export function makeShelf(
       // Carry the portrait sideways with its neighbours so it cannot
       // overtake the smaller frames while they fall together.
       let dx = direction * lean * (board ? 0.025 : 0.112);
-      let dy = fallFactor * dt * dt;
+      // Screen drift is inversely proportional to camera depth.
+      let dy = halfGravity * dt * dt * ((referenceDepth ?? depth) / depth);
       let turn = board
         ? -0.16 * lean
         : -direction * lean * (name === "portrait" ? 0.72 : 1.3);
       if (ball) {
-        const pose = globePose(t, origin, radius, w, h, horizon, fallFactor);
+        const pose = globePose(t, origin, radius, w, h, horizon);
         dx = pose.x - origin.x;
         dy = pose.y - origin.y;
         uniforms.size.value = pose.scale;
