@@ -154,3 +154,28 @@ it.each(["animationend", "animationcancel"])(
     expect(coordinationCrossing.getSnapshot().run).not.toBeNull();
   },
 );
+
+it("still exits if animation frames stop completely after the first tick", () => {
+  vi.stubGlobal("requestAnimationFrame", () => 0);
+  advance(10000);
+  expect(coordinationCrossing.getSnapshot().run).not.toBeNull();
+  advance(2100 + CROSSING_TIMELINE.previewRest);
+  expect(coordinationCrossing.getSnapshot().run).toBeNull();
+});
+
+it("suspends the exit deadline while the crossing is in a background tab", () => {
+  const hidden = vi.spyOn(document, "hidden", "get");
+  try {
+    advance(32);
+    hidden.mockReturnValue(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    advance(15000);
+    expect(coordinationCrossing.getSnapshot().run).not.toBeNull();
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    advance(SEA_CROSSING_MS + 1100 + CROSSING_TIMELINE.previewRest);
+    expect(coordinationCrossing.getSnapshot().run).toBeNull();
+  } finally {
+    hidden.mockRestore();
+  }
+});

@@ -10,12 +10,17 @@ export class SeaPlayback {
   elapsedMs = 0;
   lastFrameAt: number | null = null;
   fallback = false;
+  private previousGap = 0;
 
   // Starting the renderer or resuming a background tab can cost seconds.
   // Start at frame zero and never buy back a stall by skipping the splash.
   step(now: number) {
     if (this.lastFrameAt !== null) {
-      const delta = Math.min(50, Math.max(0, now - this.lastFrameAt));
+      // One long gap is a stall. Two in a row are the device's cadence.
+      // Allow a steady 2–20 fps to keep pace with the rest of the flight.
+      const gap = Math.max(0, now - this.lastFrameAt);
+      const delta = Math.min(gap, Math.max(50, this.previousGap), 500);
+      this.previousGap = gap;
       this.elapsedMs = Math.min(SEA_CROSSING_MS, this.elapsedMs + delta);
     }
     this.lastFrameAt = now;

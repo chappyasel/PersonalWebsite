@@ -43,7 +43,15 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
       rest = window.setTimeout(coordinationCrossing.finish, T.previewRest);
     };
     const clock = run.playback;
+    // A pathological renderer must not block the link indefinitely. Give
+    // the first frame time to start and suspend the limit in a hidden tab.
+    const limitFlight = () => {
+      window.clearTimeout(hold);
+      if (!document.hidden && !finished)
+        hold = window.setTimeout(arrive, 12000);
+    };
     if (clock) {
+      document.addEventListener("visibilitychange", limitFlight);
       const underlay = document.getElementById("cr-underlay");
       const sea = underlay?.querySelector("iframe");
       const origin = new URL(COORDINATION_HREF).origin;
@@ -57,7 +65,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         // If the canvas never mounts or stops rendering, give the local
         // poster the clock. Only count frames the browser could present.
         if (last === clock.lastFrameAt && !document.hidden)
-          idle += Math.min(50, now - previous);
+          idle += Math.min(500, now - previous);
         else idle = 0;
         previous = now;
         if (idle >= 850) clock.fallback = true;
@@ -77,7 +85,10 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         if (clock.elapsedMs >= SEA_CROSSING_MS) arrive();
         else frame = window.requestAnimationFrame(tick);
       };
-      frame = window.requestAnimationFrame(tick);
+      frame = window.requestAnimationFrame(() => {
+        limitFlight();
+        tick();
+      });
     } else {
       hold = window.setTimeout(
         arrive,
@@ -99,6 +110,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
     return () => {
       window.clearTimeout(hold);
       window.clearTimeout(rest);
+      document.removeEventListener("visibilitychange", limitFlight);
       motion?.removeEventListener?.("change", checkMotion);
       window.cancelAnimationFrame(frame);
       window.removeEventListener("pageshow", onPageShow);

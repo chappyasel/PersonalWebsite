@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   SEA_CROSSING_MS,
+  SeaPlayback,
   TIDE_MS_PER_SECOND,
   tideHour,
 } from "./coordinationHandoff";
@@ -61,3 +62,12 @@ describe("the shelf's last floating object", () => {
     expect(tideHour(click + SEA_CROSSING_MS)).toBe(0);
   });
 });
+
+it.each([100, 500])(
+  "finishes the wave within nine seconds at a steady %i ms per frame",
+  (gap) => {
+    const clock = new SeaPlayback();
+    for (let ms = 0; ms <= 9000; ms += gap) clock.step(ms);
+    expect(clock.elapsedMs).toBe(SEA_CROSSING_MS);
+  },
+);
