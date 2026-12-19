@@ -18,6 +18,11 @@ describe("the shelf's last floating object", () => {
       expect(at(1.95).y).toBeGreaterThan(at(1.6).y);
       const end = at(SEA_CROSSING_MS / 1000);
       const radius = Math.min(0.063 * w, Math.min(36, Math.max(18, h * 0.037)));
+      const firstSeaFrame = at(2.95);
+      expect(firstSeaFrame.x).toBeCloseTo(end.x, 5);
+      expect(firstSeaFrame.scale).toBeCloseTo(end.scale, 5);
+      expect(waterline(2.95, horizon)).toBeCloseTo(horizon + 0.057, 5);
+      expect(Math.abs(firstSeaFrame.y - end.y) * h).toBeLessThan(2);
       expect(end.x).toBeCloseTo(0.21);
       expect(end.scale * h * 0.08).toBeCloseTo(radius);
       expect(end.y + (0.46 * radius) / h).toBeCloseTo(horizon + 0.057);

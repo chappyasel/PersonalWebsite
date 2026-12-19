@@ -6,6 +6,9 @@ import { waterFragment } from "./coordinationTideWater";
 
 const ease = THREE.MathUtils.smoothstep;
 const targetX = 0.21;
+// The framed CR renderer starts showing its globe at 2.95 seconds.
+// Settle on its waterline before either silhouette can show through.
+const afloat = 2.95;
 
 // Coordinates here and in the compositing shader are viewport fractions,
 // with positive y pointing down. CR's waterline is 5.7% below its horizon.
@@ -13,7 +16,7 @@ export function waterline(t: number, horizon: number) {
   return (
     0.76 -
     0.065 * ease(t, 0.56, 2.2) -
-    (0.695 - horizon - 0.057) * ease(t, 2.17, 3.52)
+    (0.695 - horizon - 0.057) * ease(t, 2.08, afloat)
   );
 }
 
@@ -30,7 +33,7 @@ export function globePose(
   const finalRadius =
     Math.min(0.063 * width, THREE.MathUtils.clamp(0.037 * height, 18, 36)) /
     height;
-  const rollAt = (time: number) => ease(time, 1.64, 3.37);
+  const rollAt = (time: number) => ease(time, 1.64, afloat);
   const radiusAt = (time: number) =>
     THREE.MathUtils.lerp(radius, finalRadius, rollAt(time));
   const floatingY = (time: number) =>
