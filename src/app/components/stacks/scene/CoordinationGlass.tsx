@@ -1,7 +1,8 @@
 "use client";
 
 import { isWorldRevealed } from "../boot/worldBootSession";
-import { type RefObject, useEffect, useMemo, useRef } from "react";
+import { useThree } from "@react-three/fiber";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 import { glassGeometry } from "./coordinationGlassGeometry";
@@ -15,7 +16,6 @@ import {
 import { COORDINATION_CORE_CENTER_Y } from "./coordinationGlobeGeometry";
 import {
   GLASS_DIAMETER,
-  type GlassFrame,
   glassProjection,
   seaImage,
 } from "./coordinationHandoff";
@@ -32,12 +32,11 @@ const noHit = () => null;
 // Copy just the pixels behind the object. The transparent queue runs after
 // the opaque room. Avoid the extra scene render and MSAA transmission target
 // of MeshPhysicalMaterial (which also turns black on some phones).
-function makeLens(image: string) {
+function makeLens() {
   const viewport = new THREE.Vector2(),
     origin = new THREE.Vector2();
   const center = new THREE.Vector3(),
     right = new THREE.Vector3();
-  const frame: GlassFrame = { x: 0, y: 0, diameter: 0, image };
   const uniforms = {
     uRoom: { value: null as THREE.FramebufferTexture | null },
     uTime: { value: 0 },
@@ -75,13 +74,6 @@ function makeLens(image: string) {
     const size = Math.abs(right.x - center.x) * w;
     const x = (center.x + 1) * w * 0.5,
       y = (center.y + 1) * h * 0.5;
-    if (size > 0 && x >= 0 && x <= w && y >= 0 && y <= h) {
-      const canvas = renderer.domElement;
-      frame.x = (x / w) * canvas.clientWidth;
-      frame.y = (1 - y / h) * canvas.clientHeight;
-      frame.diameter = (size / w) * canvas.clientWidth;
-      glassProjection.current = frame;
-    }
     const patch = uniforms.uPatch.value;
     patch.z = 0;
     if (
@@ -118,13 +110,75 @@ function makeLens(image: string) {
     lens,
     uniforms,
     dispose() {
-      if (glassProjection.current === frame) glassProjection.current = null;
       geometry.dispose();
       material.dispose();
       uniforms.uRoom.value?.dispose();
       uniforms.uRoom.value = null;
     },
   };
+}
+
+// Project on activation, even when only the rim remains on screen. The
+// most recent render can be a prewarm or an offscreen postprocessing pass.
+function useMarkOrigin(object: RefObject<THREE.Group | null>) {
+  const get = useThree((state) => state.get);
+  useEffect(() => {
+    const project = () => {
+      const group = object.current;
+      if (!group) return null;
+      const { camera, gl } = get();
+      const rect = gl.domElement.getBoundingClientRect();
+      const center = group.getWorldPosition(new THREE.Vector3());
+      const radius =
+        (GLASS_DIAMETER * group.matrixWorld.getMaxScaleOnAxis()) / 2;
+      const right = new THREE.Vector3()
+        .setFromMatrixColumn(camera.matrixWorld, 0)
+        .multiplyScalar(radius)
+        .add(center)
+        .project(camera);
+      center.project(camera);
+      if (center.z < -1 || center.z > 1 || !rect.width || !rect.height)
+        return null;
+      return {
+        x: rect.left + ((center.x + 1) * rect.width) / 2,
+        y: rect.top + ((1 - center.y) * rect.height) / 2,
+        diameter: Math.abs(right.x - center.x) * rect.width,
+      };
+    };
+    glassProjection.current = project;
+    return () => {
+      if (glassProjection.current === project) glassProjection.current = null;
+    };
+  }, [get, object]);
+}
+
+// The effect switch leaves the link in place, with no animation, light,
+// frame callbacks, textures or framebuffer copies.
+export function StillCoordinationMark() {
+  const object = useRef<THREE.Group>(null);
+  useMarkOrigin(object);
+  const geometry = useMemo(() => {
+    const shape = glassGeometry();
+    const roles = shape.getAttribute("role");
+    const colors = new Float32Array(roles.count * 3);
+    const inks = [
+      new THREE.Color("#94a4b7"),
+      new THREE.Color("#eff6ff"),
+      new THREE.Color("#ff9e47"),
+    ];
+    for (let i = 0; i < roles.count; i++)
+      inks[roles.getX(i)]!.toArray(colors, i * 3);
+    shape.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    return shape;
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <group ref={object} position={[0, COORDINATION_CORE_CENTER_Y, 0]}>
+      <mesh geometry={geometry} scale={GLASS_DIAMETER / 536} raycast={noHit}>
+        <meshBasicMaterial vertexColors toneMapped={false} />
+      </mesh>
+    </group>
+  );
 }
 
 export function CoordinationGlass({
@@ -142,11 +196,35 @@ export function CoordinationGlass({
   dark: boolean;
   burstSignal: RefObject<CoordinationBurst>;
 }) {
-  const image = useMemo(() => seaImage(new Date().getHours()), []);
-  const glass = useMemo(() => makeLens(image), [image]);
+  const [image, setImage] = useState(() => seaImage(new Date().getHours()));
+  const glass = useMemo(makeLens, []);
+  useEffect(() => () => glass.dispose(), [glass]);
+  useEffect(() => {
+    let timer = 0;
+    const sync = () => {
+      window.clearTimeout(timer);
+      const now = new Date();
+      setImage(seaImage(now.getHours()));
+      const boundary = new Date(now);
+      boundary.setHours(
+        now.getHours() < 6 ? 6 : now.getHours() < 18 ? 18 : 30,
+        0,
+        0,
+        0,
+      );
+      timer = window.setTimeout(sync, boundary.getTime() - now.getTime());
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
   const realLights = useUnitRealLights(unitIndex);
   const light = useRef<THREE.PointLight>(null);
   const object = useRef<THREE.Group>(null);
+  useMarkOrigin(object);
   const preview = useRef<THREE.ShaderMaterial>(null);
   const pool = useRef<THREE.ShaderMaterial>(null);
   const poolMesh = useRef<THREE.Mesh>(null);
@@ -169,9 +247,8 @@ export function CoordinationGlass({
     if (preview.current) preview.current.uniforms.uSea!.value = texture;
     return () => {
       texture.dispose();
-      glass.dispose();
     };
-  }, [glass, image]);
+  }, [image]);
 
   useUnitFrame((_state, delta) => {
     if (!object.current) return;

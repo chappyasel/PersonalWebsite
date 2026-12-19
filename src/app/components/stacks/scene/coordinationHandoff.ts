@@ -13,16 +13,15 @@ export type GlassFrame = {
   diameter: number;
   image: string;
 };
-export const glassProjection: { current: GlassFrame | null } = {
+type Origin = Omit<GlassFrame, "image">;
+export const glassProjection: { current: (() => Origin | null) | null } = {
   current: null,
 };
 
-export function glassStart(pointer: { x: number; y: number }) {
-  return glassProjection.current
-    ? { ...glassProjection.current }
-    : {
-        ...pointer,
-        diameter: 82,
-        image: seaImage(new Date().getHours()),
-      };
+export function glassStart(
+  pointer: { x: number; y: number },
+  hour = new Date().getHours(),
+): GlassFrame {
+  const origin = glassProjection.current?.() ?? { ...pointer, diameter: 82 };
+  return { ...origin, image: seaImage(hour) };
 }

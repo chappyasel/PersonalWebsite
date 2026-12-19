@@ -48,10 +48,13 @@ describe("the glass Coordination mark", () => {
   });
   it("freezes the projected centre for the flight, regardless of where the visitor clicked", () => {
     const frame = { x: 412, y: 120, diameter: 99, image: seaImage(20) };
-    glassProjection.current = frame;
+    glassProjection.current = () => frame;
     try {
-      const start = glassStart({ x: 0, y: 0 });
-      frame.x = 0;
+      const start = glassStart({ x: 0, y: 0 }, 20);
+      // The centre is outside the viewport but the right rim is still visible.
+      frame.x = -18;
+      const next = glassStart({ x: 2, y: 118 }, 6);
+      expect(next).toMatchObject({ x: -18, image: seaImage(6) });
       expect(start.x).toBe(412);
       expect(start.image).toBe(seaImage(20));
       expect(SEA_CROSSING_MS).toBeLessThan(2000);

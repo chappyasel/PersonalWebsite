@@ -10,7 +10,7 @@ import {
   coordinationCrossing,
 } from "../scene/coordinationCrossing";
 import { SEA_CROSSING_MS } from "../scene/coordinationHandoff";
-import { useEffect, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import { CoordinationBlinkerPlate } from "./CoordinationBlinkerPlate";
@@ -18,25 +18,33 @@ import { GlassCrossing } from "./GlassCrossing";
 
 const rgb = (color: readonly number[]) => color.join(" ");
 
-/** The hold frame and the DOM half of the crossing. Timers own the timeline
- * rather than the render loop, so a frozen canvas cannot strand a visitor. */
+/** Use the CSS flight itself as the clock. A timer still gets the visitor
+ * through if the browser never dispatches animationend. */
 function ActiveOverlay({ run }: { run: CrossingRun }) {
-  useEffect(() => {
+  const stage = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = stage.current;
     let rest = 0;
+    let finished = false;
+    const arrive = () => {
+      if (finished || coordinationCrossing.getSnapshot().run !== run) return;
+      finished = true;
+      window.clearTimeout(hold);
+      if (coordinationCrossing.getSnapshot().leaveRoom) {
+        window.location.assign(COORDINATION_ARRIVAL_HREF);
+        return;
+      }
+      rest = window.setTimeout(coordinationCrossing.finish, T.previewRest);
+    };
+    const onEnd = (event: AnimationEvent) => {
+      if (event.animationName === "cr-lift") arrive();
+    };
+    if (run.glass) node?.addEventListener("animationend", onEnd);
     const hold = window.setTimeout(
-      () => {
-        if (coordinationCrossing.getSnapshot().leaveRoom) {
-          window.location.assign(COORDINATION_ARRIVAL_HREF);
-          return;
-        }
-        rest = window.setTimeout(coordinationCrossing.finish, T.previewRest);
-      },
-      Math.max(
-        0,
-        run.startedAt +
-          (run.glass ? SEA_CROSSING_MS : T.hold) -
-          performance.now(),
-      ),
+      arrive,
+      run.glass
+        ? SEA_CROSSING_MS + 850
+        : Math.max(0, run.startedAt + T.hold - performance.now()),
     );
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) coordinationCrossing.finish();
@@ -45,6 +53,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
     return () => {
       window.clearTimeout(hold);
       window.clearTimeout(rest);
+      node?.removeEventListener("animationend", onEnd);
       window.removeEventListener("pageshow", onPageShow);
     };
   }, [run]);
@@ -53,6 +62,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
   const accent = rgb(tokens.accent);
   return createPortal(
     <div
+      ref={stage}
       aria-hidden
       style={{
         position: "fixed",

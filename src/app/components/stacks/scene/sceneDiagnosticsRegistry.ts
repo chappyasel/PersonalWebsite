@@ -2336,7 +2336,7 @@ const descriptors: readonly MutableDescriptor[] = Object.freeze([
     panel: "render",
     group: "render.scene-effects",
     label: "Coordination singularity",
-    help: "Run the approved globe shockwave across the shared environment.",
+    help: "Animate the glass or globe and send a shockwave across the room. Off keeps a still mark on the shelf.",
     defaultValue: DEFAULT_COORDINATION.effectEnabled,
     experimental: false,
     productionCost: {
