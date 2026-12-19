@@ -255,3 +255,14 @@ it("measures the globe before spinning its boxes into world space", () => {
     shape.dispose();
   }
 });
+
+it("keeps the local rebound when the map arrives after the sea", () => {
+  const clock = new SeaPlayback();
+  clock.seaReady(false);
+  clock.elapsedMs = 4400;
+  clock.seaReady(true);
+  clock.contact(2);
+  clock.contact(2.3);
+  expect(clock.diveAt).toBeNull();
+  expect(clock.surfacing).toBe(0);
+});

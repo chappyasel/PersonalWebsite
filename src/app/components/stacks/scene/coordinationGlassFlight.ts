@@ -51,7 +51,7 @@ export function liftGlass(room: THREE.Scene, eye: THREE.Camera) {
     glass.quaternion.copy(opening).slerp(facing, level);
     glass.rotateZ(-Math.atan2(turn.b, turn.a));
 
-    const previous = hot.value;
+    const previous = Number(hot.value);
     try {
       hot.value = initial * (1 - THREE.MathUtils.smoothstep(t, 0.24, 1.39));
       sea.visible = hot.value > 0.002;

@@ -97,7 +97,8 @@ export function GlassCrossing({
         from{transform:rotate(0deg);scale:var(--start-scale,1);filter:none}
         19%{transform:rotate(-16deg)}
         42%{scale:calc(.9 * var(--start-scale,1))}
-        54%{filter:drop-shadow(0 1px 2px rgb(14 48 98 / .35)) drop-shadow(0 0 15px rgb(217 238 255 / .68))}
+        49%{filter:none}
+        61%{filter:drop-shadow(0 1px 2px rgb(14 48 98 / .35)) drop-shadow(0 0 15px rgb(217 238 255 / .68))}
         67%{scale:1.06}
         84%{transform:rotate(371deg)}
         96%,to{transform:rotate(360deg);scale:1;filter:none}

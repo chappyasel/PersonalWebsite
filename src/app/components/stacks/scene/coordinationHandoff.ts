@@ -19,7 +19,8 @@ export class SeaPlayback {
   fallback = false;
   globe: string | undefined;
   private readyAt: number | null = null;
-  private supportsDive = false;
+  private diveReadyAt: number | null = null;
+  private landed = false;
   diveAt: number | null = null;
   private previousGap = 0;
 
@@ -43,16 +44,17 @@ export class SeaPlayback {
 
   seaReady(dive = false) {
     this.readyAt ??= this.elapsedMs;
-    this.supportsDive = dive;
+    if (dive) this.diveReadyAt ??= this.elapsedMs;
   }
 
   // A late frame must never restart the impact. In that case keep the
   // local bounce and the original late dissolve.
   contact(t: number) {
+    if (this.landed) return;
+    this.landed = true;
     if (
-      this.supportsDive &&
-      this.readyAt !== null &&
-      this.readyAt <= t * TIDE_MS_PER_SECOND &&
+      this.diveReadyAt !== null &&
+      this.diveReadyAt <= t * TIDE_MS_PER_SECOND &&
       t < globeHandoff
     )
       this.diveAt ??= t;
