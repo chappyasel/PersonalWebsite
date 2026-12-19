@@ -336,7 +336,7 @@ export function makeShelf(
       if (ball) {
         const pose = globePose(t, origin, radius, w, h, horizon, clock);
         if (clock && clock.diveAt !== null)
-          uniforms.visibility.value = 1 - ease(clock.surfacing, 0.14, DIP_END);
+          uniforms.visibility.value = 1 - ease(clock.surfacing, 0.19, DIP_END);
         dx = pose.x - origin.x;
         dy = pose.y - origin.y;
         uniforms.size.value = pose.scale;

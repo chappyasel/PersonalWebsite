@@ -40,19 +40,25 @@ void main(){
   float ridge=crest(d,.16)*smoothstep(.14,.36,time);
   float curl=ridge*(.015*sin(59.*d+3.*ripple)+.022*ripple);
   vec2 shift=vec2(sign(delta.x)*curl+.014*wind*ridge,-abs(curl)-.017*ridge);
-  vec3 meadow=texture2D(plate,v+shift/metric).rgb;
+  // The room plate still contains the shelf. Refracting that copy
+  // outside the solid pieces draws a second, wobbling outline. Let
+  // only the background cross the advancing front.
+  vec2 bent=v+shift/metric;
+  vec3 meadow=texture2D(plate,texture2D(objects,bent).a>.001?v:bent).rgb;
   float pool=(1.-smoothstep(-.19,.14,d))*smoothstep(.17,.43,time);
-  float sky=smoothstep(.54,1.95,time+.25*wind+.13*ripple+.65*(p.y-.3));
+  // Move a soft, irregular edge up through the room, so a chair or
+  // plant spends only a fraction of the crossing over the clouds.
+  float sky=smoothstep(1.27,1.64,time+.19*wind+.08*ripple+.99*p.y);
   float ground=smoothstep(.37,.61,p.y-.08*wind-.027*ripple);
   float wet=mix(sky,pool,ground);
   // The last far corners of very wide and portrait windows clear too.
   float land=(1.-wet)*(1.-smoothstep(1.16,${SHELF_RELEASE},time));
   vec4 color=vec4(meadow*land,land);
-  float foam=ridge*ground*(.12+.36*pow(max(.0,wind+ripple+.12),2.)+.17*pow(max(0.,cos(d*82.+3.*ripple)),9.));
+  float foam=ridge*ground*(.09+.30*pow(max(.0,wind+ripple+.12),2.)+.08*pow(max(0.,cos(d*82.+3.*ripple)),9.));
   float line=water+.009*wind+.006*sin(30.*q.x-4.*time)+.008*ripple;
   float h=p.y-line;
   vec2 offset=vec2((.035*fine+.016*ripple)/aspect,.008*ripple+.005*fine);
-  float edge=smoothstep(-.006,.008,h);
+  float edge=smoothstep(-.003,.004,h);
   float appear=smoothstep(.18,.45,time);
   float fade=1.-afloat;
   float amount=appear*fade;
@@ -60,8 +66,11 @@ void main(){
   vec4 mirror=objectAt(vec2(p.x,line-1.35*h)+offset);
   vec4 under=objectAt(p+offset-vec2(0.,h*.28));
   float deep=exp(-max(h,0.)*10.);
-  color=over(color,mirror*(edge*.43*amount*deep*wet));
-  color=over(color,under*vec4(.32,.66,.83,1.)*(edge*.7*amount*deep*deep*deep));
+  // Only a narrow strip of the submerged side shows through the lip.
+  // Below it the viewer sees reflected light, not a second transparent ball.
+  float shallows=1.-smoothstep(.0,.014,h);
+  color=over(color,mirror*(edge*.36*amount*deep*wet));
+  color=over(color,under*vec4(.53,.73,.86,1.)*(edge*.55*amount*shallows));
   color=over(color,prop*((1.-edge)*amount));
   float spark=0.;
   for(int i=0;i<10;i++){
@@ -75,7 +84,10 @@ void main(){
       spark+=((.42+.36*ripple)*rings+spray)*(1.-smoothstep(.06,.91,age));
     }
   }
-  float sheen=clamp((foam*(1.-prop.a)+spark+.24*crest(h,.004)*prop.a*appear)*fade,0.,.92);
+  // Break the spray at the near silhouette instead of drawing ripples
+  // over the dry face of the globe.
+  float dry=prop.a*(1.-edge);
+  float sheen=clamp((foam*(1.-prop.a)+spark*(1.-.94*dry)+.15*crest(h,.003)*prop.a*appear)*fade,0.,.92);
   gl_FragColor=over(color,vec4(vec3(.70,.90,1.)*sheen,sheen));
 }
 `;
