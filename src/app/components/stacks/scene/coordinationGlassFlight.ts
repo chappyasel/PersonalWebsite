@@ -4,7 +4,7 @@ import { GLASS_DIAMETER } from "./coordinationHandoff";
 
 // The room is frozen without the mark. Borrow just its two surfaces for
 // the flight, leaving the live transforms and material settings intact.
-export function liftGlass(room: THREE.Scene, eye: THREE.Camera) {
+export function liftGlass(room: THREE.Scene, capture: THREE.Camera) {
   const source = room.getObjectByName("cr-lens");
   const windowMesh = room.getObjectByName("cr-window");
   const sign = document.querySelector<HTMLElement>(".cr-sign");
@@ -18,6 +18,9 @@ export function liftGlass(room: THREE.Scene, eye: THREE.Camera) {
     if (sign) sign.dataset.flat = "true";
     return null;
   }
+  // The props project into the original room plate. Only the mark follows
+  // the changing aspect ratio of the live viewport during rotation.
+  const eye = capture.clone();
   const glass = new THREE.Scene();
   const lens = source.clone(false);
   lens.onBeforeRender = source.onBeforeRender.bind(lens);
@@ -38,6 +41,9 @@ export function liftGlass(room: THREE.Scene, eye: THREE.Camera) {
       sign.dataset.flat ??= "true";
       return;
     }
+    const projection = eye.projectionMatrix.elements;
+    projection[0] = (projection[5] * innerHeight) / innerWidth;
+    eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
     const rect = sign.getBoundingClientRect();
     const ink = getComputedStyle(sign, "::before");
     const turn = new DOMMatrixReadOnly(ink.transform);

@@ -50,7 +50,14 @@ it("keeps both shelf surfaces through pickup and drains the window before going 
   const frames: number[][] = [];
   const gl = {
     clearDepth: vi.fn(),
-    render: (scene: THREE.Scene) => {
+    render: (scene: THREE.Scene, view: THREE.Camera) => {
+      const projection = view.projectionMatrix.elements;
+      expect(projection[0] * innerWidth).toBeCloseTo(
+        projection[5] * innerHeight,
+      );
+      expect(
+        eye.projectionMatrix.elements[5] / eye.projectionMatrix.elements[0],
+      ).toBeCloseTo(eye.aspect);
       const airborne = scene.getObjectByName("cr-lens") as THREE.Mesh;
       expect(airborne.geometry).toBe(lens.geometry);
       expect(airborne.material).toBe(lens.material);
@@ -62,6 +69,10 @@ it("keeps both shelf surfaces through pickup and drains the window before going 
     },
   } as unknown as THREE.WebGLRenderer;
   for (const t of [0, 1, 1.6, 2]) {
+    if (t === 1) {
+      vi.stubGlobal("innerWidth", 390);
+      vi.stubGlobal("innerHeight", 844);
+    }
     flight(gl, t);
     expect(sign.dataset.flat).toBeUndefined();
     expect(lens.material.uniforms.uFlat!.value).toBe(0);
