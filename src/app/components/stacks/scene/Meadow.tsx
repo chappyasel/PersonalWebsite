@@ -89,7 +89,9 @@ import {
   meadowRungTransitionRestart,
   meadowTileTransitionCount,
   nextTerrainBuildGate,
+  roomFlowerPositions,
   shadeScale,
+  terrainGridHeights,
 } from "./meadowField";
 import {
   MEADOW_BRUSH_IDLE_EPSILON,
@@ -1089,13 +1091,20 @@ function makeTerrainGeometry(
   );
   const positions = geometry.attributes.position!;
   const shade = new Float32Array(positions.count);
+  // PlaneGeometry lays its vertices out row by row.
+  const columns = segmentsX + 1;
+  const heights = terrainGridHeights(
+    Array.from({ length: columns }, (_, i) => positions.getX(i)),
+    Array.from({ length: segmentsZ + 1 }, (_, i) =>
+      positions.getZ(i * columns),
+    ),
+  );
   for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i);
-    const z = positions.getZ(i);
-    positions.setY(i, meadowHeight(x, z));
-    shade[i] = shadeScale(x, z);
+    positions.setY(i, heights[i]!);
+    shade[i] = shadeScale(positions.getX(i), positions.getZ(i));
   }
   geometry.setAttribute("aShade", new THREE.BufferAttribute(shade, 1));
+  geometry.userData.shadeFurniture = MEADOW_FURNITURE_ALL;
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   return geometry;
@@ -1333,7 +1342,10 @@ export default function Meadow({
     [grassOptions],
   );
   const flowers = useMemo(
-    () => buildFlowerPositions(undefined, { still: grassOptions?.still }),
+    () =>
+      grassOptions?.still
+        ? buildFlowerPositions(undefined, { still: grassOptions.still })
+        : roomFlowerPositions(),
     [grassOptions],
   );
   const tiles = useMemo(
@@ -1385,9 +1397,11 @@ export default function Meadow({
 
   // The terrain's contact shadows are baked into its vertices for the full
   // room, and its geometry is cached per tier, so the mask is rewritten in
-  // place for the furniture that is there. The grass tiles carry theirs in
-  // the streams, which rebuild with the furniture above.
+  // place when the furniture that is there differs from the last bake. The
+  // grass tiles carry theirs in the streams, which rebuild with the furniture
+  // above.
   useEffect(() => {
+    if (terrainGeometry.userData.shadeFurniture === furniture) return;
     const shade = terrainGeometry.getAttribute("aShade");
     const positions = terrainGeometry.getAttribute("position");
     if (!shade || !positions) return;
@@ -1397,6 +1411,7 @@ export default function Meadow({
         shadeScale(positions.getX(i), positions.getZ(i), furniture),
       );
     shade.needsUpdate = true;
+    terrainGeometry.userData.shadeFurniture = furniture;
   }, [furniture, terrainGeometry]);
 
   const built = useMemo(() => {
