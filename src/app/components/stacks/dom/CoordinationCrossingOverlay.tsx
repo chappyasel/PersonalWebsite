@@ -37,6 +37,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         const destination = new URL(COORDINATION_ARRIVAL_HREF);
         if (run.glass)
           destination.searchParams.set("tide", String(tideHour(run.startedAt)));
+        if (clock?.globe) destination.searchParams.set("globe", clock.globe);
         window.location.assign(destination.href);
         return;
       }
@@ -56,6 +57,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
       const sea = underlay?.querySelector("iframe");
       const origin = new URL(COORDINATION_HREF).origin;
       let sent = -1;
+      let sentGlobe: string | undefined;
       let last = clock.lastFrameAt;
       let idle = 0;
       let previous = performance.now();
@@ -75,10 +77,17 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         }
         last = clock.lastFrameAt;
         node?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
-        if (sea?.dataset.ready && sent !== clock.afloat) {
+        if (!underlay?.dataset.drawing)
+          underlay?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
+        if (sea?.dataset.ready) clock.seaReady();
+        if (
+          sea?.dataset.ready &&
+          (sent !== clock.afloat || sentGlobe !== clock.globe)
+        ) {
+          sentGlobe = clock.globe;
           sent = clock.afloat;
           sea.contentWindow?.postMessage(
-            { type: "cr:float", amount: sent },
+            { type: "cr:float", amount: sent, globe: clock.globe },
             origin,
           );
         }
@@ -110,6 +119,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
     return () => {
       window.clearTimeout(hold);
       window.clearTimeout(rest);
+      document.getElementById("cr-underlay")?.style.removeProperty("--cr-at");
       document.removeEventListener("visibilitychange", limitFlight);
       motion?.removeEventListener?.("change", checkMotion);
       window.cancelAnimationFrame(frame);

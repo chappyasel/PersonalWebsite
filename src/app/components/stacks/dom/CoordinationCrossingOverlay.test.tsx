@@ -61,6 +61,7 @@ it("holds the sea globe until the shelf lands and exits only on the last frame",
     "#cr-underlay iframe",
   )!;
   const clock = coordinationCrossing.getSnapshot().run!.playback!;
+  clock.globe = "305-66";
   const send = vi.spyOn(frame.contentWindow!, "postMessage");
   frame.dataset.ready = "true";
   const draw = (ms: number) => {
@@ -74,23 +75,39 @@ it("holds the sea globe until the shelf lands and exits only on the last frame",
   draw(5900);
   expect(send).toHaveBeenCalledTimes(1);
   expect(send).toHaveBeenLastCalledWith(
-    { type: "cr:float", amount: 0 },
+    { type: "cr:float", globe: "305-66", amount: 0 },
     "https://coordination.inc",
   );
   draw(650);
   expect(send).toHaveBeenLastCalledWith(
-    { type: "cr:float", amount: 0.5 },
+    { type: "cr:float", globe: "305-66", amount: 0.5 },
     "https://coordination.inc",
   );
   draw(650);
   expect(send).toHaveBeenLastCalledWith(
-    { type: "cr:float", amount: 1 },
+    { type: "cr:float", globe: "305-66", amount: 1 },
     "https://coordination.inc",
   );
   expect(frame.isConnected).toBe(true);
   draw(1200);
   advance(CROSSING_TIMELINE.previewRest);
   expect(frame.isConnected).toBe(false);
+});
+
+it("keeps the ready iframe in front if the room stops drawing", () => {
+  const frame = document.querySelector<HTMLIFrameElement>(
+    "#cr-underlay iframe",
+  )!;
+  const clock = coordinationCrossing.getSnapshot().run!.playback!;
+  frame.dataset.ready = "true";
+  const host = document.getElementById("cr-underlay")!;
+  host.dataset.drawing = "true";
+  advance(1100);
+  expect(clock.fallback).toBe(true);
+  expect(host.dataset.drawing).toBeUndefined();
+  expect(host.style.getPropertyValue("--cr-at")).not.toBe("");
+  expect(document.querySelectorAll(".cr-water")).toHaveLength(1);
+  expect(document.querySelector(".cr-backup iframe")).toBe(frame);
 });
 
 it("cancels the flight when returning through the back-forward cache", () => {

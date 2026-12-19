@@ -6,10 +6,14 @@ export const SEA_CROSSING_MS = 8400;
 // as the original shader. The last second lets the mark settle over CR.
 export const TIDE_MS_PER_SECOND = 2000;
 
+const globeHandoff = 2.95;
+
 export class SeaPlayback {
   elapsedMs = 0;
   lastFrameAt: number | null = null;
   fallback = false;
+  globe: string | undefined;
+  private readyAt: number | null = null;
   private previousGap = 0;
 
   // Starting the renderer or resuming a background tab can cost seconds.
@@ -27,10 +31,20 @@ export class SeaPlayback {
     return this.elapsedMs / TIDE_MS_PER_SECOND;
   }
 
-  // Hand the globe to the sea only once it has reached the waterline.
+  seaReady() {
+    this.readyAt ??= this.elapsedMs;
+  }
+
+  // Only the dissolve waits for CR. Ripples, impacts and the logo keep
+  // running. A late first frame gets the remaining time for the fade.
   get afloat() {
-    const start = 2.95 * TIDE_MS_PER_SECOND;
-    const duration = 0.65 * TIDE_MS_PER_SECOND;
+    if (this.readyAt === null) return 0;
+    const start = Math.max(globeHandoff * TIDE_MS_PER_SECOND, this.readyAt);
+    const duration = Math.min(
+      0.65 * TIDE_MS_PER_SECOND,
+      SEA_CROSSING_MS - start,
+    );
+    if (duration <= 0) return 1;
     const t = Math.min(1, Math.max(0, (this.elapsedMs - start) / duration));
     return t * t * (3 - 2 * t);
   }
@@ -60,7 +74,6 @@ export function glassStart(
   return { ...origin, image: seaImage(hour) };
 }
 
-// Only a UTC hour travels between sites. CR counts the water and cloud
-// motion from this same hour even if the next document opens at midnight.
+// Both seas count waves and clouds from this UTC hour, even across midnight.
 export const tideHour = (startedAt: number) =>
   new Date(performance.timeOrigin + startedAt).getUTCHours();

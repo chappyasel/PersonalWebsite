@@ -31,18 +31,24 @@ describe("the shelf's last floating object", () => {
       expect(at(0)).toMatchObject({ x: 0.36, y: 0.2, scale: 1 });
       expect(at(1.95).y).toBeGreaterThan(at(1.6).y);
       const end = at(SEA_CROSSING_MS / TIDE_MS_PER_SECOND);
-      const radius = Math.min(0.063 * w, Math.min(36, Math.max(18, h * 0.037)));
       const firstSeaFrame = at(2.95);
-      expect(firstSeaFrame.x).toBeCloseTo(end.x, 5);
-      expect(firstSeaFrame.scale).toBeCloseTo(end.scale, 5);
-      expect(waterline(2.95, horizon)).toBeCloseTo(horizon + 0.057, 5);
+      const surface = horizon + 0.4 * (1 - horizon);
+      for (const t of [1.9, 2.1, 2.4, 2.95, 3.6, 4.2]) {
+        expect(at(t).x).toBeCloseTo(0.36, 6);
+        expect(at(t).scale).toBeCloseTo(1, 6);
+      }
       expect(Math.abs(firstSeaFrame.y - end.y) * h).toBeLessThan(2);
-      expect(end.x).toBeCloseTo(0.21);
-      expect(end.scale * h * 0.08).toBeCloseTo(radius);
-      expect(end.y + (0.46 * radius) / h).toBeCloseTo(horizon + 0.057);
-      expect(waterline(4, horizon)).toBeCloseTo(horizon + 0.057);
+      expect(end.y + 0.46 * 0.08).toBeCloseTo(surface);
+      expect(waterline(2.2, horizon)).toBeCloseTo(surface, 6);
+      expect(waterline(4, horizon)).toBeCloseTo(surface, 6);
     },
   );
+
+  it("keeps an edge landing visible on a narrow screen", () => {
+    const end = globePose(4, new Vector2(-0.03, 0.2), 0.08, 390, 844, 0.5);
+    expect(end.x * 390).toBeCloseTo(1.25 * 0.08 * 844);
+    expect(end.scale).toBe(1);
+  });
 
   it("lifts a low globe only after release without first snapping to the water", () => {
     const at = (t: number) =>
@@ -53,7 +59,7 @@ describe("the shelf's last floating object", () => {
     expect(at(1.8).y).toBeLessThan(0.7);
   });
 
-  it("starts its bounce exactly where the moving water meets the shrinking globe", () => {
+  it("starts its bounce exactly where the moving water meets the falling globe", () => {
     const hit = 1.9;
     const radius = 0.08;
     const at = (y: number, t: number) =>
@@ -63,6 +69,22 @@ describe("the shelf's last floating object", () => {
     expect(at(start, hit - 0.0001).y).toBeLessThan(contact);
     expect(at(start, hit).y).toBeCloseTo(contact, 6);
     expect(at(start, hit + 0.0001).y).toBeGreaterThan(contact);
+  });
+
+  it("keeps the floating mesh over a late sea without holding up the link", () => {
+    const clock = new SeaPlayback();
+    clock.globe = "305-66";
+    for (let ms = 0; ms < 7600; ms += 50) clock.step(ms);
+    expect(clock.step(7600)).toBe(3.8);
+    expect(clock.afloat).toBe(0);
+    clock.seaReady();
+    expect(clock.afloat).toBe(0);
+    for (let ms = 7650; ms <= 8000; ms += 50) clock.step(ms);
+    clock.seaReady();
+    expect(clock.afloat).toBe(0.5);
+    for (let ms = 8050; ms < SEA_CROSSING_MS; ms += 50) clock.step(ms);
+    expect(clock.step(SEA_CROSSING_MS)).toBe(4.2);
+    expect(clock.afloat).toBe(1);
   });
 
   it("keeps the epoch of the click through a change of day", () => {
@@ -80,6 +102,37 @@ it.each([100, 500])(
     expect(clock.elapsedMs).toBe(SEA_CROSSING_MS);
   },
 );
+
+it("fits the same captured globe to each screen after a rotation", () => {
+  const room = new Scene();
+  const camera = new PerspectiveCamera(90, 0.5, 0.1, 100);
+  camera.position.z = 5;
+  camera.updateMatrixWorld();
+  const group = new Group();
+  group.name = "stacks-about-landmark:globe";
+  const sphere = new Mesh(new BoxGeometry(2, 2, 2));
+  sphere.name = "stacks-spin";
+  sphere.position.x = -2;
+  group.add(sphere);
+  room.add(group);
+  room.updateMatrixWorld();
+  const props = makeShelf(room, camera, new Texture());
+  const uniforms = (
+    props.shelf.children[0] as Mesh<BoxGeometry, ShaderMaterial>
+  ).material.uniforms;
+  try {
+    expect(props.globe).toBe("100-100");
+    props.update(1, 800, 400, 0.5);
+    expect(uniforms.widthScale!.value).toBeCloseTo(1);
+    props.update(3, 400, 800, 0.5);
+    expect((uniforms.drift!.value as Vector2).x).toBeCloseTo(0.225 - 0.1);
+    props.update(3, 800, 400, 0.5);
+    expect((uniforms.drift!.value as Vector2).x).toBeCloseTo(0);
+    expect(uniforms.widthScale!.value).toBeCloseTo(0.25);
+  } finally {
+    props.dispose();
+  }
+});
 
 it("drops both rows, the portrait, and the globe with their support", () => {
   const room = new Scene();
@@ -121,6 +174,7 @@ it("drops both rows, the portrait, and the globe with their support", () => {
     return 2 * depth * drift.y;
   };
   try {
+    expect(props.globe).toBe("500-20");
     let last = 0;
     for (const t of [1.05, 1.35, 1.54, 1.59, 1.64, 1.69]) {
       props.update(t, 1000, 1000, 0.5);
@@ -134,7 +188,7 @@ it("drops both rows, the portrait, and the globe with their support", () => {
 
     props.update(2.95, 720, 300, 0.84);
     const globeY = (0.3 + fall(globe) / 10) * 300;
-    const targetY = waterline(2.95, 0.84) * 300 - 0.46 * 18;
+    const targetY = waterline(2.95, 0.84) * 300 - 0.46 * 6;
     expect(Math.abs(globeY - targetY)).toBeLessThan(2);
   } finally {
     props.dispose();

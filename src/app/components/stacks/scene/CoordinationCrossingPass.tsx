@@ -369,7 +369,10 @@ function ActiveTide({ run }: { run: CrossingRun }) {
     host.current = document.getElementById("cr-underlay");
     return () => {
       if (mark.current) mark.current.visible = true;
-      if (host.current) delete host.current.dataset.drawing;
+      if (host.current) {
+        delete host.current.dataset.drawing;
+        delete host.current.dataset.captured;
+      }
       pass.current?.dispose();
       pass.current = null;
       mark.current = null;
@@ -402,8 +405,11 @@ function ActiveTide({ run }: { run: CrossingRun }) {
     }
     try {
       pass.current ??= createTide(gl, scene, camera, run.glass);
-      pass.current.draw(clock.step(performance.now()));
+      clock.globe = pass.current.globe;
+      const time = clock.step(performance.now());
+      pass.current.draw(time, clock.afloat);
       if (!host.current.dataset.drawing) {
+        host.current.dataset.captured = "true";
         host.current.dataset.drawing = "true";
         coordinationCrossing.capture(run);
       }
