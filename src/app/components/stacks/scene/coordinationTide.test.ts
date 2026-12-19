@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  FrontSide,
   Group,
   Mesh,
   PerspectiveCamera,
@@ -122,6 +123,13 @@ it("fits the same captured globe to each screen after a rotation", () => {
   ).material.uniforms;
   try {
     expect(props.globe).toBe("100-100");
+    const floating = props.shelf.children[0] as Mesh;
+    expect(floating.material).toMatchObject({
+      side: FrontSide,
+      transparent: true,
+      depthWrite: false,
+      premultipliedAlpha: true,
+    });
     props.update(1, 800, 400, 0.5);
     expect(uniforms.widthScale!.value).toBeCloseTo(1);
     props.update(3, 400, 800, 0.5);

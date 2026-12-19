@@ -298,7 +298,13 @@ export function makeShelf(
         },
         vertexShader: pieceVertex,
         fragmentShader: pieceFragment,
-        side: THREE.DoubleSide,
+        // The closed sphere needs only its front surface. Draw it last
+        // over the opaque props, so its underwater fade reveals the
+        // pieces behind it without blending in the back hemisphere.
+        side: ball ? THREE.FrontSide : THREE.DoubleSide,
+        transparent: ball,
+        depthWrite: !ball,
+        premultipliedAlpha: ball,
       });
       materials.push(mat);
       return mat;
