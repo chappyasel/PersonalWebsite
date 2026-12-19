@@ -4,7 +4,7 @@ import {
   Mesh,
   PerspectiveCamera,
   Scene,
-  ShaderMaterial,
+  type ShaderMaterial,
   Texture,
   Vector2,
 } from "three";
