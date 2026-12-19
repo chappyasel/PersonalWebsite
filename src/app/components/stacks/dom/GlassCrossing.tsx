@@ -73,7 +73,7 @@ export function GlassCrossing({
         --offset:calc(var(--start-x) - 50vw);
         --edge:calc(50vw - var(--size) / 2);
         position:absolute;z-index:2;width:var(--size);aspect-ratio:1;top:11svh;left:calc(50% - var(--size) / 2);
-        animation:cr-lift var(--flight) cubic-bezier(.46,0,.44,1) both;
+        animation:cr-lift var(--flight) cubic-bezier(.51,0,.47,1) both;
       }
       .cr-sign::before{
         content:"";position:absolute;inset:0;
@@ -86,15 +86,17 @@ export function GlassCrossing({
       @keyframes cr-fallback{from,7%{opacity:0}45%,to{opacity:1}}
       @keyframes cr-lift{
         from{transform:translateY(calc(var(--start-y) - 11svh - 50%))}
-        from,17%{translate:var(--offset) 0}
-        42%{translate:clamp(calc(-1 * var(--edge)),var(--offset) - min(2vw,19px),var(--edge)) 0}
+        from,22%{translate:var(--offset) 0}
+        42%{translate:clamp(calc(-1 * var(--edge)),var(--offset) - min(3.5vw,37px),var(--edge)) 0}
         93%,to{translate:0 0}
         96%,to{transform:translateY(0)}
       }
       @keyframes cr-turn{
         from{transform:rotate(0deg);scale:var(--start-scale,1);filter:none}
         19%{transform:rotate(-16deg)}
-        54%{scale:1.06;filter:drop-shadow(0 0 15px rgb(217 238 255 / .68))}
+        42%{scale:calc(.9 * var(--start-scale,1))}
+        54%{filter:drop-shadow(0 1px 2px rgb(14 48 98 / .35)) drop-shadow(0 0 15px rgb(217 238 255 / .68))}
+        67%{scale:1.06}
         84%{transform:rotate(371deg)}
         96%,to{transform:rotate(360deg);scale:1;filter:none}
       }
