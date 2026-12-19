@@ -28,7 +28,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("shows the opening flood even if the first rendered frame is four seconds late", () => {
+function mountTide() {
   vi.useFakeTimers();
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   const host = document.createElement("div");
@@ -41,16 +41,42 @@ it("shows the opening flood even if the first rendered frame is four seconds lat
     glass: { x: 4, y: 10, diameter: 80, image: "/sun.webp" },
   });
   render(<CoordinationCrossingPass />);
-  const frame = (ms: number) =>
+  const renderRoom = vi.fn();
+  const frame = (ms: number, priority = 2) =>
     act(() => {
       vi.advanceTimersByTime(ms);
       ticks.get(2)!({
-        internal: { priority: 2 },
-        gl: { getContext: () => ({ isContextLost: () => false }) },
+        internal: { priority },
+        gl: {
+          render: renderRoom,
+          getContext: () => ({ isContextLost: () => false }),
+        },
       });
     });
+  return { host, frame, renderRoom };
+}
+
+it("shows the opening flood even if the first rendered frame is four seconds late", () => {
+  const { frame } = mountTide();
   frame(4000);
   expect(draw.mock.calls[0]?.[0]).toBe(0);
   frame(1600);
   expect(draw.mock.calls[1]?.[0]).toBeLessThan(0.1);
+});
+
+it("keeps drawing the room under the poster if the second tide frame fails", () => {
+  const { host, frame, renderRoom } = mountTide();
+  frame(16);
+  expect(host.dataset.drawing).toBe("true");
+  expect(coordinationCrossing.getSnapshot().captured).toBe(true);
+  draw.mockImplementationOnce(() => {
+    throw new Error("failed to render the tide");
+  });
+  frame(16, 1);
+  expect(host.dataset.drawing).toBeUndefined();
+  expect(coordinationCrossing.getSnapshot().run?.playback?.fallback).toBe(true);
+  expect(renderRoom).toHaveBeenCalledTimes(1);
+  frame(16, 1);
+  expect(renderRoom).toHaveBeenCalledTimes(2);
+  expect(draw).toHaveBeenCalledTimes(2);
 });

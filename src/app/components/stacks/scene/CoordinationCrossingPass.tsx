@@ -388,9 +388,14 @@ function ActiveTide({ run }: { run: CrossingRun }) {
     }
   }, 0);
   useFrame(({ gl, scene, camera, internal }) => {
-    if (!pass.current && internal.priority <= 1) gl.render(scene, camera);
+    const lost = gl.getContext().isContextLost();
+    // Once capture stops the composer, this subscriber owns the room too.
+    // Keep it visible while the fallback poster is still translucent.
+    const drawRoom = internal.priority <= 1 && !lost;
+    if (drawRoom && (!pass.current || clock?.fallback))
+      gl.render(scene, camera);
     if (!host.current || !clock || clock.fallback || !run.glass) return;
-    if (motion.matches || gl.getContext().isContextLost()) {
+    if (motion.matches || lost) {
       delete host.current.dataset.drawing;
       clock.fallback = true;
       return;
@@ -406,6 +411,8 @@ function ActiveTide({ run }: { run: CrossingRun }) {
       // The poster continues from this frame on the same clock.
       delete host.current.dataset.drawing;
       clock.fallback = true;
+      if (drawRoom && !gl.getContext().isContextLost())
+        gl.render(scene, camera);
     }
   }, CROSSING_RENDER_PRIORITY);
   return null;
