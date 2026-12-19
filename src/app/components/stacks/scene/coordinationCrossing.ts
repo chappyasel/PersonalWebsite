@@ -1,6 +1,10 @@
 import { lastPointerPosition } from "~/lib/originFlight";
 
-import { type GlassFrame, glassStart } from "./coordinationHandoff";
+import {
+  type GlassFrame,
+  SeaPlayback,
+  glassStart,
+} from "./coordinationHandoff";
 
 /** The same-tab exit from the coordination orb: the shared
  * timeline and session state, free of Three so the diagnostics registry and
@@ -226,6 +230,7 @@ export type CrossingRun = Readonly<{
   id: number;
   startedAt: number;
   glass?: GlassFrame;
+  playback?: SeaPlayback;
   origin: Readonly<{ x: number; y: number }>;
   theme: CrossingTheme;
 }>;
@@ -236,6 +241,7 @@ export type CoordinationCrossingSnapshot = Readonly<{
   glass: boolean;
   dustOrb: boolean;
   hdrBlinker: boolean;
+  captured: boolean;
   run: CrossingRun | null;
 }>;
 
@@ -248,6 +254,7 @@ const INITIAL: CoordinationCrossingSnapshot = Object.freeze({
   glass: true,
   dustOrb: CROSSING_DEFAULT_ON,
   hdrBlinker: CROSSING_DEFAULT_ON,
+  captured: false,
   run: null,
 });
 
@@ -281,13 +288,18 @@ export function createCoordinationCrossingController() {
       if (hdrBlinker !== snapshot.hdrBlinker)
         publish({ ...snapshot, hdrBlinker });
     },
-    begin: (start: Omit<CrossingRun, "id">) => {
+    begin: (start: Omit<CrossingRun, "id" | "playback">) => {
       if (!snapshot.enabled || snapshot.run) return false;
-      publish({ ...snapshot, run: { ...start, id: nextId++ } });
+      const playback = start.glass ? new SeaPlayback() : undefined;
+      publish({ ...snapshot, run: { ...start, id: nextId++, playback } });
       return true;
     },
+    capture: (run: CrossingRun) => {
+      if (snapshot.run === run && !snapshot.captured)
+        publish({ ...snapshot, captured: true });
+    },
     finish: () => {
-      if (snapshot.run) publish({ ...snapshot, run: null });
+      if (snapshot.run) publish({ ...snapshot, captured: false, run: null });
     },
   };
 }

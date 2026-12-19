@@ -1,7 +1,11 @@
 import { Vector2 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { SEA_CROSSING_MS, tideHour } from "./coordinationHandoff";
+import {
+  SEA_CROSSING_MS,
+  TIDE_MS_PER_SECOND,
+  tideHour,
+} from "./coordinationHandoff";
 import { globePose, waterline } from "./coordinationTide";
 
 describe("the shelf's last floating object", () => {
@@ -16,7 +20,7 @@ describe("the shelf's last floating object", () => {
         globePose(t, new Vector2(0.36, 0.2), 0.08, w, h, horizon);
       expect(at(0)).toMatchObject({ x: 0.36, y: 0.2, scale: 1 });
       expect(at(1.95).y).toBeGreaterThan(at(1.6).y);
-      const end = at(SEA_CROSSING_MS / 1000);
+      const end = at(SEA_CROSSING_MS / TIDE_MS_PER_SECOND);
       const radius = Math.min(0.063 * w, Math.min(36, Math.max(18, h * 0.037)));
       const firstSeaFrame = at(2.95);
       expect(firstSeaFrame.x).toBeCloseTo(end.x, 5);

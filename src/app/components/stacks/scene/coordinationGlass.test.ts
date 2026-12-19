@@ -57,8 +57,7 @@ describe("the glass Coordination mark", () => {
       expect(next).toMatchObject({ x: -18, image: seaImage(6) });
       expect(start.x).toBe(412);
       expect(start.image).toBe(seaImage(20));
-      expect(SEA_CROSSING_MS).toBeGreaterThanOrEqual(4600);
-      expect(SEA_CROSSING_MS).toBeLessThan(5500);
+      expect(SEA_CROSSING_MS).toBe(8400);
     } finally {
       glassProjection.current = null;
     }

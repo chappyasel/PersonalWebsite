@@ -62,13 +62,14 @@ export function GlassCrossing({
         background:url("/images/stacks/coordination/mark.svg") center / contain no-repeat;
         animation:cr-lift var(--flight) cubic-bezier(.4,0,.22,1) both;
       }
+      .cr-sign,.cr-backup{animation-play-state:paused;animation-delay:var(--cr-at,0ms)}
       @keyframes cr-fallback{from,7%{opacity:0}45%,to{opacity:1}}
       @keyframes cr-lift{
         from{top:var(--start-y);left:var(--start-x);width:var(--start-size)}
-        13%{top:calc(var(--start-y) - 1.8vh);left:var(--start-x);width:calc(1.06 * var(--start-size))}
-        43%{top:55%;left:39%;width:var(--size);filter:drop-shadow(0 0 15px rgb(217 238 255 / .68));transform:translate(-50%,-50%) rotate(-6deg)}
-        57%{top:50%;left:41%;transform:translate(-50%,-50%) rotate(3deg)}
-        94%,to{top:calc(11svh + var(--size) / 2);left:50%;filter:none}
+        15%{top:calc(var(--start-y) - 1.8vh);left:var(--start-x);width:calc(1.06 * var(--start-size))}
+        50%{top:55%;left:39%;width:var(--size);filter:drop-shadow(0 0 15px rgb(217 238 255 / .68));transform:translate(-50%,-50%) rotate(-6deg)}
+        66%{top:50%;left:41%;transform:translate(-50%,-50%) rotate(3deg)}
+        95%,to{top:calc(11svh + var(--size) / 2);left:50%;filter:none}
       }
       @media(prefers-reduced-motion:reduce){.cr-sign,.cr-backup{animation:none}}
     `}</style>
@@ -79,7 +80,12 @@ export function GlassCrossing({
               ref={sea}
               aria-label="Coordination Research sea"
               tabIndex={-1}
-              src={COORDINATION_HREF + "home/room/tide.html?tide=" + hour}
+              src={
+                COORDINATION_HREF +
+                "home/room/tide.html?tide=" +
+                hour +
+                "&sync=1"
+              }
               referrerPolicy="no-referrer"
             />
           </div>,

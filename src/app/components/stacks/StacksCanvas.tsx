@@ -64,6 +64,7 @@ import { useRoomActive } from "./room/ResidentRoomHost";
 import { roomResidency } from "./room/roomResidency";
 import { cameraTravelDiagnostics } from "./scene/CameraRig";
 import CanvasSizeBoundary from "./scene/CanvasSizeBoundary";
+import { coordinationCrossing } from "./scene/coordinationCrossing";
 import { CoordinationCrossingPass } from "./scene/CoordinationCrossingPass";
 import { prewarmGrabbablePhysics } from "./scene/Grabbable";
 import Scene from "./scene/Scene";
@@ -824,7 +825,14 @@ function ContextSafeEffects({
     if (!usable) onComposerError();
   }, [onComposerError, usable]);
 
-  return usable ? (
+  // The tide renders its own copy of the room after the first frame.
+  // Stop compositing a second, invisible room until the visitor returns.
+  const captured = useSyncExternalStore(
+    coordinationCrossing.subscribe,
+    () => coordinationCrossing.getSnapshot().captured,
+    () => false,
+  );
+  return usable && !captured ? (
     <EffectsErrorBoundary onError={onComposerError}>
       <Effects dark={dark} plan={plan} sharpenAmount={sharpenAmount} />
     </EffectsErrorBoundary>
