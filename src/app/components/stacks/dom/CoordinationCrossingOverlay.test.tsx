@@ -49,6 +49,45 @@ it("has a local first frame even when the large sea image is missing", () => {
   );
 });
 
+it("lets the mark make one full turn without stopping its climb to spin", () => {
+  const css = document.querySelector(".cr-crossing style")!.textContent!;
+  const motion = css.split("@keyframes cr-lift{")[1]!.split("@media")[0]!;
+  expect(motion).toContain("var(--start-y)");
+  expect(motion.match(/translateY\(/g)).toHaveLength(2);
+  expect(motion).not.toMatch(/\b(top|left|width):/);
+  expect(motion).toContain("rotate(360deg)");
+});
+
+it("starts the logo with the water and lets it run between draws", () => {
+  const clock = coordinationCrossing.getSnapshot().run!.playback!;
+  const stage = document.querySelector(".cr-crossing")!.parentElement!;
+  advance(100);
+  expect(stage.hasAttribute("data-cr-playing")).toBe(false);
+  clock.step(performance.now());
+  advance(100);
+  expect(stage.hasAttribute("data-cr-playing")).toBe(true);
+  expect(stage.style.getPropertyValue("--cr-at")).toBe("");
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  try {
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(stage.hasAttribute("data-cr-playing")).toBe(false);
+  } finally {
+    hidden.mockRestore();
+  }
+  advance(50);
+  expect(stage.hasAttribute("data-cr-playing")).toBe(true);
+});
+
+it("still fades in the local poster when the room underlay is missing", () => {
+  cleanup();
+  document.getElementById("cr-underlay")!.remove();
+  render(<CoordinationCrossingOverlay />);
+  advance(1200);
+  const stage = document.querySelector(".cr-crossing")!.parentElement!;
+  expect(parseFloat(stage.style.getPropertyValue("--cr-at"))).toBeLessThan(0);
+  expect(stage.hasAttribute("data-cr-playing")).toBe(true);
+});
+
 it("lets the local sea finish if the WebGL canvas never draws", () => {
   advance(SEA_CROSSING_MS);
   expect(coordinationCrossing.getSnapshot().run?.playback?.fallback).toBe(true);

@@ -15,6 +15,15 @@ export function GlassCrossing({
   hour: number;
 }) {
   const sea = useRef<HTMLIFrameElement>(null);
+  const sign = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Start at the projected glass diameter. Scale the drawing inside its
+    // final CR box so neither its width nor its anchor needs layout in flight.
+    const mark = sign.current!;
+    const size = mark.getBoundingClientRect().width;
+    if (size)
+      mark.style.setProperty("--start-scale", String(frame.diameter / size));
+  }, [frame.diameter]);
   useLayoutEffect(() => {
     // An iframe load event can also mean the browser drew an error page.
     const reveal = (event: MessageEvent) => {
@@ -37,7 +46,6 @@ export function GlassCrossing({
   const style = {
     "--start-x": frame.x + "px",
     "--start-y": frame.y + "px",
-    "--start-size": frame.diameter + "px",
     "--flight": SEA_CROSSING_MS + "ms",
     "--preview": 'url("' + preview + '")',
     "--sea": 'url("' + frame.image + '")',
@@ -59,22 +67,38 @@ export function GlassCrossing({
          if its canvas stalls. Only the stacking order changes. */
       #cr-underlay[data-captured] .cr-backup{animation:none}
       #cr-underlay[data-drawing] .cr-backup{z-index:auto}
+      /* Bend around the falling portrait. The rise has one unbroken
+         easing curve, even as the dots turn and settle inside the mark. */
       .cr-sign{
-        position:absolute;z-index:2;width:var(--size);aspect-ratio:1;top:calc(11svh + var(--size) / 2);left:50%;
-        transform:translate(-50%,-50%);
-        background:url("/images/stacks/coordination/mark.svg") center / contain no-repeat;
-        animation:cr-lift var(--flight) cubic-bezier(.4,0,.22,1) both;
+        --offset:calc(var(--start-x) - 50vw);
+        --edge:calc(50vw - var(--size) / 2);
+        position:absolute;z-index:2;width:var(--size);aspect-ratio:1;top:11svh;left:calc(50% - var(--size) / 2);
+        animation:cr-lift var(--flight) cubic-bezier(.46,0,.44,1) both;
       }
-      .cr-sign,.cr-backup{animation-play-state:paused;animation-delay:var(--cr-at,0ms)}
+      .cr-sign::before{
+        content:"";position:absolute;inset:0;
+        background:url("/images/stacks/coordination/mark.svg") center / contain no-repeat;
+        animation:cr-turn var(--flight) cubic-bezier(.5,0,.38,1) both;
+      }
+      .cr-sign,.cr-sign::before{animation-play-state:paused}
+      [data-cr-playing] .cr-sign,[data-cr-playing] .cr-sign::before{animation-play-state:running}
+      .cr-backup{animation-play-state:paused;animation-delay:var(--cr-at,0ms)}
       @keyframes cr-fallback{from,7%{opacity:0}45%,to{opacity:1}}
       @keyframes cr-lift{
-        from{top:var(--start-y);left:var(--start-x);width:var(--start-size)}
-        15%{top:calc(var(--start-y) - 1.8vh);left:var(--start-x);width:calc(1.06 * var(--start-size))}
-        50%{top:55%;left:39%;width:var(--size);filter:drop-shadow(0 0 15px rgb(217 238 255 / .68));transform:translate(-50%,-50%) rotate(-6deg)}
-        66%{top:50%;left:41%;transform:translate(-50%,-50%) rotate(3deg)}
-        95%,to{top:calc(11svh + var(--size) / 2);left:50%;filter:none}
+        from{transform:translateY(calc(var(--start-y) - 11svh - 50%))}
+        from,17%{translate:var(--offset) 0}
+        42%{translate:clamp(calc(-1 * var(--edge)),var(--offset) - min(2vw,19px),var(--edge)) 0}
+        93%,to{translate:0 0}
+        96%,to{transform:translateY(0)}
       }
-      @media(prefers-reduced-motion:reduce){.cr-sign,.cr-backup{animation:none}}
+      @keyframes cr-turn{
+        from{transform:rotate(0deg);scale:var(--start-scale,1);filter:none}
+        19%{transform:rotate(-16deg)}
+        54%{scale:1.06;filter:drop-shadow(0 0 15px rgb(217 238 255 / .68))}
+        84%{transform:rotate(371deg)}
+        96%,to{transform:rotate(360deg);scale:1;filter:none}
+      }
+      @media(prefers-reduced-motion:reduce){.cr-sign,.cr-sign::before,.cr-backup{animation:none}}
     `}</style>
       {/* Raise the same sea above a stalled canvas. A separate poster
           would cover the globe and moving the iframe would reload it. */}
@@ -99,7 +123,7 @@ export function GlassCrossing({
       ) : (
         <div className="cr-water cr-backup" />
       )}
-      <div className="cr-sign" />
+      <div ref={sign} className="cr-sign" />
     </div>
   );
 }

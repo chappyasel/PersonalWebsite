@@ -48,6 +48,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
     // the first frame time to start and suspend the limit in a hidden tab.
     const limitFlight = () => {
       window.clearTimeout(hold);
+      if (document.hidden) node?.removeAttribute("data-cr-playing");
       if (!document.hidden && !finished)
         hold = window.setTimeout(arrive, 12000);
     };
@@ -76,9 +77,16 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
           if (!document.hidden) clock.step(now);
         }
         last = clock.lastFrameAt;
-        node?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
+        // Wait for the first water frame, then let the browser run the
+        // transform between WebGL draws. The water still decides when to leave.
+        if (
+          last !== null &&
+          !document.hidden &&
+          !node?.hasAttribute("data-cr-playing")
+        )
+          node?.setAttribute("data-cr-playing", "");
         if (!underlay?.dataset.drawing)
-          underlay?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
+          (underlay ?? node)?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
         if (sea?.dataset.ready) clock.seaReady();
         if (
           sea?.dataset.ready &&
