@@ -295,6 +295,32 @@ windows were 7.5, 5.9 and 5.2 s with the profiler running.
 Before and after recordings are on the ParaDev page `room-camera`, built from
 gitignored `.pages/room-camera/`.
 
+## Cheaper meadow build (2026-12-19)
+
+The meadow is built in one synchronous run on the main thread. Main-thread CPU
+for the first, unwarmed build in a fresh Node 26 process on Portable (M5 Max),
+median of 15 runs at the High tier:
+
+| Part                                | Before | After |
+| ----------------------------------- | ------ | ----- |
+| Terrain heights and contact shadows | 28 ms  | 7 ms  |
+| Grass (17,000 tufts)                | 87 ms  | 57 ms |
+| Whole job, with flowers and tiles   | 137 ms | 76 ms |
+
+The parts were timed in separate runs, so they don't add up to the whole.
+Every height, shade and instance buffer is the same to the last bit.
+`meadowBuild.test.ts` holds the terrain to the plain formula.
+
+- The terrain grid and each tuft's sun term share their row and column terms.
+- Tufts live in typed arrays, and sorting uses the native numeric sort.
+- The contact shadows were baked twice on mount and the flower field was built
+  twice, once for the petals. Each is now done once.
+- Not measured: a browser, a phone, or the reveal time. The meadow did not hold
+  up the reveal on 2026-11-26, so expect a shorter main-thread stall rather
+  than an earlier reveal.
+- What's left is mostly garbage collection and `Math.sin` inside `rand`. Going
+  much lower means a worker or a prebuilt binary, not more tuning.
+
 ## Not in scope
 
 - Bundle size. 2.2 MB of JS in 97 files matters for parse time, but the probe

@@ -4819,7 +4819,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/meadowField.ts",
-      "sha256": "697602d51e31d6beaf38bc8711cd2e0a7e8c4b772ef503c3cd81610fe3c9dff7",
+      "sha256": "93975ba73d5e05480593e21778b1d35b8e93b36c3b40f33278a403601c28bade",
       "archivedSha256": "fff202380d55bf07b94add5363503d02c08422e531f4d009804552aa67cee3d0"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "b522b17d24b994b270cd8102f2126c69aa5b43cd1ec49538acbe3ad93047bb6d",
+  "sourceFingerprint": "fbe95f17006803ad10ff20a21adf220c616165f2b0374cd595f07d1406905418",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6069,6 +6069,18 @@
           "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
           "previousSha256": "5f6bbf6a68e36ca56c2860d5f11921f0c921b4e9d64ced09a2c400acb420ef33",
           "sha256": "ec6cfd2b1f5d56a81ea049dca19a776f51c3010556118715d276bfa7b078828c"
+        }
+      ]
+    },
+    {
+      "reason": "Speed up the meadow build by sharing terrain row and column terms, typed tuft columns and a numeric sort. Every grass, flower, terrain and shade buffer is byte-identical to the previous build, so no drawing input changes.",
+      "previousFingerprint": "b522b17d24b994b270cd8102f2126c69aa5b43cd1ec49538acbe3ad93047bb6d",
+      "sourceFingerprint": "fbe95f17006803ad10ff20a21adf220c616165f2b0374cd595f07d1406905418",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/meadowField.ts",
+          "previousSha256": "697602d51e31d6beaf38bc8711cd2e0a7e8c4b772ef503c3cd81610fe3c9dff7",
+          "sha256": "93975ba73d5e05480593e21778b1d35b8e93b36c3b40f33278a403601c28bade"
         }
       ]
     }

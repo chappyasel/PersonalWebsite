@@ -255,13 +255,25 @@ function gauss(v: number, c: number, s: number): number {
   const q = (v - c) / s;
   return Math.exp(-(q * q));
 }
-/** 1-D value noise over the theme's `rand` lattice — deterministic. */
-function vnoise1(t: number, salt: number): number {
-  const i = Math.floor(t);
-  const f = t - i;
-  const s = f * f * (3 - 2 * f);
-  return rand(i, salt) * (1 - s) + rand(i + 1, salt) * s;
+/** 1-D value noise over the theme's `rand` lattice — deterministic. The whole
+ * terrain crosses a few dozen lattice points, so they are hashed once here
+ * instead of twice per sample; anything outside the table still hashes. */
+function latticeNoise1(salt: number): (t: number) => number {
+  const reach = 64;
+  const table = Float64Array.from({ length: reach * 2 }, (_, i) =>
+    rand(i - reach, salt),
+  );
+  const at = (i: number) =>
+    i >= -reach && i < reach ? table[i + reach]! : rand(i, salt);
+  return (t) => {
+    const i = Math.floor(t);
+    const f = t - i;
+    const s = f * f * (3 - 2 * f);
+    return at(i) * (1 - s) + at(i + 1) * s;
+  };
 }
+const crestNoise = latticeNoise1(3.7);
+const midRidgeNoise = latticeNoise1(7.3);
 /** 2-D value noise on the same lattice (bilinear, like the shader's vnoise). */
 function vnoise2(x: number, y: number, salt: number): number {
   const ix = Math.floor(x);
@@ -327,65 +339,118 @@ export function horizonCrestY(x: number): number {
     0.88 +
     0.11 * Math.sin(x * 0.22 + 1.7) +
     0.05 * Math.sin(x * 0.53 - 0.4) +
-    0.04 * (vnoise1(x * 0.12, 3.7) - 0.5) * 2;
+    0.04 * (crestNoise(x * 0.12) - 0.5) * 2;
   const hold =
     smoothstep(HORIZON_RIDGE.endMinX, HORIZON_RIDGE.holdMinX, x) *
     (1 - smoothstep(HORIZON_RIDGE.holdMaxX, HORIZON_RIDGE.endMaxX, x));
   return HORIZON_RIDGE.tailY + (roll - HORIZON_RIDGE.tailY) * hold;
 }
 
-function meadowBaseHeight(x: number, z: number): number {
+/** The part of the terrain that depends on x alone, and the part that depends
+ * on z alone. Baking a tuft's sun term samples a plus-shaped stencil, whose
+ * five points share three columns and three rows. The grouping of each
+ * product is part of the contract: regrouping moves the last bit of a height,
+ * and with it every baked buffer (`meadowBuild.test.ts`). */
+class HeightColumn {
+  x = 0;
+  midRidge = 0;
+  midFarRidge = 0;
+  bank = 0;
+  crest = 0;
+
+  set(x: number): this {
+    this.x = x;
+    // R1 mid ridgeline (z −11.5): the first ROLLING hill line, close enough
+    // to read as a hill through ~70% fog rather than a fogged bump. The crest
+    // rolls in x so the read is rolling hills, not a berm. Amplitude sits
+    // under the frame-corner/low-bob elevation ceiling the check enforces.
+    this.midRidge =
+      0.55 +
+      0.45 * Math.sin(x * 0.66 + 1.3) +
+      0.18 * (midRidgeNoise(x * 0.21) - 0.5);
+    // R2 mid-far ridgeline (z −15.5): second layer (~90% fog), x-phase offset
+    // from R1 so their crests interleave in screen space — the
+    // rolling-with-haze-separation layering.
+    this.midFarRidge = 0.55 + 0.45 * Math.sin(x * 0.43 - 0.7);
+    // Seated riverbank (all x — no lateral seam to find). Crest silhouette
+    // from the seat reads at e ≈ −0.155…−0.135 across the central seated
+    // frame: always well below the DC waterline (the dome draws water at
+    // e < 0 and every far-shore structure above it), so the bank cuts against
+    // open Potomac water only — Columbia Island's own grassy bank.
+    this.bank = 0.75 + 0.25 * Math.sin(x * 0.55 + 1.9);
+    this.crest = horizonCrestY(x) - MEADOW_GROUND_BASE;
+    return this;
+  }
+}
+
+class HeightRow {
+  z = 0;
+  stripDamp = 0;
+  bankDamp = 0;
+  midRidge = 0;
+  midFarRidge = 0;
+  bank = 0;
+  ridgeMask = 0;
+  skirtDrop = 0;
+
+  set(z: number): this {
+    this.z = z;
+    // The near undulation is damped through the shelf strip (z ∈ [−3, 1]) so
+    // the surface never rises above MEADOW_SHELF_CEILING_Y, and through the
+    // bank region so the seated crest silhouette stays inside its authored
+    // elevation band.
+    const strip = smoothstep(-4, -3, z) * (1 - smoothstep(1, 2, z));
+    const bankCalm = smoothstep(
+      MEADOW_BANK.riseStartZ - 2,
+      MEADOW_BANK.riseStartZ + 1,
+      z,
+    );
+    this.stripDamp = 1 - 0.775 * strip;
+    this.bankDamp = 1 - 0.6 * bankCalm;
+    this.midRidge = 0.62 * gauss(z, -11.5, 3.6);
+    this.midFarRidge = 0.55 * gauss(z, -15.5, 4.0);
+    this.bank =
+      MEADOW_BANK.amp *
+      smoothstep(MEADOW_BANK.riseStartZ, MEADOW_BANK.crestZ, z);
+    this.ridgeMask = gauss(z, HORIZON_RIDGE.z, HORIZON_RIDGE.sigma);
+    // Authored skirts: both drop far faster than any sight ray over their
+    // crests can descend, so the rectangle's actual ends are unreachable.
+    // Their z spans never overlap.
+    this.skirtDrop =
+      z > MEADOW_BANK.skirtZ
+        ? MEADOW_BANK.skirtDrop * (z - MEADOW_BANK.skirtZ)
+        : z < MEADOW_FAR_SKIRT.z
+          ? MEADOW_FAR_SKIRT.drop * (MEADOW_FAR_SKIRT.z - z)
+          : 0;
+    return this;
+  }
+}
+
+/** Reused for every sample, as three.js reuses vectors: the meadow bakes
+ * about 100,000 heights before its first frame. */
+const columnScratch = new HeightColumn();
+const columnAside = new HeightColumn();
+const rowScratch = new HeightRow();
+const rowAside = new HeightRow();
+
+function baseHeightAt(column: HeightColumn, row: HeightRow): number {
+  const { x } = column;
+  const { z } = row;
   // Near undulation — big enough to give the lawn a visible swell (the flat
-  // sheet was the first thing the owner rejected). Damped through the shelf
-  // strip (z ∈ [−3, 1]) so the surface never rises above
-  // MEADOW_SHELF_CEILING_Y, and through the bank region so the seated crest
-  // silhouette stays inside its authored elevation band.
-  const strip = smoothstep(-4, -3, z) * (1 - smoothstep(1, 2, z));
-  const bankCalm = smoothstep(
-    MEADOW_BANK.riseStartZ - 2,
-    MEADOW_BANK.riseStartZ + 1,
-    z,
-  );
+  // sheet was the first thing the owner rejected).
   const und =
     (0.05 * Math.sin(x * 0.58 + z * 0.31) +
       0.028 * Math.sin(x * 0.19 - z * 0.44)) *
-    (1 - 0.775 * strip) *
-    (1 - 0.6 * bankCalm);
-
-  // R1 mid ridgeline (z −11.5): the first ROLLING hill line, close enough
-  // to read as a hill through ~70% fog rather than a fogged bump. The crest
-  // rolls in x so the read is rolling hills, not a berm. Amplitude sits
-  // under the frame-corner/low-bob elevation ceiling the check enforces.
-  const r1 =
-    0.62 *
-    gauss(z, -11.5, 3.6) *
-    (0.55 +
-      0.45 * Math.sin(x * 0.66 + 1.3) +
-      0.18 * (vnoise1(x * 0.21, 7.3) - 0.5));
-
-  // R2 mid-far ridgeline (z −15.5): second layer (~90% fog), x-phase offset
-  // from R1 so their crests interleave in screen space — the
-  // rolling-with-haze-separation layering.
-  const r2 =
-    0.55 * gauss(z, -15.5, 4.0) * (0.55 + 0.45 * Math.sin(x * 0.43 - 0.7));
+    row.stripDamp *
+    row.bankDamp;
 
   // Where R1's and R2's x-phases align (~every 27 units) the raw stack
   // nearly doubles and its crest would breach the skyline fade band from a
   // 3.0-aspect frame corner at low eye bob. Compress the sum's excess above
   // the knee so aligned crests top out ≈ 0.62 while solo crests keep their
   // full roll. The check script owns the exact ceiling.
-  let mid = r1 + r2;
+  let mid = row.midRidge * column.midRidge + row.midFarRidge * column.midFarRidge;
   if (mid > 0.5) mid = 0.5 + (mid - 0.5) * 0.25;
-
-  // Seated riverbank (all x — no lateral seam to find). Crest silhouette
-  // from the seat reads at e ≈ −0.155…−0.135 across the central seated
-  // frame: always well below the DC waterline (the dome draws water at
-  // e < 0 and every far-shore structure above it), so the bank cuts against
-  // open Potomac water only — Columbia Island's own grassy bank.
-  const bank =
-    MEADOW_BANK.amp *
-    smoothstep(MEADOW_BANK.riseStartZ, MEADOW_BANK.crestZ, z) *
-    (0.75 + 0.25 * Math.sin(x * 0.55 + 1.9));
 
   // R4, the horizon ridge. NOT additive: the ridge mask cross-fades the
   // whole local relief (undulation, mid rolls, bank) into the authored crest
@@ -394,19 +459,16 @@ function meadowBaseHeight(x: number, z: number): number {
   // silhouette over the proven band. The blend also calms the last of the
   // mid rolls on the ridge's near flank, which reads as the valley before
   // the far hills.
-  const ridgeMask = gauss(z, HORIZON_RIDGE.z, HORIZON_RIDGE.sigma);
-  let y =
+  return (
     MEADOW_GROUND_BASE +
-    (und + mid + bank) * (1 - ridgeMask) +
-    (horizonCrestY(x) - MEADOW_GROUND_BASE) * ridgeMask;
+    (und + mid + row.bank * column.bank) * (1 - row.ridgeMask) +
+    column.crest * row.ridgeMask -
+    row.skirtDrop
+  );
+}
 
-  // Authored skirts: both drop far faster than any sight ray over their
-  // crests can descend, so the rectangle's actual ends are unreachable.
-  if (z > MEADOW_BANK.skirtZ)
-    y -= MEADOW_BANK.skirtDrop * (z - MEADOW_BANK.skirtZ);
-  if (z < MEADOW_FAR_SKIRT.z)
-    y -= MEADOW_FAR_SKIRT.drop * (MEADOW_FAR_SKIRT.z - z);
-  return y;
+function meadowBaseHeight(x: number, z: number): number {
+  return baseHeightAt(columnScratch.set(x), rowScratch.set(z));
 }
 
 const GOLF_CENTER_BASE_HEIGHT = meadowBaseHeight(
@@ -418,8 +480,33 @@ const GOLF_CENTER_BASE_HEIGHT = meadowBaseHeight(
  * terrain vertex, vegetation root, golf collision and flag placement reads
  * this same continuous function. */
 export function meadowHeight(x: number, z: number): number {
-  const base = meadowBaseHeight(x, z);
-  return golfCourseHeight(x, z, base, GOLF_CENTER_BASE_HEIGHT);
+  return heightAt(columnScratch.set(x), rowScratch.set(z));
+}
+
+function heightAt(column: HeightColumn, row: HeightRow): number {
+  return golfCourseHeight(
+    column.x,
+    row.z,
+    baseHeightAt(column, row),
+    GOLF_CENTER_BASE_HEIGHT,
+  );
+}
+
+/** `meadowHeight` over a whole grid, row-major, with each column's and row's
+ * share of the terrain worked out once. */
+export function terrainGridHeights(
+  xs: readonly number[],
+  zs: readonly number[],
+): Float64Array {
+  const columns = xs.map((x) => new HeightColumn().set(x));
+  const row = new HeightRow();
+  const heights = new Float64Array(xs.length * zs.length);
+  let i = 0;
+  for (const z of zs) {
+    row.set(z);
+    for (const column of columns) heights[i++] = heightAt(column, row);
+  }
+  return heights;
 }
 
 // ---------------------------------------------------------------------------
@@ -887,9 +974,26 @@ type ShadeOccluder = {
   z: number;
   hx: number;
   hz: number;
-  lift: number;
+  penumbra: number;
+  strength: number;
 };
 const SHADE_OCCLUDERS: ShadeOccluder[] = [];
+/** Penumbra width and strength as functions of occluder lift — the whole
+ * "algorithm". Bottom plank (lift ≈0.27): pen ≈0.37, strength ≈0.75. Top
+ * plank (lift ≈1.14): pen ≈0.98, strength ≈0.22. Ground fixtures: pen
+ * ≈0.19, strength ≈0.91. */
+const SHADE_PEN_BASE = 0.18;
+const SHADE_PEN_PER_LIFT = 0.7;
+function pushOccluder(
+  footprint: Pick<ShadeOccluder, "owner" | "x" | "z" | "hx" | "hz">,
+  lift: number,
+) {
+  SHADE_OCCLUDERS.push({
+    ...footprint,
+    penumbra: SHADE_PEN_BASE + SHADE_PEN_PER_LIFT * lift,
+    strength: clamp(0.92 - 0.62 * lift, 0.18, 0.92),
+  });
+}
 /** Place a unit-local footprint into world space through the unit's yaw. */
 function pushUnitOccluder(
   i: number,
@@ -903,14 +1007,16 @@ function pushUnitOccluder(
   const yaw = pose.rotation[1];
   const c = Math.cos(yaw);
   const s = Math.sin(yaw);
-  SHADE_OCCLUDERS.push({
-    owner: i,
-    x: pose.position[0] + lx * c + lz * s,
-    z: pose.position[2] - lx * s + lz * c,
-    hx,
-    hz,
+  pushOccluder(
+    {
+      owner: i,
+      x: pose.position[0] + lx * c + lz * s,
+      z: pose.position[2] - lx * s + lz * c,
+      hx,
+      hz,
+    },
     lift,
-  });
+  );
 }
 for (let i = 0; i < SHADE_UNIT_COUNT; i++) {
   // Both shelf planks, straight from the shared geometry contract.
@@ -933,28 +1039,11 @@ for (let i = 0; i < SHADE_UNIT_COUNT; i++) {
 }
 // The About couch — measured hull centre (seated.ts), frame underside ≈0.18
 // above the lawn on its legs.
-SHADE_OCCLUDERS.push({
-  owner: "couch",
-  x: -3.41,
-  z: 0.0,
-  hx: 1.0,
-  hz: 0.72,
-  lift: 0.18,
-});
+pushOccluder({ owner: "couch", x: -3.41, z: 0.0, hx: 1.0, hz: 0.72 }, 0.18);
 // Systems floor clock (UnitSystems, local 1.98/−0.15, FootPool 0.66×0.44).
 pushUnitOccluder(3, 1.98, -0.15, 0.34, 0.26, 0.02);
 // Talks floor lamp base (UnitTalks, local −2.12/0.06).
 pushUnitOccluder(6, -2.12, 0.06, 0.19, 0.19, 0.02);
-
-/** Penumbra width and strength as functions of occluder lift — the whole
- * "algorithm". Bottom plank (lift ≈0.27): pen ≈0.37, strength ≈0.75. Top
- * plank (lift ≈1.14): pen ≈0.98, strength ≈0.22. Ground fixtures: pen
- * ≈0.19, strength ≈0.91. */
-const SHADE_PEN_BASE = 0.18;
-const SHADE_PEN_PER_LIFT = 0.7;
-function occluderStrength(lift: number): number {
-  return clamp(0.92 - 0.62 * lift, 0.18, 0.92);
-}
 
 /** Furniture contact-shadow mask: →0 fully shaded, 1 open lawn. Rides its
  * own instance/vertex attribute (aShade); the shaders apply it as a direct
@@ -967,12 +1056,14 @@ export function shadeScale(
 ): number {
   let s = 1;
   for (const o of SHADE_OCCLUDERS) {
-    if (!furniturePresent(o.owner, furniture)) continue;
     const dx = Math.max(Math.abs(x - o.x) - o.hx, 0);
     const dz = Math.max(Math.abs(z - o.z) - o.hz, 0);
+    // Past the penumbra the factor is exactly 1, and most of the lawn is past
+    // every one of them.
+    if (dx >= o.penumbra || dz >= o.penumbra) continue;
+    if (!furniturePresent(o.owner, furniture)) continue;
     const d = Math.hypot(dx, dz);
-    const pen = SHADE_PEN_BASE + SHADE_PEN_PER_LIFT * o.lift;
-    s *= 1 - occluderStrength(o.lift) * (1 - smoothstep(0, pen, d));
+    s *= 1 - o.strength * (1 - smoothstep(0, o.penumbra, d));
   }
   return s;
 }
@@ -1044,6 +1135,9 @@ UNMOWN_AREAS.push(
   },
 );
 
+/** How far past an unmown footprint the taller edge growth reaches. */
+const UNMOWN_EDGE_REACH = 0.42;
+
 export function clearanceScale(
   x: number,
   z: number,
@@ -1051,18 +1145,19 @@ export function clearanceScale(
 ): number {
   let scale = 1;
   for (const area of UNMOWN_AREAS) {
+    const dx = Math.max(Math.abs(x - area.x) - area.hx, 0);
+    const dz = Math.max(Math.abs(z - area.z) - area.hz, 0);
+    if (dx >= UNMOWN_EDGE_REACH || dz >= UNMOWN_EDGE_REACH) continue;
     if (!furniturePresent(area.owner, furniture)) continue;
     const inside =
       Math.abs(x - area.x) <= area.hx && Math.abs(z - area.z) <= area.hz;
-    const dx = Math.max(Math.abs(x - area.x) - area.hx, 0);
-    const dz = Math.max(Math.abs(z - area.z) - area.hz, 0);
     const distance = Math.hypot(dx, dz);
     // Furniture blocks mowing. Keep the grass tall beneath the footprint and
     // let it crest a little higher around the reachable edge, instead of
     // cutting a bare rectangular safety mat into the meadow.
     const growth = inside
       ? area.underGrowth
-      : 1 + 0.3 * (1 - smoothstep(0.03, 0.42, distance));
+      : 1 + 0.3 * (1 - smoothstep(0.03, UNMOWN_EDGE_REACH, distance));
     scale = Math.max(scale, growth);
   }
   return scale;
@@ -1081,6 +1176,19 @@ export function grassTuftHorizontalReach(width: number, height: number) {
   return width * 1.8 + height * 0.3;
 }
 
+/** Each unit's origin and yaw, resolved once: the tests below run for every
+ * tuft of the meadow. */
+const UNIT_FRAMES = Array.from({ length: SHADE_UNIT_COUNT }, (_, i) => {
+  const pose = unitPose(i);
+  const yaw = pose.rotation[1];
+  return {
+    x: pose.position[0],
+    z: pose.position[2],
+    cos: Math.cos(yaw),
+    sin: Math.sin(yaw),
+  };
+});
+
 export function underLowerShelf(
   x: number,
   z: number,
@@ -1090,12 +1198,11 @@ export function underLowerShelf(
   for (let i = 0; i < SHADE_UNIT_COUNT; i += 1) {
     // A plank that is not in the room caps nothing.
     if (!furniturePresent(i, furniture)) continue;
-    const pose = unitPose(i);
-    const yaw = pose.rotation[1];
-    const dx = x - pose.position[0];
-    const dz = z - pose.position[2];
-    const localX = dx * Math.cos(yaw) - dz * Math.sin(yaw);
-    const localZ = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+    const frame = UNIT_FRAMES[i]!;
+    const dx = x - frame.x;
+    const dz = z - frame.z;
+    const localX = dx * frame.cos - dz * frame.sin;
+    const localZ = dx * frame.sin + dz * frame.cos;
     if (
       Math.abs(localX) <= SHELF_GEOMETRY.width / 2 + horizontalReach &&
       Math.abs(localZ - SHELF_GEOMETRY.lower.centerZ) <=
@@ -1112,6 +1219,18 @@ export function underLowerShelf(
  * the grass in front still covers the scale's side and sets it into the lawn,
  * and nothing shows on the glass. */
 const BATHROOM_SCALE_UNIT = 2;
+const BATHROOM_SCALE_FRAME = (() => {
+  const unit = UNIT_FRAMES[BATHROOM_SCALE_UNIT]!;
+  const [baseX, , baseZ] = TRAINING_BATHROOM_SCALE.base;
+  const yaw =
+    unitPose(BATHROOM_SCALE_UNIT).rotation[1] + TRAINING_BATHROOM_SCALE.yaw;
+  return {
+    x: unit.x + baseX * unit.cos + baseZ * unit.sin,
+    z: unit.z - baseX * unit.sin + baseZ * unit.cos,
+    cos: Math.cos(yaw),
+    sin: Math.sin(yaw),
+  };
+})();
 
 export function underBathroomScale(
   x: number,
@@ -1120,18 +1239,11 @@ export function underBathroomScale(
   furniture: MeadowFurniture = MEADOW_FURNITURE_ALL,
 ): boolean {
   if (!furniturePresent(BATHROOM_SCALE_UNIT, furniture)) return false;
-  const pose = unitPose(BATHROOM_SCALE_UNIT);
-  const unitYaw = pose.rotation[1];
-  const [baseX, , baseZ] = TRAINING_BATHROOM_SCALE.base;
-  const centerX =
-    pose.position[0] + baseX * Math.cos(unitYaw) + baseZ * Math.sin(unitYaw);
-  const centerZ =
-    pose.position[2] - baseX * Math.sin(unitYaw) + baseZ * Math.cos(unitYaw);
-  const yaw = unitYaw + TRAINING_BATHROOM_SCALE.yaw;
-  const dx = x - centerX;
-  const dz = z - centerZ;
-  const localX = dx * Math.cos(yaw) - dz * Math.sin(yaw);
-  const localZ = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+  const frame = BATHROOM_SCALE_FRAME;
+  const dx = x - frame.x;
+  const dz = z - frame.z;
+  const localX = dx * frame.cos - dz * frame.sin;
+  const localZ = dx * frame.sin + dz * frame.cos;
   const half = TRAINING_BATHROOM_SCALE.width / 2 + spread;
   return Math.abs(localX) <= half && Math.abs(localZ) <= half;
 }
@@ -1301,15 +1413,27 @@ export type GrassInstances = {
   band: Uint8Array;
 };
 
-type RawInstance = {
-  x: number;
-  z: number;
-  yaw: number;
-  height: number;
-  width: number;
-  q: number;
-  band: number;
-};
+/** Indices of `keys` in ascending order, ties in index order. The native
+ * numeric sort needs no comparator, which costs more than the terrain math
+ * when a comparator runs unoptimized during the boot. */
+function ascendingOrder(keys: Float64Array): Uint32Array {
+  const sorted = keys.slice().sort();
+  const taken = new Uint32Array(keys.length);
+  const order = new Uint32Array(keys.length);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i]!;
+    let lo = 0;
+    let hi = keys.length;
+    while (lo < hi) {
+      const middle = (lo + hi) >>> 1;
+      if (sorted[middle]! < key) lo = middle + 1;
+      else hi = middle;
+    }
+    order[lo + taken[lo]!] = i;
+    taken[lo]! += 1;
+  }
+  return order;
+}
 
 /** The scene key light's fixed direction (KeyLight sits at eye + (4, 6.5,
  * 6)-ish looking back at the rail — the offset never changes, so the
@@ -1319,13 +1443,21 @@ const SUN_DIR = (() => {
   return { x: 4 / l, y: 7 / l, z: 6 / l };
 })();
 
-function bakedSun(x: number, z: number): number {
+function bakedSun(column: HeightColumn, row: HeightRow): number {
   // Central-difference terrain normal → half-Lambert against the key. Pure
   // slope shading — the furniture contact shadow rides its own attribute
   // (shadeScale → aShade) so the two signals stay independently tunable.
   const e = 0.35;
-  const dx = (meadowHeight(x + e, z) - meadowHeight(x - e, z)) / (2 * e);
-  const dz = (meadowHeight(x, z + e) - meadowHeight(x, z - e)) / (2 * e);
+  const { x } = column;
+  const { z } = row;
+  const dx =
+    (heightAt(columnAside.set(x + e), row) -
+      heightAt(columnAside.set(x - e), row)) /
+    (2 * e);
+  const dz =
+    (heightAt(column, rowAside.set(z + e)) -
+      heightAt(column, rowAside.set(z - e))) /
+    (2 * e);
   const l = Math.hypot(dx, 1, dz);
   const ndl =
     (-dx / l) * SUN_DIR.x + (1 / l) * SUN_DIR.y + (-dz / l) * SUN_DIR.z;
@@ -1761,7 +1893,23 @@ export function buildGrassInstances(
     },
   ].map((b) => ({ ...b, count: Math.round(b.count * scale) }));
 
-  const raw: RawInstance[] = [];
+  // One typed column per field, in build order, so each band is one range.
+  const built = bands.reduce((sum, band) => sum + band.count, 0);
+  const raw = {
+    x: new Float64Array(built),
+    y: new Float64Array(built),
+    z: new Float64Array(built),
+    yaw: new Float64Array(built),
+    height: new Float64Array(built),
+    width: new Float64Array(built),
+    sun: new Float64Array(built),
+    q: new Float64Array(built),
+    band: new Uint8Array(built),
+  };
+  // Its own pair, not the scratch ones `meadowHeight` writes: these have to
+  // hold from the root height down to the sun term.
+  const column = new HeightColumn();
+  const row = new HeightRow();
   let i = 0;
   let criticalAnchorIndex = 0;
   let apronCandidate = 0;
@@ -1882,7 +2030,9 @@ export function buildGrassInstances(
       const tier = tierRoll < 0.7 ? 1 : tierRoll < 0.95 ? 1.32 : 1.78;
       const concentration = tier === 1 ? 1 : 1 + tallGrowthBias(x, z) * 0.16;
       const clearance = clearanceScale(x, z, furniture);
-      const rootY = meadowHeight(x, z) - GRASS_ROOT_SINK;
+      column.set(x);
+      row.set(z);
+      const rootY = heightAt(column, row) - GRASS_ROOT_SINK;
       // The still's profile rides on the authored height before the shelf
       // cap, so nothing it lifts can reach a plank.
       const stillScale = still
@@ -1913,20 +2063,20 @@ export function buildGrassInstances(
       )
         ? Math.min(shelfCapped, Math.max(0, BATHROOM_SCALE_GRASS_TIP_Y - rootY))
         : shelfCapped;
-      raw.push({
-        x,
-        z,
-        yaw: rand(i, 43) * Math.PI * 2,
-        height: cappedHeight,
-        width: renderedWidth,
-        q:
-          band.id === 4
-            ? k / band.count
-            : isCriticalAnchor
-              ? rand(i, 197) * 0.08
-              : rand(i, 97),
-        band: band.id,
-      });
+      raw.x[i] = x;
+      raw.y[i] = rootY;
+      raw.z[i] = z;
+      raw.yaw[i] = rand(i, 43) * Math.PI * 2;
+      raw.height[i] = cappedHeight;
+      raw.width[i] = renderedWidth;
+      raw.sun[i] = bakedSun(column, row);
+      raw.band[i] = band.id;
+      raw.q[i] =
+        band.id === 4
+          ? k / band.count
+          : isCriticalAnchor
+            ? rand(i, 197) * 0.08
+            : rand(i, 97);
     }
   }
 
@@ -1934,56 +2084,60 @@ export function buildGrassInstances(
   // at the exact cumulative fractions — every band thins by the same ratio
   // at every rung. Each mesh's buffer is rung-major, front-to-back
   // (ascending 5.8 − z) within each rung for early-z.
-  const perBandRungs: RawInstance[][][] = bands.map(() =>
-    MEADOW_RUNG_FRACTIONS.map(() => []),
-  );
-  bands.forEach((band, bi) => {
-    const members = raw.filter((r) => r.band === band.id);
-    members.sort((a, b) => a.q - b.q || a.x - b.x);
-    let start = 0;
-    MEADOW_RUNG_FRACTIONS.forEach((frac, ri) => {
-      const end = Math.round(band.count * frac);
-      perBandRungs[bi]![ri] = members.slice(start, end);
-      start = end;
-    });
+  let bandStart = 0;
+  const bandOrders = bands.map((band) => {
+    const start = bandStart;
+    bandStart += band.count;
+    return ascendingOrder(raw.q.subarray(start, bandStart)).map(
+      (local) => start + local,
+    );
   });
 
   const assemble = (bandIndices: number[]): GrassInstances => {
-    const ordered: RawInstance[] = [];
-    const rungCounts: number[] = [];
-    MEADOW_RUNG_FRACTIONS.forEach((_, ri) => {
-      const rung: RawInstance[] = [];
-      for (const bi of bandIndices) rung.push(...perBandRungs[bi]![ri]!);
-      // Ascending view depth (5.8 − z) = descending z.
-      rung.sort((a, b) => b.z - a.z || a.x - b.x);
-      ordered.push(...rung);
-      rungCounts.push(ordered.length);
-    });
+    const count = bandIndices.reduce((sum, bi) => sum + bands[bi]!.count, 0);
     const out: GrassInstances = {
-      count: ordered.length,
-      rungCounts,
-      x: new Float32Array(ordered.length),
-      y: new Float32Array(ordered.length),
-      z: new Float32Array(ordered.length),
-      yaw: new Float32Array(ordered.length),
-      height: new Float32Array(ordered.length),
-      width: new Float32Array(ordered.length),
-      sun: new Float32Array(ordered.length),
-      shade: new Float32Array(ordered.length),
-      band: new Uint8Array(ordered.length),
+      count,
+      rungCounts: [],
+      x: new Float32Array(count),
+      y: new Float32Array(count),
+      z: new Float32Array(count),
+      yaw: new Float32Array(count),
+      height: new Float32Array(count),
+      width: new Float32Array(count),
+      sun: new Float32Array(count),
+      shade: new Float32Array(count),
+      band: new Uint8Array(count),
     };
-    ordered.forEach((r, k) => {
-      out.x[k] = r.x;
-      out.y[k] = meadowHeight(r.x, r.z) - GRASS_ROOT_SINK;
-      out.z[k] = r.z;
-      out.yaw[k] = r.yaw;
-      out.height[k] = r.height;
-      out.width[k] = r.width;
-      out.sun[k] = bakedSun(r.x, r.z);
-      // From the stored float32 coordinates, not the raw ones, so a later
-      // recompute over the stream (grassShade) lands on the same values.
-      out.shade[k] = shadeScale(out.x[k], out.z[k], furniture);
-      out.band[k] = r.band;
+    let k = 0;
+    MEADOW_RUNG_FRACTIONS.forEach((fraction, ri) => {
+      const previous = ri === 0 ? 0 : MEADOW_RUNG_FRACTIONS[ri - 1]!;
+      const members = bandIndices.flatMap((bi) => {
+        const total = bands[bi]!.count;
+        return Array.from(
+          bandOrders[bi]!.subarray(
+            Math.round(total * previous),
+            Math.round(total * fraction),
+          ),
+        );
+      });
+      // Ascending view depth (5.8 − z) = descending z.
+      const depth = Float64Array.from(members, (member) => -raw.z[member]!);
+      for (const position of ascendingOrder(depth)) {
+        const member = members[position]!;
+        out.x[k] = raw.x[member]!;
+        out.y[k] = raw.y[member]!;
+        out.z[k] = raw.z[member]!;
+        out.yaw[k] = raw.yaw[member]!;
+        out.height[k] = raw.height[member]!;
+        out.width[k] = raw.width[member]!;
+        out.sun[k] = raw.sun[member]!;
+        // From the stored float32 coordinates, not the raw ones, so a later
+        // recompute over the stream (grassShade) lands on the same values.
+        out.shade[k] = shadeScale(out.x[k]!, out.z[k]!, furniture);
+        out.band[k] = raw.band[member]!;
+        k++;
+      }
+      out.rungCounts.push(k);
     });
     return out;
   };
@@ -2387,4 +2541,12 @@ export function buildFlowerPositions(
     out.apron[k] = f.apron ? 1 : 0;
   });
   return out;
+}
+
+let roomFlowers: ReturnType<typeof buildFlowerPositions> | undefined;
+/** The room's own flower field, built once and shared by the meadow that draws
+ * it and the petals that blow off it. Read-only. */
+export function roomFlowerPositions() {
+  roomFlowers ??= buildFlowerPositions();
+  return roomFlowers;
 }

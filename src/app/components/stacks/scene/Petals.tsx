@@ -17,7 +17,7 @@ import {
   getMeadowDisturbance,
   visitMeadowPhysicalEventsSince,
 } from "./meadowDisturbance";
-import { buildFlowerPositions, meadowHeight } from "./meadowField";
+import { meadowHeight, roomFlowerPositions } from "./meadowField";
 import { shelfBackEdgeAt } from "./meadowInteraction";
 import {
   PETALS_PER_UNIT,
@@ -167,7 +167,7 @@ export function petalColorForTheme(
  * Heads suppressed by the golf surface mask cannot produce anything.
  */
 export function buildPetalSources(): PetalSource[] {
-  const flowers = buildFlowerPositions();
+  const flowers = roomFlowerPositions();
   const sources: PetalSource[] = [];
   for (let unitIndex = 0; unitIndex < UNIT_COUNT; unitIndex += 1) {
     const centerX = unitIndex * UNIT_SPACING;
