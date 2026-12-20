@@ -3,7 +3,7 @@ import {
   CROSSING_TIMELINE,
   coordinationCrossing,
 } from "../scene/coordinationCrossing";
-import { SEA_CROSSING_MS } from "../scene/coordinationHandoff";
+import { SEA_CROSSING_MS, requestSeaFrame } from "../scene/coordinationHandoff";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -134,6 +134,49 @@ it("lets the local sea finish if the WebGL canvas never draws", () => {
   expect(coordinationCrossing.getSnapshot().run?.playback?.fallback).toBe(true);
   advance(1100 + CROSSING_TIMELINE.previewRest);
   expect(coordinationCrossing.getSnapshot().run).toBeNull();
+});
+
+it("accepts just one bounded still from the active CR frame", () => {
+  const sea = document.querySelector<HTMLIFrameElement>(
+    "#cr-underlay iframe",
+  )!.contentWindow!;
+  const origin = "https://coordination.inc";
+  const accept = vi.fn();
+  const send = vi.spyOn(sea, "postMessage");
+  requestSeaFrame(sea, origin, accept);
+  expect(send).toHaveBeenCalledWith({ type: "cr:still" }, origin);
+  const frame = "#room~3100~/9j/test";
+  const reply = (value: string, from = origin, source = sea) =>
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        source,
+        origin: from,
+        data: { type: "cr:still", frame: value },
+      }),
+    );
+  reply(frame, "https://other.example");
+  reply(frame, origin, window);
+  reply("https://other.example");
+  reply(frame + "A".repeat(160000));
+  expect(accept).not.toHaveBeenCalled();
+  reply(frame);
+  reply(frame);
+  advance(500);
+  expect(accept).toHaveBeenCalledExactlyOnceWith(frame);
+});
+
+it("bounds the wait for an older sea and cancels it on unmount", () => {
+  const sea = document.querySelector<HTMLIFrameElement>(
+    "#cr-underlay iframe",
+  )!.contentWindow!;
+  const accept = vi.fn();
+  const origin = "https://coordination.inc";
+  requestSeaFrame(sea, origin, accept)();
+  advance(500);
+  expect(accept).not.toHaveBeenCalled();
+  requestSeaFrame(sea, origin, accept);
+  advance(250);
+  expect(accept).toHaveBeenCalledExactlyOnceWith(undefined);
 });
 
 it("holds the sea globe until the shelf lands and exits only on the last frame", () => {

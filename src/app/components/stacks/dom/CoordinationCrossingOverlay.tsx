@@ -10,7 +10,11 @@ import {
   CROSSING_TIMELINE as T,
   coordinationCrossing,
 } from "../scene/coordinationCrossing";
-import { SEA_CROSSING_MS, tideHour } from "../scene/coordinationHandoff";
+import {
+  SEA_CROSSING_MS,
+  requestSeaFrame,
+  tideHour,
+} from "../scene/coordinationHandoff";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
@@ -31,9 +35,11 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
     let frame = 0;
     let hold = 0;
     let finished = false;
-    const arrive = () => {
+    let cancelCapture: (() => void) | undefined;
+    const arrive = (captured?: string) => {
       if (finished || coordinationCrossing.getSnapshot().run !== run) return;
       finished = true;
+      cancelCapture?.();
       window.cancelAnimationFrame(frame);
       window.clearTimeout(hold);
       if (coordinationCrossing.getSnapshot().leaveRoom) {
@@ -41,6 +47,15 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
         if (run.glass)
           destination.searchParams.set("tide", String(tideHour(run.startedAt)));
         if (clock?.globe) destination.searchParams.set("globe", clock.globe);
+        if (captured) {
+          try {
+            destination.hash = captured;
+            window.location.assign(destination.href);
+            return;
+          } catch {
+            destination.hash = "#room";
+          }
+        }
         window.location.assign(destination.href);
         return;
       }
@@ -103,8 +118,15 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
             origin,
           );
         }
-        if (clock.elapsedMs >= SEA_CROSSING_MS) arrive();
-        else frame = window.requestAnimationFrame(tick);
+        if (clock.elapsedMs < SEA_CROSSING_MS) {
+          frame = window.requestAnimationFrame(tick);
+        } else if (
+          sent === 1 &&
+          sea?.contentWindow &&
+          coordinationCrossing.getSnapshot().leaveRoom
+        ) {
+          cancelCapture = requestSeaFrame(sea.contentWindow, origin, arrive);
+        } else arrive();
       };
       frame = window.requestAnimationFrame(() => {
         limitFlight();
@@ -129,6 +151,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
     };
     window.addEventListener("pageshow", onPageShow);
     return () => {
+      cancelCapture?.();
       ui?.removeAttribute("inert");
       window.clearTimeout(hold);
       window.clearTimeout(rest);
