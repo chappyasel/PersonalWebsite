@@ -37,7 +37,11 @@ export function requestSeaFrame(
       data?.type === "cr:still" &&
       typeof data.frame === "string" &&
       data.frame.length <= 160000 &&
-      /^#room~\d{1,8}~\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(data.frame)
+      // Optional glass light: two coordinates, two radii, strength
+      // and five RGB colors. Keep accepting older sea-only frames.
+      /^#room~\d{1,8}~\/9j\/[A-Za-z0-9+/]+={0,2}(?:~(?:-?\d{1,6}\.){2}(?:\d{1,6}\.){2}\d{1,3}\.[0-9a-f]{30})?$/.test(
+        data.frame,
+      )
     )
       finish(data.frame);
   };

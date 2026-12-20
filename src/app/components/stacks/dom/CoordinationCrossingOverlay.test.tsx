@@ -158,11 +158,18 @@ it("accepts just one bounded still from the active CR frame", () => {
   reply(frame, origin, window);
   reply("https://other.example");
   reply(frame + "A".repeat(160000));
+  reply(frame + "~1.2.3.4.100." + "z".repeat(30));
   expect(accept).not.toHaveBeenCalled();
   reply(frame);
   reply(frame);
   advance(500);
   expect(accept).toHaveBeenCalledExactlyOnceWith(frame);
+
+  const lit = frame + "~-32002.5200.2234.7414.100." + "a1f4ee".repeat(5);
+  const glass = vi.fn();
+  requestSeaFrame(sea, origin, glass);
+  reply(lit);
+  expect(glass).toHaveBeenCalledExactlyOnceWith(lit);
 });
 
 it("bounds the wait for an older sea and cancels it on unmount", () => {
