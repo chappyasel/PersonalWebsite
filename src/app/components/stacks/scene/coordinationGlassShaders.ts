@@ -14,6 +14,17 @@ export const GLASS_VERTEX = /* glsl */ `
   }
 `;
 
+// Both arcs cross the same plane of light. Follow it on the wood, too.
+const SWEEP = /* glsl */ `
+  uniform float uSweep;
+  float lightPosition(){
+    return mix(1.24,-1.24,smoothstep(0.,1.,uSweep));
+  }
+  vec3 lightColor(float position){
+    return mix(vec3(.47,.82,1.),vec3(1.,.51,.12),smoothstep(-.48,.48,position));
+  }
+`;
+
 export const GLASS_FRAGMENT = /* glsl */ `
   varying vec3 vNormalView,vEye;
   varying vec2 vLocal;
@@ -21,6 +32,7 @@ export const GLASS_FRAGMENT = /* glsl */ `
   uniform sampler2D uRoom;
   uniform vec3 uPatch;
   uniform float uSize,uTime,uHot,uPulse,uDisplay,uFlat;
+  ${SWEEP}
   void main(){
     vec3 N = normalize(vNormalView);
     vec3 V = normalize(vEye);
@@ -45,9 +57,19 @@ export const GLASS_FRAGMENT = /* glsl */ `
     strength *= strength;
     vec3 shine = (vec3(1.,.64,.28)*exp(-length(vLocal-glint)*.023)
                  +vec3(.57,.87,1.)*exp(-length(vLocal+glint)*.023))*strength;
-    vec3 tint = mix(behind*ink,ink,vRole<.5?.39:.85);
+    vec3 tint = mix(behind*ink,ink,vRole<.5?.39:mix(.68,.85,sun));
     vec3 color = mix(tint,image,.09+edge*.37)+edge*vec3(.74,.84,.98);
-    color += windowLight*.47+shine*(.93+uHot)+uPulse*.19;
+    color += windowLight*.47+shine*(.93-.48*uHot)+uPulse*.19;
+    if(uHot>.002 && uSweep>0. && uSweep<1.){
+      // Project onto the amber-to-clear diagonal. The outer rims lie at
+      // +/-333 along it. Narrow the highlight across the face of each ring.
+      float head=lightPosition();
+      float d=dot(vLocal,vec2(.707107))/333.-head;
+      float streak=exp(-155.*d*d);
+      float halo=exp(-32.*d*d);
+      vec3 ray=lightColor(head)*(.16*halo+.56*streak);
+      color+=uHot*(ray+vec3(.18*streak))*(.78+.22*abs(N.z));
+    }
     // A glint rolls down the bevel as the solid glass becomes the flat
     // CR strokes. Work in linear light until the output conversion.
     float front=1.6*uFlat-.3+dot(vLocal,vec2(.00065,.00085));
@@ -70,22 +92,10 @@ export const CARD_VERTEX = /* glsl */ `
   }
 `;
 
-export const SEA_FRAGMENT = /* glsl */ `
-  varying vec2 vUv;
-  uniform sampler2D uSea;
-  uniform float uHot;
-  void main(){
-    vec2 p = vUv-.5;
-    float alpha = uHot*(1.-smoothstep(.28,.50,length(p)));
-    if(!(alpha>.002))discard;
-    gl_FragColor=vec4(texture2D(uSea,p*vec2(.56,.98)+.5).rgb,alpha);
-    #include <colorspace_fragment>
-  }
-`;
-
 export const POOL_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   uniform float uTime,uHot,uAge;
+  ${SWEEP}
   void main(){
     vec2 p=(vUv-.5)*vec2(1.,.52);
     float r=length(p);
@@ -99,8 +109,15 @@ export const POOL_FRAGMENT = /* glsl */ `
       wave+=exp(-ring*340.)*(1.-smoothstep(.36,1.,age))*smoothstep(0.,.09,age);
     }
     float light=(caustic*(.45+uHot*.36)+wave*.83)*(1.-smoothstep(.21,.26,abs(p.y)));
-    if(!(light>.002))discard;
     vec3 col=mix(vec3(.47,.79,1.),vec3(1.,.47,.125),smoothstep(-.04,.04,p.x+.018*f));
+    if(uHot>.002 && uSweep>0. && uSweep<1.){
+      float head=lightPosition();
+      vec2 offset=(p-vec2(.105*head,0.))*vec2(19.,42.);
+      float glint=.56*uHot*exp(-dot(offset,offset))*(1.-smoothstep(.87,1.22,abs(head)));
+      col=mix(col,lightColor(head),glint/max(.001,light+glint));
+      light+=glint;
+    }
+    if(!(light>.002))discard;
     gl_FragColor=vec4(col,light);
     #include <colorspace_fragment>
   }

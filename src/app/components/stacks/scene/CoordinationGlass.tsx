@@ -2,23 +2,19 @@
 
 import { isWorldRevealed } from "../boot/worldBootSession";
 import { useThree } from "@react-three/fiber";
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 import { glassGeometry } from "./coordinationGlassGeometry";
+import { GlassHover } from "./coordinationGlassMotion";
 import {
   CARD_VERTEX,
   GLASS_FRAGMENT,
   GLASS_VERTEX,
   POOL_FRAGMENT,
-  SEA_FRAGMENT,
 } from "./coordinationGlassShaders";
 import { COORDINATION_CORE_CENTER_Y } from "./coordinationGlobeGeometry";
-import {
-  GLASS_DIAMETER,
-  glassProjection,
-  seaImage,
-} from "./coordinationHandoff";
+import { GLASS_DIAMETER, glassProjection } from "./coordinationHandoff";
 import {
   type CoordinationBurst,
   stepCoordinationBurst,
@@ -42,6 +38,7 @@ function makeLens() {
     uTime: { value: 0 },
     uHot: { value: 0 },
     uPulse: { value: 0 },
+    uSweep: { value: 0 },
     uFlat: { value: 0 },
     uPatch: { value: new THREE.Vector3() },
     uSize: { value: 0 },
@@ -200,70 +197,33 @@ export function CoordinationGlass({
   dark: boolean;
   burstSignal: RefObject<CoordinationBurst>;
 }) {
-  const [image, setImage] = useState(() => seaImage(new Date().getHours()));
   const glass = useMemo(makeLens, []);
   useEffect(() => () => glass.dispose(), [glass]);
-  useEffect(() => {
-    let timer = 0;
-    const sync = () => {
-      window.clearTimeout(timer);
-      const now = new Date();
-      setImage(seaImage(now.getHours()));
-      const boundary = new Date(now);
-      boundary.setHours(
-        now.getHours() < 6 ? 6 : now.getHours() < 18 ? 18 : 30,
-        0,
-        0,
-        0,
-      );
-      timer = window.setTimeout(sync, boundary.getTime() - now.getTime());
-    };
-    sync();
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", sync);
-    };
-  }, []);
+  const hover = useMemo(() => new GlassHover(), []);
   const realLights = useUnitRealLights(unitIndex);
   const light = useRef<THREE.PointLight>(null);
   const object = useRef<THREE.Group>(null);
   useMarkOrigin(object);
-  const preview = useRef<THREE.ShaderMaterial>(null);
   const pool = useRef<THREE.ShaderMaterial>(null);
   const poolMesh = useRef<THREE.Mesh>(null);
-  const hot = useRef(0),
-    time = useRef(0);
-  const previewUniforms = useMemo(
+  const time = useRef(0);
+  const poolUniforms = useMemo(
     () => ({
-      uSea: { value: null as THREE.Texture | null },
+      uTime: { value: 0 },
       uHot: { value: 0 },
+      uSweep: { value: 0 },
+      uAge: { value: -1 },
     }),
     [],
   );
-  const poolUniforms = useMemo(
-    () => ({ uTime: { value: 0 }, uHot: { value: 0 }, uAge: { value: -1 } }),
-    [],
-  );
-  useEffect(() => {
-    const texture = new THREE.TextureLoader().load(image);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    if (preview.current) preview.current.uniforms.uSea!.value = texture;
-    return () => {
-      texture.dispose();
-    };
-  }, [image]);
 
   useUnitFrame((_state, delta) => {
     if (!object.current) return;
     const dt = Math.min(0.08, delta);
-    const active = engaged && !dragged ? 1 : 0;
-    hot.current = still
-      ? active
-      : THREE.MathUtils.damp(hot.current, active, 10, dt);
+    hover.update(engaged && !dragged, still, dt);
+    const { amount, sweep } = hover;
     if (!still && isWorldRevealed()) time.current += dt;
-    const t = time.current,
-      amount = hot.current;
+    const t = time.current;
     const pulse = still ? 0 : stepCoordinationBurst(burstSignal.current, dt);
     const drift = Math.sin(t * 1.366);
     object.current.position.y =
@@ -272,17 +232,16 @@ export function CoordinationGlass({
       0.017 * amount +
       0.007 * pulse;
     object.current.scale.setScalar(1 + 0.065 * amount + 0.026 * pulse);
+    object.current.rotation.set(hover.pitch, hover.yaw, hover.roll);
     glass.uniforms.uTime.value = t;
+    glass.uniforms.uSweep.value = sweep;
     glass.uniforms.uHot.value = amount;
     glass.uniforms.uPulse.value = pulse;
-    if (preview.current) {
-      preview.current.visible = amount > 0.002;
-      preview.current.uniforms.uHot!.value = amount;
-    }
     if (poolMesh.current) poolMesh.current.visible = !dragged;
     if (pool.current) {
       pool.current.uniforms.uTime!.value = t;
       pool.current.uniforms.uHot!.value = amount;
+      pool.current.uniforms.uSweep!.value = sweep;
       pool.current.uniforms.uAge!.value = burstSignal.current.age ?? -1;
     }
     if (light.current)
@@ -292,24 +251,6 @@ export function CoordinationGlass({
   return (
     <>
       <group ref={object} position={[0, COORDINATION_CORE_CENTER_Y, 0]}>
-        <mesh
-          name="cr-window"
-          position={[0, 0, -0.009]}
-          renderOrder={11}
-          raycast={noHit}
-          userData={{ physicsIgnore: true }}
-        >
-          <planeGeometry args={[0.209, 0.209]} />
-          <shaderMaterial
-            ref={preview}
-            vertexShader={CARD_VERTEX}
-            fragmentShader={SEA_FRAGMENT}
-            uniforms={previewUniforms}
-            transparent
-            depthWrite
-            toneMapped={false}
-          />
-        </mesh>
         <primitive object={glass.lens} scale={GLASS_DIAMETER / 536} />
         <pointLight
           ref={light}

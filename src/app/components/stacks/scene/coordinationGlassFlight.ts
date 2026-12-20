@@ -1,19 +1,17 @@
 import * as THREE from "three";
 
+import { advanceSweep } from "./coordinationGlassMotion";
 import { GLASS_DIAMETER } from "./coordinationHandoff";
 
-// The room is frozen without the mark. Borrow just its two surfaces for
+// The room is frozen without the mark. Borrow the lens for
 // the flight, leaving the live transforms and material settings intact.
 export function liftGlass(room: THREE.Scene, capture: THREE.Camera) {
   const source = room.getObjectByName("cr-lens");
-  const windowMesh = room.getObjectByName("cr-window");
   const sign = document.querySelector<HTMLElement>(".cr-sign");
   if (
     !sign ||
     !(source instanceof THREE.Mesh) ||
-    !(windowMesh instanceof THREE.Mesh) ||
-    !(source.material instanceof THREE.ShaderMaterial) ||
-    !(windowMesh.material instanceof THREE.ShaderMaterial)
+    !(source.material instanceof THREE.ShaderMaterial)
   ) {
     if (sign) sign.dataset.flat = "true";
     return null;
@@ -24,15 +22,16 @@ export function liftGlass(room: THREE.Scene, capture: THREE.Camera) {
   const glass = new THREE.Scene();
   const lens = source.clone(false);
   lens.onBeforeRender = source.onBeforeRender.bind(lens);
-  const sea = windowMesh.clone(false);
-  glass.add(sea, lens);
+  glass.add(lens);
   const opening = source.getWorldQuaternion(new THREE.Quaternion());
   const facing = eye.getWorldQuaternion(new THREE.Quaternion());
   const depth = source.getWorldPosition(new THREE.Vector3()).project(eye).z;
   const right = new THREE.Vector3();
   const flat = source.material.uniforms.uFlat!;
-  const hot = windowMesh.material.uniforms.uHot!;
-  const initial = Number(hot.value);
+  const hot = source.material.uniforms.uHot!;
+  const sweep = source.material.uniforms.uSweep!;
+  const initialHot = Number(hot.value);
+  const initialSweep = Number(sweep.value);
 
   return (gl: THREE.WebGLRenderer, t: number) => {
     // By the middle of the turn both drawings have the same face, scale
@@ -57,16 +56,18 @@ export function liftGlass(room: THREE.Scene, capture: THREE.Camera) {
     glass.quaternion.copy(opening).slerp(facing, level);
     glass.rotateZ(-Math.atan2(turn.b, turn.a));
 
-    const previous = Number(hot.value);
+    const previousHot = Number(hot.value);
+    const previousSweep = Number(sweep.value);
     try {
-      hot.value = initial * (1 - THREE.MathUtils.smoothstep(t, 0.24, 1.39));
-      sea.visible = hot.value > 0.002;
+      hot.value = initialHot * (1 - THREE.MathUtils.smoothstep(t, 0.24, 1.39));
+      sweep.value = advanceSweep(initialSweep, t);
       flat.value = level;
       gl.clearDepth();
       gl.render(glass, eye);
     } finally {
       flat.value = 0;
-      hot.value = previous;
+      hot.value = previousHot;
+      sweep.value = previousSweep;
     }
   };
 }
