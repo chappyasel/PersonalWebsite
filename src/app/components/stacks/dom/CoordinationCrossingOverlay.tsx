@@ -74,6 +74,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
       const underlay = document.getElementById("cr-underlay");
       const sea = underlay?.querySelector("iframe");
       const origin = new URL(COORDINATION_HREF).origin;
+      let seated = false;
       let sent = -1;
       let sentGlobe: string | undefined;
       let last = clock.lastFrameAt;
@@ -117,6 +118,16 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
             },
             origin,
           );
+        }
+        // The lift and turn settle at 96%. Leave the real, lit hero in
+        // place before navigation. A missing reply keeps the flying face.
+        if (
+          !seated &&
+          sea?.dataset.ready &&
+          clock.elapsedMs >= SEA_CROSSING_MS * 0.96
+        ) {
+          seated = true;
+          sea.contentWindow?.postMessage({ type: "cr:seat" }, origin);
         }
         if (clock.elapsedMs < SEA_CROSSING_MS) {
           frame = window.requestAnimationFrame(tick);

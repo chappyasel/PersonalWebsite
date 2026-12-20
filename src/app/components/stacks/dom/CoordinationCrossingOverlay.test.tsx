@@ -158,11 +158,18 @@ it("accepts just one bounded still from the active CR frame", () => {
   reply(frame, origin, window);
   reply("https://other.example");
   reply(frame + "A".repeat(160000));
+  reply(frame + "~1.2.3.4.100." + "z".repeat(30));
   expect(accept).not.toHaveBeenCalled();
   reply(frame);
   reply(frame);
   advance(500);
   expect(accept).toHaveBeenCalledExactlyOnceWith(frame);
+
+  const lit = frame + "~-32002.5200.2234.7414.100." + "a1f4ee".repeat(5);
+  const glass = vi.fn();
+  requestSeaFrame(sea, origin, glass);
+  reply(lit);
+  expect(glass).toHaveBeenCalledExactlyOnceWith(lit);
 });
 
 it("bounds the wait for an older sea and cancels it on unmount", () => {
@@ -213,6 +220,10 @@ it("holds the sea globe until the shelf lands and exits only on the last frame",
   );
   expect(frame.isConnected).toBe(true);
   draw(1200);
+  expect(send).toHaveBeenLastCalledWith(
+    { type: "cr:seat" },
+    "https://coordination.inc",
+  );
   advance(CROSSING_TIMELINE.previewRest);
   expect(frame.isConnected).toBe(false);
 });
@@ -249,7 +260,7 @@ it("loads only the sea behind the room and removes it on return", () => {
   )!;
   const url = new URL(frame.src);
   expect(url.origin).toBe("https://coordination.inc");
-  expect(url.pathname).toBe("/home/room/tide.html");
+  expect(url.pathname).toBe("/home/room/sea");
   expect(url.searchParams.get("tide")).toMatch(/^(?:[0-9]|1[0-9]|2[0-3])$/);
   expect(url.searchParams.get("sync")).toBe("1");
   expect(frame.tabIndex).toBe(-1);
@@ -265,6 +276,39 @@ it("ends the crossing when reduced motion is enabled without an animation event"
   motion.dispatchEvent(new Event("change"));
   advance(CROSSING_TIMELINE.previewRest);
   expect(coordinationCrossing.getSnapshot().run).toBeNull();
+});
+
+it("uses the active CR hero for the flight and keeps the fallback until it takes over", () => {
+  const sea = document.querySelector<HTMLIFrameElement>("#cr-underlay iframe")!;
+  const mark = document.querySelector<HTMLElement>(".cr-sign")!;
+  const signal = (data: unknown, source: Window | null = sea.contentWindow) =>
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data,
+        source,
+        origin: "https://coordination.inc",
+      }),
+    );
+  const glass = {
+    type: "cr:glass",
+    face: '<svg id="glass"/>',
+    glow: '<svg id="glow"/>',
+  };
+  signal(glass, window);
+  signal({ ...glass, face: "https://example.org" });
+  signal({ ...glass, glow: "<svg " + "x".repeat(33000) });
+  expect(mark.dataset.lit).toBeUndefined();
+  signal(glass);
+  expect(mark.dataset.lit).toBe("true");
+  expect(mark.style.getPropertyValue("--glass-face")).toContain(
+    "data:image/svg+xml,%3Csvg",
+  );
+  expect(mark.style.getPropertyValue("--glass-glow")).toContain("glow");
+  expect(mark.childElementCount).toBe(0);
+  signal("cr:seated", window);
+  expect(mark.dataset.seated).toBeUndefined();
+  signal("cr:seated");
+  expect(mark.dataset.seated).toBe("true");
 });
 
 it("only reveals the sea when its own CR frame reports ready", () => {
