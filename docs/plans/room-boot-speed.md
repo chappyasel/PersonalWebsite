@@ -327,7 +327,7 @@ Two costs on every homepage load, neither visible:
 
 - **Hydrating a document that is thrown away.** `ResidentRoom` server-renders the
   whole illustrated document for crawlers and no-JS visitors: 3,023 of the page's
-  3,498 elements, with about 730 tooltips in the workout and GitHub calendars.
+  3,498 elements, with 764 tooltip triggers, mostly in the workout and GitHub calendars.
   React hydrated all of it, and the first layout effect removed it. The browser
   now leaves that markup alone and only removes it.
 - **The shelf art in the flight data.** The 24 inline drawings (170 KB) were in
