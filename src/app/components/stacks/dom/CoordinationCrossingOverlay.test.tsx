@@ -16,6 +16,19 @@ beforeEach(() => {
   const backdrop = document.createElement("div");
   backdrop.id = "cr-underlay";
   document.body.appendChild(backdrop);
+  const ui = document.createElement("div");
+  ui.className = "stacks-og-ui contents";
+  ui.innerHTML = `
+    <div data-room-scene-chrome class="contents">
+      <header class="stacks-wordmark"><button>Search</button></header>
+    </div>
+    <nav class="stacks-unit-rail-desktop"></nav>
+    <nav class="stacks-unit-rail-mobile"></nav>
+    <div data-room-scene-chrome class="contents">
+      <div class="stacks-theme-toggle"></div>
+    </div>
+    <div class="stacks-placard-layer"></div>`;
+  document.body.appendChild(ui);
   coordinationCrossing.setEnabled(true);
   coordinationCrossing.setLeaveRoom(false);
   coordinationCrossing.begin({
@@ -29,6 +42,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  document.querySelector(".stacks-og-ui")?.remove();
   document.getElementById("cr-underlay")?.remove();
   coordinationCrossing.finish();
   coordinationCrossing.setLeaveRoom(true);
@@ -41,6 +55,25 @@ function advance(ms: number) {
     vi.advanceTimersByTime(ms);
   });
 }
+
+it("fades the visible room controls together and restores them on Back", () => {
+  const ui = document.querySelector(".stacks-og-ui")!;
+  const surfaces = ui.querySelectorAll(
+    "header, nav, .stacks-theme-toggle, .stacks-placard-layer",
+  );
+  expect(surfaces).toHaveLength(5);
+  for (const el of surfaces) {
+    const style = getComputedStyle(el);
+    expect(style.opacity, el.className).toBe("0");
+    expect(style.transition).toMatch(/opacity 420ms ease-out/);
+  }
+  expect(ui.hasAttribute("inert")).toBe(true);
+  const back = new Event("pageshow");
+  Object.defineProperty(back, "persisted", { value: true });
+  fireEvent(window, back);
+  expect(ui.hasAttribute("inert")).toBe(false);
+  for (const el of surfaces) expect(getComputedStyle(el).opacity).not.toBe("0");
+});
 
 it("has a local first frame even when the large sea image is missing", () => {
   const crossing = document.querySelector<HTMLElement>(".cr-crossing")!;

@@ -24,6 +24,9 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
   const stage = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const node = stage.current;
+    // The full-screen overlay catches taps, but Tab can still reach the room.
+    const ui = document.querySelector(".stacks-og-ui:not([inert])");
+    ui?.setAttribute("inert", "");
     let rest = 0;
     let frame = 0;
     let hold = 0;
@@ -126,6 +129,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
     };
     window.addEventListener("pageshow", onPageShow);
     return () => {
+      ui?.removeAttribute("inert");
       window.clearTimeout(hold);
       window.clearTimeout(rest);
       document.getElementById("cr-underlay")?.style.removeProperty("--cr-at");
@@ -150,10 +154,13 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
       }}
     >
       <style>{`
-        .stacks-og-ui > * {
+        /* RoomChrome groups the corner controls in display:contents.
+           Only the children of those wrappers have a box to fade. */
+        .stacks-og-ui > :not(.contents),
+        .stacks-og-ui > .contents > * {
           opacity: 0 !important;
           pointer-events: none !important;
-          transition: opacity ${T.chromeFade}ms ease;
+          transition: opacity ${run.glass ? 420 : T.chromeFade}ms ease-out;
         }
         @keyframes coordination-crossing-appear {
           from { opacity: 0; }
