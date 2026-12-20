@@ -7,6 +7,7 @@ import {
   screen,
 } from "@testing-library/react";
 import React, { useEffect, useState } from "react";
+import { hydrateRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ResidentRoom } from "./ResidentRoom";
@@ -104,6 +105,36 @@ describe("shared room host", () => {
     expect(screen.getByTestId("room-canvas")).toBe(canvas);
     expect(canPaint(canvas)).toBe(true);
     expect(mounted).toHaveBeenCalledTimes(1);
+  });
+
+  it("replaces the server document without hydrating it", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const recoverable = vi.fn();
+    const fallbackRendered = vi.fn();
+    function Document() {
+      fallbackRendered();
+      return <main>server document</main>;
+    }
+    const host = document.createElement("div");
+    host.innerHTML =
+      '<div class="contents"><main>server document</main></div>';
+    document.body.append(host);
+    const root = await act(async () =>
+      hydrateRoot(
+        host,
+        <ResidentRoom fallback={<Document />}>
+          <Room />
+        </ResidentRoom>,
+        { onRecoverableError: recoverable },
+      ),
+    );
+    expect(fallbackRendered).not.toHaveBeenCalled();
+    expect(host.querySelector("main")).toBeNull();
+    expect(recoverable).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+    act(() => root.unmount());
+    host.remove();
+    error.mockRestore();
   });
 
   it("loads no room on a direct reading-page visit", () => {
