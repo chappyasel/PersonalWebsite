@@ -13,6 +13,40 @@ const diveDuration = 0.98;
 export const DIP_END = 0.22;
 export const DIP_SECONDS = diveDuration * DIP_END;
 
+// The CR renderer can supply the final ocean frame before navigation.
+// Older renderers ignore the request. Never wait for a network round trip.
+export function requestSeaFrame(
+  sea: Window,
+  origin: string,
+  arrive: (frame?: string) => void,
+) {
+  const cancel = () => {
+    window.removeEventListener("message", receive);
+    window.clearTimeout(deadline);
+  };
+  const finish = (frame?: string) => {
+    cancel();
+    arrive(frame);
+  };
+  const receive = (
+    event: MessageEvent<{ type?: unknown; frame?: unknown } | null>,
+  ) => {
+    if (event.source !== sea || event.origin !== origin) return;
+    const data = event.data;
+    if (
+      data?.type === "cr:still" &&
+      typeof data.frame === "string" &&
+      data.frame.length <= 160000 &&
+      /^#room~\d{1,8}~\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(data.frame)
+    )
+      finish(data.frame);
+  };
+  const deadline = window.setTimeout(finish, 220);
+  window.addEventListener("message", receive);
+  sea.postMessage({ type: "cr:still" }, origin);
+  return cancel;
+}
+
 export class SeaPlayback {
   elapsedMs = 0;
   lastFrameAt: number | null = null;
