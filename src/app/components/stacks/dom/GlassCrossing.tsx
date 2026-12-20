@@ -25,14 +25,36 @@ export function GlassCrossing({
       mark.style.setProperty("--start-scale", String(frame.diameter / size));
   }, [frame.diameter]);
   useLayoutEffect(() => {
+    // Keep both pieces as CSS images. No SVG markup from another
+    // document goes into the room DOM.
+    const picture = (svg: unknown) =>
+      typeof svg === "string" && svg.length <= 32768 && svg.startsWith("<svg ")
+        ? 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'
+        : null;
     // An iframe load event can also mean the browser drew an error page.
-    const reveal = (event: MessageEvent) => {
+    const reveal = (
+      event: MessageEvent<
+        string | { type?: string; face?: unknown; glow?: unknown } | null
+      >,
+    ) => {
       const frame = sea.current;
       if (!frame?.contentWindow) return;
       if (
         event.source === frame.contentWindow &&
         event.origin === new URL(COORDINATION_HREF).origin
       ) {
+        const mark = sign.current;
+        const data = event.data;
+        if (mark && typeof data === "object" && data?.type === "cr:glass") {
+          const face = picture(data.face);
+          const glow = picture(data.glow);
+          if (face && glow) {
+            mark.style.setProperty("--glass-face", face);
+            mark.style.setProperty("--glass-glow", glow);
+            mark.dataset.lit = "true";
+          }
+        }
+        if (mark && data === "cr:seated") mark.dataset.seated = "true";
         if (event.data === "cr:dive-ready") frame.dataset.dive = "true";
         if (event.data === "cr:sea-ready") frame.dataset.ready = "true";
       }
@@ -77,14 +99,23 @@ export function GlassCrossing({
         position:absolute;z-index:2;width:var(--size);aspect-ratio:1;top:11svh;left:calc(50% - var(--size) / 2);
         animation:cr-lift var(--flight) cubic-bezier(.51,0,.47,1) both;
       }
-      .cr-sign::before{
+      .cr-sign[data-seated]{opacity:0;transition:opacity 180ms ease-in-out}
+      .cr-sign::before,.cr-sign::after{
         content:"";position:absolute;inset:0;visibility:hidden;
         background:url("/images/stacks/coordination/mark.svg") center / contain no-repeat;
         animation:cr-turn var(--flight) cubic-bezier(.5,0,.38,1) both;
       }
-      .cr-sign[data-flat]::before,[data-poster] .cr-sign::before{visibility:visible}
+      .cr-sign[data-lit]::before{animation-name:cr-turn,cr-clear}
+      .cr-sign::after{
+        inset:-50%;background-image:var(--glass-glow,none),var(--glass-face,none);
+        background-blend-mode:screen,normal;animation-name:cr-turn,cr-light;
+      }
+      .cr-sign[data-flat]::before,[data-poster] .cr-sign::before,
+      .cr-sign[data-flat][data-lit]::after,[data-poster] .cr-sign[data-lit]::after{visibility:visible}
+      @keyframes cr-clear{from,49%{opacity:1}66%,to{opacity:0}}
+      @keyframes cr-light{from,49%{opacity:0}66%,to{opacity:1}}
       @supports(width:1cqw){.cr-sign{--center:50cqw}}
-      .cr-sign,.cr-sign::before,.cr-backup{animation-play-state:paused;animation-delay:var(--cr-at,0ms)}
+      .cr-sign,.cr-sign::before,.cr-sign::after,.cr-backup{animation-play-state:paused;animation-delay:var(--cr-at,0ms)}
       @keyframes cr-fallback{from,7%{opacity:0}45%,to{opacity:1}}
       @keyframes cr-lift{
         from{transform:translateY(calc(var(--start-y) - 11svh - 50%))}
@@ -103,7 +134,7 @@ export function GlassCrossing({
         84%{transform:rotate(371deg)}
         96%,to{transform:rotate(360deg);scale:1;filter:none}
       }
-      @media(prefers-reduced-motion:reduce){.cr-sign,.cr-sign::before,.cr-backup{animation:none}}
+      @media(prefers-reduced-motion:reduce){.cr-sign,.cr-sign::before,.cr-sign::after,.cr-backup{animation:none}}
     `}</style>
       {/* Raise the same sea above a stalled canvas. A separate poster
           would cover the globe and moving the iframe would reload it. */}
@@ -114,12 +145,7 @@ export function GlassCrossing({
               ref={sea}
               aria-label="Coordination Research sea"
               tabIndex={-1}
-              src={
-                COORDINATION_HREF +
-                "home/room/tide.html?tide=" +
-                hour +
-                "&sync=1"
-              }
+              src={COORDINATION_HREF + "home/room/sea?tide=" + hour + "&sync=1"}
               referrerPolicy="no-referrer"
             />
           </div>,

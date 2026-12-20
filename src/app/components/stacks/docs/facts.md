@@ -34,7 +34,7 @@ Peculiarities of three.js, react-three-fiber, the room's shaders, input, boot, a
 - **`padInstanceBounds` must measure the full instance buffer.** three's `computeBoundingSphere` reads only `mesh.count` instances, so a meadow that grows its count later gets culled (`scene/meadowBounds.ts`).
 - **Never widen `TRAVERSE_BAND_SLACK` in `meadowField.ts`.** It reseeds every flower head and `petalMotion.test.ts` fails. Run `pnpm check:meadow` after any camera pose change, including pointer orbit and device tilt; a downward pitch has bared the meadow's front line before.
 - **The coordination crossing draws its bloom in its own shader, not the composer,** so it works on phones. The grass and city shaders are unlit and need `registerMeadowLamp` to catch the blinker's glow. The wire pass skips glow cards, because they render as solid sheets under an override material.
-- **The shelf and CR can agree on the tide and still flash a different sky.** The first paint of `#room` uses a stock poster until WebGL starts. Send the final CR ocean frame and its clock in the fragment so CR can cover that gap. Keep the normal link when an older renderer misses the deadline.
+- **The shelf and CR can agree on the tide and still flash a different sky.** The first paint needs a frame while WebGL starts. Both renderers count from the same UTC hour, so keep drawing during navigation. The frame timestamp anchors the globe’s spin. Keep the normal link when an older renderer misses the deadline.
 - **Under the room's warm lamps a silver product reads beige by day and gold at night, and a dark metal goes black in daylight because the environment map is mostly black.** The Projects iPhone settled on metalness 0.3 and roughness 0.5.
 
 ## Shaders and postprocessing
@@ -148,6 +148,8 @@ Peculiarities of three.js, react-three-fiber, the room's shaders, input, boot, a
 - **Measure an animation instead of modelling it.** Log the DOM rect against the projected object each frame with `__stacks.bbox` to compare a preview morph with the print it came from.
 
 ## About shelf crossing
+
+- CR’s `/home/room/sea` draws the same glass mark and glow as its homepage. The shelf borrows those two pictures during the turn and lets the real mark take over once the lift settles.
 
 - The section rails sit directly under `.stacks-og-ui`. The name and scene controls sit one level deeper inside `RoomChrome` wrappers with `display: contents`. Fade their children because the wrappers have no box for opacity.
 - The optical pass reads the depth behind transparent materials with depth writes off. The glass mark needs its own depth or the camera blurs it with the grass. Its center stays open through hover and flight. The light pool stays out of the depth buffer.
