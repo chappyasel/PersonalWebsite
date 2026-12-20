@@ -332,6 +332,8 @@ Two costs on every homepage load, neither visible:
   now leaves that markup alone and only removes it.
 - **The shelf art in the flight data.** The 24 inline drawings (170 KB) were in
   the HTML and again in the flight data after it. `RoomShelfArt` keeps the first.
+  A client navigation to `/` has no server HTML, so it loads the drawings as one
+  cached chunk and waits for it before showing the shell.
 
 | Measure                                         | Before   | After    |
 | ----------------------------------------------- | -------- | -------- |
