@@ -9,7 +9,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("keeps both shelf surfaces through pickup and drains the window before going flat", () => {
+it("lifts the open glass alone and carries the glint into its turn before going flat", () => {
   const sign = document.createElement("div");
   sign.className = "cr-sign";
   document.body.append(sign);
@@ -33,19 +33,19 @@ it("keeps both shelf surfaces through pickup and drains the window before going 
   );
   eye.position.z = 5;
   eye.updateMatrixWorld();
-  const make = (name: string, uniform: string, value: number) => {
-    const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(),
-      new THREE.ShaderMaterial({
-        uniforms: { [uniform]: { value } },
-      }),
-    );
-    mesh.name = name;
-    room.add(mesh);
-    return mesh;
-  };
-  const lens = make("cr-lens", "uFlat", 0),
-    sea = make("cr-window", "uHot", 0.93);
+  const lens = new THREE.Mesh(
+    new THREE.PlaneGeometry(),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uFlat: { value: 0 },
+        uSweep: { value: 0.25 },
+        uHot: { value: 0.93 },
+      },
+    }),
+  );
+  lens.name = "cr-lens";
+  room.add(lens);
+  const { uFlat, uSweep, uHot } = lens.material.uniforms;
   const flight = liftGlass(room, eye)!;
   const frames: number[][] = [];
   const gl = {
@@ -62,9 +62,11 @@ it("keeps both shelf surfaces through pickup and drains the window before going 
       expect(airborne.geometry).toBe(lens.geometry);
       expect(airborne.material).toBe(lens.material);
       expect(scene.rotation.z).toBeCloseTo(-Math.PI / 2);
+      expect(scene.children).toEqual([airborne]);
       frames.push([
-        Number(lens.material.uniforms.uFlat!.value),
-        Number(sea.material.uniforms.uHot!.value),
+        Number(uFlat!.value),
+        Number(uSweep!.value),
+        Number(uHot!.value),
       ]);
     },
   } as unknown as THREE.WebGLRenderer;
@@ -73,21 +75,23 @@ it("keeps both shelf surfaces through pickup and drains the window before going 
       vi.stubGlobal("innerWidth", 390);
       vi.stubGlobal("innerHeight", 844);
     }
+    // The shelf can stop receiving hover events once the canvas is covered.
+    uSweep!.value = 0;
+    uHot!.value = 0;
     flight(gl, t);
     expect(sign.dataset.flat).toBeUndefined();
-    expect(lens.material.uniforms.uFlat!.value).toBe(0);
-    expect(sea.material.uniforms.uHot!.value).toBe(0.93);
+    expect([uFlat!.value, uSweep!.value, uHot!.value]).toEqual([0, 0, 0]);
   }
-  expect(frames[0]).toEqual([0, 0.93]);
+  expect(frames[0]).toEqual([0, 0.25, 0.93]);
   expect(frames[1]![0]).toBeGreaterThan(0);
-  expect(frames[1]![1]).toBeLessThan(0.93);
-  expect(frames[2]![1]).toBe(0);
-  expect(frames[3]).toEqual([1, 0]);
+  expect(frames[1]![1]).toBeGreaterThan(0.25);
+  expect(frames[1]![1]).toBeLessThan(1);
+  expect(frames[1]![2]).toBeLessThan(0.93);
+  expect(frames[2]![2]).toBe(0);
+  expect(frames[3]).toEqual([1, 1, 0]);
   flight(gl, 2.06);
   expect(sign.dataset.flat).toBe("true");
   expect(frames).toHaveLength(4);
-  for (const mesh of [lens, sea]) {
-    mesh.geometry.dispose();
-    mesh.material.dispose();
-  }
+  lens.geometry.dispose();
+  lens.material.dispose();
 });

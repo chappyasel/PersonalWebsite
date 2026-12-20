@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { glassGeometry } from "./coordinationGlassGeometry";
+import { GlassHover } from "./coordinationGlassMotion";
 import {
   SEA_CROSSING_MS,
   glassProjection,
@@ -68,5 +69,45 @@ describe("the glass Coordination mark", () => {
         (name) => "/images/stacks/coordination/" + name + ".webp",
       ),
     );
+  });
+});
+
+describe("the glass light exchange", () => {
+  it.each([30, 60, 120])("passes from amber to clear once at %i fps", (fps) => {
+    const glass = new GlassHover();
+    const run = (seconds: number, engaged = true) => {
+      for (let i = 0; i < Math.round(seconds * fps); i++)
+        glass.update(engaged, false, 1 / fps);
+    };
+    run(0.3);
+    expect(glass.yaw).toBeLessThan(0);
+    expect(glass.roll).toBeGreaterThan(0);
+    run(0.6);
+    expect(glass.sweep).toBeCloseTo(0.5);
+    run(0.6);
+    expect(glass.roll).toBeLessThan(0);
+    run(0.4);
+    expect(glass.sweep).toBe(1);
+    expect(glass.yaw).toBeGreaterThan(0);
+    run(4);
+    expect(glass.sweep).toBe(1);
+    run(1, false);
+    expect(glass.sweep).toBe(0);
+    expect(glass.yaw).toBeCloseTo(0);
+    run(0.3);
+    expect(glass.sweep).toBeCloseTo(1 / 6);
+  });
+
+  it("fades in place on exit and skips the sweep for reduced motion", () => {
+    const glass = new GlassHover();
+    for (let i = 0; i < 30; i++) glass.update(true, false, 1 / 60);
+    const progress = glass.sweep;
+    glass.update(false, false, 1 / 60);
+    expect(glass.sweep).toBe(progress);
+    glass.update(true, true, 1 / 60);
+    expect(glass.amount).toBe(1);
+    expect([glass.sweep, glass.pitch, Math.abs(glass.yaw), glass.roll]).toEqual([
+      0, 0, 0, 0,
+    ]);
   });
 });
