@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Reference: observations, not decisions. Each line dates or names its evidence |
-| Updated | 2026-12-18 |
+| Updated | 2026-12-20 |
 | Decisions | [adr/](adr/) |
 | Terms | [../CONTEXT.md](../CONTEXT.md) |
 | Site-wide facts | [docs/facts.md](../../../../../docs/facts.md) |
@@ -87,6 +87,7 @@ Peculiarities of three.js, react-three-fiber, the room's shaders, input, boot, a
 - **A `visibility` transition delay applies in both directions.** CSS reads transitions from the destination state, so the delayed `visibility` belongs on `html[data-world="ready"] .stacks-boot`, not the base rule, or a ready-to-warm remount goes black.
 - **A dev edit remounts the React tree; it doesn't reload the document.** Editing a module of only components leaves `data-world` alone; editing `worldLayout.ts` replays the whole boot.
 - **The boot's settle window runs on `requestAnimationFrame` and its hang backstop on `setTimeout`.** A background tab freezes one and throttles the other, so both clocks freeze while `document.hidden`. New boot timing picks a side on purpose.
+- **Props and children a server component passes are sent twice: in the HTML and in the flight data.** Vercel's brotli can't match copies more than 256 KB apart. Keep large inline content in a client component that reads it only when `typeof window === "undefined"`, as `RoomShelfArt` does, and check `.next/static` for it after a build (2026-12-20).
 - **`data-boot-stage` is present during an og-capture,** so its absence can't prove capture mode.
 - **The room's Canvas has one Suspense boundary by default, so a late shelf would blank the whole room.** Each shelf has its own boundary, and module-level shelf preloads go through `preloadWithUnit` (`unitContentResidencyStore.ts`, kept free of three so diagnostics can import it).
 - **`EXPECTED_UNIT_LIGHT_COUNTS` in `sceneLightShape.tsx` was measured on production.** Update it when a shelf gains or loses a light, or the shader program count roughly doubles after the reveal.

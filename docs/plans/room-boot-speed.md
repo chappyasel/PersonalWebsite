@@ -321,6 +321,35 @@ Every height, shade and instance buffer is the same to the last bit.
 - What's left is mostly garbage collection and `Math.sin` inside `rand`. Going
   much lower means a worker or a prebuilt binary, not more tuning.
 
+## Homepage sent and hydrated twice what it used (2026-12-20)
+
+Two costs on every homepage load, neither visible:
+
+- **Hydrating a document that is thrown away.** `ResidentRoom` server-renders the
+  whole illustrated document for crawlers and no-JS visitors: 3,023 of the page's
+  3,498 elements, with about 730 tooltips in the workout and GitHub calendars.
+  React hydrated all of it, and the first layout effect removed it. The browser
+  now leaves that markup alone and only removes it.
+- **The shelf art in the flight data.** The 24 inline drawings (170 KB) were in
+  the HTML and again in the flight data after it. `RoomShelfArt` keeps the first.
+
+| Measure                                         | Before   | After    |
+| ----------------------------------------------- | -------- | -------- |
+| Hydrate and discard the document, CPU           | 167 ms   | 19 ms    |
+| Homepage HTML, raw                              | 1,868 KB | 1,698 KB |
+| Homepage HTML as Vercel compresses it           | 203 KB   | 180 KB   |
+| Client navigation to `/`, flight data, raw      | 713 KB   | 541 KB   |
+
+CPU is the median of 15 cold runs each in Node 26 with jsdom on Portable (M5
+Max), using the live page's workout data. A profile puts about 148 ms of the
+saving in React and component code and 19 ms in jsdom. Not measured: a browser,
+or the reveal time. Some of the saved work, such as compiling the card code, may
+move to when the room first shows a card.
+
+The "after" HTML size is the live page with the flight copy cut out. Vercel's
+brotli matches quality 5 with an 18-bit window, so a repeat more than 256 KB
+after the first copy is sent in full.
+
 ## Not in scope
 
 - Bundle size. 2.2 MB of JS in 97 files matters for parse time, but the probe

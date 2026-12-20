@@ -9,8 +9,8 @@ import {
   type IllustrationStageProps,
 } from "./IllustrationStage";
 import { RoomFirstPaintSelection } from "./RoomFirstPaintSelection";
+import { RoomShelfArt } from "./RoomShelfArt";
 import { getRoomArtwork } from "./artwork/getRoomArtwork";
-import shelves from "./artwork/shelves.generated.json";
 import "./roomBootShell.css";
 
 type RoomBootShellProps = Pick<
@@ -65,14 +65,8 @@ export default function RoomBootShell({
   return (
     <>
       <RoomFirstPaintSelection initialUnit={props.unitIndex} />
-      <style>{`:root{--room-dissolve-duration:${WORLD_BOOT_POLICY.illustrationDissolveMs}ms;${Object.entries(
-        shelves,
-      )
-        .map(
-          ([key, image]) =>
-            `--room-shelf-${key.replace("/", "-")}:url("${image}")`,
-        )
-        .join(";")}}`}</style>
+      <style>{`:root{--room-dissolve-duration:${WORLD_BOOT_POLICY.illustrationDissolveMs}ms}`}</style>
+      <RoomShelfArt />
       <div
         className="room-first-paint room-illustration"
         data-illustration-loading
