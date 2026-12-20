@@ -148,5 +148,6 @@ Peculiarities of three.js, react-three-fiber, the room's shaders, input, boot, a
 
 ## About shelf crossing
 
+- The section rails sit directly under `.stacks-og-ui`. The name and scene controls sit one level deeper inside `RoomChrome` wrappers with `display: contents`. Fade their children because the wrappers have no box for opacity.
 - The optical pass reads the depth behind transparent materials with depth writes off. The glass mark and its sea window need their own depth or the camera blurs both with the grass. The light pool stays out of the depth buffer.
 - Measure the eight map slices together in the spin frame. The world bounds of their rotated boxes overstate the diameter and change it as the globe turns.
