@@ -51,6 +51,7 @@
     "generate:social-headers": "node ./scripts/generate/social-headers/capture.mjs",
     "check:home-og": "node ./scripts/check-home-og-freshness.mjs",
     "check:home-og:staged": "node ./scripts/check-home-og-freshness.mjs --staged",
+    "generate:blender-props": "node ./scripts/generate/blender-props.mjs",
     "generate:about-boot": "tsx ./scripts/generate-about-boot-silhouettes.mjs",
     "check:about-boot": "tsx ./scripts/generate-about-boot-silhouettes.mjs --check",
     "generate:stacks-photo-variants": "node ./scripts/stacks-photo-variants.mjs",

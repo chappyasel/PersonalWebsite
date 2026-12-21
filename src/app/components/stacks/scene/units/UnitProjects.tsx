@@ -98,9 +98,9 @@ const YUCCA_ATLAS_DARK = {
  *
  * The materials are re-read on every animating frame rather than cached:
  * ModelProp rebuilds its clone on a theme flip (and on any re-render, since
- * `atlasOverride` is an inline object in the memo's deps), which would leave
- * a cached list pointing at freed materials. The traverse costs nothing —
- * it runs only while the damp is in flight, over a prop of two meshes. */
+ * an inline object prop lands in the memo's deps), which would leave a cached
+ * list pointing at freed materials. The traverse costs nothing: it runs only
+ * while the damp is in flight, over a prop of one mesh. */
 function Glint({
   hoverKey,
   children,
@@ -128,8 +128,8 @@ function Glint({
       const mat = (o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>)
         .material;
       if (!(mat instanceof THREE.MeshStandardMaterial)) return;
-      // Never write to the atlas material every other prop is sharing —
-      // atlasOverride clones it for this prop, and only that clone is ours.
+      // Never write to a material other props share. The authored variant
+      // clones the trophy's, and only that clone is ours.
       if (mat.userData.shared === true) return;
       // 1 → 3.6 and 0.35 → 0.13. These are the owner-approved numbers and
       // this is the SECOND time the file has arrived back at them.
@@ -156,7 +156,9 @@ function Glint({
       // that the trophy did nothing, and reflectance was never the channel
       // that was going to say otherwise against a green meadow.
       mat.envMapIntensity = 1 + 2.6 * v;
-      mat.roughness = 0.35 - 0.22 * v;
+      // The baked roughness map holds the resting values and this multiplies
+      // it, so the same 0.35 → 0.13 is a ratio here.
+      mat.roughness = 1 - (0.22 / 0.35) * v;
     });
   });
   return <group ref={group}>{children}</group>;
@@ -538,7 +540,7 @@ export default function UnitProjects({ palette, dark, index }: UnitProps) {
                   <ModelProp
                     url="/models/trophy.glb"
                     dark={dark}
-                    atlasOverride={{ metalness: 0.35, roughness: 0.35 }}
+                    variant="authored"
                     rotation={[0, 0.3, 0]}
                     scale={1.55}
                   />
@@ -670,7 +672,7 @@ export default function UnitProjects({ palette, dark, index }: UnitProps) {
               <ModelProp
                 url="/models/circuit-board.glb"
                 dark={dark}
-                variant="tinted"
+                variant="authored"
                 rotation={[-0.12, -0.22, 0]}
                 scale={0.065}
               />

@@ -611,7 +611,7 @@ export default function UnitTraining({ palette, dark, index }: UnitProps) {
                 <ModelProp
                   url="/models/dumbbell.glb"
                   dark={dark}
-                  atlasOverride={{ tint: "#76716d", roughness: 0.55 }}
+                  variant="authored"
                   rotation={[0, -0.45, 0]}
                   scale={1.55}
                 />
@@ -769,7 +769,7 @@ export default function UnitTraining({ palette, dark, index }: UnitProps) {
             <ModelProp
               url="/models/dumbbell.glb"
               dark={dark}
-              atlasOverride={{ tint: "#8c8781", roughness: 0.58 }}
+              variant="authored"
               rotation={[0, 1.3, 0]}
               scale={1.42}
             />

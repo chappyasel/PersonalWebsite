@@ -1220,7 +1220,7 @@ export default function UnitAbout({
           <ModelProp
             url={ABOUT_MODEL_POSES.dumbbell.source}
             dark={dark}
-            atlasOverride={{ tint: "#76716d", roughness: 0.55 }}
+            variant="authored"
             rotation={[...ABOUT_MODEL_POSES.dumbbell.rotation]}
             scale={ABOUT_MODEL_POSES.dumbbell.scale}
           />
