@@ -9,6 +9,7 @@ import * as THREE from "three";
 import Grabbable from "./Grabbable";
 import { useMetalShimmer } from "./objects";
 import { propReactionIsEngaged } from "./reactionEngagement";
+import { useRoomReflection } from "./roomReflections";
 import { TJ_MEDALLION_FACES, TJ_MEDALLION_SOLIDS } from "./tjMedallionGeometry";
 import { useUnitFrame } from "./unitActivity";
 
@@ -25,7 +26,8 @@ export function shakerPose(elapsedMs: number, reduced = false) {
 }
 
 /** Non-branded 20 oz shaker, built from simple faceted geometry. */
-function SpiralWhisk() {
+function SpiralWhisk({ dark }: { dark: boolean }) {
+  const reflection = useRoomReflection(dark);
   const geometry = useMemo(() => {
     const points: THREE.Vector3[] = [];
     const segments = 76;
@@ -52,7 +54,12 @@ function SpiralWhisk() {
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry} position={[0, 0.105, 0]}>
-      <meshStandardMaterial color="#b9c2c3" metalness={0.92} roughness={0.2} />
+      <meshStandardMaterial
+        color="#b9c2c3"
+        metalness={0.92}
+        roughness={0.2}
+        envMap={reflection}
+      />
     </mesh>
   );
 }
@@ -130,7 +137,7 @@ function ShakerBody({
         </mesh>
       </group>
       {/* One continuous stainless coil, visible through the smoky cup. */}
-      <SpiralWhisk />
+      <SpiralWhisk dark={dark} />
       {/* Subtle moulded measurement ticks; deliberately no invented branding. */}
       {[0.1, 0.145, 0.19, 0.235].map((y, index) => (
         <mesh key={y} position={[0.058, y, 0.018]}>

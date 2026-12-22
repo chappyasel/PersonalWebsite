@@ -34,6 +34,7 @@ import {
   PORTRAIT_MAT_SIZE,
 } from "./portraitFrameGeometry";
 import { propReactionIsEngaged } from "./reactionEngagement";
+import { useRoomReflection } from "./roomReflections";
 import { useUnitFrame } from "./unitActivity";
 import { preloadWithUnit } from "./unitContentResidencyStore";
 import { roomWindowEvents } from "~/app/components/stacks/room/roomEvents";
@@ -585,24 +586,26 @@ export function useMetalShimmer({
  * It answers now (owner: "clicking on the apple logo should make it shimmer.
  * also needs a hover"). One mechanism at two intensities: the pointer runs a
  * slow, faint band across the mark and lifts its environment response; a click fires one
- * bright sweep across it. The prop itself never moves — it is square to the
- * plank ON PURPOSE (the mark's face is the one near-mirror in the scene and
- * off-square it swings out of the environment probe's lit half and goes
- * black), so a hover that turned or lifted it would put the thing it is meant
- * to show you into shadow. */
+ * bright sweep across it. The prop itself never moves. The mark and its
+ * billet mirror the sky and grass (roomReflections.ts), which is what makes
+ * them silver instead of the brown the shelf lights paint them. */
 export function DeskApple({
   palette,
+  dark,
   unitIndex,
 }: {
   palette: Palette;
+  dark: boolean;
   unitIndex: number;
 }) {
   const HOVER = "shimmer:apple";
+  const reflection = useRoomReflection(dark);
   const setHovered = useStacks((s) => s.setHovered);
   const { band, mark, texture } = useMetalShimmer({
     unitIndex,
     hoverKey: HOVER,
     idleRoughness: 0.4,
+    idleEnv: 1,
   });
   return (
     <group
@@ -630,7 +633,7 @@ export function DeskApple({
           color="#5e6368"
           metalness={0.82}
           roughness={0.52}
-          envMapIntensity={1.3}
+          envMap={reflection}
         />
       </RoundedBox>
       {/* Sunk 4mm into the billet so the joint is a shadow line, not a seam
@@ -647,17 +650,9 @@ export function DeskApple({
           ref={mark}
           color="#c2c6ca"
           metalness={0.9}
-          // 0.4, not the 0.3 a polished billet wants. The room's IBL is three
-          // lightformers on black, so a tight lobe samples one direction of a
-          // mostly EMPTY environment: at 0.3 the face flipped between silver
-          // and near-black over ~10° of yaw, which would have made the finish
-          // a function of where the prop happened to sit. 0.4 blurs across
-          // enough of the probe to be stable wherever it stands.
+          // Brushed, not polished, so the sky and grass blur into one form.
           roughness={0.4}
-          // The room runs its environment at 0.38–0.45 so the painted props
-          // stay matte; at that level a metal has almost nothing to reflect
-          // and lands as flat grey. This surface reads the same probe louder.
-          envMapIntensity={2.2}
+          envMap={reflection}
         />
       </mesh>
       {/* The sweep, on its own copy of the silhouette 0.2mm proud. Additive
@@ -792,7 +787,14 @@ function routineSheetTexture(ink: string): THREE.CanvasTexture {
  * is one of its durable negative results. Four boxes and a canvas is cheaper
  * than the wrong model.
  */
-export function RoutineBoard({ palette }: { palette: Palette }) {
+export function RoutineBoard({
+  palette,
+  dark,
+}: {
+  palette: Palette;
+  dark: boolean;
+}) {
+  const reflection = useRoomReflection(dark);
   const sheet = useMemo(() => routineSheetTexture(palette.ink), [palette.ink]);
   return (
     // Anchored at the bottom-BACK edge, like a leaning print: the caller mounts
@@ -826,7 +828,7 @@ export function RoutineBoard({ palette }: { palette: Palette }) {
           color={palette.metal}
           metalness={0.65}
           roughness={0.34}
-          envMapIntensity={1.6}
+          envMap={reflection}
         />
       </RoundedBox>
       {/* The roll bar across the clip's face. Laid along X — a cylinder is
@@ -841,6 +843,7 @@ export function RoutineBoard({ palette }: { palette: Palette }) {
           color={palette.metal}
           metalness={0.65}
           roughness={0.3}
+          envMap={reflection}
         />
       </mesh>
     </group>

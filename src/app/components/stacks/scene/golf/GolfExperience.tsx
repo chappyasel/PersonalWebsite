@@ -1042,6 +1042,7 @@ export default function GolfExperience({
                 url="/models/golf-club.glb"
                 dark={dark}
                 variant="tinted"
+                reflectsRoom
                 tints={{
                   M_PCL_Flat_Black: palette.hub,
                   M_PCL_Flat_Grey_Light: dark

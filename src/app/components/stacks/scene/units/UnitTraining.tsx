@@ -612,6 +612,7 @@ export default function UnitTraining({ palette, dark, index }: UnitProps) {
                   url="/models/dumbbell.glb"
                   dark={dark}
                   variant="authored"
+                  reflectsRoom
                   rotation={[0, -0.45, 0]}
                   scale={1.55}
                 />
@@ -766,6 +767,7 @@ export default function UnitTraining({ palette, dark, index }: UnitProps) {
               url="/models/dumbbell.glb"
               dark={dark}
               variant="authored"
+              reflectsRoom
               rotation={[0, 1.3, 0]}
               scale={1.42}
             />
@@ -839,6 +841,7 @@ export default function UnitTraining({ palette, dark, index }: UnitProps) {
             url="/models/barbell.glb"
             dark={dark}
             variant="authored"
+            reflectsRoom
             rotation={TRAINING_BARBELL_POSE.rotation}
             scale={TRAINING_BARBELL_POSE.scale}
           />

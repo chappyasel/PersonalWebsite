@@ -119,8 +119,9 @@ function Glint({
       // Never write to a material other props share. The authored variant
       // clones the trophy's, and only that clone is ours.
       if (mat.userData.shared === true) return;
-      // 1 → 3.6 and 0.35 → 0.13. These are the owner-approved numbers and
-      // this is the SECOND time the file has arrived back at them.
+      // 1 → 1.4 and 0.35 → 0.13. The rise was 1 → 3.6 while the cup had no
+      // `envMap` of its own, when three ignores the number. Now that the cup
+      // mirrors the grass, 3.6 turned it lime green.
       //
       // NO EMISSIVE, and the reason is worth keeping. A round of "i can't
       // really tell there's glint" was answered here by adding emissive at
@@ -143,7 +144,7 @@ function Glint({
       // keeps its band and moves. That is the honest fix — the complaint was
       // that the trophy did nothing, and reflectance was never the channel
       // that was going to say otherwise against a green meadow.
-      mat.envMapIntensity = 1 + 2.6 * v;
+      mat.envMapIntensity = 1 + 0.4 * v;
       // The baked roughness map holds the resting values and this multiplies
       // it, so the same 0.35 → 0.13 is a ratio here.
       mat.roughness = 1 - (0.22 / 0.35) * v;
@@ -529,6 +530,7 @@ export default function UnitProjects({ palette, dark, index }: UnitProps) {
                     url="/models/trophy.glb"
                     dark={dark}
                     variant="authored"
+                    reflectsRoom
                     rotation={[0, 0.3, 0]}
                     scale={1.55}
                   />
@@ -807,7 +809,7 @@ export default function UnitProjects({ palette, dark, index }: UnitProps) {
             turn={appleTurn}
           >
             <group scale={PROJECT_APPLE_NEAR_SCALE}>
-              <DeskApple palette={palette} unitIndex={index} />
+              <DeskApple palette={palette} dark={dark} unitIndex={index} />
             </group>
           </PropApproach>
         </Grabbable>

@@ -14,6 +14,7 @@
 // only conversion here, so the camera stands correctly beside books and
 // frames that are themselves at house scale.
 import { RoundedBox } from "../RoundedBox";
+import { useRoomReflection } from "../roomReflections";
 import React, { useMemo } from "react";
 import * as THREE from "three";
 
@@ -69,7 +70,14 @@ function wordmarkTexture(): THREE.CanvasTexture | null {
 
 /** One camera. `tone` lets the pair differ very slightly, the way two units
  * off the same line do once they have been carried around. */
-export default function StickerCamera({ tone = 1 }: { tone?: number }) {
+export default function StickerCamera({
+  dark,
+  tone = 1,
+}: {
+  dark: boolean;
+  tone?: number;
+}) {
+  const reflection = useRoomReflection(dark);
   const wordmark = useMemo(() => wordmarkTexture(), []);
   const shell = useMemo(
     () => new THREE.Color(SHELL).multiplyScalar(tone).getStyle(),
@@ -88,7 +96,12 @@ export default function StickerCamera({ tone = 1 }: { tone?: number }) {
         radius={0.005}
         smoothness={3}
       >
-        <meshStandardMaterial color={shell} roughness={0.44} metalness={0.55} />
+        <meshStandardMaterial
+          color={shell}
+          roughness={0.44}
+          metalness={0.55}
+          envMap={reflection}
+        />
       </RoundedBox>
 
       {/* The shell splits into two halves. A shallow dark band rather than a
@@ -105,6 +118,7 @@ export default function StickerCamera({ tone = 1 }: { tone?: number }) {
           color={SHELL_DARK}
           roughness={0.6}
           metalness={0.4}
+          envMap={reflection}
         />
       </mesh>
 
@@ -113,7 +127,12 @@ export default function StickerCamera({ tone = 1 }: { tone?: number }) {
           bezel would simply cover the lens. */}
       <mesh position={[0, inches(0.42), FRONT + 0.006]}>
         <torusGeometry args={[inches(0.86), inches(0.1), 8, 28]} />
-        <meshStandardMaterial color={shell} roughness={0.36} metalness={0.62} />
+        <meshStandardMaterial
+          color={shell}
+          roughness={0.36}
+          metalness={0.62}
+          envMap={reflection}
+        />
       </mesh>
       <mesh
         position={[0, inches(0.42), FRONT + 0.003]}
@@ -169,6 +188,7 @@ export default function StickerCamera({ tone = 1 }: { tone?: number }) {
           roughness={0.34}
           metalness={0.72}
           flatShading
+          envMap={reflection}
         />
       </mesh>
       {/* Anodised face of the dial. */}
@@ -181,6 +201,7 @@ export default function StickerCamera({ tone = 1 }: { tone?: number }) {
           color="#5b4d92"
           roughness={0.22}
           metalness={0.85}
+          envMap={reflection}
         />
       </mesh>
 

@@ -283,10 +283,12 @@ function ShelfStickerCamera({
   mark,
   unitIndex,
   shadeColor,
+  dark,
 }: {
   mark: (typeof STICKER_CAMERA_MARKS)[number];
   unitIndex: number;
   shadeColor: string;
+  dark: boolean;
 }) {
   const hoverKey = `grab:sticker-camera:${mark.key}`;
   const approach = useMemo(
@@ -329,7 +331,7 @@ function ShelfStickerCamera({
           keepPressesOnProp
           turn={turn}
         >
-          <StickerCamera tone={mark.tone} />
+          <StickerCamera dark={dark} tone={mark.tone} />
         </PropApproach>
       </group>
     </Grabbable>
@@ -462,6 +464,7 @@ export default function UnitTalks({ palette, dark, index }: UnitProps) {
                 mark={mark}
                 unitIndex={index}
                 shadeColor={palette.shadow}
+                dark={dark}
               />
             ))}
 
@@ -526,7 +529,7 @@ export default function UnitTalks({ palette, dark, index }: UnitProps) {
             on an ornate easel, and the deckled print gripped in a stone
             plinth. All five photographs retain the raw file's own ratio. */}
         <group name={"room-boot:talks-monitor"}>
-          <TalkMonitorArm palette={palette} />
+          <TalkMonitorArm palette={palette} dark={dark} />
           <TalkPhoto
             unitIndex={index}
             palette={palette}
@@ -535,6 +538,7 @@ export default function UnitTalks({ palette, dark, index }: UnitProps) {
             <TalkBezelPanel
               src="/images/stacks/v8/talk-ann-interview.webp"
               textured={textured}
+              dark={dark}
             />
           </TalkPhoto>
         </group>
