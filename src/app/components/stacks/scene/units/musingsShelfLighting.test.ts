@@ -75,7 +75,12 @@ function parseGlb(bytes: Buffer) {
     textures?: unknown[];
     samplers?: unknown[];
     materials?: Array<{
-      pbrMetallicRoughness?: { baseColorTexture?: unknown };
+      normalTexture?: unknown;
+      occlusionTexture?: unknown;
+      pbrMetallicRoughness?: {
+        baseColorTexture?: unknown;
+        metallicRoughnessTexture?: unknown;
+      };
     }>;
   };
   const binHeader = 20 + jsonLength;
