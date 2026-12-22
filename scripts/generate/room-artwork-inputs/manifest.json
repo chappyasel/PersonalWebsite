@@ -4204,7 +4204,7 @@
     },
     {
       "path": "public/models/arduino.glb",
-      "sha256": "5c94b7975dac89e80a3bdae75e7a9c1b615149f161a42ec719501c6112561b8c",
+      "sha256": "cee02b4cd40eb1cd89229139281307212d056226754f96d6f776d8bf0c0dd5fb",
       "archivedSha256": "5c94b7975dac89e80a3bdae75e7a9c1b615149f161a42ec719501c6112561b8c"
     },
     {
@@ -4224,17 +4224,17 @@
     },
     {
       "path": "public/models/barbell.glb",
-      "sha256": "d79873eff5d9180aceeb1eb22e9a277d2489e46469daab11e3fd7d30f343f558",
+      "sha256": "3dbadbf9b5595dda8e7acc017b103f5a9d9d8a78c4720a6e2b5fcf3f8d24193e",
       "archivedSha256": "d79873eff5d9180aceeb1eb22e9a277d2489e46469daab11e3fd7d30f343f558"
     },
     {
       "path": "public/models/baseball.glb",
-      "sha256": "5ea57db09606ef97dc6ba051583697a82178938a4168e35ff01c46ca94fec8f2",
+      "sha256": "1db69bed890d1aa144d57560a89478ac48b6f8d657967d9b824c70dc1a934ba0",
       "archivedSha256": "5ea57db09606ef97dc6ba051583697a82178938a4168e35ff01c46ca94fec8f2"
     },
     {
       "path": "public/models/basketball.glb",
-      "sha256": "09354384c745664ad482bb3668df3c38dc75d7f28e70e980dcf0782f01a4fa50",
+      "sha256": "b136d074b2c53f6955ab39ab26018a37da9051683ae417b8fde1df7c756abdd3",
       "archivedSha256": "09354384c745664ad482bb3668df3c38dc75d7f28e70e980dcf0782f01a4fa50"
     },
     {
@@ -4304,7 +4304,7 @@
     },
     {
       "path": "public/models/kettle.glb",
-      "sha256": "952f803b28bfeb1740708e3b3bb723ea33678e38d7b8c597c8ba0256e8d023e5",
+      "sha256": "d81a83eb7a1208781f6fb863d383f005e2804787796bc9956624a985cbfc6572",
       "archivedSha256": "952f803b28bfeb1740708e3b3bb723ea33678e38d7b8c597c8ba0256e8d023e5"
     },
     {
@@ -4479,7 +4479,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/ModelProp.tsx",
-      "sha256": "07ebfe83dd6fbaec206cc13987d9b7eed2ba3adc515b84e4ed4e2d5d40d8b216",
+      "sha256": "1f85932a1a13460ec769bfaf9eb094c0a8606b933436e31a696ae3f031dfc2a5",
       "archivedSha256": "2d9e1eab12a99e3652c522936ecde2a3492d531479d426d019d582eb76881ab1"
     },
     {
@@ -5099,7 +5099,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitBlog.tsx",
-      "sha256": "27228d21e2e453b554ba5bf81649f3992ffc3f5d79698e3b6e922a9c935e9fc3",
+      "sha256": "83ed3effcee02359ba9d6f28390af10e515fd63c397f582f09c4e32d0fb9637d",
       "archivedSha256": "d73050d98a7c2420a2f3b21b75d7745e5762c4e9857e9e0ba939e1932c03858c"
     },
     {
@@ -5109,7 +5109,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
-      "sha256": "af338f86b82164086ded597a20afffeb57e1d13c7c8af071d0e14002335fc9b3",
+      "sha256": "7c52365767583b822b589bff56fae642e27ca705959ea0f3cab20c32893bcd62",
       "archivedSha256": "2d266fba88fcae71fd486d614dbfee13d42aa155b22eeb48dadf697812a0bab7"
     },
     {
@@ -5124,7 +5124,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitTraining.tsx",
-      "sha256": "203f041fb7dd0d568264222e26f25597919e0a3f619c7bd80dcb4f8133cc42a3",
+      "sha256": "bfc166246a9e11a4baf9978540473fc9c414aca8e48f799a34ad1136a8324641",
       "archivedSha256": "08921e1ae90613c729dfbda650ddc1ed6caafafed13e1c0d0075138daede0b2d"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "033b96e7f93db6ecf8d70299927aa39a48b534ae58026e06036cbd7013ca8945",
+  "sourceFingerprint": "0844b8442df69bf9856f1f269f580dc18472ec152707ccb395c3b0294ff5e85c",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6123,6 +6123,75 @@
           "path": "src/app/components/stacks/scene/units/UnitTraining.tsx",
           "previousSha256": "15ded8ae83404086c826a61cbeba78773aa4f157dd4571a640fc0d2820bf70ee",
           "sha256": "203f041fb7dd0d568264222e26f25597919e0a3f619c7bd80dcb4f8133cc42a3"
+        }
+      ]
+    },
+    {
+      "reason": "Replaced the stock barbell, basketball, baseball, kettle and Arduino with models built in Blender to the same boxes, and removed the ModelProp options only the old models used; placement, colliders and approved drawings are unchanged",
+      "previousFingerprint": "033b96e7f93db6ecf8d70299927aa39a48b534ae58026e06036cbd7013ca8945",
+      "sourceFingerprint": "19052dc2fbc8628ed8b03ab4da609196951093aab74eebcdfcd7da0dcd95a119",
+      "changes": [
+        {
+          "path": "public/models/arduino.glb",
+          "previousSha256": "5c94b7975dac89e80a3bdae75e7a9c1b615149f161a42ec719501c6112561b8c",
+          "sha256": "cee02b4cd40eb1cd89229139281307212d056226754f96d6f776d8bf0c0dd5fb"
+        },
+        {
+          "path": "public/models/barbell.glb",
+          "previousSha256": "d79873eff5d9180aceeb1eb22e9a277d2489e46469daab11e3fd7d30f343f558",
+          "sha256": "6639eeed653c07f62798585f8765decde67c3a10f340f6261b09cc2a12305038"
+        },
+        {
+          "path": "public/models/baseball.glb",
+          "previousSha256": "5ea57db09606ef97dc6ba051583697a82178938a4168e35ff01c46ca94fec8f2",
+          "sha256": "1db69bed890d1aa144d57560a89478ac48b6f8d657967d9b824c70dc1a934ba0"
+        },
+        {
+          "path": "public/models/basketball.glb",
+          "previousSha256": "09354384c745664ad482bb3668df3c38dc75d7f28e70e980dcf0782f01a4fa50",
+          "sha256": "b136d074b2c53f6955ab39ab26018a37da9051683ae417b8fde1df7c756abdd3"
+        },
+        {
+          "path": "public/models/kettle.glb",
+          "previousSha256": "952f803b28bfeb1740708e3b3bb723ea33678e38d7b8c597c8ba0256e8d023e5",
+          "sha256": "d81a83eb7a1208781f6fb863d383f005e2804787796bc9956624a985cbfc6572"
+        },
+        {
+          "path": "src/app/components/stacks/scene/ModelProp.tsx",
+          "previousSha256": "07ebfe83dd6fbaec206cc13987d9b7eed2ba3adc515b84e4ed4e2d5d40d8b216",
+          "sha256": "00df0e73d40446957ae8fac1461fb974a312db80cbd3b66902269ed4631ffb9c"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitBlog.tsx",
+          "previousSha256": "27228d21e2e453b554ba5bf81649f3992ffc3f5d79698e3b6e922a9c935e9fc3",
+          "sha256": "83ed3effcee02359ba9d6f28390af10e515fd63c397f582f09c4e32d0fb9637d"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
+          "previousSha256": "af338f86b82164086ded597a20afffeb57e1d13c7c8af071d0e14002335fc9b3",
+          "sha256": "7c52365767583b822b589bff56fae642e27ca705959ea0f3cab20c32893bcd62"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitTraining.tsx",
+          "previousSha256": "203f041fb7dd0d568264222e26f25597919e0a3f619c7bd80dcb4f8133cc42a3",
+          "sha256": "bfc166246a9e11a4baf9978540473fc9c414aca8e48f799a34ad1136a8324641"
+        }
+      ]
+    },
+    {
+      "reason": "Replaced the stock barbell, basketball, baseball, kettle and Arduino with models built in Blender to the same boxes, and removed the ModelProp options only the old models used; placement, colliders and approved drawings are unchanged",
+      "previousFingerprint": "19052dc2fbc8628ed8b03ab4da609196951093aab74eebcdfcd7da0dcd95a119",
+      "sourceFingerprint": "0844b8442df69bf9856f1f269f580dc18472ec152707ccb395c3b0294ff5e85c",
+      "changes": [
+        {
+          "path": "public/models/barbell.glb",
+          "previousSha256": "6639eeed653c07f62798585f8765decde67c3a10f340f6261b09cc2a12305038",
+          "sha256": "3dbadbf9b5595dda8e7acc017b103f5a9d9d8a78c4720a6e2b5fcf3f8d24193e"
+        },
+        {
+          "path": "src/app/components/stacks/scene/ModelProp.tsx",
+          "previousSha256": "00df0e73d40446957ae8fac1461fb974a312db80cbd3b66902269ed4631ffb9c",
+          "sha256": "1f85932a1a13460ec769bfaf9eb094c0a8606b933436e31a696ae3f031dfc2a5"
         }
       ]
     }

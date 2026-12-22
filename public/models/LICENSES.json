@@ -5,13 +5,13 @@
     "J-Toastie",
     "Poly by Google",
     "Arif",
-    "Zsky",
     "Charlie",
     "Robert Mirabelle",
     "Alex Safayan",
     "jeremy",
-    "Mauricio Martínez González",
-    "Ignition Labs"
+    "Zsky",
+    "Ignition Labs",
+    "Mauricio Martínez González"
   ],
   "models": [
     {
@@ -78,13 +78,6 @@
       "source": "https://poly.pizza/m/26nMm9C7Bw"
     },
     {
-      "file": "basketball.glb",
-      "title": "basketball",
-      "author": "Armory_3D",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/i3LLacyQP4"
-    },
-    {
       "file": "cup-tea.glb",
       "title": "cup-tea",
       "author": "CreativeTrio",
@@ -127,25 +120,11 @@
       "source": "https://poly.pizza/m/JVoJ2itVzh"
     },
     {
-      "file": "barbell.glb",
-      "title": "barbell",
-      "author": "Zsky",
-      "license": "CC-BY 3.0",
-      "source": "https://poly.pizza/m/AX5jGlJZlk"
-    },
-    {
       "file": "kettlebell.glb",
       "title": "kettlebell",
       "author": "Poly by Google",
       "license": "CC-BY 3.0",
       "source": "https://poly.pizza/m/08Gs4e3L1N8"
-    },
-    {
-      "file": "baseball.glb",
-      "title": "baseball",
-      "author": "Poly by Google",
-      "license": "CC-BY 3.0",
-      "source": "https://poly.pizza/m/689iUPvWl4y"
     },
     {
       "file": "tennis-ball.glb",
@@ -202,13 +181,6 @@
       "author": "Isa Lousberg",
       "license": "CC0 1.0",
       "source": "https://poly.pizza/m/uKRTMhxfiu"
-    },
-    {
-      "file": "kettle.glb",
-      "title": "Kettle",
-      "author": "Isa Lousberg",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/vhYEWaQZvT"
     },
     {
       "file": "lighthouse.glb",
@@ -274,13 +246,6 @@
       "source": "https://poly.pizza/m/fLNcjJnsJi"
     },
     {
-      "file": "arduino.glb",
-      "title": "arduino",
-      "author": "Mauricio Martínez González",
-      "license": "CC-BY 3.0",
-      "source": "https://poly.pizza/m/fWRtJe-ZHR6"
-    },
-    {
       "file": "vision-ride-lamborghini.glb",
       "title": "CAR Model",
       "author": "Ignition Labs",
@@ -307,6 +272,48 @@
       "author": "Chappy Asel",
       "license": "Original work",
       "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "barbell.glb",
+      "title": "barbell",
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "basketball.glb",
+      "title": "basketball",
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "baseball.glb",
+      "title": "baseball",
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "kettle.glb",
+      "title": "kettle",
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "arduino.glb",
+      "title": "arduino",
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "../images/stacks/boot/projects/*.svg",
+      "title": "arduino (in the Projects loading drawing)",
+      "author": "Mauricio Martínez González",
+      "license": "CC-BY 3.0",
+      "source": "https://poly.pizza/m/fWRtJe-ZHR6"
     },
     {
       "file": "vision-pro.glb",

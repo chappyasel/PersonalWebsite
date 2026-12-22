@@ -1,9 +1,8 @@
 // Homepage 3D scene prop pipeline — downloads the curated GLBs, strips the shared
 // CreativeTrio palette atlas (theming happens at runtime via the themed
 // atlas swap), palette-remaps own-texture props into per-theme textures,
-// extracts the basketball from its hoop scene, normalizes every prop to
-// bottom-at-origin, meshopt-optimizes, and writes /public/models plus the
-// license manifest.
+// normalizes every prop to bottom-at-origin, meshopt-optimizes, and writes
+// /public/models plus the license manifest.
 //
 //   node scripts/stacks-models.mjs            # rebuild all GLBs + LICENSES
 //   node scripts/stacks-models.mjs --atlas 1  # regenerate themed atlases
@@ -27,11 +26,6 @@
 //   permanently unthemeable. (It also keeps COLOR_0 for the AO bake.)
 // - No WebP: `--texture-compress webp` writes EXT_texture_webp into
 //   extensionsRequired and hard-fails non-WebP clients.
-// - The basketball ships inside a hoop scene ("Basket ball and hoop",
-//   Armory_3D) with a malformed `image/unknown` mimeType — keep only the
-//   Sphere node, patch the mimeType, and let prune drop the rest. Its
-//   faceted normals are smoothed AT LOAD in ModelProp (weld + regenerate) —
-//   node-side GLTFExporter cannot round-trip its embedded texture.
 // - `recolor` props keep their own UVs; Isa Lousberg's "tiny treats" set
 //   ships ONE texture byte for byte across every prop in it — a second
 //   palette atlas, same story as CreativeTrio's — so it is remapped through
@@ -56,8 +50,7 @@ const RECOLOR_ATLAS = "tiny-treats";
 // blend? } }) for a prop whose source material names do not follow its
 // parts; nodeTransforms = per-node { scale?, translation? } written into
 // the glTF node TRS before optimize's flatten bakes them into the vertices
-// (reproportioning a prop without re-modelling it); fixMime = rewrite
-// image/unknown → image/jpeg; simplify = decimation
+// (reproportioning a prop without re-modelling it); simplify = decimation
 // error as a fraction of mesh extent (optimize's own default, 0.0001, keeps
 // every vertex). scale/unit are placement notes — the components own the
 // live numbers. license/author/page feed public/models/LICENSES.json.
@@ -148,17 +141,6 @@ const MANIFEST = [
     author: "Pichuliru",
     license: "CC0 1.0",
   },
-  {
-    name: "basketball",
-    id: "i3LLacyQP4",
-    url: "https://static.poly.pizza/d4a3995f-5823-4d31-b4ed-a27a0700e896.glb",
-    keepNodes: ["Sphere"],
-    fixMime: true,
-    noAo: true,
-    unit: "training",
-    author: "Armory_3D",
-    license: "CC0 1.0",
-  },
   // ---- v4 round 2: CC0 atlas-shared drop-ins
   {
     name: "cup-tea",
@@ -234,20 +216,10 @@ const MANIFEST = [
   },
   // ---- v4 round 2: CC-BY (credited in LICENSES.json + About placard).
   // All three carry plain materials (no textures) — themed at runtime via
-  // the "tinted" variant: barbell Iron1Barbell1/Steel1Barbell1, kettlebell
-  // phong1SG, plate PorcelainPlate1 (a porcelain disc that reads as a
+  // the "tinted" variant: kettlebell phong1SG, plate PorcelainPlate1 (a porcelain disc that reads as a
   // bumper plate once tinted and leaned). v4.1: the plate/mic were owner-
   // killed at browse (dinnerware read / out-of-place) — procedural bumpers
   // and a framed photo replaced them.
-  {
-    name: "barbell",
-    id: "AX5jGlJZlk",
-    url: "https://static.poly.pizza/4915af72-c243-407c-960c-272a4ce73d97.glb",
-    noAo: true,
-    unit: "training",
-    author: "Zsky",
-    license: "CC-BY 3.0",
-  },
   {
     name: "kettlebell",
     id: "08Gs4e3L1N8",
@@ -256,23 +228,9 @@ const MANIFEST = [
     author: "Poly by Google",
     license: "CC-BY 3.0",
   },
-  // The two loose balls that join the basketball on the Training shelves.
-  // Both are Poly by Google, already a credited CC-BY author, so the credits
-  // line does not change. They keep their own materials (white leather and
-  // red stitching; felt yellow) rather than taking the palette atlas.
-  {
-    name: "baseball",
-    id: "689iUPvWl4y",
-    url: "https://static.poly.pizza/d2eaa59d-ca27-414a-b71d-a36ce37bb0b0.glb",
-    // The raw file is 250 KB of JPEG for a 7 cm ball; 256 px keeps the red
-    // stitching legible at the shelf's viewing distance.
-    texMax: 256,
-    noAo: true,
-    unit: "training",
-    author: "Poly by Google",
-    license: "CC-BY 3.0",
-    page: "https://poly.pizza/m/689iUPvWl4y",
-  },
+  // A loose ball on the Training shelves. Poly by Google is already a credited
+  // CC-BY author, so the credits line does not change. It keeps its own felt
+  // yellow rather than taking the palette atlas.
   {
     name: "tennis-ball",
     id: "0aPpwgcBbk1",
@@ -291,7 +249,7 @@ const MANIFEST = [
   // tapered wood dowel legs. Plain materials, so the runtime "tinted"
   // variant drives it: Cloth1MinimalistModernChair1 (upholstery) and
   // WoodMinimalistModernChair1 (legs). Zsky is already a credited CC-BY
-  // author (barbell), so it adds no new name to the About placard.
+  // author, so it adds no new name to the About placard.
   // The Mac ships as a desk scene (keyboard/keys/mouse/mousepad); keyboard
   // _keys alone is 272 of its 556 tris and none of it reads at 25px. Keep
   // only the compact-Mac body plus the two Happy-Mac screen quads — face and
@@ -377,20 +335,6 @@ const MANIFEST = [
     noAo: true,
     simplify: 0.02,
     unit: "projects-musings floor",
-    author: "Isa Lousberg",
-    license: "CC0 1.0",
-  },
-  // The Musings tea cue. Keep Isa Lousberg's own white-and-grey texture: the
-  // shared tiny-treats theme remap turns its enamel cream under the warm lamp
-  // and loses the silver handle/knob contrast the owner selected it for.
-  {
-    name: "kettle",
-    title: "Kettle",
-    id: "vhYEWaQZvT",
-    url: "https://static.poly.pizza/40fe822f-4f0d-4361-b313-d84219ba511c.glb",
-    noAo: true,
-    texMax: 128,
-    unit: "musings",
     author: "Isa Lousberg",
     license: "CC0 1.0",
   },
@@ -582,7 +526,7 @@ const MANIFEST = [
     license: "CC-BY 3.0",
   },
   // 104 tris, the cheapest prop in the room by a distance. Zsky is already a
-  // credited CC-BY author (barbell), so it adds no new name.
+  // credited CC-BY author, so it adds no new name.
   //   Plastic1Protein1 = tub, Lid1Protein1 = lid.
   {
     name: "protein-powder",
@@ -625,26 +569,6 @@ const MANIFEST = [
     author: "Kenney",
     license: "CC0 1.0",
   },
-  // Owner picks 2026-08-23: the two circuit boards that sit between the phone
-  // and the Mac on the Projects shelf and switch the pixel-art finish on and
-  // off (scene/pixelArt.ts). Both are plain untextured materials, so both
-  // take the "tinted" path and keep their own colours; noAo because a flat
-  // board has nothing for the bake to find.
-  //
-  // arduino: Mauricio Martínez González, CC-BY 3.0 — credit line required and
-  // carried by LICENSES.json. 1,768 tris, lies flat in its own frame
-  // (1.01 × 0.27 × 0.72), eight anonymous materials (mat5…mat23).
-  {
-    name: "arduino",
-    title: "arduino",
-    id: "fWRtJe-ZHR6",
-    url: "https://static.poly.pizza/20f6ffbf-8647-4f8d-892d-173c2501dafb.glb",
-    noAo: true,
-    unit: "projects",
-    author: "Mauricio Martínez González",
-    license: "CC-BY 3.0",
-    page: "https://poly.pizza/m/fWRtJe-ZHR6",
-  },
   {
     name: "vision-ride-lamborghini",
     title: "CAR Model",
@@ -666,13 +590,25 @@ const MANIFEST = [
 const VENDORED_LICENSES = [
   // Built here in Blender (scripts/blender/props.py); `pnpm
   // generate:blender-props` writes them, not this script.
-  ...["trophy", "dumbbell", "circuit-board"].map((name) => ({
+  ...[
+    ...["trophy", "dumbbell", "circuit-board", "barbell", "basketball"],
+    ...["baseball", "kettle", "arduino"],
+  ].map((name) => ({
     file: `${name}.glb`,
     title: name,
     author: "Chappy Asel",
     license: "Original work",
     source: "scripts/blender/props.py",
   })),
+  // The room's Arduino is ours now, but the Projects loading drawing was
+  // captured from this one. Drop the credit when that drawing is recaptured.
+  {
+    file: "../images/stacks/boot/projects/*.svg",
+    title: "arduino (in the Projects loading drawing)",
+    author: "Mauricio Martínez González",
+    license: "CC-BY 3.0",
+    source: "https://poly.pizza/m/fWRtJe-ZHR6",
+  },
   {
     file: "vision-pro.glb",
     title: "Apple Vision Pro",
@@ -861,11 +797,6 @@ function stripTextures(json) {
 function surgery(buf, spec) {
   const { json, bin } = parseGlb(buf);
   if (spec.strip || spec.recolor) stripTextures(json);
-  if (spec.fixMime) {
-    for (const img of json.images ?? []) {
-      if (img.mimeType === "image/unknown") img.mimeType = "image/jpeg";
-    }
-  }
   if (spec.dropNodes) {
     // Detach the named nodes from their parents and scenes; optimize's prune
     // drops the orphaned meshes. Names are checked so a typo cannot ship the

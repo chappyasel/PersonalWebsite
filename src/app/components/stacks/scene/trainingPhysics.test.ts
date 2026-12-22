@@ -7,6 +7,7 @@ import { expect, it } from "vitest";
 import { PhysicsSceneScope } from "./PhysicsSceneProvider";
 import { type ShelfHandle, prepareScenePhysics, warm } from "./physics";
 import { SHELF_GEOMETRY, SHELF_SURFACE } from "./shelfGeometry";
+import { TRAINING_BALLS } from "./units/UnitTraining";
 import { TRAINING_BARBELL_POSE } from "./units/unitShelfLayout";
 
 async function model(name: string, scale: number, rotation = 0) {
@@ -33,8 +34,11 @@ it("carries the real basketball left above the dumbbell and below the top plank"
   const shelf = new THREE.Group();
   shelf.position.y = SHELF_SURFACE.lower;
   root.add(shelf);
-  const ball = await model("basketball", 0.435, 1.2);
-  ball.children[0]!.position.y = -0.016;
+  const ball = await model(
+    "basketball",
+    TRAINING_BALLS.basketball.scale,
+    1.2,
+  );
   ball.position.set(1.06, 0, -0.08);
   shelf.add(ball);
   const dumbbell = await model("dumbbell", 1.55, -0.45);

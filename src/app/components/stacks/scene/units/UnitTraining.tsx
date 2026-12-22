@@ -139,7 +139,7 @@ const TRAINING_SHELF_TEES = [
  * baseball, 0.1172 for the tennis ball), so scale is the wanted diameter
  * over the measured one. */
 export const TRAINING_BALLS = {
-  basketball: { radius: 0.24, scale: 0.435, massKg: 0.62 },
+  basketball: { radius: 0.24, scale: 0.48 / 1.0976, massKg: 0.62 },
   baseball: { radius: 0.074, scale: 0.148 / 0.8785, massKg: 0.145 },
   tennis: { radius: 0.067, scale: 0.134 / 0.1172, massKg: 0.058 },
 } as const;
@@ -204,12 +204,12 @@ function LooseBall({
                 : "/models/baseball.glb"
             }
             dark={dark}
-            variant="tinted"
-            // Both ship their own base colour texture (felt, leather and
-            // stitching); the tint only takes the edge off pure white.
-            tintAll={kind === "tennis" ? "#eef0d8" : "#f3efe6"}
-            roughness={kind === "tennis" ? 0.96 : 0.62}
-            smoothNormals={kind === "baseball"}
+            // The baseball is built in Blender and keeps its own materials. The
+            // tennis ball ships a felt texture; the tint only takes the edge
+            // off pure white.
+            variant={kind === "tennis" ? "tinted" : "authored"}
+            tintAll={kind === "tennis" ? "#eef0d8" : undefined}
+            roughness={kind === "tennis" ? 0.96 : undefined}
             rotation={[0, yaw, 0]}
             scale={spec.scale}
           />
@@ -637,13 +637,9 @@ export default function UnitTraining({ palette, dark, index }: UnitProps) {
                   <ModelProp
                     url="/models/basketball.glb"
                     dark={dark}
-                    variant="tinted"
-                    tintAll="#b77a4f"
-                    roughness={0.78}
-                    smoothNormals
+                    variant="authored"
                     rotation={[0, 1.2, 0]}
-                    position={[0, -0.016, 0]}
-                    scale={0.435}
+                    scale={TRAINING_BALLS.basketball.scale}
                   />
                 </React.Suspense>
               </RollProp>
@@ -842,9 +838,7 @@ export default function UnitTraining({ palette, dark, index }: UnitProps) {
           <ModelProp
             url="/models/barbell.glb"
             dark={dark}
-            variant="tinted"
-            tints={{ Iron1Barbell1: palette.hub, Steel1Barbell1: "#8a8f94" }}
-            roughness={0.45}
+            variant="authored"
             rotation={TRAINING_BARBELL_POSE.rotation}
             scale={TRAINING_BARBELL_POSE.scale}
           />

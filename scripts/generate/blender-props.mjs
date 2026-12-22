@@ -1,7 +1,7 @@
 // Builds the props authored in Blender (scripts/blender/props.py) and writes
 // them, compressed, into public/models:
 //
-//   pnpm generate:blender-props              # all three
+//   pnpm generate:blender-props              # all of them
 //   pnpm generate:blender-props trophy       # one
 //
 // Needs Blender 5 on the PATH (`brew install --cask blender`), or its binary in
@@ -15,7 +15,10 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
-const ALL = ["trophy", "dumbbell", "circuit-board"];
+const ALL = [
+  ...["trophy", "dumbbell", "circuit-board", "barbell", "basketball"],
+  ...["baseball", "kettle", "arduino"],
+];
 const names = [...new Set(process.argv.slice(2))];
 const unknown = names.filter((name) => !ALL.includes(name));
 if (unknown.length) {
@@ -50,7 +53,7 @@ const built = await Promise.all(
     await run("npx", [
       ...["--yes", "@gltf-transform/cli@4", "optimize", raw, target],
       ...["--compress", "meshopt", "--texture-compress", "false"],
-      ...["--simplify", "false", "--palette", "false"],
+      ...["--simplify", "false", "--palette", "false", "--join", "false"],
     ]);
     const triangles = /(\d+) triangles/.exec(stdout)?.[1];
     return { name, target, triangles };

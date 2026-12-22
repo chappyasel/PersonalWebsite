@@ -80,6 +80,11 @@ async function loadModel(name: string) {
   );
   return (
     await new GLTFLoader()
+      // Node has no image decoder, and only the geometry matters here.
+      .register(() => ({
+        name: "geometry-only",
+        loadMaterial: async () => new THREE.MeshBasicMaterial(),
+      }))
       .setMeshoptDecoder(MeshoptDecoder)
       .parseAsync(buffer, "")
   ).scene;

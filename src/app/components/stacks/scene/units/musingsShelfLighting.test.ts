@@ -75,7 +75,12 @@ function parseGlb(bytes: Buffer) {
     textures?: unknown[];
     samplers?: unknown[];
     materials?: Array<{
-      pbrMetallicRoughness?: { baseColorTexture?: unknown };
+      normalTexture?: unknown;
+      occlusionTexture?: unknown;
+      pbrMetallicRoughness?: {
+        baseColorTexture?: unknown;
+        metallicRoughnessTexture?: unknown;
+      };
     }>;
   };
   const binHeader = 20 + jsonLength;
@@ -92,9 +97,12 @@ function texturelessGlb(bytes: Buffer) {
   delete json.images;
   delete json.textures;
   delete json.samplers;
-  for (const material of json.materials ?? [])
-    if (material.pbrMetallicRoughness)
-      delete material.pbrMetallicRoughness.baseColorTexture;
+  for (const material of json.materials ?? []) {
+    delete material.normalTexture;
+    delete material.occlusionTexture;
+    delete material.pbrMetallicRoughness?.baseColorTexture;
+    delete material.pbrMetallicRoughness?.metallicRoughnessTexture;
+  }
   let jsonBytes = Buffer.from(JSON.stringify(json), "utf8");
   jsonBytes = Buffer.concat([
     jsonBytes,
@@ -303,11 +311,11 @@ describe("Musings shelf composition", () => {
     expect(headphoneBounds.max.x).toBeLessThan(SHELF_GEOMETRY.width / 2);
     expect(unitSource).toContain('url="/models/kettle.glb"');
     expect(unitSource).toContain('hoverKey="grab:kettle"');
-    expect(unitSource).toContain('variant="tinted"');
     const kettleJson = parseGlb(
       fs.readFileSync(path.resolve(process.cwd(), "public/models/kettle.glb")),
     ).json;
-    expect(kettleJson.images).toHaveLength(1);
+    // Built in Blender: base colour, normal, and occlusion/roughness/metalness.
+    expect(kettleJson.images).toHaveLength(3);
     expect(
       kettleJson.materials?.some(
         (material) => material.pbrMetallicRoughness?.baseColorTexture,
