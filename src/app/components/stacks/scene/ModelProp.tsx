@@ -23,7 +23,6 @@ import { useGLTF, useTexture } from "@react-three/drei";
 import { type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { mergeVertices } from "three-stdlib";
 
 import { HOVER_MOTION_SCALE, LIFT_LAMBDA, hingeShift } from "./Lift";
 import { PlantWind, type PlantWindOptions } from "./PlantWindDriver";
@@ -161,7 +160,6 @@ const NO_TEXTURES: string[] = [];
 const atlasMaterials = new Map<string, THREE.MeshStandardMaterial>();
 
 const ABOUT_CHAIR_URL = "/models/couch.glb";
-const BARBELL_URL = "/models/barbell.glb";
 let aboutChairFabric:
   | { color: THREE.DataTexture; roughness: THREE.DataTexture }
   | undefined;
@@ -531,38 +529,6 @@ export function articulateDeskLampHead(
   mesh.add(mount);
   mount.updateMatrixWorld(true);
   return true;
-}
-
-/**
- * Preserve a model's rendered triangles while giving each disconnected part
- * its own mesh bound. The insect collision index is deliberately one AABB per
- * mesh. Some assets group physically separate pieces into broad material
- * meshes: the barbell's shaft otherwise inherits a box spanning both plates
- * (and the retired Musings sailboat's masthead inherited a hull-sized blocker
- * the same way — the lighthouse that replaced it ships its parts as separate
- * nodes, so it needs no split).
- */
-export function splitDisconnectedMeshIslands(root: THREE.Object3D): void {
-  const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [];
-  root.traverse((object) => {
-    if (object instanceof THREE.Mesh)
-      meshes.push(object as THREE.Mesh<THREE.BufferGeometry, THREE.Material>);
-  });
-  for (const mesh of meshes) {
-    const islands = findIslands(mesh.geometry);
-    if (islands.length <= 1) continue;
-    const geometries = islands.map((island) =>
-      extractTriangles(mesh.geometry, island.triangles),
-    );
-    mesh.geometry = geometries[0]!;
-    for (let index = 1; index < geometries.length; index++) {
-      const part = new THREE.Mesh(geometries[index], mesh.material);
-      part.name = `${mesh.name || "mesh"}:island:${index}`;
-      part.castShadow = mesh.castShadow;
-      part.receiveShadow = mesh.receiveShadow;
-      mesh.add(part);
-    }
-  }
 }
 
 /** Default floor motion, amplified by the same scene-wide control as Lift.
@@ -940,7 +906,6 @@ export default function ModelProp({
   tintAll,
   roughness = 0.7,
   atlasOverride,
-  smoothNormals,
   spinPart,
   spinPartMap,
   deskLampHeadQuaternion,
@@ -982,11 +947,6 @@ export default function ModelProp({
     roughness?: number;
     colorSwaps?: ReadonlyArray<AtlasColorSwap>;
   };
-  /** Weld + regenerate normals at load — the basketball ships faceted and
-   * the node pipeline can't round-trip its embedded texture (GLTFExporter
-   * needs a DOM to re-encode images). Position+uv-equal vertices merge;
-   * normals regenerate smooth. */
-  smoothNormals?: boolean;
   /** Isolate one part of a single-mesh prop into a node named SPIN_NODE that
    * an animator can rotate on its own — "sphere" pulls the globe's ball out
    * of its stand and ring. A plain string literal on purpose: this lands in
@@ -1152,7 +1112,6 @@ export default function ModelProp({
         mesh.material = mat;
       });
     }
-    if (url === BARBELL_URL) splitDisconnectedMeshIslands(clone);
     if (spinPart === "sphere") {
       const split = splitSpinPart(clone);
       const map = spinMaps[dark ? 1 : 0];
@@ -1198,30 +1157,6 @@ export default function ModelProp({
       console.error(
         "[stacks] desk lamp head: expected the measured shade and bulb islands; model left whole.",
       );
-    if (smoothNormals) {
-      clone.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        const geo = o.geometry as THREE.BufferGeometry;
-        // Meshopt-decoded geometry is INTERLEAVED — mergeVertices silently
-        // degenerates it to a zero bbox. De-interleave (dropping normals)
-        // into plain attributes first, then weld + regenerate.
-        const flat = new THREE.BufferGeometry();
-        for (const [name, attr] of Object.entries(geo.attributes)) {
-          if (name === "normal") continue;
-          const a = attr as THREE.BufferAttribute;
-          const arr = new Float32Array(a.count * a.itemSize);
-          for (let i = 0; i < a.count; i++)
-            for (let c = 0; c < a.itemSize; c++)
-              arr[i * a.itemSize + c] = a.getComponent(i, c);
-          flat.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize));
-        }
-        if (geo.index) flat.setIndex(geo.index.clone());
-        const welded = mergeVertices(flat);
-        welded.computeVertexNormals();
-        welded.userData = { ...welded.userData, owned: true };
-        o.geometry = welded;
-      });
-    }
     return clone;
   }, [
     scene,
@@ -1234,7 +1169,6 @@ export default function ModelProp({
     tintAll,
     roughness,
     atlasOverride,
-    smoothNormals,
     spinPart,
     spinPartMap,
     spinMaps,
@@ -1264,8 +1198,7 @@ export default function ModelProp({
   // object literals at every call site, so their identity changes on ANY
   // parent re-render — a theme flip, a panel opening, the degrade ladder
   // stepping — and the memo rebuilds. Without this, each rebuild stranded a
-  // fresh material per tinted mesh (and a welded geometry per smoothNormals
-  // mesh) on the GPU, and nothing ever freed them.
+  // fresh material per tinted mesh on the GPU, and nothing ever freed them.
   //
   // Only clones are disposed. The shared atlas material is cached by texture
   // uuid and reused across every atlas prop in the scene; disposing that

@@ -268,6 +268,22 @@ class Shader:
         self.links.new(mapping.outputs["Vector"], node.inputs["Vector"])
         return next(o for o in node.outputs if o.type == "VALUE")
 
+    def pebbles(self, scale):
+        """0 at the top of each bump, about 1 in the gaps between them."""
+        node = self.nodes.new("ShaderNodeTexVoronoi")
+        node.inputs["Scale"].default_value = scale
+        self.links.new(self.coord, node.inputs["Vector"])
+        return node.outputs["Distance"]
+
+    def position(self, center=(0, 0, 0), scale=1.0):
+        """The object position as three Terms, measured from center."""
+        split = self.nodes.new("ShaderNodeSeparateXYZ")
+        self.links.new(self.coord, split.inputs[0])
+        return [
+            (Term(self, split.outputs[axis]) - center[i]) * (1 / scale)
+            for i, axis in enumerate("XYZ")
+        ]
+
     def edge_wear(self, radius, low=0.02, high=0.25):
         """1 on worn convex edges, 0 on flats: the bevelled normal against
         the true one."""
@@ -325,6 +341,42 @@ class Shader:
         self.material["bake"] = True
         BAKES[self.material.name] = self
         return self.material
+
+
+class Term:
+    """Arithmetic on a shader socket, for patterns with a formula."""
+
+    def __init__(self, shader, socket):
+        self.shader, self.socket = shader, socket
+
+    def _op(self, op, other, swap=False):
+        other = other.socket if isinstance(other, Term) else other
+        pair = (other, self.socket) if swap else (self.socket, other)
+        return Term(self.shader, self.shader.math(op, *pair))
+
+    def __add__(self, other):
+        return self._op("ADD", other)
+
+    def __sub__(self, other):
+        return self._op("SUBTRACT", other)
+
+    def __rsub__(self, other):
+        return self._op("SUBTRACT", other, swap=True)
+
+    def __mul__(self, other):
+        return self._op("MULTIPLY", other)
+
+    def __truediv__(self, other):
+        return self._op("DIVIDE", other)
+
+    def abs(self):
+        return self._op("ABSOLUTE", 0)
+
+    def sqrt(self):
+        return self._op("SQRT", 0)
+
+    def min(self, other):
+        return self._op("MINIMUM", other)
 
 
 BAKES = {}
@@ -860,6 +912,593 @@ def circuit_board():
     # The source card is 0.0778 deep; its tallest chip sets that depth.
 
 
+def bar_lathe(name, profile, material, x, center, steps, sign=1):
+    """A lathe along x: profile is (radius, distance outward from x)."""
+    part = lathe(name, profile, material, steps=steps, axis="X")
+    part.scale.x = sign
+    part.location = (sign * x, 0, center)
+    return part
+
+
+def barbell():
+    """3.2454 long, plates 0.6585 across: five rubber bumpers a side on a
+    steel bar. The bar keeps its height and thickness, and the plates stay
+    outside 0.868, where the replaced model had them: butterflies land there."""
+    rubber = Shader("Rubber", "#303135", 0.66)
+    rubber.bump(rubber.noise(95, 3), 0.0011)
+    rubber.mix_color(rubber.ramp(rubber.noise(5, 6), 0.48, 0.8), "#3d3d40")
+    # Bumpers grey where they meet the floor and each other.
+    rubber.mix_color(rubber.edge_wear(0.012), "#726f69")
+    rubber.mix_value("roughness", rubber.edge_wear(0.012), 0.85)
+    rubber.mix_color(rubber.ramp(rubber.cavity(0.025), 0.4, 0.9), "#47433f")
+    rubber = rubber.finish()
+
+    band = Shader("Band", "#c9c6bd", 0.62)
+    band.mix_color(band.ramp(band.noise(16, 6), 0.5, 0.68), "#97938a")
+    band = band.finish()
+
+    steel = Shader("Steel", "#bfc3c7", 0.3, ROOM_METAL)
+    steel.mix_value("roughness", steel.ramp(steel.noise(9, 6), 0.45, 0.75), 0.46)
+    steel.mix_color(steel.ramp(steel.cavity(0.03), 0.3, 0.8), "#45413d")
+    steel = steel.finish()
+
+    knurl = Shader("Knurl", "#a7abaf", 0.44, ROOM_METAL)
+    x, y, z = knurl.position((0, 0, 0.32925))
+    turn = Term(knurl, knurl.math("ARCTAN2", y.socket, z.socket))
+    ridges = [
+        Term(knurl, knurl.math("SINE", (x * (150 * way) + turn * 9).socket, 0)).abs()
+        for way in (1, -1)
+    ]
+    diamonds = ridges[0].min(ridges[1])
+    knurl.bump(diamonds.socket, 0.005)
+    groove = knurl.ramp(diamonds.socket, 0.35, 0.05)
+    knurl.mix_color(groove, "#4b4843")
+    knurl.mix_value("roughness", groove, 0.66)
+    knurl = knurl.finish()
+
+    center, radius, thick, start = 0.32925, 0.32925, 0.1368, 0.868
+    # Turned half a side, so a flat face is on top. A lathe starts with an edge
+    # there, and a butterfly met a face tilted 9 degrees and gave up landing.
+    for name, x0, x1, material in (
+        ("bar-left", -0.81, -0.30, knurl),
+        ("bar-middle", -0.30, 0.30, steel),
+        ("bar-right", 0.30, 0.81, knurl),
+    ):
+        part = bar_lathe(name, [(0.0364, x0), (0.0364, x1)], material, 0, center, 20)
+        part.data.transform(Matrix.Rotation(math.pi / 20, 4, "X"))
+    for sign in (-1, 1):
+        # The shoulder the plates load against, the sleeve, and a spring lock.
+        bar_lathe(
+            f"shoulder{sign}",
+            [
+                (0.034, 0.0),
+                (0.066, 0.004),
+                (0.072, 0.010),
+                (0.072, 0.062),
+                (0.066, 0.068),
+                (0.040, 0.068),
+            ],
+            steel,
+            0.799,
+            center,
+            28,
+            sign,
+        )
+        bar_lathe(
+            f"sleeve{sign}",
+            [
+                (0.0500, 0.0),
+                (0.0500, 0.066),
+                (0.0470, 0.0717),
+                (0.0330, 0.0727),
+                (0.0310, 0.0687),
+                (0.0, 0.0687),
+            ],
+            steel,
+            1.550,
+            center,
+            28,
+            sign,
+        )
+        bar_lathe(
+            f"lock{sign}",
+            [
+                (0.050, 0.0),
+                (0.076, 0.002),
+                (0.082, 0.007),
+                (0.082, 0.030),
+                (0.076, 0.035),
+                (0.050, 0.036),
+            ],
+            rubber,
+            1.5570,
+            center,
+            28,
+            sign,
+        )
+        for i in range(5):
+            x0 = start + i * (thick + 0.001)
+            rim = [
+                (radius - 0.016, 0.0),
+                (radius - 0.004, 0.005),
+                (radius, 0.017),
+                (radius, thick - 0.017),
+                (radius - 0.004, thick - 0.005),
+                (radius - 0.016, thick),
+            ]
+            inner = [(0.05, 0.004), (0.262, 0.004), (0.268, 0.0)] if i == 0 else []
+            outer = (
+                [
+                    (0.272, thick),
+                    (0.262, thick - 0.014),
+                    (0.128, thick - 0.014),
+                    (0.118, thick - 0.002),
+                    (0.098, thick - 0.002),
+                ]
+                if i == 4
+                else []
+            )
+            bar_lathe(
+                f"plate{sign}-{i}", [*inner, *rim, *outer], rubber, x0, center, 48, sign
+            )
+        end = start + 4 * (thick + 0.001) + thick
+        bar_lathe(
+            f"hub{sign}",
+            [(0.098, -0.003), (0.095, 0.001), (0.056, 0.001), (0.050, -0.004)],
+            steel,
+            end,
+            center,
+            32,
+            sign,
+        )
+        # A painted ring where a maker prints its name, with no name on it.
+        bar_lathe(
+            f"band{sign}",
+            [(0.226, -0.0132), (0.210, -0.0132)],
+            band,
+            end,
+            center,
+            48,
+            sign,
+        )
+
+
+def quad_sphere(name, radius, cuts, material):
+    """A sphere from a subdivided cube: even quads and no poles."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=2)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
+    for vert in bm.verts:
+        # Even spacing: map each face coordinate through tan first.
+        flat = Vector(math.tan(c * math.pi / 4) for c in vert.co)
+        vert.co = flat.normalized() * radius
+    bmesh.ops.translate(bm, vec=(0, 0, radius), verts=bm.verts)
+    return from_bmesh(name, bm, material)
+
+
+def basketball():
+    """1.0976 across: pebbled composite leather with inset black channels."""
+    radius = 0.5488
+    skin = Shader("Skin", "#c8662b", 0.66)
+    skin.mix_color(skin.ramp(skin.noise(3.2, 5), 0.42, 0.75), "#b65722")
+    dots = skin.pebbles(62)
+    skin.bump(skin.ramp(dots, 0.62, 0.15), 0.0024)
+    skin.mix_color(skin.ramp(dots, 0.5, 0.95), "#a84f20")
+    # Two great circles, and an oval on each side of the ball.
+    u, v, w = skin.position((0, 0, radius), radius)
+    oval = v * v - u * u * 0.82 - 0.1225
+    along = v * v * 2 - u * u * 1.64
+    slope = (v * v * 4 + u * u * 2.69 - along * along).sqrt()
+    seam = u.abs().min(v.abs()).min(oval.abs() / slope)
+    channel = skin.ramp(seam.socket, 0.021, 0.013)
+    skin.mix_color(channel, "#1d1b1a")
+    skin.mix_value("roughness", channel, 0.5)
+    skin.bump(skin.ramp(seam.socket, 0.012, 0.034), 0.011)
+    skin = skin.finish()
+    quad_sphere("ball", radius, 15, skin)
+
+
+def baseball():
+    """0.8785 across: white cowhide with raised red stitches."""
+    radius, k = 0.43925, 9.0
+    hide = Shader("Hide", "#efe9dc", 0.56)
+    hide.mix_color(hide.ramp(hide.noise(5, 6), 0.5, 0.82), "#ddd3c0")
+    hide.bump(hide.noise(46, 3), 0.0016)
+    x, y, z = hide.position((0, 0, radius), radius)
+    # The seam is where y = k/2 (x^2 - z^2) meets the ball, one closed curve.
+    field = y - (x * x - z * z) * (k / 2)
+    # Its slope along the surface: the full gradient less the part pointing out.
+    out = y - (x * x - z * z) * k
+    steep = (x * x + z * z) * (k * k) + 1
+    seam = field.abs() / (steep - out * out).sqrt()
+    hide.mix_color(hide.ramp(seam.socket, 0.020, 0.004), "#8d7f6b")
+    hide.bump(hide.ramp(seam.socket, 0.0, 0.035), 0.010)
+    hide = hide.finish()
+    thread = Shader("Thread", "#b3262c", 0.6)
+    thread.mix_color(thread.ramp(thread.cavity(0.02), 0.4, 0.9), "#7d181d")
+    thread = thread.finish()
+    quad_sphere("ball", radius * 0.992, 13, hide).location.z = radius * 0.008
+
+    def on_seam(t):
+        """The seam at azimuth t around y, which is 0 on x."""
+        s = math.cos(2 * t) * k / 2
+        square = (math.sqrt(1 + 4 * s * s) - 1) / (2 * s * s) if abs(s) > 1e-5 else 1
+        ring = math.sqrt(square)
+        return Vector((ring * math.cos(t), s * square, ring * math.sin(t))).normalized()
+
+    dense = [on_seam(2 * math.pi * i / 4000) for i in range(4001)]
+    lengths = [0.0]
+    for a, b in zip(dense, dense[1:]):
+        lengths.append(lengths[-1] + (b - a).length)
+    count, cursor = 88, 0
+    for i in range(count):
+        want = lengths[-1] * i / count
+        while lengths[cursor + 1] < want:
+            cursor += 1
+        at = dense[cursor]
+        ahead = (dense[cursor + 1] - at).normalized()
+        across = at.cross(ahead).normalized()
+        for side in (-1, 1):
+            # Each pair makes a V: from the seam, out and back along it.
+            points = []
+            for reach, lean, lift in (
+                (0.006, 0.0, 0.990),
+                (0.040, -0.022, 1.004),
+                (0.080, -0.046, 0.986),
+            ):
+                spot = (at + across * side * reach + ahead * lean).normalized()
+                points.append(spot * radius * lift + Vector((0, 0, radius)))
+            stitch(f"stitch{i}{side}", points, 0.0058, thread)
+
+
+def stitch(name, points, radius, material):
+    """A thread through three points, three-sided and closed. An open strip
+    would leave join_all to guess which way it faces."""
+    bm = bmesh.new()
+    along = (points[-1] - points[0]).normalized()
+    rings = []
+    for point in points:
+        up = (point - Vector((0, 0, 0.43925))).normalized()
+        side = up.cross(along).normalized()
+        rings.append(
+            [
+                bm.verts.new(point + side * radius),
+                bm.verts.new(point + up * radius),
+                bm.verts.new(point - side * radius),
+            ]
+        )
+    for a, b in zip(rings, rings[1:]):
+        for i in range(3):
+            j = (i + 1) % 3
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(rings[0])
+    bm.faces.new(rings[-1])
+    return from_bmesh(name, bm, material)
+
+
+def kettle():
+    """0.8126 x 0.6 x 0.5952: a pale blue enamel kettle, spout at +x. The grey
+    metal handle and knob stay: the Owner chose the replaced kettle for them."""
+    enamel = Shader("Enamel", "#a3b5dd", 0.26)
+    enamel.mix_color(enamel.ramp(enamel.noise(3, 4), 0.42, 0.8), "#93a6d2")
+    enamel.mix_color(enamel.ramp(enamel.cavity(0.03), 0.35, 0.9), "#5e6d97")
+    enamel = enamel.finish()
+    rim = Shader("Rim", "#39445f", 0.4)
+    rim.mix_color(rim.edge_wear(0.004), "#6d7894")
+    rim = rim.finish()
+    grip = Shader("Grip", "#6d777c", 0.36, ROOM_METAL)
+    grip.mix_value("roughness", grip.ramp(grip.noise(12, 6), 0.45, 0.75), 0.5)
+    grip.mix_color(grip.ramp(grip.cavity(0.03), 0.35, 0.9), "#3a4145")
+    grip = grip.finish()
+
+    middle = 0.028
+    body = [
+        (0.0, 0.004),
+        (0.232, 0.004),
+        (0.240, 0.0),
+        (0.254, 0.002),
+        (0.264, 0.012),
+        (0.284, 0.040),
+        (0.296, 0.078),
+        (0.300, 0.118),
+        (0.298, 0.165),
+        (0.289, 0.220),
+        (0.272, 0.280),
+        (0.249, 0.340),
+        (0.222, 0.395),
+        (0.200, 0.430),
+        (0.192, 0.440),
+        (0.192, 0.452),
+    ]
+    lid = [
+        (0.170, 0.440),
+        (0.196, 0.446),
+        (0.199, 0.452),
+        (0.196, 0.460),
+        (0.184, 0.468),
+        (0.160, 0.482),
+        (0.120, 0.497),
+        (0.070, 0.507),
+        (0.026, 0.511),
+    ]
+    knob = [
+        (0.024, 0.508),
+        (0.020, 0.518),
+        (0.026, 0.527),
+        (0.042, 0.540),
+        (0.048, 0.556),
+        (0.045, 0.574),
+        (0.033, 0.588),
+        (0.016, 0.5945),
+        (0.0, 0.5952),
+    ]
+    ring = [(0.190, 0.438), (0.206, 0.441), (0.209, 0.446), (0.204, 0.451), (0.190, 0.452)]
+    for name, profile, material, steps in (
+        ("body", body, enamel, 48),
+        ("lid", lid, enamel, 48),
+        ("ring", ring, rim, 48),
+        ("knob", knob, grip, 24),
+    ):
+        lathe(name, profile, material, steps=steps).location.x = middle
+
+    path = catmull(
+        [
+            (middle + 0.215, 0, 0.170),
+            (middle + 0.275, 0, 0.205),
+            (middle + 0.322, 0, 0.275),
+            (middle + 0.348, 0, 0.350),
+            (middle + 0.3560, 0, 0.392),
+        ],
+        4,
+    )
+    last = len(path) - 1
+    radii = [0.078 - 0.050 * (i / last) ** 0.75 for i in range(last + 1)]
+    sweep("spout", path, radii, enamel, sides=16)
+    tip, before = path[-1], path[-2]
+    lip = lathe(
+        "lip",
+        [
+            (0.0, -0.012),
+            (0.020, -0.010),
+            (0.021, 0.002),
+            (0.027, 0.0035),
+            (0.0305, 0.000),
+            (0.0300, -0.006),
+            (0.026, -0.009),
+        ],
+        rim,
+        steps=20,
+    )
+    lip.rotation_euler = (tip - before).to_track_quat("Z", "Y").to_euler()
+    lip.location = tip
+
+    loop = catmull(
+        [
+            (middle - 0.232, 0, 0.372),
+            (middle - 0.300, 0, 0.392),
+            (middle - 0.372, 0, 0.372),
+            (middle - 0.404, 0, 0.300),
+            (middle - 0.396, 0, 0.215),
+            (middle - 0.350, 0, 0.140),
+            (middle - 0.284, 0, 0.108),
+        ],
+        4,
+    )
+    last = len(loop) - 1
+    sweep(
+        "handle",
+        loop,
+        [0.020 + 0.0095 * math.sin(math.pi * i / last) for i in range(last + 1)],
+        grip,
+        sides=12,
+        flatten=1.4,
+    )
+    for name, at, way in (
+        ("mount-top", (middle - 0.238, 0, 0.374), (-1, 0, 0.25)),
+        ("mount-low", (middle - 0.290, 0, 0.110), (-1, 0, 0.1)),
+    ):
+        boss = lathe(
+            name,
+            [(0.044, -0.014), (0.044, 0.006), (0.038, 0.012), (0.018, 0.014)],
+            rim,
+            steps=18,
+        )
+        boss.rotation_euler = Vector(way).to_track_quat("Z", "Y").to_euler()
+        boss.location = at
+
+
+def arduino():
+    """1.0108 x 0.719 x 0.2662, a microcontroller board lying flat, with the
+    USB and power sockets over its right edge."""
+    mask = Shader("SolderMask", "#1a7ba8", 0.36)
+    mask.mix_color(mask.ramp(mask.noise(6, 4), 0.4, 0.75), "#2088b7")
+    mask.mix_color(mask.edge_wear(0.004), "#a9b98a")
+    mask = mask.finish()
+    trace = Shader("Trace", "#3f9fc9", 0.32).finish()
+    silk = Shader("Silkscreen", "#e4e8ea", 0.6).finish()
+    plastic = Shader("Plastic", "#26272a", 0.55)
+    plastic.bump(plastic.noise(240, 3), 0.0005)
+    plastic.mix_color(plastic.edge_wear(0.004), "#56575c")
+    plastic = plastic.finish()
+    hollow = Shader("Hollow", "#08080a", 0.9).finish()
+    steel = Shader("Steel", "#ccd1d5", 0.3, ROOM_METAL)
+    steel.mix_value("roughness", steel.ramp(steel.noise(40, 6), 0.45, 0.75), 0.46)
+    steel.mix_color(steel.ramp(steel.cavity(0.012), 0.35, 0.9), "#5b5f63")
+    steel = steel.finish()
+    gold = Shader("Gold", "#edbd58", 0.3, ROOM_METAL).finish()
+    red = Shader("Red", "#c9302c", 0.4).finish()
+    amber = Shader("Amber", "#e9b53a", 0.4).finish()
+
+    top = 0.036
+    left, right, half = -0.5054, 0.462, 0.3595
+    box("board", (right - left, half * 2, top), ((left + right) / 2, 0, top / 2), mask, 0.003, 2)
+
+    def flat(name, x, y, w, d, material, lift=0.0008):
+        bm = bmesh.new()
+        verts = [
+            bm.verts.new((x + sx * w / 2, y + sy * d / 2, top + lift))
+            for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))
+        ]
+        bm.faces.new(verts)
+        obj = from_bmesh(name, bm, material)
+        if obj.data.polygons[0].normal.z < 0:
+            obj.data.flip_normals()
+
+    def run(name, points, width, material, lift=0.0006):
+        """A flat strip along points, mitred by overlap."""
+        for i, (a, b) in enumerate(zip(points, points[1:])):
+            a, b = Vector((*a, 0)), Vector((*b, 0))
+            across = (b - a).normalized().cross(Vector((0, 0, 1))) * width / 2
+            bm = bmesh.new()
+            bm.faces.new(
+                [
+                    bm.verts.new((v.x, v.y, top + lift))
+                    for v in (a - across, a + across, b + across, b - across)
+                ]
+            )
+            obj = from_bmesh(f"{name}{i}", bm, material)
+            if obj.data.polygons[0].normal.z < 0:
+                obj.data.flip_normals()
+
+    def header(name, x0, x1, y, pins):
+        height, depth = 0.128, 0.046
+        middle = (x0 + x1) / 2
+        box(name, (x1 - x0, depth, height), (middle, y, top + height / 2), plastic, 0.003, 1)
+        pitch = (x1 - x0) / pins
+        for i in range(pins):
+            flat(f"{name}-pin{i}", x0 + pitch * (i + 0.5), y, pitch * 0.5, 0.020, hollow, height + 0.0006)
+            flat(f"{name}-pad{i}", x0 + pitch * (i + 0.5), y - math.copysign(0.034, y), 0.014, 0.010, gold)
+
+    header("digital-a", -0.325, -0.052, 0.312, 8)
+    header("digital-b", -0.032, 0.246, 0.312, 8)
+    header("power", -0.355, -0.176, -0.316, 6)
+    header("analog", -0.150, 0.214, -0.316, 10)
+
+    def pins(name, x, y, w, d, count, reach, pin, z):
+        """Gull-wing legs along both long sides."""
+        for i in range(count):
+            at = x - w / 2 + w * (i + 0.5) / count
+            for sign in (-1, 1):
+                box(
+                    f"{name}{i}{sign}",
+                    (pin, reach, 0.008),
+                    (at, y + sign * (d / 2 + reach / 2), top + z),
+                    steel,
+                )
+                box(
+                    f"{name}leg{i}{sign}",
+                    (pin * 0.7, 0.007, z),
+                    (at, y + sign * (d / 2 + reach), top + z / 2),
+                    steel,
+                )
+
+    # The big socketed controller, then its regulator and clock.
+    box("socket", (0.330, 0.112, 0.030), (-0.268, 0.105, top + 0.015), plastic, 0.002, 1)
+    box("mcu", (0.318, 0.102, 0.040), (-0.268, 0.105, top + 0.054), plastic, 0.004, 2)
+    pins("mcu-pin", -0.268, 0.105, 0.310, 0.104, 14, 0.014, 0.011, 0.046)
+    dimple = lathe("mcu-dot", [(0.0, 0.0), (0.009, 0.0)], silk, steps=12)
+    dimple.location = (-0.405, 0.075, top + 0.0746)
+    box("serial", (0.058, 0.112, 0.030), (0.196, 0.026, top + 0.019), plastic, 0.003, 2)
+    for i in range(6):
+        for sign in (-1, 1):
+            box(
+                f"serial-pin{i}{sign}",
+                (0.020, 0.008, 0.006),
+                (0.196 + sign * 0.038, -0.018 + i * 0.0176, top + 0.004),
+                steel,
+            )
+    box("crystal", (0.044, 0.112, 0.036), (0.0, 0.058, top + 0.018), steel, 0.014, 4)
+
+    for i, x in enumerate((0.094, 0.204)):
+        can = lathe(
+            f"cap{i}",
+            [
+                (0.0375, 0.0),
+                (0.0375, 0.012),
+                (0.0355, 0.016),
+                (0.0365, 0.021),
+                (0.0365, 0.080),
+                (0.0335, 0.0855),
+                (0.0, 0.0855),
+            ],
+            steel,
+            steps=28,
+        )
+        can.location = (x, 0.193, top)
+        shade = lathe(f"cap-mark{i}", [(0.0, 0.0), (0.030, 0.0)], plastic, steps=20)
+        shade.scale.x = 0.45
+        shade.location = (x - 0.016, 0.193, top + 0.0859)
+
+    # Barrel jack: a moulded block with a round mouth facing +x.
+    high = 0.2662 - top
+    box("jack", (0.205, 0.128, high), (0.4029, 0.208, top + high / 2), plastic, 0.006, 2)
+    for name, profile, material in (
+        ("jack-ring", [(0.056, 0.0), (0.056, 0.0016), (0.047, 0.0016)], plastic),
+        ("jack-mouth", [(0.047, 0.0008), (0.0, 0.0008)], hollow),
+        ("jack-pin", [(0.012, 0.0), (0.012, 0.0014), (0.0, 0.0018)], steel),
+    ):
+        part = lathe(name, profile, material, steps=24, axis="X")
+        part.location = (0.5036, 0.208, top + high * 0.52)
+
+    # USB type B: a folded steel shell around a dark throat.
+    box("usb", (0.200, 0.170, 0.196), (0.4010, -0.098, top + 0.098), steel, 0.007, 2)
+    box("usb-mouth", (0.002, 0.120, 0.128), (0.5012, -0.098, top + 0.094), hollow)
+    box("usb-tongue", (0.003, 0.062, 0.052), (0.5018, -0.098, top + 0.094), silk, 0.001, 1)
+    for y in (-0.150, -0.046):
+        box(f"usb-slot{y}", (0.070, 0.012, 0.001), (0.395, y, top + 0.1962), hollow)
+
+    # Reset button, programming pins, and the two lights.
+    box("reset", (0.076, 0.076, 0.030), (0.386, -0.284, top + 0.015), steel, 0.004, 2)
+    lathe("reset-cap", [(0.022, 0.0), (0.022, 0.014), (0.019, 0.017), (0.0, 0.017)], red, steps=20).location = (
+        0.386,
+        -0.284,
+        top + 0.030,
+    )
+    box("icsp", (0.150, 0.082, 0.030), (0.032, -0.116, top + 0.015), plastic, 0.003, 1)
+    for column in range(3):
+        for row in (-1, 1):
+            box(
+                f"icsp{column}{row}",
+                (0.012, 0.012, 0.078),
+                (0.032 + (column - 1) * 0.048, -0.116 + row * 0.022, top + 0.063),
+                gold,
+                0.002,
+                1,
+            )
+    box("led-l", (0.036, 0.024, 0.014), (0.194, -0.170, top + 0.007), amber, 0.003, 1)
+    box("led-on", (0.036, 0.024, 0.014), (0.194, -0.236, top + 0.007), red, 0.003, 1)
+    for i, (x, y) in enumerate(
+        ((0.110, 0.095), (0.110, 0.055), (0.110, 0.015), (0.262, -0.176), (0.262, -0.236), (-0.110, 0.010), (-0.060, 0.010))
+    ):
+        box(f"r{i}", (0.026, 0.018, 0.010), (x, y, top + 0.005), plastic, 0.001, 1)
+        for sign in (-1, 1):
+            box(f"r{i}{sign}", (0.007, 0.019, 0.011), (x + sign * 0.0125, y, top + 0.0055), steel)
+
+    # The silkscreen loop the replaced board carries, as one drawn line.
+    loop = []
+    for i in range(41):
+        t = 2 * math.pi * i / 40
+        bend = 1 + math.sin(t) ** 2
+        loop.append((-0.262 + 0.140 * math.cos(t) / bend, -0.128 + 0.150 * math.sin(t) * math.cos(t) / bend))
+    run("loop", loop, 0.019, silk)
+    for x0, x1, y in ((-0.340, -0.052, 0.252), (-0.032, 0.246, 0.252), (-0.355, 0.214, -0.258)):
+        run(f"rule{x0}{y}", [(x0, y), (x1, y)], 0.004, silk)
+    for i in range(8):
+        x = -0.308 + i * 0.034
+        run(f"up{i}", [(x, 0.276), (x, 0.222 - i * 0.004), (x - 0.018, 0.204 - i * 0.004), (x - 0.018, 0.176)], 0.006, trace)
+    for i in range(7):
+        x = -0.110 + i * 0.036
+        run(f"down{i}", [(x, -0.280), (x, -0.236 + i * 0.006), (x + 0.026, -0.210 + i * 0.006), (x + 0.026, -0.172)], 0.006, trace)
+    for i in range(6):
+        y = 0.066 + i * 0.013
+        run(f"side{i}", [(-0.086, y), (-0.050, y), (-0.036, y + 0.014), (-0.024, y + 0.014)], 0.005, trace)
+    for x, y in ((-0.462, 0.318), (-0.448, -0.316), (0.300, 0.300), (0.300, -0.316)):
+        ring = lathe(f"hole{x}", [(0.021, 0.0008), (0.032, 0.0008)], gold, steps=20)
+        ring.location = (x, y, top)
+        bore = lathe(f"bore{x}", [(0.0, 0.0007), (0.021, 0.0007)], hollow, steps=20)
+        bore.location = (x, y, top)
+
+
 KEEP_OUT = [
     (-0.84, 1.68, 0.56, 0.56),
     (0.52, 1.64, 0.40, 0.40),
@@ -880,7 +1519,17 @@ PROPS = {
     "trophy": (trophy, (0.1652, 0.1186, 0.2923), 0.02, {"Plate": 1.8, "Engraving": 1.8}, 512),
     "dumbbell": (dumbbell, (0.4666, 0.1837, 0.1590), 0.02, {"Knurl": 2.2, "Lettering": 2.0}, 512),
     "circuit-board": (circuit_board, (3.8875, 0.0778, 2.5866), 0.05, {}, 384),
+    "barbell": (barbell, (3.2454, 0.6585, 0.6585), 0.02, {"Knurl": 1.6, "Band": 1.4}, 512),
+    "basketball": (basketball, (1.0976, 1.0976, 1.0976), 0.02, {}, 384),
+    "baseball": (baseball, (0.8785, 0.8785, 0.8785), 0.02, {"Thread": 0.6}, 256),
+    "kettle": (kettle, (0.8126, 0.6, 0.5952), 0.02, {}, 384),
+    "arduino": (arduino, (1.0108, 0.719, 0.2662), 0.02, {}, 384),
 }
+
+# Exported as separate meshes, cut where x crosses each value. The insects'
+# collision index keeps one box per mesh, and a single box around the barbell
+# would close off the bar between the plates.
+CUTS = {"barbell": (-0.79, 0.79)}
 
 # ----------------------------------------------------------------------- bake
 
@@ -920,6 +1569,29 @@ def fit(obj, size):
     middle = (low + high) / 2
     offset = Matrix.Translation((-middle.x, -middle.y, -low.z))
     obj.data.transform(scale @ offset)
+
+
+def cut(obj, planes):
+    """Split into one object per slab of x. Every part of the model lies wholly
+    in one slab, so no face is divided."""
+    slabs = {}
+    for polygon in obj.data.polygons:
+        slabs.setdefault(sum(polygon.center.x > p for p in planes), []).append(polygon.index)
+    parts = []
+    for slab, keep in sorted(slabs.items()):
+        part = link(f"{obj.name}-{slab}", obj.data.copy())
+        part.data.name = part.name
+        bm = bmesh.new()
+        bm.from_mesh(part.data)
+        kept = set(keep)
+        bmesh.ops.delete(
+            bm, geom=[f for f in bm.faces if f.index not in kept], context="FACES"
+        )
+        bm.to_mesh(part.data)
+        bm.free()
+        parts.append(part)
+    bpy.data.objects.remove(obj)
+    return parts
 
 
 def unwrap(obj, margin, detail):
@@ -1130,8 +1802,10 @@ def main():
         polygon.material_index = 0
     obj.data.calc_loop_triangles()
     print(f"[props] {args.only}: {len(obj.data.loop_triangles)} triangles")
+    parts = cut(obj, CUTS[args.only]) if args.only in CUTS else [obj]
     bpy.ops.object.select_all(action="DESELECT")
-    obj.select_set(True)
+    for part in parts:
+        part.select_set(True)
     bpy.ops.export_scene.gltf(
         filepath=os.path.join(args.out, f"{args.only}.glb"),
         use_selection=True,
@@ -1143,6 +1817,8 @@ def main():
         export_image_quality=86,
     )
     if not args.no_preview:
+        if len(parts) > 1:
+            obj = join_all(args.only)
         preview(obj, os.path.join(args.out, args.only))
 
 

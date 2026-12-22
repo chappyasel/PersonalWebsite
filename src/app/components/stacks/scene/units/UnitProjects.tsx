@@ -648,7 +648,7 @@ export default function UnitProjects({ palette, dark, index }: UnitProps) {
               <ModelProp
                 url="/models/arduino.glb"
                 dark={dark}
-                variant="tinted"
+                variant="authored"
                 rotation={[0, 0.3, 0]}
                 scale={0.19}
               />

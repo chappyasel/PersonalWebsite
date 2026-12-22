@@ -424,7 +424,7 @@ export default function UnitBlog({ palette, dark, index }: UnitProps) {
             <ModelProp
               url="/models/kettle.glb"
               dark={dark}
-              variant="tinted"
+              variant="authored"
               rotation={[...MUSINGS_KETTLE_POSE.rotation]}
               scale={MUSINGS_KETTLE_POSE.scale}
             />

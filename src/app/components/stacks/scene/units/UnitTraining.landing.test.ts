@@ -1,4 +1,3 @@
-import { splitDisconnectedMeshIslands } from "../ModelProp";
 import {
   createInsectFlightVolume,
   createInsectFlightVolumeContainment,
@@ -61,9 +60,14 @@ async function loadBarbell() {
     bytes.byteOffset,
     bytes.byteOffset + bytes.byteLength,
   );
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const loader = new GLTFLoader()
+    // Node has no image decoder, and only the geometry matters here.
+    .register(() => ({
+      name: "geometry-only",
+      loadMaterial: async () => new THREE.MeshBasicMaterial(),
+    }))
+    .setMeshoptDecoder(MeshoptDecoder);
   const model = (await loader.parseAsync(buffer, "")).scene;
-  splitDisconnectedMeshIslands(model);
   model.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     const mesh = object as THREE.Mesh<
