@@ -78,6 +78,7 @@ export const UNIT_ASSETS: Record<UnitSlug, UnitAssets> = {
       "/models/basketball.glb",
       "/models/dumbbell.glb",
       "/models/golf-tee.glb",
+      "/models/shaker.glb",
       "/models/tennis-ball.glb",
     ],
     textures: [],

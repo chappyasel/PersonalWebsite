@@ -3,14 +3,22 @@ import { describe, expect, it } from "vitest";
 
 import { shakerPose } from "./AuthoredProps";
 
-const authoredPropsSource = fs.readFileSync(
-  new URL("./AuthoredProps.tsx", import.meta.url),
-  "utf8",
-);
-const shakerBodySource = authoredPropsSource.slice(
-  authoredPropsSource.indexOf("function ShakerBody"),
-  authoredPropsSource.indexOf("const TJ_MEDALLION_HOVER"),
-);
+type GltfMaterial = {
+  name: string;
+  alphaMode?: string;
+  extensions?: Record<string, unknown>;
+};
+
+/** The JSON chunk is first in a GLB, after a 12-byte header and its own 8. */
+function shakerMaterials() {
+  const glb = fs.readFileSync(
+    new URL("../../../../../public/models/shaker.glb", import.meta.url),
+  );
+  const json = JSON.parse(
+    glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)),
+  ) as { materials: GltfMaterial[] };
+  return json.materials;
+}
 
 describe("silent shaker egg", () => {
   it("shakes in a restrained window and returns exactly to rest", () => {
@@ -28,8 +36,15 @@ describe("silent shaker egg", () => {
 
 describe("shaker rendering", () => {
   it("uses alpha transparency without activating Three's transmission target", () => {
-    expect(shakerBodySource).toContain("transparent");
-    expect(shakerBodySource).toContain("opacity={0.42}");
-    expect(shakerBodySource).not.toContain("transmission=");
+    const materials = shakerMaterials();
+    const clear = materials.filter(({ alphaMode }) => alphaMode === "BLEND");
+    expect(clear.map(({ name }) => name)).toEqual(["Cup"]);
+    for (const { extensions } of materials)
+      expect(extensions ?? {}).not.toHaveProperty("KHR_materials_transmission");
+  });
+
+  it("keeps every part the room tints by name", () => {
+    const names = shakerMaterials().map(({ name }) => name);
+    expect(names.sort()).toEqual(["Cup", "Lid", "LidDeep", "Ticks", "Whisk"]);
   });
 });

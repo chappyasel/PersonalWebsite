@@ -130,6 +130,8 @@ function fabricTexture(): THREE.CanvasTexture {
   return fabricTextureCache;
 }
 
+const SHADE_FABRIC_PROUD = 1.003;
+
 /** A lit lampshade is TRANSLUCENT. The GLB's shade is one flat opaque island
  * of `lamp`-material yellow, which is why it read as painted plastic however
  * much glow was piled around it — the owner's "the lighting on this isn't at
@@ -149,18 +151,14 @@ function fabricTexture(): THREE.CanvasTexture {
  * FrontSide, and the back half is depth-tested away by the opaque GLB shade
  * it wraps — so the silhouette never doubles up.
  *
- * The radius is INSIDE the measured shade (0.975) and the material wins the
- * depth test with a polygon offset instead of by standing proud, which is the
- * one non-obvious thing here. Standing proud was tried first, at 1.03 and then
- * 1.06, and both drew a hard pale outline all the way round the lamp: the
- * band of cone hanging past the GLB's silhouette lands on the SKY, and warm
- * additive over a night sky is grey while over a morning sky it is white. The
- * halo the owner objected to, re-drawn as a rectangle. Sitting inside costs a
- * ~1px unlit rim of real shade at the edge — which is what the edge of fabric
- * looks like anyway — and costs nothing over the sky, which is the point.
- * 0.975 rather than a hair inside because the GLB shade is a coarse polygon:
- * its silhouette pulls in to ~0.98 of the circumscribed radius at each facet
- * midpoint, and a smooth 24-gon at 0.99 would poke back out through those.
+ * The radius stands 0.3% proud of the measured shade, which is a quarter of a
+ * pixel. At 1.03 and 1.06 it drew a hard pale outline all the way round the
+ * lamp: the material is additive and unlit, so any band of cone past the GLB's
+ * silhouette lands on the SKY, grey at night and white in the morning. Sitting
+ * inside the shade and relying on the polygon offset failed the other way: the
+ * offset scales with slope, so the one facet square to the camera got none and
+ * went unlit as a dark vertical stripe. Both cones are 64-gons, whose facets
+ * pull in by 0.12%, so 0.3% clears the shade and its hems at every angle.
  *
  * The composer halving is GlowSprite's, for GlowSprite's reason: additive
  * light compounds in the linear HDR target and Bloom then earns a second pass
@@ -173,10 +171,10 @@ function ShadeFabric({ dark }: { dark: boolean }) {
     <mesh position={[0, (SHADE_BOTTOM_Y + SHADE_TOP_Y) / 2, 0]}>
       <cylinderGeometry
         args={[
-          SHADE_TOP_R * 0.975,
-          SHADE_BOTTOM_R * 0.975,
+          SHADE_TOP_R * SHADE_FABRIC_PROUD,
+          SHADE_BOTTOM_R * SHADE_FABRIC_PROUD,
           (SHADE_TOP_Y - SHADE_BOTTOM_Y) * 0.985,
-          24,
+          64,
           1,
           true,
         ]}
@@ -485,8 +483,8 @@ export default function UnitTalks({ palette, dark, index }: UnitProps) {
                   <ModelProp
                     url="/models/microphone.glb"
                     dark={dark}
-                    variant="tinted"
-                    tints={{ lambert2SG: palette.metal }}
+                    variant="authored"
+                    reflectsRoom
                     scale={0.041}
                   />
                 </React.Suspense>

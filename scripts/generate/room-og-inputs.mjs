@@ -195,6 +195,7 @@ const CARD_INPUTS = Object.freeze({
       "golf-flag.glb",
       "golf-tee.glb",
       "protein-powder.glb",
+      "shaker.glb",
       "tennis-ball.glb",
     ],
     v8Prefixes: ["training-"],

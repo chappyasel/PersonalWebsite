@@ -3,10 +3,12 @@
 import { useStacks } from "../store";
 import type { Palette } from "../theme";
 import { useLoader } from "@react-three/fiber";
+import * as React from "react";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 import Grabbable from "./Grabbable";
+import ModelProp from "./ModelProp";
 import { useMetalShimmer } from "./objects";
 import { propReactionIsEngaged } from "./reactionEngagement";
 import { TJ_MEDALLION_FACES, TJ_MEDALLION_SOLIDS } from "./tjMedallionGeometry";
@@ -24,39 +26,18 @@ export function shakerPose(elapsedMs: number, reduced = false) {
   return { yaw: shake * 0.16, roll: -shake * 0.075 };
 }
 
-/** Non-branded 20 oz shaker, built from simple faceted geometry. */
-function SpiralWhisk() {
-  const geometry = useMemo(() => {
-    const points: THREE.Vector3[] = [];
-    const segments = 76;
-    for (let index = 0; index <= segments; index++) {
-      const t = index / segments;
-      const radius = 0.043 * Math.sin(Math.PI * t);
-      const angle = t * Math.PI * 13;
-      points.push(
-        new THREE.Vector3(
-          Math.cos(angle) * radius,
-          -0.046 + t * 0.092,
-          Math.sin(angle) * radius,
-        ),
-      );
-    }
-    return new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3(points),
-      segments,
-      0.0022,
-      3,
-      false,
-    );
-  }, []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return (
-    <mesh geometry={geometry} position={[0, 0.105, 0]}>
-      <meshStandardMaterial color="#b9c2c3" metalness={0.92} roughness={0.2} />
-    </mesh>
-  );
-}
+const SHAKER_FINISH = {
+  Cup: { roughness: 0.24 },
+  Lid: { roughness: 0.58 },
+  LidDeep: { roughness: 0.55 },
+  Whisk: { metalness: 0.92, roughness: 0.2 },
+  Ticks: { roughness: 0.5 },
+};
 
+/** Non-branded 20 oz shaker (scripts/blender/props.py). The cup is clear by
+ * alpha alone, set in the GLB. Non-zero transmission makes Three allocate and
+ * resolve a full-viewport multisampled target, and Safari has presented that
+ * target as a black tile for one frame on this shelf. */
 function ShakerBody({
   dark,
   cupColor,
@@ -66,83 +47,22 @@ function ShakerBody({
   cupColor?: string;
   lidColor?: string;
 }) {
-  const lid = lidColor ?? "#343a3c";
-  const lidDeep = lidColor ?? "#2c3234";
   return (
-    <group position={[0, -0.013, 0]}>
-      {/* Smoky-clear cup: 12 sides keep the silhouette intentionally low-poly. */}
-      <mesh position={[0, 0.155, 0]}>
-        <cylinderGeometry args={[0.066, 0.055, 0.28, 12, 1, false]} />
-        <meshPhysicalMaterial
-          color={cupColor ?? (dark ? "#7f8b8d" : "#b7c0bf")}
-          transparent
-          opacity={0.42}
-          roughness={0.24}
-          metalness={0}
-          // Non-zero transmission makes Three allocate and resolve a
-          // full-viewport multisampled target. Safari has presented that
-          // target as a black tile for one frame on this shelf. Ordinary
-          // alpha blending already supplies the cup's smoky transparency.
-          depthWrite={false}
+    <group position={[0, 0.002, 0]}>
+      <React.Suspense fallback={null}>
+        <ModelProp
+          url="/models/shaker.glb"
+          dark={dark}
+          variant="tinted"
+          tints={{
+            Cup: cupColor ?? (dark ? "#7f8b8d" : "#b7c0bf"),
+            Lid: lidColor ?? "#343a3c",
+            LidDeep: lidColor ?? "#2c3234",
+            Ticks: dark ? "#d6dcda" : "#66706f",
+          }}
+          materialProperties={SHAKER_FINISH}
         />
-      </mesh>
-      {/* One continuous screw collar and deck. The lid silhouette is based on
-          the supplied Classic reference, without copying its branding. */}
-      <mesh position={[0, 0.304, 0]}>
-        <cylinderGeometry args={[0.077, 0.073, 0.052, 12]} />
-        <meshStandardMaterial color={lid} roughness={0.58} />
-      </mesh>
-      <mesh position={[0, 0.334, 0]}>
-        <cylinderGeometry args={[0.061, 0.065, 0.012, 12]} />
-        <meshStandardMaterial color={lidDeep} roughness={0.56} />
-      </mesh>
-
-      {/* The drinking turret grows out of that deck and the carry arch keys
-          into both sides, so the cap reads as one moulded assembly. */}
-      <mesh position={[0.025, 0.357, 0]}>
-        <cylinderGeometry args={[0.026, 0.03, 0.052, 10]} />
-        <meshStandardMaterial color={lidDeep} roughness={0.55} />
-      </mesh>
-      <mesh position={[0.025, 0.385, 0]}>
-        <cylinderGeometry args={[0.03, 0.026, 0.01, 10]} />
-        <meshStandardMaterial color={lid} roughness={0.58} />
-      </mesh>
-      <mesh position={[0, 0.347, 0]}>
-        <torusGeometry args={[0.055, 0.007, 4, 18, Math.PI]} />
-        <meshStandardMaterial color={lid} roughness={0.58} />
-      </mesh>
-      {[-0.055, 0.055].map((x) => (
-        <mesh key={x} position={[x, 0.346, 0]}>
-          <boxGeometry args={[0.014, 0.027, 0.019]} />
-          <meshStandardMaterial color={lid} roughness={0.58} />
-        </mesh>
-      ))}
-      {/* The flip mouthpiece is hinged to the left shoulder and rises back
-          from it, rather than floating as a second cap above the spout. */}
-      <group position={[-0.052, 0.347, 0]} rotation={[0, 0, 0.5]}>
-        <mesh position={[0, 0.041, 0]}>
-          <boxGeometry args={[0.018, 0.082, 0.026]} />
-          <meshStandardMaterial color={lidDeep} roughness={0.55} />
-        </mesh>
-        <mesh position={[0, 0.084, 0]}>
-          <cylinderGeometry args={[0.011, 0.009, 0.018, 8]} />
-          <meshStandardMaterial color={lidDeep} roughness={0.55} />
-        </mesh>
-      </group>
-      {/* One continuous stainless coil, visible through the smoky cup. */}
-      <SpiralWhisk />
-      {/* Subtle moulded measurement ticks; deliberately no invented branding. */}
-      {[0.1, 0.145, 0.19, 0.235].map((y, index) => (
-        <mesh key={y} position={[0.058, y, 0.018]}>
-          <boxGeometry args={[index % 2 === 0 ? 0.026 : 0.018, 0.003, 0.003]} />
-          <meshStandardMaterial
-            color={dark ? "#d6dcda" : "#66706f"}
-            transparent
-            opacity={0.58}
-            roughness={0.5}
-          />
-        </mesh>
-      ))}
+      </React.Suspense>
     </group>
   );
 }

@@ -66,9 +66,9 @@
     {
       "file": "open-book.glb",
       "title": "open-book",
-      "author": "Quaternius",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/JEDMpG0UIR"
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
     },
     {
       "file": "golf-club.glb",
@@ -80,9 +80,9 @@
     {
       "file": "cup-tea.glb",
       "title": "cup-tea",
-      "author": "CreativeTrio",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/6QBscrL7D3"
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
     },
     {
       "file": "corkboard.glb",
@@ -129,9 +129,9 @@
     {
       "file": "lamp-floor.glb",
       "title": "lamp-floor",
-      "author": "Kenney",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/8LiDIfXVLi"
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
     },
     {
       "file": "lighthouse.glb",
@@ -171,9 +171,9 @@
     {
       "file": "soda-can.glb",
       "title": "soda-can",
-      "author": "jeremy",
-      "license": "CC-BY 3.0",
-      "source": "https://poly.pizza/m/cNjAaDY27fQ"
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
     },
     {
       "file": "protein-powder.glb",
@@ -185,9 +185,9 @@
     {
       "file": "microphone.glb",
       "title": "microphone",
-      "author": "Poly by Google",
-      "license": "CC-BY 3.0",
-      "source": "https://poly.pizza/m/bD-LseANe2b"
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
     },
     {
       "file": "bag.glb",
@@ -255,6 +255,13 @@
     {
       "file": "arduino.glb",
       "title": "arduino",
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "shaker.glb",
+      "title": "shaker",
       "author": "Chappy Asel",
       "license": "Original work",
       "source": "scripts/blender/props.py"
