@@ -85,15 +85,6 @@ const UNIT_COMPONENTS: Record<UnitSlug, ComponentType<UnitProps>> = {
   systems: UnitSystems,
 };
 
-// Per-instance atlas transforms must be referentially stable. ModelProp owns
-// the cloned material/texture lifecycle; rebuilding this object on every
-// Scene render used to rebuild and dispose the monstera clone with it.
-const MONSTERA_ATLAS_LIGHT = {
-  colorSwaps: [{ from: "#4c6d90", to: "#648b4c", tolerance: 6 }] as const,
-} as const;
-const MONSTERA_ATLAS_DARK = {
-  colorSwaps: [{ from: "#334d68", to: "#4e713d", tolerance: 6 }] as const,
-} as const;
 const MONSTERA_ACTIVE_UNITS = [0, 1] as const;
 
 // Tap the room behind a unit to travel there. Tapping the active unit is a
@@ -351,20 +342,14 @@ const SceneContent = memo(function SceneContent({
                         url="/models/monstera.glb"
                         plantWind={{ kind: "monstera", unitIndex: 0 }}
                         dark={dark}
-                        variant="recolor"
-                        atlasOverride={
-                          dark ? MONSTERA_ATLAS_DARK : MONSTERA_ATLAS_LIGHT
-                        }
+                        variant="authored"
                         scale={0.92}
                         // Opted out of ADR 0020 entirely. This is the seam plant
                         // between About and Books: it is scenery holding a corner
-                        // of the world together, it is the largest thing on screen
-                        // at 2.71 units, and it is the one prop whose atlasOverride
-                        // gives it a PRIVATE material — so it was the only piece of
-                        // furniture actually receiving the emissive half of glow
-                        // while the shared-atlas ones got only the swell. A tree
-                        // brightening because a pointer crossed it reads as a bug
-                        // rather than as an answer. Owner call, 2026-08-20.
+                        // of the world together, and the largest thing on screen at
+                        // 2.71 units. A tree brightening because a pointer crossed
+                        // it reads as a bug rather than as an answer. Owner call,
+                        // 2026-08-20.
                         hover={false}
                       />
                     </Suspense>

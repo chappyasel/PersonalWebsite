@@ -1,10 +1,9 @@
-import { MeshoptDecoder } from "meshoptimizer";
 import fs from "node:fs";
 import path from "node:path";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
+import { geometryOnlyLoader } from "./geometryOnlyLoader";
 import { MUSINGS_PAPER_STACK } from "./musingsShelfGeometry";
 import {
   DYNAMIC_COLLIDER_HORIZONTAL_INSET,
@@ -79,13 +78,7 @@ async function loadModel(name: string) {
     bytes.byteOffset + bytes.byteLength,
   );
   return (
-    await new GLTFLoader()
-      // Node has no image decoder, and only the geometry matters here.
-      .register(() => ({
-        name: "geometry-only",
-        loadMaterial: async () => new THREE.MeshBasicMaterial(),
-      }))
-      .setMeshoptDecoder(MeshoptDecoder)
+    await geometryOnlyLoader()
       .parseAsync(buffer, "")
   ).scene;
 }

@@ -40,23 +40,6 @@ pedestal.position.set(-2.4, 0.25, 0);
 pedestal.receiveShadow = pedestal.castShadow = true;
 scene.add(pedestal);
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const texture = await new THREE.TextureLoader().loadAsync(
-  "/models/tiny-treats-light.png",
-);
-texture.flipY = false;
-texture.colorSpace = THREE.SRGBColorSpace;
-const material = new THREE.MeshStandardMaterial({
-  map: texture,
-  roughness: 0.7,
-  vertexColors: true,
-});
-const smallAtlas = await new THREE.TextureLoader().loadAsync(
-  "/models/atlas-light.png",
-);
-smallAtlas.flipY = false;
-smallAtlas.colorSpace = THREE.SRGBColorSpace;
-const smallMaterial = material.clone();
-smallMaterial.map = smallAtlas;
 const plants: Array<{
   kind: PlantKind;
   root: THREE.Group;
@@ -74,7 +57,6 @@ for (const [index, kind] of PLANT_KINDS.entries()) {
   root.traverse((node) => {
     if (node instanceof THREE.Mesh) {
       mesh = node as THREE.Mesh;
-      mesh.material = kind === "potted-plant" ? smallMaterial : material;
       if (!mesh.geometry.getAttribute("color"))
         mesh.geometry.setAttribute(
           "color",

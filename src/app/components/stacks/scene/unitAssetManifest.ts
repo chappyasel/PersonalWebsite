@@ -34,12 +34,10 @@ export interface UnitAssets {
   readonly svgs: readonly string[];
 }
 
-/** ModelProp's two atlas pairs (ModelProp.tsx ATLAS_URLS, RECOLOR_URLS). A
- * shelf with any ModelProp needs one of them; both are about 1 KB, so every
- * such shelf preloads both. */
+/** ModelProp's atlas pair (ModelProp.tsx ATLAS_URLS), about 1 KB, preloaded by
+ * every shelf with a ModelProp. */
 export const MODEL_PROP_ATLAS_SETS = [
   ["/models/atlas-light.png", "/models/atlas-dark.png"],
-  ["/models/tiny-treats-light.png", "/models/tiny-treats-dark.png"],
 ] as const;
 
 /** The globe's spin map pair (aboutTravel.ts ABOUT_GLOBE_MAP_URLS). */

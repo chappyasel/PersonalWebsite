@@ -1,9 +1,8 @@
-import { MeshoptDecoder } from "meshoptimizer";
 import fs from "node:fs";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { expect, it } from "vitest";
 
+import { geometryOnlyLoader } from "./geometryOnlyLoader";
 import { PhysicsSceneScope } from "./PhysicsSceneProvider";
 import { type ShelfHandle, prepareScenePhysics, warm } from "./physics";
 import { SHELF_GEOMETRY, SHELF_SURFACE } from "./shelfGeometry";
@@ -12,12 +11,7 @@ import { TRAINING_BARBELL_POSE } from "./units/unitShelfLayout";
 
 async function model(name: string, scale: number, rotation = 0) {
   const bytes = fs.readFileSync(`public/models/${name}.glb`);
-  const gltf = await new GLTFLoader()
-    .register(() => ({
-      name: "geometry-only",
-      loadMaterial: async () => new THREE.MeshBasicMaterial(),
-    }))
-    .setMeshoptDecoder(MeshoptDecoder)
+  const gltf = await geometryOnlyLoader()
     .parseAsync(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
       "",

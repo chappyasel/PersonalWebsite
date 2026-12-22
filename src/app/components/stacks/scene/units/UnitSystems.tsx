@@ -545,7 +545,7 @@ export default function UnitSystems({ palette, dark, index }: UnitProps) {
                       hoverKey: "grab:plant:sansevieria",
                     }}
                     dark={dark}
-                    variant="recolor"
+                    variant="authored"
                     rotation={[0, 0.4, 0]}
                     scale={0.18}
                   />

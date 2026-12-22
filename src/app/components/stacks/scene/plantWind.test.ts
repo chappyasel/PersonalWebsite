@@ -1,9 +1,8 @@
-import { MeshoptDecoder } from "meshoptimizer";
 import fs from "node:fs";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
 
+import { geometryOnlyLoader } from "./geometryOnlyLoader";
 import { extractDynamicColliderBoxes } from "./physicsColliders";
 import {
   PLANT_KINDS,
@@ -20,8 +19,7 @@ import { createPlantWindDiagnosticsController } from "./plantWindDiagnostics";
 async function load(kind: PlantKind) {
   const bytes = fs.readFileSync(`public/models/${kind}.glb`);
   const root = (
-    await new GLTFLoader()
-      .setMeshoptDecoder(MeshoptDecoder)
+    await geometryOnlyLoader()
       .parseAsync(
         bytes.buffer.slice(
           bytes.byteOffset,
@@ -54,12 +52,12 @@ for (const kind of PLANT_KINDS)
       const b = createPlantWindBinding(mesh, root, kind);
       expect(b.parts.pot.island.triangles).toHaveLength(
         {
-          monstera: 198,
-          pothos: 152,
-          "potted-plant": 140,
-          sansevieria: 206,
-          "yucca-plant": 166,
-          "succulent-pot": 206,
+          monstera: 820,
+          pothos: 636,
+          "potted-plant": 568,
+          sansevieria: 852,
+          "yucca-plant": 692,
+          "succulent-pot": 872,
         }[kind],
       );
       expect(b.parts.leaves).toHaveLength(

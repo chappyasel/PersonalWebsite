@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { ATLAS_URLS, RECOLOR_URLS } from "./ModelProp";
+import { ATLAS_URLS } from "./ModelProp";
 import { ABOUT_ROLES } from "./aboutRoleIcons";
 import { MODEL_PROP_ATLAS_SETS, UNIT_ASSETS } from "./unitAssetManifest";
 
@@ -101,7 +101,7 @@ describe("unit asset manifest", () => {
     }
   });
 
-  it("matches ModelProp's atlas pairs", () => {
-    expect(MODEL_PROP_ATLAS_SETS).toEqual([ATLAS_URLS, RECOLOR_URLS]);
+  it("matches ModelProp's atlas pair", () => {
+    expect(MODEL_PROP_ATLAS_SETS).toEqual([ATLAS_URLS]);
   });
 });

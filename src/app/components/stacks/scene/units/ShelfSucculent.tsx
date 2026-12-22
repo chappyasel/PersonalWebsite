@@ -21,7 +21,7 @@ export function ShelfSucculent({
           url="/models/succulent-pot.glb"
           plantWind={{ kind: "succulent-pot", unitIndex, hoverKey }}
           dark={dark}
-          variant="recolor"
+          variant="authored"
           rotation={[...ABOUT_MODEL_POSES.succulent.rotation]}
           scale={ABOUT_BOOT_LANDMARKS.succulent.sceneScale}
         />
