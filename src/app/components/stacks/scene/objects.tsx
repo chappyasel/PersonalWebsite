@@ -787,14 +787,7 @@ function routineSheetTexture(ink: string): THREE.CanvasTexture {
  * is one of its durable negative results. Four boxes and a canvas is cheaper
  * than the wrong model.
  */
-export function RoutineBoard({
-  palette,
-  dark,
-}: {
-  palette: Palette;
-  dark: boolean;
-}) {
-  const reflection = useRoomReflection(dark);
+export function RoutineBoard({ palette }: { palette: Palette }) {
   const sheet = useMemo(() => routineSheetTexture(palette.ink), [palette.ink]);
   return (
     // Anchored at the bottom-BACK edge, like a leaning print: the caller mounts
@@ -828,7 +821,7 @@ export function RoutineBoard({
           color={palette.metal}
           metalness={0.65}
           roughness={0.34}
-          envMap={reflection}
+          envMapIntensity={1.6}
         />
       </RoundedBox>
       {/* The roll bar across the clip's face. Laid along X — a cylinder is
@@ -843,7 +836,6 @@ export function RoutineBoard({
           color={palette.metal}
           metalness={0.65}
           roughness={0.3}
-          envMap={reflection}
         />
       </mesh>
     </group>

@@ -803,7 +803,7 @@ export default function UnitSystems({ palette, dark, index }: UnitProps) {
         >
           <group rotation={[0, YAW_ROUTINE, 0]}>
             <group rotation={TILT_ROUTINE}>
-              <RoutineBoard palette={palette} dark={dark} />
+              <RoutineBoard palette={palette} />
             </group>
           </group>
         </Grabbable>
