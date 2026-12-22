@@ -937,9 +937,10 @@ def barbell():
     rubber.mix_color(rubber.ramp(rubber.cavity(0.025), 0.4, 0.9), "#47433f")
     rubber = rubber.finish()
 
-    band = Shader("Band", "#c9c6bd", 0.62)
-    band.mix_color(band.ramp(band.noise(16, 6), 0.5, 0.68), "#97938a")
-    band = band.finish()
+    # The dumbbell's lettering paint, at this prop's scale.
+    paint = Shader("Lettering", "#dedbd2", 0.66)
+    paint.mix_color(paint.ramp(paint.noise(20, 6), 0.52, 0.66), "#a5a29a")
+    paint = paint.finish()
 
     steel = Shader("Steel", "#bfc3c7", 0.3, ROOM_METAL)
     steel.mix_value("roughness", steel.ramp(steel.noise(9, 6), 0.45, 0.75), 0.46)
@@ -1033,11 +1034,13 @@ def barbell():
             inner = [(0.05, 0.004), (0.262, 0.004), (0.268, 0.0)] if i == 0 else []
             outer = (
                 [
-                    (0.272, thick),
-                    (0.262, thick - 0.014),
-                    (0.128, thick - 0.014),
-                    (0.118, thick - 0.002),
-                    (0.098, thick - 0.002),
+                    (0.268, thick),
+                    (0.262, thick - 0.016),
+                    (0.250, thick - 0.016),
+                    (0.246, thick - 0.001),
+                    (0.120, thick - 0.001),
+                    (0.112, thick - 0.010),
+                    (0.098, thick - 0.010),
                 ]
                 if i == 4
                 else []
@@ -1055,16 +1058,18 @@ def barbell():
             32,
             sign,
         )
-        # A painted ring where a maker prints its name, with no name on it.
-        bar_lathe(
-            f"band{sign}",
-            [(0.226, -0.0132), (0.210, -0.0132)],
-            band,
-            end,
-            center,
-            48,
-            sign,
-        )
+        # Marked like the dumbbell on the shelf, so the two read as one set. The
+        # letters fill the face because the room sees it at a steep angle.
+        for body, height, drop in (("45", 0.150, 0.184), ("LB", 0.120, -0.184)):
+            text(
+                f"{body}{sign}",
+                body,
+                height,
+                (sign * (end + 0.0005), 0, center + drop),
+                paint,
+                depth=0.0015,
+                rotation=(math.pi / 2, 0, sign * math.pi / 2),
+            )
 
 
 def quad_sphere(name, radius, cuts, material):
@@ -1902,7 +1907,7 @@ PROPS = {
     "trophy": (trophy, (0.1652, 0.1186, 0.2923), 0.02, {"Plate": 1.8, "Engraving": 1.8}, 512),
     "dumbbell": (dumbbell, (0.4666, 0.1837, 0.1590), 0.02, {"Knurl": 2.2, "Lettering": 2.0}, 512),
     "circuit-board": (circuit_board, (3.8875, 0.0778, 2.5866), 0.05, {}, 384),
-    "barbell": (barbell, (3.2454, 0.6585, 0.6585), 0.02, {"Knurl": 1.6, "Band": 1.4}, 512),
+    "barbell": (barbell, (3.2454, 0.6585, 0.6585), 0.02, {"Knurl": 1.6, "Lettering": 2.4}, 512),
     "basketball": (basketball, (1.0976, 1.0976, 1.0976), 0.02, {}, 384),
     "baseball": (baseball, (0.8785, 0.8785, 0.8785), 0.02, {"Thread": 0.6}, 256),
     "kettle": (kettle, (0.8126, 0.6, 0.5952), 0.02, {}, 384),
