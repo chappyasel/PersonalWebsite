@@ -29,6 +29,7 @@ const COMPONENT_ASSETS: Array<{
   url: string;
 }> = [
   { tag: "<ShelfSucculent", kind: "models", url: "/models/succulent-pot.glb" },
+  { tag: "<ShakerProp", kind: "models", url: "/models/shaker.glb" },
   { tag: "<EggLamp", kind: "models", url: "/models/desk-lamp.glb" },
   { tag: "<VisionProProp", kind: "models", url: "/models/vision-pro.glb" },
   {

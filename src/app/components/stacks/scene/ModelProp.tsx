@@ -115,6 +115,7 @@ export const MODEL_URLS = [
   "/models/microphone.glb",
   "/models/soda-can.glb",
   "/models/protein-powder.glb",
+  "/models/shaker.glb",
   // The two loose balls beside the basketball on the Training shelves.
   "/models/baseball.glb",
   "/models/tennis-ball.glb",

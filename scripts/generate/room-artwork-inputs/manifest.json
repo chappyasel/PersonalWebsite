@@ -4254,7 +4254,7 @@
     },
     {
       "path": "public/models/cup-tea.glb",
-      "sha256": "13d3ad7e88d906bcc0eb66f8fca3ce434098b14b3f4d3e8af4eab72c919c09ce",
+      "sha256": "fa5f4db3fbde849474619b26e386f50ff2a6612d19ecdbbc8bb1212f0872cc97",
       "archivedSha256": "13d3ad7e88d906bcc0eb66f8fca3ce434098b14b3f4d3e8af4eab72c919c09ce"
     },
     {
@@ -4314,7 +4314,7 @@
     },
     {
       "path": "public/models/lamp-floor.glb",
-      "sha256": "ca13722525964f15044499ca0b90275b25eb7424c1784f6c651f1b1bfa6cd230",
+      "sha256": "954fe3570fd405e232ff1b8bc068b2d0cb54b686a75ddcb848ee4efe06aab624",
       "archivedSha256": "ca13722525964f15044499ca0b90275b25eb7424c1784f6c651f1b1bfa6cd230"
     },
     {
@@ -4329,12 +4329,12 @@
     },
     {
       "path": "public/models/microphone.glb",
-      "sha256": "c5b7a38bc77506c85f54ca34bb59bc1ee2e2402189dbcffebbf2e818cb559ee2",
+      "sha256": "ce5122c06a78fed87f47daf51dc2091b100567730550b473dfe4fb36bbe396a4",
       "archivedSha256": "c5b7a38bc77506c85f54ca34bb59bc1ee2e2402189dbcffebbf2e818cb559ee2"
     },
     {
       "path": "public/models/monstera.glb",
-      "sha256": "97c25d643e40ddf6605ecbea441c85aca79646494d1a89caca0242a6c2b74051",
+      "sha256": "051773eeb6b8a359dc2202eafba74efad16ed34b8c1f7d176897e08d4e7a81a7",
       "archivedSha256": "5757961c454eac9d1618ecd856801f22775091a1412094c42c754a2e9bf8b915"
     },
     {
@@ -4349,7 +4349,7 @@
     },
     {
       "path": "public/models/open-book.glb",
-      "sha256": "f7c4eceb4db283c15df42e005b331c63d2af730163312739ea1fd2fe46d61050",
+      "sha256": "b07676140b3ad794d30b63c3641f38c6ec416498d0e671fb23a1f5d4d8aff640",
       "archivedSha256": "f7c4eceb4db283c15df42e005b331c63d2af730163312739ea1fd2fe46d61050"
     },
     {
@@ -4378,8 +4378,13 @@
       "archivedSha256": "94ed0e3bfbac8553a29ee6a7773a25c456499fbd05c50bffaac3e52668481508"
     },
     {
+      "path": "public/models/shaker.glb",
+      "sha256": "08a9811f2c9e7177003c71c30678f3f7ba8218ebabc7fa5925e548a194f700de",
+      "archivedSha256": "08a9811f2c9e7177003c71c30678f3f7ba8218ebabc7fa5925e548a194f700de"
+    },
+    {
       "path": "public/models/soda-can.glb",
-      "sha256": "86a40768438c9cbc1b8afdcd58b15af5a767c3a6c1cde577b6ba9a9597b5c8a2",
+      "sha256": "2f979a1cd7c7e9cbe8d1606bb46c060fc58ab2eea4277acea2fa653126ff3756",
       "archivedSha256": "86a40768438c9cbc1b8afdcd58b15af5a767c3a6c1cde577b6ba9a9597b5c8a2"
     },
     {
@@ -4434,7 +4439,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/AuthoredProps.tsx",
-      "sha256": "c77bdaf008f89bd7b3b46d2e4a568cd2332133b68c129e3afc8ad92994767ccf",
+      "sha256": "338d3645b000724321838ed2b2d30a32b5153c47be62216f0d8d94fcefd5a571",
       "archivedSha256": "e22a4f1ad45e676e30939cf80ae9d55f11b155cd7fcda0b6b202792d88aa4a20"
     },
     {
@@ -4479,7 +4484,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/ModelProp.tsx",
-      "sha256": "ea55867a7f263ac004ff20c9d9177bb927f891177dbe9ff7912f90815b892b66",
+      "sha256": "85224abfa8360cccbe99b843ea83fde33f1ca727272093611d6f52fd3f0c7aeb",
       "archivedSha256": "2d9e1eab12a99e3652c522936ecde2a3492d531479d426d019d582eb76881ab1"
     },
     {
@@ -4844,7 +4849,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/objects.tsx",
-      "sha256": "95dab5e361fdeb76d38e9bb795e1765cab1bbe8591335bd1f30d85be58a821c5",
+      "sha256": "9aa9de9f0750d623cdcd827f484fb8b527683f8bbcaab00612430674afc096a2",
       "archivedSha256": "03d77434b40fa153548e452a1b5ddb22badbd198cef92591e48a7930a1991846"
     },
     {
@@ -5099,7 +5104,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitBlog.tsx",
-      "sha256": "83ed3effcee02359ba9d6f28390af10e515fd63c397f582f09c4e32d0fb9637d",
+      "sha256": "e677ed9bc588a4cc4eecb463da470b1bb67dfca30a14dc4c279f717176a606a2",
       "archivedSha256": "d73050d98a7c2420a2f3b21b75d7745e5762c4e9857e9e0ba939e1932c03858c"
     },
     {
@@ -5119,7 +5124,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitTalks.tsx",
-      "sha256": "10929cb99a1905344da044e16b09e847afde092ae680244a2c51708e37990c6d",
+      "sha256": "46f1543527ca0c224d61e84024532d02fea0a887a7d3bba1edcbf0b30693b37a",
       "archivedSha256": "567752b48fedd6d067c375e7577ae6be581713ee1c5a38ba5d18643834946a69"
     },
     {
@@ -5149,7 +5154,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/musingsShelfLighting.ts",
-      "sha256": "db0649367c460982b7573b7dbb132b5cb644b110e4779900f8d429e2a3fb8e6d",
+      "sha256": "8327f01af92bd0145f626b46c87f41630d4f6da0fb3b71dd642fdf28df0fda64",
       "archivedSha256": "db0649367c460982b7573b7dbb132b5cb644b110e4779900f8d429e2a3fb8e6d"
     },
     {
@@ -5223,7 +5228,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "0175716559847490032ba5f26ddf4c92641d6949fb182b925f21f8326d97e086",
+  "sourceFingerprint": "947a9908a0e7eea8aae4793437ab71df72612bab37a6570525473db1fca010d3",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6347,6 +6352,97 @@
           "path": "public/models/barbell.glb",
           "previousSha256": "fa399c6786040ea0082be7c21bf4a3a5e9a2749849eb2b55a10a490672f29f88",
           "sha256": "5a062d145231d2edbfe057ca6ed979ad31a1943a1f74dcd125746ce0d101ba33"
+        }
+      ]
+    },
+    {
+      "reason": "Props rebuilt inside the same footprints; the loading drawings are not redrawn",
+      "previousFingerprint": "0175716559847490032ba5f26ddf4c92641d6949fb182b925f21f8326d97e086",
+      "sourceFingerprint": "0a20e86eb5441471300dd60be6cb47c7401c83753f1248a87acdc042e7de4bc6",
+      "changes": [
+        {
+          "path": "public/models/cup-tea.glb",
+          "previousSha256": "13d3ad7e88d906bcc0eb66f8fca3ce434098b14b3f4d3e8af4eab72c919c09ce",
+          "sha256": "fa5f4db3fbde849474619b26e386f50ff2a6612d19ecdbbc8bb1212f0872cc97"
+        },
+        {
+          "path": "public/models/lamp-floor.glb",
+          "previousSha256": "ca13722525964f15044499ca0b90275b25eb7424c1784f6c651f1b1bfa6cd230",
+          "sha256": "954fe3570fd405e232ff1b8bc068b2d0cb54b686a75ddcb848ee4efe06aab624"
+        },
+        {
+          "path": "public/models/microphone.glb",
+          "previousSha256": "c5b7a38bc77506c85f54ca34bb59bc1ee2e2402189dbcffebbf2e818cb559ee2",
+          "sha256": "ce5122c06a78fed87f47daf51dc2091b100567730550b473dfe4fb36bbe396a4"
+        },
+        {
+          "path": "public/models/monstera.glb",
+          "previousSha256": "97c25d643e40ddf6605ecbea441c85aca79646494d1a89caca0242a6c2b74051",
+          "sha256": "051773eeb6b8a359dc2202eafba74efad16ed34b8c1f7d176897e08d4e7a81a7"
+        },
+        {
+          "path": "public/models/open-book.glb",
+          "previousSha256": "f7c4eceb4db283c15df42e005b331c63d2af730163312739ea1fd2fe46d61050",
+          "sha256": "b07676140b3ad794d30b63c3641f38c6ec416498d0e671fb23a1f5d4d8aff640"
+        },
+        {
+          "path": "public/models/soda-can.glb",
+          "previousSha256": "86a40768438c9cbc1b8afdcd58b15af5a767c3a6c1cde577b6ba9a9597b5c8a2",
+          "sha256": "2f979a1cd7c7e9cbe8d1606bb46c060fc58ab2eea4277acea2fa653126ff3756"
+        },
+        {
+          "path": "src/app/components/stacks/scene/AuthoredProps.tsx",
+          "previousSha256": "c77bdaf008f89bd7b3b46d2e4a568cd2332133b68c129e3afc8ad92994767ccf",
+          "sha256": "338d3645b000724321838ed2b2d30a32b5153c47be62216f0d8d94fcefd5a571"
+        },
+        {
+          "path": "src/app/components/stacks/scene/ModelProp.tsx",
+          "previousSha256": "ea55867a7f263ac004ff20c9d9177bb927f891177dbe9ff7912f90815b892b66",
+          "sha256": "85224abfa8360cccbe99b843ea83fde33f1ca727272093611d6f52fd3f0c7aeb"
+        },
+        {
+          "path": "src/app/components/stacks/scene/objects.tsx",
+          "previousSha256": "95dab5e361fdeb76d38e9bb795e1765cab1bbe8591335bd1f30d85be58a821c5",
+          "sha256": "9aa9de9f0750d623cdcd827f484fb8b527683f8bbcaab00612430674afc096a2"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitBlog.tsx",
+          "previousSha256": "83ed3effcee02359ba9d6f28390af10e515fd63c397f582f09c4e32d0fb9637d",
+          "sha256": "e677ed9bc588a4cc4eecb463da470b1bb67dfca30a14dc4c279f717176a606a2"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitTalks.tsx",
+          "previousSha256": "10929cb99a1905344da044e16b09e847afde092ae680244a2c51708e37990c6d",
+          "sha256": "6d344965e99f65b00c516e432956131c4d1c51d26e29f4cfae1e20b3f01b0de4"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/musingsShelfLighting.ts",
+          "previousSha256": "db0649367c460982b7573b7dbb132b5cb644b110e4779900f8d429e2a3fb8e6d",
+          "sha256": "8327f01af92bd0145f626b46c87f41630d4f6da0fb3b71dd642fdf28df0fda64"
+        }
+      ]
+    },
+    {
+      "reason": "Lamp glow layer radius only; the loading drawings are not redrawn",
+      "previousFingerprint": "0a20e86eb5441471300dd60be6cb47c7401c83753f1248a87acdc042e7de4bc6",
+      "sourceFingerprint": "71aa7f8a8a38ca01d35031c881475c9911355c4ebe44c91263108fa5da179cbe",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/units/UnitTalks.tsx",
+          "previousSha256": "6d344965e99f65b00c516e432956131c4d1c51d26e29f4cfae1e20b3f01b0de4",
+          "sha256": "46f1543527ca0c224d61e84024532d02fea0a887a7d3bba1edcbf0b30693b37a"
+        }
+      ]
+    },
+    {
+      "reason": "The Training shakers now load a model of their own, so track it; the loading drawings are not redrawn",
+      "previousFingerprint": "71aa7f8a8a38ca01d35031c881475c9911355c4ebe44c91263108fa5da179cbe",
+      "sourceFingerprint": "947a9908a0e7eea8aae4793437ab71df72612bab37a6570525473db1fca010d3",
+      "changes": [
+        {
+          "path": "public/models/shaker.glb",
+          "previousSha256": null,
+          "sha256": "08a9811f2c9e7177003c71c30678f3f7ba8218ebabc7fa5925e548a194f700de"
         }
       ]
     }

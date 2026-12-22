@@ -110,15 +110,6 @@ const MANIFEST = [
     author: "CreativeTrio",
     license: "CC0 1.0",
   },
-  {
-    name: "open-book",
-    id: "JEDMpG0UIR",
-    url: "https://static.poly.pizza/64810c3b-57be-44be-aaba-926b56a0cebc.glb",
-    noAo: true,
-    unit: "blog",
-    author: "Quaternius",
-    license: "CC0 1.0",
-  },
   // noAo below: thin members / dark tints where baked AO never reads —
   // their bytes matter more than their crevices. /public/models is a soft
   // ~420 KB ceiling (398 KB as of round 4) — it is lazy-loaded after first
@@ -134,15 +125,6 @@ const MANIFEST = [
     license: "CC0 1.0",
   },
   // ---- v4 round 2: CC0 atlas-shared drop-ins
-  {
-    name: "cup-tea",
-    id: "6QBscrL7D3",
-    url: "https://static.poly.pizza/10923bae-556b-4540-8b37-2edaaa78083d.glb",
-    strip: true,
-    unit: "blog",
-    author: "CreativeTrio",
-    license: "CC0 1.0",
-  },
   {
     name: "corkboard",
     id: "U8yQZ9l0HZ",
@@ -225,15 +207,6 @@ const MANIFEST = [
     strip: true,
     unit: "books+blog",
     author: "CreativeTrio",
-    license: "CC0 1.0",
-  },
-  {
-    name: "lamp-floor",
-    id: "8LiDIfXVLi",
-    url: "https://static.poly.pizza/98dd45a1-0682-4d44-83d1-32fa2a4fca5b.glb",
-    noAo: true,
-    unit: "floor",
-    author: "Kenney",
     license: "CC0 1.0",
   },
   // ---- 2026-08-22: the Musings sailboat (Quaternius "Sail Boat", BgSZXwmm7k,
@@ -409,20 +382,6 @@ const MANIFEST = [
     author: "Quaternius",
     license: "CC0 1.0",
   },
-  // The can is 312 tris, which is why it can afford to appear several times in
-  // different colours. Its materials are named for their stock hex, so the
-  // body tint is the `F44336` slot; the other two are the base ring and the
-  // pull tab and should stay neutral or the can stops reading as aluminium.
-  // NEW CC-BY AUTHOR: "jeremy" joins the credits line in the About placard.
-  {
-    name: "soda-can",
-    id: "cNjAaDY27fQ",
-    url: "https://static.poly.pizza/1be087d0-ab82-47b6-84c8-9f9ea9060fd9.glb",
-    noAo: true,
-    unit: "training+projects+blog",
-    author: "jeremy",
-    license: "CC-BY 3.0",
-  },
   // 104 tris, the cheapest prop in the room by a distance. Zsky is already a
   // credited CC-BY author, so it adds no new name.
   //   Plastic1Protein1 = tub, Lid1Protein1 = lid.
@@ -432,21 +391,6 @@ const MANIFEST = [
     url: "https://static.poly.pizza/4e9e8127-6819-4af1-afc2-be217d93859d.glb",
     unit: "training",
     author: "Zsky",
-    license: "CC-BY 3.0",
-  },
-  // The Talks mic. Unlike the three above it DOES carry its own texture, and
-  // it is the reason `texMax` exists — see the note at the resize step. The
-  // map is pure greyscale shading over one material (lambert2SG), so it
-  // survives a runtime tint rather than fighting it. 184 tris.
-  // Poly by Google is already a credited CC-BY author (kettlebell).
-  {
-    name: "microphone",
-    id: "bD-LseANe2b",
-    url: "https://static.poly.pizza/67e327c3-3925-4750-9b1a-95794c810c07.glb",
-    texMax: 128,
-    noAo: true,
-    unit: "talks",
-    author: "Poly by Google",
     license: "CC-BY 3.0",
   },
   // Owner pick 2026-08-22: Kenney's "Bag" — a standing gusseted bag, 46 tris,
@@ -490,7 +434,8 @@ const VENDORED_LICENSES = [
   // generate:blender-props` writes them, not this script.
   ...[
     ...["trophy", "dumbbell", "circuit-board", "barbell", "basketball"],
-    ...["baseball", "kettle", "arduino"],
+    ...["baseball", "kettle", "arduino", "shaker", "cup-tea"],
+    ...["microphone", "soda-can", "lamp-floor", "open-book"],
   ].map((name) => ({
     file: `${name}.glb`,
     title: name,
@@ -514,15 +459,26 @@ const VENDORED_LICENSES = [
     license: "CC0 1.0",
     source: `https://poly.pizza/m/${id}`,
   })),
-  // The room's Arduino is ours now, but the Projects loading drawing was
-  // captured from this one. Drop the credit when that drawing is recaptured.
-  {
-    file: "../images/stacks/boot/projects/*.svg",
-    title: "arduino (in the Projects loading drawing)",
-    author: "Mauricio Martínez González",
+  // These four are ours in the room now, but the loading drawings were captured
+  // from the CC-BY originals. Drop each credit when its drawing is recaptured.
+  ...[
+    [
+      "projects",
+      "Projects",
+      "arduino",
+      "Mauricio Martínez González",
+      "fWRtJe-ZHR6",
+    ],
+    ["systems", "Systems", "soda-can", "jeremy", "cNjAaDY27fQ"],
+    ["talks", "Talks", "microphone", "Poly by Google", "bD-LseANe2b"],
+    ["weightlifting", "Training", "baseball", "Poly by Google", "689iUPvWl4y"],
+  ].map(([folder, shelf, name, author, id]) => ({
+    file: `../images/stacks/boot/${folder}/*.svg`,
+    title: `${name} (in the ${shelf} loading drawing)`,
+    author,
     license: "CC-BY 3.0",
-    source: "https://poly.pizza/m/fWRtJe-ZHR6",
-  },
+    source: `https://poly.pizza/m/${id}`,
+  })),
   {
     file: "vision-pro.glb",
     title: "Apple Vision Pro",
@@ -1171,17 +1127,12 @@ async function buildModels({ bakeAo = false, only = null } = {}) {
       `${spec.name.padEnd(18)} ${(size / 1024).toFixed(1).padStart(6)} KB  (${spec.id}, raw ${(raw.length / 1024).toFixed(1)} KB)`,
     );
   }
-  for (const f of [
-    "atlas-dark.png",
-    "atlas-light.png",
-  ]) {
+  for (const f of ["atlas-dark.png", "atlas-light.png"]) {
     const p = path.join(OUT, f);
     if (fs.existsSync(p)) total += fs.statSync(p).size;
   }
   writeLicenses();
-  console.log(
-    `total (incl. themed atlases): ${(total / 1024).toFixed(1)} KB`,
-  );
+  console.log(`total (incl. themed atlases): ${(total / 1024).toFixed(1)} KB`);
 }
 
 // ---- themed atlas generation (nearest-match remap of the shared palette

@@ -456,6 +456,7 @@ export default function UnitBlog({ palette, dark, index }: UnitProps) {
               <ModelProp
                 url="/models/cup-tea.glb"
                 dark={dark}
+                variant="authored"
                 rotation={[...MUSINGS_TEA_POSE.rotation]}
                 scale={MUSINGS_TEA_POSE.scale}
               />

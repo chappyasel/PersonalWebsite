@@ -1403,7 +1403,7 @@ export function SodaCan({
       </React.Suspense>
       {label && (
         <mesh castShadow position={[0, 0.115, 0]} rotation={[0, Math.PI, 0]}>
-          <cylinderGeometry args={[0.0715, 0.0715, 0.172, 24, 1, true]} />
+          <cylinderGeometry args={[0.0704, 0.0704, 0.172, 56, 1, true]} />
           <meshStandardMaterial
             map={label}
             roughness={0.58}

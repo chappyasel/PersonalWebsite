@@ -18,7 +18,8 @@ tells them apart by count and exact bounds.
 Blender is Z up with the front at -Y; the glTF exporter turns that into the
 room's Y up with the front at +Z. So a room size (w, h, d) is (x, z, y) here.
 
-Materials are procedural Principled shaders. Each prop's shaders are baked into
+Props in PLAIN skip the baking below: the room tints them by material name.
+Everything else has procedural Principled shaders. Each prop's shaders are baked into
 one base colour, one normal and one occlusion/roughness/metalness texture, and
 the shipped GLB carries a single material that reads them.
 """
@@ -40,6 +41,7 @@ def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
+    scene.world = bpy.data.worlds.new("World")
     prefs = bpy.context.preferences.addons["cycles"].preferences
     try:
         prefs.compute_device_type = "METAL"
@@ -1671,12 +1673,13 @@ def wave(shader, term):
 
 
 def leaf_material(
-    name, color, deep, pale, edge=None, veins=9, slant=0.5, vein=0.5, tip=None, rough=0.5, relief=0.004, rib=1.5
+    name, color, deep, pale, edge=None, veins=9, slant=0.5, vein=0.5, tip=None, rough=0.5, relief=0.004, rib=1.5, blotch=1.0
 ):
     s = Shader(name, color, rough)
     along, across, seed = (attribute(s, key) for key in ("along", "across", "seed"))
     s.mix_color((seed * 0.55).socket, deep)
-    s.mix_color(s.ramp(s.noise(5), 0.45, 0.8), pale)
+    if blotch:
+        s.mix_color(s.math("MULTIPLY", s.ramp(s.noise(5), 0.45, 0.8), blotch), pale)
     # Older growth is darker at the root.
     s.mix_color(s.math("MULTIPLY", s.ramp((1 - along).socket, 0.55, 1.0), 0.6), deep)
     if edge:
@@ -1695,11 +1698,12 @@ def leaf_material(
     return s.finish()
 
 
-def clay_material(name, color, deep, bloom, scale=1.0):
-    """Terracotta: fired unevenly, with a little salt drying out of it."""
+def clay_material(name, color, deep, bloom, scale=1.0, age=1.0):
+    """Terracotta: fired unevenly, with a little salt drying out of it. `age`
+    is how much of both, from 0 for a new pot."""
     s = Shader(name, color, 0.86)
-    s.mix_color(s.ramp(s.noise(3 / scale), 0.42, 0.72), deep)
-    s.mix_color(s.math("MULTIPLY", s.ramp(s.noise(9 / scale, 6), 0.56, 0.74), 0.45), bloom)
+    s.mix_color(s.math("MULTIPLY", s.ramp(s.noise(3 / scale), 0.42, 0.72), age), deep)
+    s.mix_color(s.math("MULTIPLY", s.ramp(s.noise(9 / scale, 6), 0.56, 0.74), 0.45 * age), bloom)
     s.mix_color(s.math("MULTIPLY", s.cavity(0.06 * scale), 0.7), deep)
     s.bump(s.noise(60 / scale), 0.002 * scale)
     # Thrown on a wheel: faint rings up the wall.
@@ -1807,12 +1811,17 @@ def pothos():
 
 
 def monstera():
+    """Plainer than the small plants: it is the biggest thing in the About view,
+    and full veins and mottling made it look pasted in from another room
+    (Owner, 2026-12-22)."""
     leaf = leaf_material(
-        "Leaf", "#3f7d3a", "#1f4d2a", "#86ad58", veins=6, slant=0.6, vein=0.55, rough=0.34, relief=0.008
+        "Leaf",
+        *("#417f3c", "#2c6433", "#5f9a4a"),
+        **dict(veins=6, slant=0.6, vein=0.3, rib=2.2, rough=0.56, relief=0.004, blotch=0.0),
     )
     grow(
         "monstera",
-        clay_material("Clay", "#b77a52", "#8f5636", "#d8b392"),
+        clay_material("Clay", "#b77a52", "#9a6241", "#d8b392", age=0.25),
         stem_material("#5e8240", "#41622f"),
         lambda piece: leaf,
         is_stem=lambda p: abs(p.low.z - 0.4812) < 0.003,
@@ -1902,6 +1911,457 @@ def cactus():
     )
 
 
+# ------------------------------------------------------- cup, mic, plain props
+
+
+def cup_tea():
+    """0.113 x 0.113 x 0.0505: a cream teacup on its saucer, handle at +x."""
+    glaze = Shader("Glaze", "#efe6d3", 0.3)
+    glaze.mix_color(glaze.math("MULTIPLY", glaze.ramp(glaze.noise(26, 3), 0.45, 0.8), 0.5), "#e3d6bd")
+    glaze.mix_color(glaze.math("MULTIPLY", glaze.cavity(0.006), 0.55), "#a08a6b")
+    glaze = glaze.finish()
+    band = Shader("Band", "#5e73a8", 0.32).finish()
+    tea = Shader("Tea", "#a5602a", 0.12)
+    radius = tea.position()
+    edge = (radius[0] * radius[0] + radius[1] * radius[1]).sqrt()
+    tea.mix_color(tea.ramp(edge.socket, 0.024, 0.0345), "#c98a45")
+    tea = tea.finish()
+
+    lathe(
+        "saucer",
+        [
+            *((0.0, 0.0022), (0.0190, 0.0022), (0.0198, 0.0), (0.0222, 0.0), (0.0234, 0.0026)),
+            *((0.0360, 0.0038), (0.0480, 0.0058), (0.0545, 0.0080), (0.0563, 0.0091)),
+            *((0.0565, 0.0099), (0.0557, 0.0105), (0.0540, 0.0101)),
+        ],
+        glaze,
+        64,
+    )
+    lathe("saucer-band", [(0.0540, 0.0101), (0.0516, 0.0092)], band, 64)
+    lathe(
+        "saucer-well",
+        [
+            *((0.0516, 0.0092), (0.0440, 0.0073), (0.0330, 0.0060), (0.0262, 0.0060)),
+            *((0.0250, 0.0066), (0.0238, 0.0060), (0.0, 0.0058)),
+        ],
+        glaze,
+        64,
+    )
+    lathe(
+        "cup",
+        [
+            *((0.0, 0.0085), (0.0160, 0.0085), (0.0168, 0.0060), (0.0190, 0.0060)),
+            *((0.0198, 0.0072), (0.0196, 0.0092), (0.0222, 0.0112), (0.0272, 0.0150)),
+            *((0.0312, 0.0200), (0.0337, 0.0265), (0.0350, 0.0340), (0.0359, 0.0420)),
+            (0.0363, 0.0456),
+        ],
+        glaze,
+        64,
+    )
+    lathe("cup-band", [(0.0363, 0.0456), (0.0366, 0.0480)], band, 64)
+    lathe(
+        "cup-lip",
+        [
+            *((0.0366, 0.0480), (0.0370, 0.0498), (0.0366, 0.0505), (0.0358, 0.0501)),
+            *((0.0353, 0.0480), (0.0348, 0.0440), (0.0342, 0.0390)),
+        ],
+        glaze,
+        64,
+    )
+    lathe("tea", [(0.0349, 0.0449), (0.0342, 0.0443), (0.0, 0.0443)], tea, 48)
+    loop = catmull(
+        [
+            *((0.0335, 0, 0.0420), (0.0385, 0, 0.0462), (0.0440, 0, 0.0476)),
+            *((0.0482, 0, 0.0445), (0.0490, 0, 0.0385), (0.0466, 0, 0.0322)),
+            *((0.0412, 0, 0.0268), (0.0325, 0, 0.0238)),
+        ],
+        5,
+    )
+    last = len(loop) - 1
+    radii = [0.0026 + 0.0012 * (2 * i / last - 1) ** 4 for i in range(last + 1)]
+    sweep("handle", loop, radii, glaze, sides=12, flatten=1.45)
+
+
+def microphone():
+    """3.5422 across the grille, 11.1418 long: a stage vocal mic standing on
+    its tail. The room lays it down with -x up and -y toward the visitor."""
+    body = Shader("Body", "#3a3a3d", 0.5, 0.12)
+    body.bump(body.noise(16, 3), 0.006)
+    body.mix_color(body.edge_wear(0.05), "#6a6865")
+    body = body.finish()
+    dark = Shader("Dark", "#1d1d1f", 0.62).finish()
+    steel = Shader("Steel", "#c3c6c9", 0.3, ROOM_METAL)
+    steel.mix_color(steel.ramp(steel.cavity(0.12), 0.35, 0.9), "#4a4744")
+    steel = steel.finish()
+    mesh = Shader("Mesh", "#b9bcbf", 0.34, ROOM_METAL)
+    x, y, z = mesh.position((0, 0, 9.4))
+    turn = Term(mesh, mesh.math("ARCTAN2", y.socket, x.socket)) * (18 / math.tau)
+    rise = z * 1.55
+    # Two sets of wires crossing on the diagonal, with dark gaps between.
+    wires = mesh.math("MAXIMUM", wave(mesh, turn + rise).socket, wave(mesh, turn - rise).socket)
+    gap = mesh.math("SUBTRACT", 1.0, mesh.ramp(wires, 0.5, 0.78))
+    mesh.mix_color(gap, "#26262a")
+    mesh.mix_value("roughness", gap, 0.85)
+    mesh.mix_value("metallic", gap, 0.0)
+    mesh.bump(mesh.ramp(wires, 0.4, 1.0), 0.06)
+    mesh = mesh.finish()
+
+    lathe(
+        "tail",
+        [
+            *((0.0, 0.10), (0.52, 0.10), (0.55, 0.0), (0.70, 0.0), (0.735, 0.04)),
+            (0.739, 0.22),
+        ],
+        steel,
+        48,
+    )
+    lathe("tail-gap", [(0.739, 0.22), (0.700, 0.24), (0.700, 0.32), (0.750, 0.34)], dark, 48)
+    lathe(
+        "body",
+        [
+            *((0.750, 0.34), (0.768, 0.40), (0.84, 1.5), (0.93, 3.0), (1.02, 4.6), (1.10, 6.2)),
+            *((1.155, 7.5), (1.20, 7.80), (1.30, 7.98), (1.385, 8.06), (1.40, 8.12)),
+        ],
+        body,
+        48,
+    )
+    lathe("neck-gap", [(1.40, 8.12), (1.33, 8.15), (1.33, 8.22), (1.40, 8.25)], dark, 48)
+    lathe("basket", [(1.40, 8.25), (1.47, 8.42), (1.58, 8.76), (1.68, 9.10), (1.715, 9.24)], mesh, 48)
+    lathe(
+        "band",
+        [
+            *((1.715, 9.24), (1.752, 9.25), (1.7711, 9.28), (1.7711, 9.48)),
+            *((1.752, 9.52), (1.715, 9.53)),
+        ],
+        steel,
+        48,
+    )
+    dome = [
+        (1.70 * math.cos(math.pi / 2 * i / 12) ** 0.92, 9.53 + 1.6118 * math.sin(math.pi / 2 * i / 12))
+        for i in range(12)
+    ]
+    lathe("dome", [*dome, (0.0, 11.1418)], mesh, 48)
+
+    # The switch, on the side the room turns up and toward the visitor.
+    angle = math.radians(212)
+    plate = box("plate", (0.10, 0.62, 1.5), (0, 0, 0), dark, 0.03)
+    slide = box("slide", (0.16, 0.34, 0.50), (0, 0, 0), steel, 0.05)
+    for part, reach, height in ((plate, 1.035, 5.6), (slide, 1.13, 5.85)):
+        part.rotation_euler = (0, math.radians(2.9), angle)
+        part.location = (reach * math.cos(angle), reach * math.sin(angle), height)
+
+
+def plain(name, color, alpha=1.0):
+    """A flat colour for a prop the room tints by material name. Nothing is
+    baked for these, so the shape has to carry them."""
+    material = bpy.data.materials.new(name)
+    material.use_nodes = True
+    bsdf = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = (*srgb(color), 1)
+    bsdf.inputs["Roughness"].default_value = 0.7
+    bsdf.inputs["Alpha"].default_value = alpha
+    # A clear part drawn on both sides would stack up twice the layers.
+    material.use_backface_culling = alpha < 1
+    return material
+
+
+def wire(name, points, radius, material, sides=6):
+    """A round tube that holds its section through any bend, which sweep can't
+    once the path runs along y."""
+    curve = bpy.data.curves.new(name, "CURVE")
+    curve.dimensions = "3D"
+    curve.bevel_depth = radius
+    curve.bevel_resolution = max(0, sides // 2 - 2)
+    curve.use_fill_caps = True
+    spline = curve.splines.new("POLY")
+    spline.points.add(len(points) - 1)
+    for target, point in zip(spline.points, points):
+        target.co = (*point, 1)
+    obj = bpy.data.objects.new(name, curve)
+    bpy.context.collection.objects.link(obj)
+    bpy.context.view_layer.update()
+    mesh = bpy.data.meshes.new_from_object(obj)
+    bpy.data.objects.remove(obj)
+    mesh.materials.clear()
+    mesh.materials.append(material)
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    return link(name, mesh)
+
+
+def soda_can():
+    """6.1142 across, 10.0583 tall. The room wraps a printed label just proud
+    of the straight wall, from z 1.27 to 8.79."""
+    rim = plain("78909C", "#78909c")
+    paint = plain("F44336", "#f44336")
+    tab = plain("FFFFFF", "#cdd3d7")
+    wall = 3.0571
+    lathe(
+        "base",
+        [
+            *((0.0, 0.62), (1.2, 0.48), (1.95, 0.16), (2.08, 0.02), (2.18, 0.0), (2.30, 0.03)),
+            *((2.42, 0.16), (2.66, 0.42), (2.88, 0.62), (2.98, 0.78)),
+        ],
+        rim,
+        56,
+    )
+    lathe(
+        "wall",
+        [
+            *((2.98, 0.78), (3.035, 0.95), (wall, 1.15), (wall, 8.72), (3.03, 8.90), (2.94, 9.10)),
+            *((2.78, 9.34), (2.62, 9.55), (2.54, 9.68)),
+        ],
+        paint,
+        56,
+    )
+    lathe(
+        "lid",
+        [
+            *((2.54, 9.68), (2.52, 9.76), (2.58, 9.84), (2.66, 9.90), (2.68, 9.97), (2.64, 10.03)),
+            *((2.57, 10.05), (2.50, 10.03), (2.44, 9.95), (2.34, 9.60), (2.26, 9.54), (2.16, 9.58)),
+            *((2.12, 9.72), (2.04, 9.78), (0.0, 9.80)),
+        ],
+        rim,
+        56,
+    )
+    mouth = [
+        (0.86 * math.cos(math.tau * i / 28), -1.02 + 0.66 * math.sin(math.tau * i / 28), 9.80)
+        for i in range(29)
+    ]
+    wire("mouth", mouth, 0.05, rim, 6)
+    # A flat ring to pull, a solid nose over the mouth, and the rivet.
+    ring = lathe("ring", [(0.34, 0.0), (0.38, 0.12), (0.56, 0.12), (0.62, 0.0), (0.34, 0.0)], tab, 28)
+    ring.scale, ring.location = (0.95, 1.12, 1), (0, 0.62, 9.90)
+    nose = lathe("nose", [(0.0, 0.0), (0.54, 0.0), (0.56, 0.06), (0.50, 0.13), (0.0, 0.13)], tab, 28)
+    nose.scale, nose.location = (1.0, 0.92, 1), (0, -0.20, 9.895)
+    lathe("rivet", [(0.24, 9.80), (0.24, 10.02), (0.19, 10.0583), (0.0, 10.0583)], tab, 20)
+
+
+def lamp_floor():
+    """0.1756 across the shade, 0.86 tall. UnitTalks lights the shade from its
+    own numbers: z 0.6815 to 0.86, radius 0.0878 at the mouth, 0.0623 on top."""
+    metal = plain("metal", "#8d9aa0")
+    lamp = plain("lamp", "#d8c27a")
+    lathe(
+        "base",
+        [
+            *((0.0, 0.0), (0.0740, 0.0), (0.0760, 0.0015), (0.0762, 0.0070), (0.0745, 0.0100)),
+            *((0.0690, 0.0118), (0.0400, 0.0150), (0.0200, 0.0175), (0.0125, 0.0215)),
+            *((0.0098, 0.0290), (0.0086, 0.0400), (0.0072, 0.0500)),
+        ],
+        metal,
+        56,
+    )
+    lathe(
+        "pole",
+        [
+            *((0.0072, 0.0500), (0.0072, 0.3820), (0.0096, 0.3845), (0.0096, 0.3965)),
+            *((0.0072, 0.3990), (0.0072, 0.7200), (0.0110, 0.7230), (0.0125, 0.7280)),
+            *((0.0125, 0.7560), (0.0105, 0.7607), (0.0, 0.7607)),
+        ],
+        metal,
+        24,
+    )
+    slope = (0.0878 - 0.0623) / (0.86 - 0.6815)
+
+    def wall(z, inset=0.0):
+        return (0.0878 - (z - 0.6815) * slope - inset, z)
+
+    lathe(
+        "shade",
+        [
+            *(wall(0.6815, 0.0014), wall(0.6821), wall(0.6880), wall(0.6888, 0.0008)),
+            *(wall(0.7300, 0.0008), wall(0.7900, 0.0008), wall(0.8528, 0.0008)),
+            *(wall(0.8536), wall(0.8594), wall(0.86, 0.0014)),
+            *(wall(0.8590, 0.0028), wall(0.7700, 0.0028), wall(0.6825, 0.0028), wall(0.6815, 0.0014)),
+        ],
+        lamp,
+        64,
+    )
+    # The spider that carries the shade.
+    wire("stalk", [(0, 0, 0.7600), (0, 0, 0.8480)], 0.0022, metal)
+    for i in range(3):
+        turn = math.tau * i / 3 + 0.5
+        reach = wall(0.8470, 0.0024)[0]
+        wire(
+            f"arm{i}",
+            [(0, 0, 0.8470), (reach * math.cos(turn), reach * math.sin(turn), 0.8470)],
+            0.0014,
+            metal,
+        )
+
+
+def open_book():
+    """0.873 x 0.7402 x 0.1263, spine along y. A butterfly rests on the left
+    page's crest, so each page keeps the height it had there."""
+    paper = plain("Beige", "#e8dcc0")
+    cloth = plain("DarkRed", "#7a2c26")
+    half = 0.4365
+    for side in (-1, 1):
+        box(f"board{side}", (half - 0.022, 0.7402, 0.015), (side * (half + 0.022) / 2, 0, 0.0095), cloth, 0.004)
+    box("spine", (0.052, 0.7402, 0.012), (0, 0, 0.006), cloth, 0.004)
+    left = [(0.0, 0.074), (0.02, 0.085), (0.06, 0.099), (0.10, 0.111), (0.16, 0.1195), (0.22, 0.1226)]
+    left += [(0.28, 0.1222), (0.33, 0.1185), (0.375, 0.1110)]
+    right = [(0.0, 0.074), (0.02, 0.086), (0.06, 0.100), (0.10, 0.112), (0.16, 0.1195), (0.22, 0.1220)]
+    right += [(0.27, 0.1185), (0.33, 0.1090), (0.375, 0.0980)]
+    draw = random.Random("open-book")
+    for side, crest in ((-1, left), (1, right)):
+        top = [(p.x, p.y) for p in catmull([(x, z, 0) for x, z in crest], 3)]
+        layers = 9
+        for layer in range(layers):
+            # Gatherings of pages, each a little out of line with the next, and
+            # stepping in toward the top the way an open block fans.
+            low, high = layer / layers, (layer + 1) / layers
+            step = 0.012 * (1 - high) + draw.uniform(-0.0022, 0.0022)
+            depth = 0.3440 + draw.uniform(-0.0022, 0.0022)
+            bm = bmesh.new()
+            rows = []
+            for y in (-depth, depth):
+                for share in (low, high):
+                    rows.append(
+                        [
+                            bm.verts.new(
+                                (side * x * (1 + step / 0.375), y, 0.017 + (z - 0.017) * share)
+                            )
+                            for x, z in top
+                        ]
+                    )
+            a, b, c, d = rows
+            for i in range(len(top) - 1):
+                bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+                bm.faces.new((c[i], c[i + 1], d[i + 1], d[i]))
+                bm.faces.new((b[i], b[i + 1], d[i + 1], d[i]))
+            bm.faces.new((a[-1], b[-1], d[-1], c[-1]))
+            from_bmesh(f"pages{side}-{layer}", bm, paper)
+    # One leaf still lifting off the left page.
+    curl = catmull(
+        [(-0.004, 0, 0.0780), (-0.10, 0, 0.1140), (-0.20, 0, 0.1250), (-0.29, 0, 0.1258), (-0.352, 0, 0.1210)],
+        4,
+    )
+    bm = bmesh.new()
+    rows = [
+        [bm.verts.new((p.x, y, p.z + lift)) for p in curl]
+        for lift, y in ((0, -0.341), (0, 0.341), (-0.0012, -0.341), (-0.0012, 0.341))
+    ]
+    for front, back in ((rows[0], rows[1]), (rows[2], rows[3]), (rows[0], rows[2]), (rows[1], rows[3])):
+        for i in range(len(curl) - 1):
+            bm.faces.new((front[i], front[i + 1], back[i + 1], back[i]))
+    bm.faces.new((rows[0][-1], rows[1][-1], rows[3][-1], rows[2][-1]))
+    from_bmesh("leaf", bm, paper)
+
+
+def shaker():
+    """A clear shaker bottle with its cap flipped open, cup axis on the origin
+    and 0.42 tall. The room tints the cup and lid for each of the three."""
+    cup = plain("Cup", "#b7c0bf", 0.34)
+    lid = plain("Lid", "#343a3c")
+    deep = plain("LidDeep", "#2c3234")
+    steel = plain("Whisk", "#b9c2c3")
+    ink = plain("Ticks", "#66706f")
+
+    lathe(
+        "cup",
+        [
+            *((0.0, 0.0050), (0.0440, 0.0045), (0.0475, 0.0), (0.0515, 0.0), (0.0545, 0.0025)),
+            *((0.0556, 0.0080), (0.0570, 0.0500), (0.0600, 0.1300), (0.0632, 0.2150)),
+            *((0.0645, 0.2480), (0.0672, 0.2510), (0.0672, 0.2550), (0.0650, 0.2580)),
+            *((0.0655, 0.2800), (0.0625, 0.2800), (0.0605, 0.2150), (0.0572, 0.1300)),
+            *((0.0540, 0.0500), (0.0522, 0.0180), (0.0480, 0.0120), (0.0, 0.0110)),
+        ],
+        cup,
+        48,
+    )
+    # The screw collar, ribbed for grip.
+    collar = lathe(
+        "collar",
+        [
+            *((0.0665, 0.2640), (0.0715, 0.2632), (0.0735, 0.2655), (0.0740, 0.2700)),
+            *((0.0762, 0.3040), (0.0764, 0.3095), (0.0745, 0.3140), (0.0700, 0.3165)),
+            *((0.0650, 0.3180), (0.0640, 0.3210), (0.0618, 0.3245), (0.0560, 0.3265), (0.0, 0.3285)),
+        ],
+        lid,
+        96,
+    )
+    for vertex in collar.data.vertices:
+        if 0.2690 < vertex.co.z < 0.3050:
+            turn = math.atan2(vertex.co.y, vertex.co.x)
+            swell = 1 - 0.016 * (0.5 + 0.5 * math.cos(turn * 32))
+            vertex.co.x *= swell
+            vertex.co.y *= swell
+    spout = lathe(
+        "spout",
+        [
+            *((0.0320, 0.3240), (0.0300, 0.3290), (0.0285, 0.3400), (0.0262, 0.3620)),
+            *((0.0270, 0.3650), (0.0285, 0.3680), (0.0285, 0.3730), (0.0268, 0.3755)),
+            *((0.0225, 0.3755), (0.0210, 0.3725), (0.0200, 0.3560), (0.0, 0.3550)),
+        ],
+        deep,
+        40,
+    )
+    spout.location.x = 0.025
+    # The carry loop: a flat strap arching over the deck.
+    arch = [
+        (0.0560 * math.cos(math.pi * i / 24), 0, 0.3250 + 0.0660 * math.sin(math.pi * i / 24) ** 0.85)
+        for i in range(25)
+    ]
+    sweep("loop", arch, [0.0056 + 0.0018 * abs(1 - i / 12) for i in range(25)], lid, 12, 1.5)
+    for x in (-0.056, 0.056):
+        lathe(
+            f"boss{x}",
+            [(0.0130, 0.3215), (0.0128, 0.3290), (0.0110, 0.3345), (0.0070, 0.3370), (0.0, 0.3375)],
+            lid,
+            24,
+        ).location.x = x
+    # The flip cap, hinged at the left shoulder and thrown back.
+    lean = Vector((-math.sin(0.5), 0, math.cos(0.5)))
+    root = Vector((-0.050, 0, 0.330))
+    sweep(
+        "flip",
+        [root + lean * d for d in (-0.004, 0.004, 0.014, 0.034, 0.056, 0.074, 0.083, 0.087)],
+        [0.0066, 0.0082, 0.0072, 0.0060, 0.0062, 0.0078, 0.0070, 0.0040],
+        deep,
+        16,
+        1.75,
+    )
+    plug = lathe(
+        "plug",
+        [(0.0125, -0.002), (0.0128, 0.004), (0.0105, 0.0065), (0.0090, 0.0120), (0.0070, 0.0135), (0.0, 0.0138)],
+        deep,
+        28,
+    )
+    # Its stopper faces the spout it swings down onto.
+    plug.rotation_euler = Vector((math.cos(0.5), 0, math.sin(0.5))).to_track_quat("Z", "Y").to_euler()
+    plug.location = root + lean * 0.072
+    hinge = lathe("hinge", [(0.0, -0.017), (0.0066, -0.017), (0.0074, -0.016), (0.0074, 0.016), (0.0066, 0.017), (0.0, 0.017)], lid, 20)
+    hinge.rotation_euler.x = math.pi / 2
+    hinge.location = root
+
+    # The whisk ball, resting on the bottom of the cup.
+    coil = []
+    for i in range(121):
+        t = i / 120
+        around = 0.0385 * math.sin(math.pi * (0.06 + 0.88 * t))
+        angle = t * math.tau * 7
+        coil.append(
+            (math.cos(angle) * around, math.sin(angle) * around, 0.0525 - 0.0385 * math.cos(math.pi * (0.06 + 0.88 * t)))
+        )
+    wire("whisk", coil, 0.0019, steel, 6)
+    # Moulded measures, curving with the wall on the visitor's right.
+    for index, z in enumerate((0.085, 0.130, 0.175, 0.220)):
+        reach = 0.0556 + (z - 0.008) * (0.0632 - 0.0556) / 0.207 + 0.0004
+        span = 0.44 if index % 2 == 0 else 0.28
+        wire(
+            f"tick{index}",
+            [
+                (reach * math.cos(a), reach * math.sin(a), z)
+                for a in (math.radians(-38) - span * k / 6 for k in range(7))
+            ],
+            0.0012,
+            ink,
+            4,
+        )
+
+
 # build, box (x, y, z), island margin, texture share by material, texture size
 PROPS = {
     "trophy": (trophy, (0.1652, 0.1186, 0.2923), 0.02, {"Plate": 1.8, "Engraving": 1.8}, 512),
@@ -1920,6 +2380,18 @@ PROPS = {
     "sansevieria": (sansevieria, None, 0.02, {"Clay": 0.7, "Soil": 0.4}, 384),
     "succulent-pot": (succulents, None, 0.02, {"Glaze": 0.6, "Soil": 0.6}, 384),
     "cactus": (cactus, None, 0.02, {"Glaze": 0.6, "Soil": 0.6}, 256),
+    "cup-tea": (cup_tea, (0.1130, 0.1130, 0.0505), 0.02, {}, 384),
+    "microphone": (microphone, (3.5422, 3.5422, 11.1418), 0.02, {"Mesh": 2.6}, 512),
+}
+
+# Not baked: the room colours these by material name (ModelProp's `tinted`), so
+# they ship flat materials and no textures. build, box
+PLAIN = {
+    "soda-can": (soda_can, (6.1142, 6.1142, 10.0583)),
+    "lamp-floor": (lamp_floor, (0.1756, 0.1756, 0.86)),
+    "open-book": (open_book, (0.873, 0.7402, 0.1263)),
+    # No box: its cup stands on the origin and the flip cap leans out to one side.
+    "shaker": (shaker, None),
 }
 
 # Exported as separate meshes, cut where x crosses each value. The insects'
@@ -2058,8 +2530,6 @@ def bake(obj, name, size, samples, out):
     metal = image(f"{name}-metal", size)
     occlusion = image(f"{name}-ao", size)
     bpy.context.scene.render.bake.use_selected_to_active = False
-    if bpy.context.scene.world is None:
-        bpy.context.scene.world = bpy.data.worlds.new("World")
     bpy.context.scene.world.light_settings.distance = max(obj.dimensions) * 0.25
     bake_pass(obj, color, "EMIT", samples, "color")
     bake_pass(obj, rough, "EMIT", samples, "roughness")
@@ -2175,30 +2645,51 @@ def preview(obj, path):
     scene.view_layers[0].material_override = None
 
 
-def main():
-    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--only", choices=sorted(PROPS), required=True)
-    parser.add_argument("--out", required=True)
-    parser.add_argument("--samples", type=int, default=32)
-    parser.add_argument("--no-preview", action="store_true")
-    args = parser.parse_args(argv)
-    os.makedirs(args.out, exist_ok=True)
-    build, size, margin, detail, pixels = PROPS[args.only]
-    reset()
+def ship_baked(name, samples, out):
+    build, size, margin, detail, pixels = PROPS[name]
     build()
-    obj = join_all(args.only)
+    obj = join_all(name)
     if size:
         fit(obj, size)
     unwrap(obj, margin, detail)
-    maps = bake(obj, args.only, pixels, args.samples, args.out)
-    material = baked_material(args.only, *maps)
+    maps = bake(obj, name, pixels, samples, out)
+    material = baked_material(name, *maps)
     obj.data.materials.clear()
     obj.data.materials.append(material)
     for polygon in obj.data.polygons:
         polygon.material_index = 0
     obj.data.calc_loop_triangles()
-    print(f"[props] {args.only}: {len(obj.data.loop_triangles)} triangles")
+    print(f"[props] {name}: {len(obj.data.loop_triangles)} triangles")
+    return obj
+
+
+def ship_plain(name):
+    build, size = PLAIN[name]
+    build()
+    obj = join_all(name)
+    if size:
+        fit(obj, size)
+    # Round where it is round, crisp where two faces really meet.
+    obj.data.set_sharp_from_angle(angle=math.radians(38))
+    obj.data.calc_loop_triangles()
+    print(f"[props] {name}: {len(obj.data.loop_triangles)} triangles")
+    return obj
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--only", choices=sorted({**PROPS, **PLAIN}), required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--samples", type=int, default=32)
+    parser.add_argument("--no-preview", action="store_true")
+    args = parser.parse_args(argv)
+    os.makedirs(args.out, exist_ok=True)
+    reset()
+    if args.only in PLAIN:
+        obj = ship_plain(args.only)
+    else:
+        obj = ship_baked(args.only, args.samples, args.out)
     parts = cut(obj, CUTS[args.only]) if args.only in CUTS else [obj]
     bpy.ops.object.select_all(action="DESELECT")
     for part in parts:

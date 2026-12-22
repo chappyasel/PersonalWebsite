@@ -20,7 +20,8 @@ const ALL = [
   ...["trophy", "dumbbell", "circuit-board", "barbell", "basketball"],
   ...["baseball", "kettle", "arduino"],
   ...["potted-plant", "pothos", "monstera", "yucca-plant", "sansevieria"],
-  ...["succulent-pot", "cactus"],
+  ...["succulent-pot", "cactus", "cup-tea", "microphone"],
+  ...["soda-can", "lamp-floor", "open-book", "shaker"],
 ];
 const names = [...new Set(process.argv.slice(2))];
 const unknown = names.filter((name) => !ALL.includes(name));
