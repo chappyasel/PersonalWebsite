@@ -1,7 +1,7 @@
 "use client";
 
 // GLB prop loader for the curated CC0 set (see scripts/stacks-models.mjs).
-// Three variants:
+// Four variants:
 // - "atlas": CreativeTrio props ship stripped of their shared 128×128
 //   palette atlas; ONE themed MeshStandardMaterial per theme (map =
 //   /models/atlas-{theme}.png) is shared across every atlas prop, so the
@@ -13,7 +13,10 @@
 //   their own materials; `tints` remaps colors by material name. Props with
 //   a private texture (basketball) use "tinted" with `tintAll` to mute the
 //   stock hue toward the palette.
-// Every material is forced to metalness 0 / roughness ~0.7 — CreativeTrio
+// - "authored": the props built in Blender (scripts/blender/props.py) carry
+//   baked base colour, normal and occlusion/roughness/metalness textures, and
+//   keep every value they were exported with.
+// Every other variant is forced to metalness 0 / roughness ~0.7: CreativeTrio
 // ships 0.4/0.272, which reads as tinted chrome under our environment map.
 import { INERT_HOVER, useStacks } from "../store";
 import { useGLTF, useTexture } from "@react-three/drei";
@@ -951,7 +954,7 @@ export default function ModelProp({
   url: string;
   dark: boolean;
   plantWind?: PlantWindOptions;
-  variant?: "atlas" | "tinted" | "recolor";
+  variant?: "atlas" | "tinted" | "recolor" | "authored";
   /** tinted only: material name → hex color remap. */
   tints?: Record<string, string>;
   /** tinted only: opt selected materials into physically metallic shading
@@ -1064,6 +1067,19 @@ export default function ModelProp({
           );
         }
         o.material = mat;
+      });
+    } else if (variant === "authored") {
+      clone.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const mesh = o as THREE.Mesh<
+          THREE.BufferGeometry,
+          THREE.MeshStandardMaterial
+        >;
+        // Private per prop so a reaction can write to it (the trophy's glint);
+        // the textures stay shared with the cached GLB.
+        mesh.material = mesh.material.clone();
+        for (const map of [mesh.material.map, mesh.material.normalMap])
+          if (map) map.anisotropy = 8;
       });
     } else {
       clone.traverse((o) => {

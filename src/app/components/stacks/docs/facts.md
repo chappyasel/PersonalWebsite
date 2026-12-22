@@ -155,3 +155,9 @@ Peculiarities of three.js, react-three-fiber, the room's shaders, input, boot, a
 - The section rails sit directly under `.stacks-og-ui`. The name and scene controls sit one level deeper inside `RoomChrome` wrappers with `display: contents`. Fade their children because the wrappers have no box for opacity.
 - The optical pass reads the depth behind transparent materials with depth writes off. The glass mark needs its own depth or the camera blurs it with the grass. Its center stays open through hover and flight. The light pool stays out of the depth buffer.
 - Measure the eight map slices together in the spin frame. The world bounds of their rotated boxes overstate the diameter and change it as the globe turns.
+
+## Props built in Blender
+
+- **The trophy, dumbbell and circuit board come from `scripts/blender/props.py`,** built by `pnpm generate:blender-props`. Each must match its declared box, because seats, colliders and insect perches were measured against it; the script stops above 3% drift. Mount them with `variant="authored"`, which keeps the baked maps.
+- **Keep metalness near 0.4 on a Blender prop (`ROOM_METAL`).** The room's reflection probe is three soft lights on black, so a true metal at 1.0 renders black.
+- **After changing one, run `pnpm generate:about-boot` for the dumbbell,** then restamp the room artwork (root `docs/facts.md` has the command) and run `scripts/stacks-perch-check.ts`. That check needs `?debug=1` on the URL and Chromium's GPU flags.

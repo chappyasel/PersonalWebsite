@@ -99,15 +99,6 @@ const MANIFEST = [
     license: "CC-BY 3.0",
   },
   {
-    name: "dumbbell",
-    id: "PW9q10xh5g",
-    url: "https://static.poly.pizza/a9b5fb20-6ecb-4f20-996f-88743f2519da.glb",
-    strip: true,
-    unit: "training",
-    author: "CreativeTrio",
-    license: "CC0 1.0",
-  },
-  {
     name: "golf-tee",
     id: "1glx8YEqY9F",
     url: "https://static.poly.pizza/d2242167-f0bc-4bcf-9274-b48a95af4b5a.glb",
@@ -131,15 +122,6 @@ const MANIFEST = [
     url: "https://static.poly.pizza/002557d4-03f3-4201-a86c-f66e0af82182.glb",
     strip: true,
     unit: "about",
-    author: "CreativeTrio",
-    license: "CC0 1.0",
-  },
-  {
-    name: "trophy",
-    id: "fLy8KmmD1t",
-    url: "https://static.poly.pizza/b56b0827-c9f6-46e6-9a5d-160225686ee7.glb",
-    strip: true,
-    unit: "projects",
     author: "CreativeTrio",
     license: "CC0 1.0",
   },
@@ -663,20 +645,6 @@ const MANIFEST = [
     license: "CC-BY 3.0",
     page: "https://poly.pizza/m/fWRtJe-ZHR6",
   },
-  // circuit-board: iPoly3D's "Electronics Collectable", CC0. 916 tris, stands
-  // upright in its own frame (3.89 wide × 2.59 tall × 0.08 deep) with the
-  // edge connector along the bottom. Materials: Green (board), black (chips),
-  // conduct (the gold fingers), Material.003.
-  {
-    name: "circuit-board",
-    title: "Electronics Collectable",
-    id: "qqRVRerNSu",
-    url: "https://static.poly.pizza/982b2cd0-d650-45ce-a5a5-b7d66ce17a8a.glb",
-    noAo: true,
-    unit: "projects",
-    author: "iPoly3D",
-    license: "CC0 1.0",
-  },
   {
     name: "vision-ride-lamborghini",
     title: "CAR Model",
@@ -696,6 +664,15 @@ const MANIFEST = [
 // from Poly Pizza. They still belong in the generated public roster so a
 // routine model-pipeline run can never erase a required notice.
 const VENDORED_LICENSES = [
+  // Built here in Blender (scripts/blender/props.py); `pnpm
+  // generate:blender-props` writes them, not this script.
+  ...["trophy", "dumbbell", "circuit-board"].map((name) => ({
+    file: `${name}.glb`,
+    title: name,
+    author: "Chappy Asel",
+    license: "Original work",
+    source: "scripts/blender/props.py",
+  })),
   {
     file: "vision-pro.glb",
     title: "Apple Vision Pro",

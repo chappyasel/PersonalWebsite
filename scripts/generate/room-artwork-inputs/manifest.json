@@ -4244,7 +4244,7 @@
     },
     {
       "path": "public/models/circuit-board.glb",
-      "sha256": "85e46661339b2acd40acbb82ce3f6153232491be14126e1c1eb5fa5faed2dec1",
+      "sha256": "ae0abdd92e49c402c2ee8b69f65327dee26fc707340c1e08a24bfba724f85f09",
       "archivedSha256": "85e46661339b2acd40acbb82ce3f6153232491be14126e1c1eb5fa5faed2dec1"
     },
     {
@@ -4264,7 +4264,7 @@
     },
     {
       "path": "public/models/dumbbell.glb",
-      "sha256": "c2f977b2d6ccd90b6f5f4eccd751a92b2bc2e43c64460c263d976478ef683e51",
+      "sha256": "62d81a5e0a3a72d7684e9a1d052bb173a3bbc36ab69e8ece4709bd44a6af6f68",
       "archivedSha256": "c2f977b2d6ccd90b6f5f4eccd751a92b2bc2e43c64460c263d976478ef683e51"
     },
     {
@@ -4404,7 +4404,7 @@
     },
     {
       "path": "public/models/trophy.glb",
-      "sha256": "e7d2b6270feaefad372704b0fb3ad4d2ab32da584b2ae2ca4bd15382971175f8",
+      "sha256": "aab7aedb789a58f0613c821e293f2a53e29ffaaaccc452fe1ece69572c89ee97",
       "archivedSha256": "e7d2b6270feaefad372704b0fb3ad4d2ab32da584b2ae2ca4bd15382971175f8"
     },
     {
@@ -4479,7 +4479,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/ModelProp.tsx",
-      "sha256": "60da996b4658dd2fea9dafbf7fed21ceed873affe438cd07872c6e8b10262816",
+      "sha256": "07ebfe83dd6fbaec206cc13987d9b7eed2ba3adc515b84e4ed4e2d5d40d8b216",
       "archivedSha256": "2d9e1eab12a99e3652c522936ecde2a3492d531479d426d019d582eb76881ab1"
     },
     {
@@ -4534,7 +4534,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/aboutBootSilhouettes.ts",
-      "sha256": "ffdb69efacc32913e6426196c229ee80aaf4fbb1592cf5909d228aa9d67be552",
+      "sha256": "880dba89fe89252fd99ab258b85d5fc30454767970e5174b02236592c5611e6b",
       "archivedSha256": "ffdb69efacc32913e6426196c229ee80aaf4fbb1592cf5909d228aa9d67be552"
     },
     {
@@ -5109,7 +5109,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
-      "sha256": "ec6cfd2b1f5d56a81ea049dca19a776f51c3010556118715d276bfa7b078828c",
+      "sha256": "af338f86b82164086ded597a20afffeb57e1d13c7c8af071d0e14002335fc9b3",
       "archivedSha256": "2d266fba88fcae71fd486d614dbfee13d42aa155b22eeb48dadf697812a0bab7"
     },
     {
@@ -5124,7 +5124,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitTraining.tsx",
-      "sha256": "15ded8ae83404086c826a61cbeba78773aa4f157dd4571a640fc0d2820bf70ee",
+      "sha256": "203f041fb7dd0d568264222e26f25597919e0a3f619c7bd80dcb4f8133cc42a3",
       "archivedSha256": "08921e1ae90613c729dfbda650ddc1ed6caafafed13e1c0d0075138daede0b2d"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "fbe95f17006803ad10ff20a21adf220c616165f2b0374cd595f07d1406905418",
+  "sourceFingerprint": "033b96e7f93db6ecf8d70299927aa39a48b534ae58026e06036cbd7013ca8945",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6081,6 +6081,48 @@
           "path": "src/app/components/stacks/scene/meadowField.ts",
           "previousSha256": "697602d51e31d6beaf38bc8711cd2e0a7e8c4b772ef503c3cd81610fe3c9dff7",
           "sha256": "93975ba73d5e05480593e21778b1d35b8e93b36c3b40f33278a403601c28bade"
+        }
+      ]
+    },
+    {
+      "reason": "Trophy, dumbbell and circuit board rebuilt in Blender inside the same bounding boxes, seats and poses; ModelProp gains the authored material variant that draws them, and the About boot outline is redrawn from the new dumbbell. The loading drawing of the trophy keeps its earlier outline.",
+      "previousFingerprint": "fbe95f17006803ad10ff20a21adf220c616165f2b0374cd595f07d1406905418",
+      "sourceFingerprint": "033b96e7f93db6ecf8d70299927aa39a48b534ae58026e06036cbd7013ca8945",
+      "changes": [
+        {
+          "path": "public/models/circuit-board.glb",
+          "previousSha256": "85e46661339b2acd40acbb82ce3f6153232491be14126e1c1eb5fa5faed2dec1",
+          "sha256": "ae0abdd92e49c402c2ee8b69f65327dee26fc707340c1e08a24bfba724f85f09"
+        },
+        {
+          "path": "public/models/dumbbell.glb",
+          "previousSha256": "c2f977b2d6ccd90b6f5f4eccd751a92b2bc2e43c64460c263d976478ef683e51",
+          "sha256": "62d81a5e0a3a72d7684e9a1d052bb173a3bbc36ab69e8ece4709bd44a6af6f68"
+        },
+        {
+          "path": "public/models/trophy.glb",
+          "previousSha256": "e7d2b6270feaefad372704b0fb3ad4d2ab32da584b2ae2ca4bd15382971175f8",
+          "sha256": "aab7aedb789a58f0613c821e293f2a53e29ffaaaccc452fe1ece69572c89ee97"
+        },
+        {
+          "path": "src/app/components/stacks/scene/ModelProp.tsx",
+          "previousSha256": "60da996b4658dd2fea9dafbf7fed21ceed873affe438cd07872c6e8b10262816",
+          "sha256": "07ebfe83dd6fbaec206cc13987d9b7eed2ba3adc515b84e4ed4e2d5d40d8b216"
+        },
+        {
+          "path": "src/app/components/stacks/scene/aboutBootSilhouettes.ts",
+          "previousSha256": "ffdb69efacc32913e6426196c229ee80aaf4fbb1592cf5909d228aa9d67be552",
+          "sha256": "880dba89fe89252fd99ab258b85d5fc30454767970e5174b02236592c5611e6b"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
+          "previousSha256": "ec6cfd2b1f5d56a81ea049dca19a776f51c3010556118715d276bfa7b078828c",
+          "sha256": "af338f86b82164086ded597a20afffeb57e1d13c7c8af071d0e14002335fc9b3"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitTraining.tsx",
+          "previousSha256": "15ded8ae83404086c826a61cbeba78773aa4f157dd4571a640fc0d2820bf70ee",
+          "sha256": "203f041fb7dd0d568264222e26f25597919e0a3f619c7bd80dcb4f8133cc42a3"
         }
       ]
     }
