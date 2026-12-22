@@ -4224,7 +4224,7 @@
     },
     {
       "path": "public/models/barbell.glb",
-      "sha256": "3dbadbf9b5595dda8e7acc017b103f5a9d9d8a78c4720a6e2b5fcf3f8d24193e",
+      "sha256": "5a062d145231d2edbfe057ca6ed979ad31a1943a1f74dcd125746ce0d101ba33",
       "archivedSha256": "d79873eff5d9180aceeb1eb22e9a277d2489e46469daab11e3fd7d30f343f558"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "5da036cbf4e57a52250c567f286a57566b8081a65a9c397b71b4cc1f7fe8577a",
+  "sourceFingerprint": "0175716559847490032ba5f26ddf4c92641d6949fb182b925f21f8326d97e086",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6323,6 +6323,30 @@
           "path": "src/app/components/stacks/scene/units/talkPhotoSetups.tsx",
           "previousSha256": "724fb8dfcfd8731590fe8fbb0235b01620b51987650039095202bd03eeaa157d",
           "sha256": "dff91193add7b472638d7aafa595a1853014fd111d4c0891dadf2d9c8f01d49e"
+        }
+      ]
+    },
+    {
+      "reason": "Barbell's outer plate face relettered to match the dumbbell; same bounding box, plates, bar and pose. The loading drawings keep the earlier outlines.",
+      "previousFingerprint": "5da036cbf4e57a52250c567f286a57566b8081a65a9c397b71b4cc1f7fe8577a",
+      "sourceFingerprint": "dd071806e30423c257f7e30a5243047131bd52c143ec8c25f7b37a7e81f8df76",
+      "changes": [
+        {
+          "path": "public/models/barbell.glb",
+          "previousSha256": "3dbadbf9b5595dda8e7acc017b103f5a9d9d8a78c4720a6e2b5fcf3f8d24193e",
+          "sha256": "fa399c6786040ea0082be7c21bf4a3a5e9a2749849eb2b55a10a490672f29f88"
+        }
+      ]
+    },
+    {
+      "reason": "Barbell's outer plate face relettered to match the dumbbell; same bounding box, plates, bar and pose. The loading drawings keep the earlier outlines.",
+      "previousFingerprint": "dd071806e30423c257f7e30a5243047131bd52c143ec8c25f7b37a7e81f8df76",
+      "sourceFingerprint": "0175716559847490032ba5f26ddf4c92641d6949fb182b925f21f8326d97e086",
+      "changes": [
+        {
+          "path": "public/models/barbell.glb",
+          "previousSha256": "fa399c6786040ea0082be7c21bf4a3a5e9a2749849eb2b55a10a490672f29f88",
+          "sha256": "5a062d145231d2edbfe057ca6ed979ad31a1943a1f74dcd125746ce0d101ba33"
         }
       ]
     }
