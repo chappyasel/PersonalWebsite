@@ -64,25 +64,11 @@
       "source": "https://poly.pizza/m/Y4Dof9b2p5"
     },
     {
-      "file": "open-book.glb",
-      "title": "open-book",
-      "author": "Chappy Asel",
-      "license": "Original work",
-      "source": "scripts/blender/props.py"
-    },
-    {
       "file": "golf-club.glb",
       "title": "golf-club",
       "author": "Pichuliru",
       "license": "CC0 1.0",
       "source": "https://poly.pizza/m/26nMm9C7Bw"
-    },
-    {
-      "file": "cup-tea.glb",
-      "title": "cup-tea",
-      "author": "Chappy Asel",
-      "license": "Original work",
-      "source": "scripts/blender/props.py"
     },
     {
       "file": "corkboard.glb",
@@ -127,13 +113,6 @@
       "source": "https://poly.pizza/m/1nKtMmYxLT"
     },
     {
-      "file": "lamp-floor.glb",
-      "title": "lamp-floor",
-      "author": "Chappy Asel",
-      "license": "Original work",
-      "source": "scripts/blender/props.py"
-    },
-    {
       "file": "lighthouse.glb",
       "title": "Lighthouse",
       "author": "Robert Mirabelle",
@@ -169,25 +148,11 @@
       "source": "https://poly.pizza/m/ZOPP3KzNIk"
     },
     {
-      "file": "soda-can.glb",
-      "title": "soda-can",
-      "author": "Chappy Asel",
-      "license": "Original work",
-      "source": "scripts/blender/props.py"
-    },
-    {
       "file": "protein-powder.glb",
       "title": "protein-powder",
       "author": "Zsky",
       "license": "CC-BY 3.0",
       "source": "https://poly.pizza/m/w9sWcWlV9i"
-    },
-    {
-      "file": "microphone.glb",
-      "title": "microphone",
-      "author": "Chappy Asel",
-      "license": "Original work",
-      "source": "scripts/blender/props.py"
     },
     {
       "file": "bag.glb",
@@ -267,6 +232,41 @@
       "source": "scripts/blender/props.py"
     },
     {
+      "file": "cup-tea.glb",
+      "title": "cup-tea",
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "microphone.glb",
+      "title": "microphone",
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "soda-can.glb",
+      "title": "soda-can",
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "lamp-floor.glb",
+      "title": "lamp-floor",
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "open-book.glb",
+      "title": "open-book",
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
+    },
+    {
       "file": "potted-plant.glb",
       "title": "potted-plant",
       "author": "CreativeTrio",
@@ -321,6 +321,27 @@
       "author": "Mauricio Martínez González",
       "license": "CC-BY 3.0",
       "source": "https://poly.pizza/m/fWRtJe-ZHR6"
+    },
+    {
+      "file": "../images/stacks/boot/systems/*.svg",
+      "title": "soda-can (in the Systems loading drawing)",
+      "author": "jeremy",
+      "license": "CC-BY 3.0",
+      "source": "https://poly.pizza/m/cNjAaDY27fQ"
+    },
+    {
+      "file": "../images/stacks/boot/talks/*.svg",
+      "title": "microphone (in the Talks loading drawing)",
+      "author": "Poly by Google",
+      "license": "CC-BY 3.0",
+      "source": "https://poly.pizza/m/bD-LseANe2b"
+    },
+    {
+      "file": "../images/stacks/boot/weightlifting/*.svg",
+      "title": "baseball (in the Training loading drawing)",
+      "author": "Poly by Google",
+      "license": "CC-BY 3.0",
+      "source": "https://poly.pizza/m/689iUPvWl4y"
     },
     {
       "file": "vision-pro.glb",

@@ -4378,6 +4378,11 @@
       "archivedSha256": "94ed0e3bfbac8553a29ee6a7773a25c456499fbd05c50bffaac3e52668481508"
     },
     {
+      "path": "public/models/shaker.glb",
+      "sha256": "08a9811f2c9e7177003c71c30678f3f7ba8218ebabc7fa5925e548a194f700de",
+      "archivedSha256": "08a9811f2c9e7177003c71c30678f3f7ba8218ebabc7fa5925e548a194f700de"
+    },
+    {
       "path": "public/models/soda-can.glb",
       "sha256": "2f979a1cd7c7e9cbe8d1606bb46c060fc58ab2eea4277acea2fa653126ff3756",
       "archivedSha256": "86a40768438c9cbc1b8afdcd58b15af5a767c3a6c1cde577b6ba9a9597b5c8a2"
@@ -5223,7 +5228,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "71aa7f8a8a38ca01d35031c881475c9911355c4ebe44c91263108fa5da179cbe",
+  "sourceFingerprint": "947a9908a0e7eea8aae4793437ab71df72612bab37a6570525473db1fca010d3",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6426,6 +6431,18 @@
           "path": "src/app/components/stacks/scene/units/UnitTalks.tsx",
           "previousSha256": "6d344965e99f65b00c516e432956131c4d1c51d26e29f4cfae1e20b3f01b0de4",
           "sha256": "46f1543527ca0c224d61e84024532d02fea0a887a7d3bba1edcbf0b30693b37a"
+        }
+      ]
+    },
+    {
+      "reason": "The Training shakers now load a model of their own, so track it; the loading drawings are not redrawn",
+      "previousFingerprint": "71aa7f8a8a38ca01d35031c881475c9911355c4ebe44c91263108fa5da179cbe",
+      "sourceFingerprint": "947a9908a0e7eea8aae4793437ab71df72612bab37a6570525473db1fca010d3",
+      "changes": [
+        {
+          "path": "public/models/shaker.glb",
+          "previousSha256": null,
+          "sha256": "08a9811f2c9e7177003c71c30678f3f7ba8218ebabc7fa5925e548a194f700de"
         }
       ]
     }
