@@ -4239,7 +4239,7 @@
     },
     {
       "path": "public/models/cactus.glb",
-      "sha256": "e25b0faec446692f17201122b7e3b5170d78d2f90433ba0140db31775607ada8",
+      "sha256": "248f6a086baf0a90214226ecf338652b92141c2cd55b90fb18fa9bdb07c8e45a",
       "archivedSha256": "e25b0faec446692f17201122b7e3b5170d78d2f90433ba0140db31775607ada8"
     },
     {
@@ -4334,7 +4334,7 @@
     },
     {
       "path": "public/models/monstera.glb",
-      "sha256": "5757961c454eac9d1618ecd856801f22775091a1412094c42c754a2e9bf8b915",
+      "sha256": "97c25d643e40ddf6605ecbea441c85aca79646494d1a89caca0242a6c2b74051",
       "archivedSha256": "5757961c454eac9d1618ecd856801f22775091a1412094c42c754a2e9bf8b915"
     },
     {
@@ -4359,12 +4359,12 @@
     },
     {
       "path": "public/models/pothos.glb",
-      "sha256": "df8ce8e426f8867308b27c127fee0d32a240b3d28abc83b6d70760c0af932443",
+      "sha256": "1329f551a12badbef64fe26849313b388bda560fadf4066503aa5d6b7c0e6fa5",
       "archivedSha256": "df8ce8e426f8867308b27c127fee0d32a240b3d28abc83b6d70760c0af932443"
     },
     {
       "path": "public/models/potted-plant.glb",
-      "sha256": "b8c70bbccef96aadf311af4021b41ca5ee0c459565f4b34f88b321a2a89cfa46",
+      "sha256": "2b542c53c5c6bf2874492004dd3c685371007a1cccea61b385562f8c0a3183f0",
       "archivedSha256": "b8c70bbccef96aadf311af4021b41ca5ee0c459565f4b34f88b321a2a89cfa46"
     },
     {
@@ -4374,7 +4374,7 @@
     },
     {
       "path": "public/models/sansevieria.glb",
-      "sha256": "94ed0e3bfbac8553a29ee6a7773a25c456499fbd05c50bffaac3e52668481508",
+      "sha256": "414df9f5709356ab68882ae06057b9db4ca3e0dac3aa8606d8ef1fb4f5b8fcaf",
       "archivedSha256": "94ed0e3bfbac8553a29ee6a7773a25c456499fbd05c50bffaac3e52668481508"
     },
     {
@@ -4384,7 +4384,7 @@
     },
     {
       "path": "public/models/succulent-pot.glb",
-      "sha256": "67c82ffa80fb09e43341c4616e9ab615cbf69095db7febc358925b3effb038d4",
+      "sha256": "fc76ac856115fcba89db4dbbcf6090a44dd4ee4f4e2c5691cffdbf160d9e31b8",
       "archivedSha256": "67c82ffa80fb09e43341c4616e9ab615cbf69095db7febc358925b3effb038d4"
     },
     {
@@ -4414,7 +4414,7 @@
     },
     {
       "path": "public/models/yucca-plant.glb",
-      "sha256": "0a7688800e2e4d4c4ab400f4407f5bfb8698ceb8323bf57981fe6f80738567fc",
+      "sha256": "edbd2001d9d790539e85e09d0f14e1ebc9d024013a38d687d7bf83868dcb0acb",
       "archivedSha256": "0a7688800e2e4d4c4ab400f4407f5bfb8698ceb8323bf57981fe6f80738567fc"
     },
     {
@@ -4479,7 +4479,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/ModelProp.tsx",
-      "sha256": "1f85932a1a13460ec769bfaf9eb094c0a8606b933436e31a696ae3f031dfc2a5",
+      "sha256": "dccf4469c80a31d0e86d40fb1746f6e7e674d24d8bed3bb2eb43f5df81930476",
       "archivedSha256": "2d9e1eab12a99e3652c522936ecde2a3492d531479d426d019d582eb76881ab1"
     },
     {
@@ -4534,7 +4534,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/aboutBootSilhouettes.ts",
-      "sha256": "880dba89fe89252fd99ab258b85d5fc30454767970e5174b02236592c5611e6b",
+      "sha256": "6b24ad943da6f528ec00c39c33dfca8a3bef5a008b1ecd01d42d38d0c7ee5767",
       "archivedSha256": "ffdb69efacc32913e6426196c229ee80aaf4fbb1592cf5909d228aa9d67be552"
     },
     {
@@ -5079,7 +5079,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/ShelfSucculent.tsx",
-      "sha256": "bc88f8b690d212280c81dbbf2aeddfe06eac287ef29522aee994b9d9ea65b95f",
+      "sha256": "d0ed3550c866b37d6f03f97d02f5c8b3f9e4230f509c30424a598d5923cd337b",
       "archivedSha256": "0fbc0d677bea42c17a41831cb7f558ae426a5b4da18cd58eadf008182b872315"
     },
     {
@@ -5109,17 +5109,17 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
-      "sha256": "7c52365767583b822b589bff56fae642e27ca705959ea0f3cab20c32893bcd62",
+      "sha256": "d645b30982074cdaab61757a362168429fe049cd8197706d71c085d47b81d73b",
       "archivedSha256": "2d266fba88fcae71fd486d614dbfee13d42aa155b22eeb48dadf697812a0bab7"
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitSystems.tsx",
-      "sha256": "21816c44737b30a3484fea5d1183127e5570edfe46763054eab32a9e64b724c5",
+      "sha256": "060952636d6c517d55bea9fb602beb7855841a2263b8855b36eb88ef2b1fd2db",
       "archivedSha256": "29c00b65f7efcdf0a5a989b8158a280270b6bf2d3d939d52493d448f2c83df21"
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitTalks.tsx",
-      "sha256": "6f5a62088a0428464047f25c666b79d3d6fb89d4a9faadb4284bedb8daaedec7",
+      "sha256": "0d2d51786f2e31e624e8e4ea9f26367e6a0f53781e0a8f7e473e38b85d8e8e21",
       "archivedSha256": "567752b48fedd6d067c375e7577ae6be581713ee1c5a38ba5d18643834946a69"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "0844b8442df69bf9856f1f269f580dc18472ec152707ccb395c3b0294ff5e85c",
+  "sourceFingerprint": "6b08dccc7e36d5b01afa47cfbdc79864279cf0332bb332b2ffbd286a7a53c9e4",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6192,6 +6192,90 @@
           "path": "src/app/components/stacks/scene/ModelProp.tsx",
           "previousSha256": "00df0e73d40446957ae8fac1461fb974a312db80cbd3b66902269ed4631ffb9c",
           "sha256": "1f85932a1a13460ec769bfaf9eb094c0a8606b933436e31a696ae3f031dfc2a5"
+        }
+      ]
+    },
+    {
+      "reason": "Plants refined in Blender; every pot, stem and leaf keeps its bounds and pose",
+      "previousFingerprint": "0844b8442df69bf9856f1f269f580dc18472ec152707ccb395c3b0294ff5e85c",
+      "sourceFingerprint": "aadaad6141c38d3b7afe5c9acba827eb00903a4ca6c5c7cf1e28eb4b101bf508",
+      "changes": [
+        {
+          "path": "public/models/cactus.glb",
+          "previousSha256": "e25b0faec446692f17201122b7e3b5170d78d2f90433ba0140db31775607ada8",
+          "sha256": "248f6a086baf0a90214226ecf338652b92141c2cd55b90fb18fa9bdb07c8e45a"
+        },
+        {
+          "path": "public/models/monstera.glb",
+          "previousSha256": "5757961c454eac9d1618ecd856801f22775091a1412094c42c754a2e9bf8b915",
+          "sha256": "97c25d643e40ddf6605ecbea441c85aca79646494d1a89caca0242a6c2b74051"
+        },
+        {
+          "path": "public/models/pothos.glb",
+          "previousSha256": "df8ce8e426f8867308b27c127fee0d32a240b3d28abc83b6d70760c0af932443",
+          "sha256": "1329f551a12badbef64fe26849313b388bda560fadf4066503aa5d6b7c0e6fa5"
+        },
+        {
+          "path": "public/models/potted-plant.glb",
+          "previousSha256": "b8c70bbccef96aadf311af4021b41ca5ee0c459565f4b34f88b321a2a89cfa46",
+          "sha256": "2b542c53c5c6bf2874492004dd3c685371007a1cccea61b385562f8c0a3183f0"
+        },
+        {
+          "path": "public/models/sansevieria.glb",
+          "previousSha256": "94ed0e3bfbac8553a29ee6a7773a25c456499fbd05c50bffaac3e52668481508",
+          "sha256": "414df9f5709356ab68882ae06057b9db4ca3e0dac3aa8606d8ef1fb4f5b8fcaf"
+        },
+        {
+          "path": "public/models/succulent-pot.glb",
+          "previousSha256": "67c82ffa80fb09e43341c4616e9ab615cbf69095db7febc358925b3effb038d4",
+          "sha256": "fc76ac856115fcba89db4dbbcf6090a44dd4ee4f4e2c5691cffdbf160d9e31b8"
+        },
+        {
+          "path": "public/models/yucca-plant.glb",
+          "previousSha256": "0a7688800e2e4d4c4ab400f4407f5bfb8698ceb8323bf57981fe6f80738567fc",
+          "sha256": "edbd2001d9d790539e85e09d0f14e1ebc9d024013a38d687d7bf83868dcb0acb"
+        },
+        {
+          "path": "src/app/components/stacks/scene/ModelProp.tsx",
+          "previousSha256": "1f85932a1a13460ec769bfaf9eb094c0a8606b933436e31a696ae3f031dfc2a5",
+          "sha256": "dccf4469c80a31d0e86d40fb1746f6e7e674d24d8bed3bb2eb43f5df81930476"
+        },
+        {
+          "path": "src/app/components/stacks/scene/aboutBootSilhouettes.ts",
+          "previousSha256": "880dba89fe89252fd99ab258b85d5fc30454767970e5174b02236592c5611e6b",
+          "sha256": "6b24ad943da6f528ec00c39c33dfca8a3bef5a008b1ecd01d42d38d0c7ee5767"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/ShelfSucculent.tsx",
+          "previousSha256": "bc88f8b690d212280c81dbbf2aeddfe06eac287ef29522aee994b9d9ea65b95f",
+          "sha256": "d0ed3550c866b37d6f03f97d02f5c8b3f9e4230f509c30424a598d5923cd337b"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
+          "previousSha256": "7c52365767583b822b589bff56fae642e27ca705959ea0f3cab20c32893bcd62",
+          "sha256": "d645b30982074cdaab61757a362168429fe049cd8197706d71c085d47b81d73b"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitSystems.tsx",
+          "previousSha256": "21816c44737b30a3484fea5d1183127e5570edfe46763054eab32a9e64b724c5",
+          "sha256": "060952636d6c517d55bea9fb602beb7855841a2263b8855b36eb88ef2b1fd2db"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitTalks.tsx",
+          "previousSha256": "6f5a62088a0428464047f25c666b79d3d6fb89d4a9faadb4284bedb8daaedec7",
+          "sha256": "cf05498ec007c50403b07723caea0f802a70184bdcad04bbd052679154788ffd"
+        }
+      ]
+    },
+    {
+      "reason": "Talks small plant uses its own baked material",
+      "previousFingerprint": "aadaad6141c38d3b7afe5c9acba827eb00903a4ca6c5c7cf1e28eb4b101bf508",
+      "sourceFingerprint": "6b08dccc7e36d5b01afa47cfbdc79864279cf0332bb332b2ffbd286a7a53c9e4",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/units/UnitTalks.tsx",
+          "previousSha256": "cf05498ec007c50403b07723caea0f802a70184bdcad04bbd052679154788ffd",
+          "sha256": "0d2d51786f2e31e624e8e4ea9f26367e6a0f53781e0a8f7e473e38b85d8e8e21"
         }
       ]
     }

@@ -78,6 +78,14 @@ export type PlantLeaf = {
   collar: number;
 };
 
+/** The least squared distance between two boxes, 0 where they overlap. */
+function gapSquared(a: THREE.Box3, b: THREE.Box3) {
+  const x = Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x);
+  const y = Math.max(0, a.min.y - b.max.y, b.min.y - a.max.y);
+  const z = Math.max(0, a.min.z - b.max.z, b.min.z - a.max.z);
+  return x * x + y * y + z * z;
+}
+
 /** Measured model-root bounds, deliberately independent of exporter island order.
  * Fail closed when an asset no longer has the reviewed structure. */
 export function classifyPlant(geometry: THREE.BufferGeometry, kind: PlantKind) {
@@ -133,52 +141,57 @@ export function classifyPlant(geometry: THREE.BufferGeometry, kind: PlantKind) {
     throw new Error(`${kind}: foliage classification changed`);
   if (kind === "yucca-plant") fixed.push(...stems);
   const triangle = new THREE.Triangle();
+  const box = new THREE.Box3();
+  const stemBox = new THREE.Box3();
   const p = new THREE.Vector3();
   const q = new THREE.Vector3();
   const leafMetadata: PlantLeaf[] = leaves.map(({ vertices, island }) => {
     let distance = Infinity;
     const attachment = new THREE.Vector3();
     const stemAttachment = new THREE.Vector3();
-    for (const stem of stems)
-      for (const t of stem.island.triangles) {
-        [triangle.a, triangle.b, triangle.c].forEach((v, k) =>
-          v.fromBufferAttribute(
-            position,
-            geometry.index?.getX(t * 3 + k) ?? t * 3 + k,
-          ),
-        );
-        for (const i of vertices) {
-          p.fromBufferAttribute(position, i);
-          triangle.closestPointToPoint(p, q);
-          const d = p.distanceToSquared(q);
-          if (d < distance) {
-            distance = d;
-            attachment.copy(p);
-            stemAttachment.copy(q);
-          }
-        }
-      }
-    // Monstera petioles meet the interior of a broad lamina triangle, not
-    // necessarily one of its sparse vertices. Check the reverse projection too.
-    for (const t of island.triangles) {
+    /** Compare points with a triangle, passing over any whose nearest corner of
+     * the triangle's box is already too far. The refined plants have thousands
+     * of pairs per leaf, and this runs on the main thread. */
+    const search = (
+      t: number,
+      points: readonly number[],
+      reach: THREE.Box3,
+      onLeaf: boolean,
+    ) => {
       [triangle.a, triangle.b, triangle.c].forEach((v, k) =>
         v.fromBufferAttribute(
           position,
           geometry.index?.getX(t * 3 + k) ?? t * 3 + k,
         ),
       );
-      for (const stem of stems)
-        for (const i of stem.vertices) {
-          p.fromBufferAttribute(position, i);
-          triangle.closestPointToPoint(p, q);
-          const d = p.distanceToSquared(q);
-          if (d < distance) {
-            distance = d;
-            attachment.copy(q);
-            stemAttachment.copy(p);
-          }
+      box.setFromPoints([triangle.a, triangle.b, triangle.c]);
+      if (gapSquared(box, reach) >= distance) return;
+      for (const i of points) {
+        p.fromBufferAttribute(position, i);
+        if (box.clampPoint(p, q).distanceToSquared(p) >= distance) continue;
+        triangle.closestPointToPoint(p, q);
+        const d = p.distanceToSquared(q);
+        if (d < distance) {
+          distance = d;
+          attachment.copy(onLeaf ? q : p);
+          stemAttachment.copy(onLeaf ? p : q);
         }
-    }
+      }
+    };
+    const leafBox = new THREE.Box3(island.min, island.max);
+    for (const stem of stems)
+      for (const t of stem.island.triangles)
+        search(t, vertices, leafBox, false);
+    // Monstera petioles meet the interior of a broad lamina triangle, not
+    // necessarily one of its sparse vertices. Check the reverse projection too.
+    for (const t of island.triangles)
+      for (const stem of stems)
+        search(
+          t,
+          stem.vertices,
+          stemBox.set(stem.island.min, stem.island.max),
+          true,
+        );
     if (stems.length === 0) {
       // Rosette leaves and snake-plant blades emerge directly from the soil.
       // Anchor the lowest authored vertex and keep a size-relative root collar.

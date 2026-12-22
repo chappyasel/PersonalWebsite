@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from "@testing-library/react";
-import { MeshoptDecoder } from "meshoptimizer";
 import fs from "node:fs";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { geometryOnlyLoader } from "./geometryOnlyLoader";
 import { PlantWind } from "./PlantWindDriver";
 import { plantWindDiagnosticsController } from "./plantWindDiagnostics";
 
@@ -52,8 +51,7 @@ vi.mock("./unitActivity", async () => {
 async function model() {
   const bytes = fs.readFileSync("public/models/pothos.glb");
   const root = (
-    await new GLTFLoader()
-      .setMeshoptDecoder(MeshoptDecoder)
+    await geometryOnlyLoader()
       .parseAsync(new Uint8Array(bytes).buffer, "")
   ).scene;
   let mesh!: THREE.Mesh;
@@ -169,20 +167,29 @@ it("makes maximum meadow speed produce clearly faster leaf movement", async () =
     const { root, mesh } = await model();
     const rendered = render(<PlantWind object={root} options={options} />);
     let travelled = 0;
-    let previous: ReturnType<typeof positions> | undefined;
+    let previous: Float32Array | undefined;
     for (let i = 0; i < 720; i++) {
       act(() => {
         for (const callback of runtime.frames)
           callback({ clock: { elapsedTime: i / 60 } }, 1 / 60);
       });
-      const current = positions(mesh);
-      if (previous && i > 240)
-        travelled += Math.max(
-          ...current.map((p, j) =>
-            Math.hypot(...p.map((v, c) => v - previous![j]![c]!)),
-          ),
-        );
-      previous = current;
+      // The raw buffer: a copy per vertex per frame is most of this test's time.
+      const current = mesh.geometry.getAttribute("position")
+        .array as Float32Array;
+      if (previous && i > 240) {
+        let furthest = 0;
+        for (let j = 0; j < current.length; j += 3)
+          furthest = Math.max(
+            furthest,
+            Math.hypot(
+              current[j]! - previous[j]!,
+              current[j + 1]! - previous[j + 1]!,
+              current[j + 2]! - previous[j + 2]!,
+            ),
+          );
+        travelled += furthest;
+      }
+      previous = current.slice();
     }
     rendered.unmount();
     return travelled;

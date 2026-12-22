@@ -16,7 +16,7 @@ describe("shared shelf succulent", () => {
     const source = readUnit("ShelfSucculent");
 
     expect(source).toContain('url="/models/succulent-pot.glb"');
-    expect(source).toContain('variant="recolor"');
+    expect(source).toContain('variant="authored"');
     expect(source).toContain(
       "rotation={[...ABOUT_MODEL_POSES.succulent.rotation]}",
     );

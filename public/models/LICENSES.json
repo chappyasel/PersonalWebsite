@@ -99,27 +99,6 @@
       "source": "https://poly.pizza/m/09YKIkFZnA"
     },
     {
-      "file": "sansevieria.glb",
-      "title": "sansevieria",
-      "author": "Isa Lousberg",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/BDwimVUool"
-    },
-    {
-      "file": "potted-plant.glb",
-      "title": "potted-plant",
-      "author": "CreativeTrio",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/GJ3Bm5FDE4"
-    },
-    {
-      "file": "pothos.glb",
-      "title": "pothos",
-      "author": "Isa Lousberg",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/JVoJ2itVzh"
-    },
-    {
       "file": "kettlebell.glb",
       "title": "kettlebell",
       "author": "Poly by Google",
@@ -153,34 +132,6 @@
       "author": "Kenney",
       "license": "CC0 1.0",
       "source": "https://poly.pizza/m/8LiDIfXVLi"
-    },
-    {
-      "file": "monstera.glb",
-      "title": "monstera",
-      "author": "Isa Lousberg",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/mhLLD0UJ5n"
-    },
-    {
-      "file": "cactus.glb",
-      "title": "cactus",
-      "author": "Isa Lousberg",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/ktF2FMl1eT"
-    },
-    {
-      "file": "succulent-pot.glb",
-      "title": "Succulent Pot",
-      "author": "Isa Lousberg",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/y3zjCa6BeR"
-    },
-    {
-      "file": "yucca-plant.glb",
-      "title": "Yucca Plant",
-      "author": "Isa Lousberg",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/uKRTMhxfiu"
     },
     {
       "file": "lighthouse.glb",
@@ -307,6 +258,55 @@
       "author": "Chappy Asel",
       "license": "Original work",
       "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "potted-plant.glb",
+      "title": "potted-plant",
+      "author": "CreativeTrio",
+      "license": "CC0 1.0",
+      "source": "https://poly.pizza/m/GJ3Bm5FDE4"
+    },
+    {
+      "file": "pothos.glb",
+      "title": "pothos",
+      "author": "Isa Lousberg",
+      "license": "CC0 1.0",
+      "source": "https://poly.pizza/m/JVoJ2itVzh"
+    },
+    {
+      "file": "monstera.glb",
+      "title": "monstera",
+      "author": "Isa Lousberg",
+      "license": "CC0 1.0",
+      "source": "https://poly.pizza/m/mhLLD0UJ5n"
+    },
+    {
+      "file": "yucca-plant.glb",
+      "title": "yucca-plant",
+      "author": "Isa Lousberg",
+      "license": "CC0 1.0",
+      "source": "https://poly.pizza/m/uKRTMhxfiu"
+    },
+    {
+      "file": "sansevieria.glb",
+      "title": "sansevieria",
+      "author": "Isa Lousberg",
+      "license": "CC0 1.0",
+      "source": "https://poly.pizza/m/BDwimVUool"
+    },
+    {
+      "file": "succulent-pot.glb",
+      "title": "succulent-pot",
+      "author": "Isa Lousberg",
+      "license": "CC0 1.0",
+      "source": "https://poly.pizza/m/y3zjCa6BeR"
+    },
+    {
+      "file": "cactus.glb",
+      "title": "cactus",
+      "author": "Isa Lousberg",
+      "license": "CC0 1.0",
+      "source": "https://poly.pizza/m/ktF2FMl1eT"
     },
     {
       "file": "../images/stacks/boot/projects/*.svg",

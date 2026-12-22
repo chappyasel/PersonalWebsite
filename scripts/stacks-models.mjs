@@ -26,11 +26,6 @@
 //   permanently unthemeable. (It also keeps COLOR_0 for the AO bake.)
 // - No WebP: `--texture-compress webp` writes EXT_texture_webp into
 //   extensionsRequired and hard-fails non-WebP clients.
-// - `recolor` props keep their own UVs; Isa Lousberg's "tiny treats" set
-//   ships ONE texture byte for byte across every prop in it — a second
-//   palette atlas, same story as CreativeTrio's — so it is remapped through
-//   the SAME dominant→role→theme tables and written ONCE to
-//   /models/tiny-treats-{light,dark}.png (the GLBs ship textureless).
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -39,11 +34,8 @@ import path from "node:path";
 
 const OUT = path.join(process.cwd(), "public", "models");
 const CACHE = path.join(os.tmpdir(), "stacks-models-cache");
-// Shared output name for the tiny-treats pair — see the header note.
-const RECOLOR_ATLAS = "tiny-treats";
-
-// name → output file; strip = remove the shared palette atlas; recolor =
-// remap own texture per theme + strip; keepNodes = drop every other scene
+// name → output file; strip = remove the shared palette atlas;
+// keepNodes = drop every other scene
 // node (prune removes their meshes); dropNodes = the complement, remove the
 // named nodes and keep the rest; rematerial = regroup every surviving mesh
 // under NEW role-named plain materials ({ Role: { nodes, color, roughness?,
@@ -174,46 +166,6 @@ const MANIFEST = [
   // of the ladder"), after v4 added it and v6 fixed its footing. Entry removed
   // rather than left dangling: nothing references it and the pipeline is what
   // decides what ships.
-  // ---- v4 round 2: CC0 own-texture (palette remap per theme)
-  {
-    name: "sansevieria",
-    id: "BDwimVUool",
-    url: "https://static.poly.pizza/f972935d-4083-474a-aa51-af7ceec71797.glb",
-    recolor: true,
-    noAo: true,
-    unit: "systems",
-    author: "Isa Lousberg",
-    license: "CC0 1.0",
-  },
-  // ---- v4 round 3: more species. One sansevieria was carrying every plant
-  // in a seven-unit room. The whole family is noAo (the sansevieria
-  // included, which is what pays for the other two): blades, leaves and pot
-  // rims are the thin members the bake can't reach, and the budget notices.
-  // Isa's plants decimate BADLY — her leaves are separate flat pieces welded
-  // to nothing, so past ~0.04 error meshoptimizer eats the stems and leaves
-  // the foliage hanging in the air. 0.02 is the floor that still looks like
-  // a plant, and it is why there are two of these and not four.
-  {
-    name: "potted-plant",
-    id: "GJ3Bm5FDE4",
-    url: "https://static.poly.pizza/05ba8d9a-adb7-403d-a60c-e2f685bdc250.glb",
-    strip: true,
-    noAo: true,
-    unit: "about",
-    author: "CreativeTrio",
-    license: "CC0 1.0",
-  },
-  {
-    name: "pothos",
-    id: "JVoJ2itVzh",
-    url: "https://static.poly.pizza/8e0f9c34-b4d2-4488-aa47-2c032b8ced88.glb",
-    recolor: true,
-    noAo: true,
-    simplify: 0.02,
-    unit: "projects",
-    author: "Isa Lousberg",
-    license: "CC0 1.0",
-  },
   // ---- v4 round 2: CC-BY (credited in LICENSES.json + About placard).
   // All three carry plain materials (no textures) — themed at runtime via
   // the "tinted" variant: kettlebell phong1SG, plate PorcelainPlate1 (a porcelain disc that reads as a
@@ -282,60 +234,6 @@ const MANIFEST = [
     noAo: true,
     unit: "floor",
     author: "Kenney",
-    license: "CC0 1.0",
-  },
-  // Two more species, same tiny-treats atlas as pothos/sansevieria (verified
-  // byte-identical by the hash check below). Medium monstera not large: the
-  // large one is 5.9k tris for the same silhouette. Both noAo + 0.02 for the
-  // reasons in the round-3 note above.
-  {
-    name: "monstera",
-    id: "mhLLD0UJ5n",
-    url: "https://static.poly.pizza/25c47ae4-e64f-42cc-8ef7-9f7a69907c92.glb",
-    recolor: true,
-    noAo: true,
-    simplify: 0.02,
-    unit: "about",
-    author: "Isa Lousberg",
-    license: "CC0 1.0",
-  },
-  {
-    name: "cactus",
-    id: "ktF2FMl1eT",
-    url: "https://static.poly.pizza/241caab1-030a-4879-8a37-982b7e5d2f49.glb",
-    recolor: true,
-    noAo: true,
-    simplify: 0.02,
-    unit: "systems",
-    author: "Isa Lousberg",
-    license: "CC0 1.0",
-  },
-  // Owner-selected v8 plants. Both pages identify Isa Lousberg as creator and
-  // CC0 1.0; both embedded images hash byte-for-byte to the existing
-  // tiny-treats atlas (sha1 aa1e2f65…), so they add geometry only and reuse
-  // the one themed texture already paid for by pothos/sansevieria.
-  {
-    name: "succulent-pot",
-    title: "Succulent Pot",
-    id: "y3zjCa6BeR",
-    url: "https://static.poly.pizza/c3c99f98-5d16-449b-a24e-29564a3a6c64.glb",
-    recolor: true,
-    noAo: true,
-    simplify: 0.02,
-    unit: "about",
-    author: "Isa Lousberg",
-    license: "CC0 1.0",
-  },
-  {
-    name: "yucca-plant",
-    title: "Yucca Plant",
-    id: "uKRTMhxfiu",
-    url: "https://static.poly.pizza/4a45783b-8c84-46d6-81cb-82dd3e7a971a.glb",
-    recolor: true,
-    noAo: true,
-    simplify: 0.02,
-    unit: "projects-musings floor",
-    author: "Isa Lousberg",
     license: "CC0 1.0",
   },
   // ---- 2026-08-22: the Musings sailboat (Quaternius "Sail Boat", BgSZXwmm7k,
@@ -492,7 +390,7 @@ const MANIFEST = [
   // ---- v7: the owner's own picks, browsed on poly.pizza and chosen by him.
   //
   // All three carry PLAIN UNTEXTURED materials — verified, zero images in any
-  // of them — so none needs `strip` or `recolor`. They theme at runtime
+  // of them — so none needs `strip`. They theme at runtime
   // through the "tinted" variant keyed on material name, the same path the
   // barbell, kettlebell and Mac already take. The material names each prop
   // exposes are listed below because that list IS the theming interface, and
@@ -599,6 +497,22 @@ const VENDORED_LICENSES = [
     author: "Chappy Asel",
     license: "Original work",
     source: "scripts/blender/props.py",
+  })),
+  // Rebuilt in Blender from these CC0 plants, kept in scripts/blender/plants.
+  ...[
+    ["potted-plant", "CreativeTrio", "GJ3Bm5FDE4"],
+    ["pothos", "Isa Lousberg", "JVoJ2itVzh"],
+    ["monstera", "Isa Lousberg", "mhLLD0UJ5n"],
+    ["yucca-plant", "Isa Lousberg", "uKRTMhxfiu"],
+    ["sansevieria", "Isa Lousberg", "BDwimVUool"],
+    ["succulent-pot", "Isa Lousberg", "y3zjCa6BeR"],
+    ["cactus", "Isa Lousberg", "ktF2FMl1eT"],
+  ].map(([name, author, id]) => ({
+    file: `${name}.glb`,
+    title: name,
+    author,
+    license: "CC0 1.0",
+    source: `https://poly.pizza/m/${id}`,
   })),
   // The room's Arduino is ours now, but the Projects loading drawing was
   // captured from this one. Drop the credit when that drawing is recaptured.
@@ -796,7 +710,7 @@ function stripTextures(json) {
 
 function surgery(buf, spec) {
   const { json, bin } = parseGlb(buf);
-  if (spec.strip || spec.recolor) stripTextures(json);
+  if (spec.strip) stripTextures(json);
   if (spec.dropNodes) {
     // Detach the named nodes from their parents and scenes; optimize's prune
     // drops the orphaned meshes. Names are checked so a typo cannot ship the
@@ -995,12 +909,6 @@ const THEMES = {
     "lt-brown": "#a5845f",
   },
 };
-// Role overrides for the remap — { role: [light, dark] }, keyed by whichever
-// prop writes the shared pair, so an entry moves EVERY prop that samples it.
-// Empty today (the gym set turned out material-based); the hook stays for
-// pixels that land on the wrong role.
-const ROLE_OVERRIDES = {};
-
 const rgb = (hex) =>
   [0, 2, 4].map((i) => parseInt(hex.slice(1 + i, 3 + i), 16));
 
@@ -1033,35 +941,6 @@ function remapPixels(data, channels, count, themeMap, mix) {
       );
   }
   return out;
-}
-
-/** Write the tiny-treats-{light,dark}.png pair every recolor prop shares. */
-async function recolorTexture(spec, png) {
-  const { default: sharp } = await import("sharp");
-  // 256px is plenty for palette-flat low-poly textures and keeps PNGs tiny.
-  const src = sharp(png).resize(256, 256, {
-    fit: "inside",
-    withoutEnlargement: true,
-  });
-  const { data, info } = await src.raw().toBuffer({ resolveWithObject: true });
-  for (const [theme, baseMap] of Object.entries(THEMES)) {
-    const overrides = ROLE_OVERRIDES[spec.name];
-    const map = { ...baseMap };
-    if (overrides) {
-      for (const [role, [light, dark]] of Object.entries(overrides)) {
-        map[role] = theme === "light" ? light : dark;
-      }
-    }
-    const out = remapPixels(
-      data,
-      info.channels,
-      info.width * info.height,
-      map,
-      1,
-    );
-    const file = path.join(OUT, `${RECOLOR_ATLAS}-${theme}.png`);
-    await sharp(out, { raw: info }).png({ palette: true }).toFile(file);
-  }
 }
 
 function writeLicenses() {
@@ -1201,7 +1080,6 @@ async function buildModels({ bakeAo = false, only = null } = {}) {
   fs.mkdirSync(OUT, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "stacks-glb-"));
   let total = 0;
-  let sharedTex = null;
   const selected = only
     ? MANIFEST.filter((spec) => only.has(spec.name))
     : MANIFEST;
@@ -1213,26 +1091,6 @@ async function buildModels({ bakeAo = false, only = null } = {}) {
   }
   for (const spec of selected) {
     const raw = await download(spec.url, spec.name);
-    if (spec.recolor) {
-      const { json, bin } = parseGlb(raw);
-      const png = extractImage(json, bin);
-      if (!png)
-        throw new Error(
-          `${spec.name}: recolor requested but no embedded texture`,
-        );
-      // Every recolor prop must be the same tiny-treats atlas byte for byte
-      // — one that quietly ships its own texture has to fail here rather
-      // than render through someone else's UVs.
-      const hash = crypto.createHash("sha1").update(png).digest("hex");
-      if (sharedTex === null) {
-        sharedTex = hash;
-        await recolorTexture(spec, png);
-      } else if (hash !== sharedTex) {
-        throw new Error(
-          `${spec.name}: texture differs from the ${RECOLOR_ATLAS} atlas`,
-        );
-      }
-    }
     const prepared = spec.rideCar ? await prepareRideCar(raw, spec) : raw;
     const cut = surgery(prepared, spec);
     const pre = path.join(tmp, `${spec.name}.pre.glb`);
@@ -1316,15 +1174,13 @@ async function buildModels({ bakeAo = false, only = null } = {}) {
   for (const f of [
     "atlas-dark.png",
     "atlas-light.png",
-    `${RECOLOR_ATLAS}-dark.png`,
-    `${RECOLOR_ATLAS}-light.png`,
   ]) {
     const p = path.join(OUT, f);
     if (fs.existsSync(p)) total += fs.statSync(p).size;
   }
   writeLicenses();
   console.log(
-    `total (incl. themed atlases + recolor textures): ${(total / 1024).toFixed(1)} KB`,
+    `total (incl. themed atlases): ${(total / 1024).toFixed(1)} KB`,
   );
 }
 

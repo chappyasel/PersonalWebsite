@@ -1,19 +1,18 @@
 "use client";
 
 // GLB prop loader for the curated CC0 set (see scripts/stacks-models.mjs).
-// Four variants:
+// Three variants:
 // - "atlas": CreativeTrio props ship stripped of their shared 128×128
 //   palette atlas; ONE themed MeshStandardMaterial per theme (map =
 //   /models/atlas-{theme}.png) is shared across every atlas prop, so the
 //   whole set recolors with a ~0.8KB texture swap. Never tint atlas props
 //   via material.color — it tints clock faces and pages too.
-// - "recolor": the houseplants, stripped the same way but pointed at the
-//   tiny-treats pair — a second shared atlas, otherwise identical.
 // - "tinted": untextured props (Quaternius open book, the golf club) keep
 //   their own materials; `tints` remaps colors by material name. Props with
 //   a private texture (basketball) use "tinted" with `tintAll` to mute the
 //   stock hue toward the palette.
-// - "authored": the props built in Blender (scripts/blender/props.py) carry
+// - "authored": the props built in Blender (scripts/blender/props.py), the
+//   plants included, carry
 //   baked base colour, normal and occlusion/roughness/metalness textures, and
 //   keep every value they were exported with.
 // Every other variant is forced to metalness 0 / roughness ~0.7: CreativeTrio
@@ -118,8 +117,7 @@ export const MODEL_URLS = [
   // The two loose balls beside the basketball on the Training shelves.
   "/models/baseball.glb",
   "/models/tennis-ball.glb",
-  // Owner-selected CC0 plants from the same tiny-treats atlas as pothos;
-  // their geometry is separate, their themed texture is already shared.
+  // Owner-selected plants.
   "/models/succulent-pot.glb",
   "/models/yucca-plant.glb",
   "/models/kettle.glb",
@@ -141,15 +139,6 @@ export const MODEL_URLS = [
   // Owner-supplied realistic Apple Vision Pro, used by VisionProProp rather
   // than ModelProp so its original glass, metal, and fabric survive intact.
   "/models/vision-pro.glb",
-];
-
-/** Isa Lousberg's tiny-treats props are a second atlas set: every prop in it
- * samples ONE shared texture, so the palette-remapped pair themes all of
- * them at once — same mechanism and same ~2KB as the CreativeTrio atlas.
- * The pipeline refuses to build a `recolor` prop that doesn't match it. */
-export const RECOLOR_URLS = [
-  "/models/tiny-treats-light.png",
-  "/models/tiny-treats-dark.png",
 ];
 
 /** One stable empty list for props that load no extra textures. */
@@ -919,7 +908,7 @@ export default function ModelProp({
   url: string;
   dark: boolean;
   plantWind?: PlantWindOptions;
-  variant?: "atlas" | "tinted" | "recolor" | "authored";
+  variant?: "atlas" | "tinted" | "authored";
   /** tinted only: material name → hex color remap. */
   tints?: Record<string, string>;
   /** tinted only: opt selected materials into physically metallic shading
@@ -938,7 +927,7 @@ export default function ModelProp({
   /** tinted only: multiply every material (and its texture) by this color. */
   tintAll?: string;
   roughness?: number;
-  /** atlas/recolor only: clone the shared atlas material for THIS prop and
+  /** atlas only: clone the shared atlas material for THIS prop and
    * adjust. `colorSwaps` also clones the map; neither shared global is ever
    * mutated. */
   atlasOverride?: {
@@ -980,9 +969,7 @@ export default function ModelProp({
 }) {
   const { scene } = useGLTF(url, false);
   const { cinematicPlus } = useSceneQualityControls();
-  // Two atlas sets, one code path: recolor props sample the tiny-treats
-  // pair, everything else the CreativeTrio pair. Same hook, same cache.
-  const atlases = useTexture(variant === "recolor" ? RECOLOR_URLS : ATLAS_URLS);
+  const atlases = useTexture(ATLAS_URLS);
   // The globe's map, when the ball carries one. An empty list suspends on
   // nothing, so every other prop makes no request for this.
   const spinMapUrls = useMemo(
@@ -995,7 +982,7 @@ export default function ModelProp({
   const claimed = useInteractionClaimed();
   const object = useMemo(() => {
     const clone = scene.clone(true);
-    if (variant === "atlas" || variant === "recolor") {
+    if (variant === "atlas") {
       let mat = atlasMaterial(atlases[dark ? 1 : 0]!);
       if (atlasOverride) {
         mat = mat.clone();
@@ -1265,11 +1252,10 @@ export default function ModelProp({
   );
 }
 
-/** Fire-and-forget prefetch of the full prop set (~300KB incl. atlases and
- * recolor textures) — called once after the world mounts so props pop in
- * together instead of trickling per-unit. */
+/** Fire-and-forget prefetch of the full prop set and its atlases — called
+ * once after the world mounts so props pop in together instead of trickling
+ * per-unit. */
 export function preloadModels() {
   for (const url of MODEL_URLS) useGLTF.preload(url, false);
   useTexture.preload(ATLAS_URLS);
-  useTexture.preload(RECOLOR_URLS);
 }

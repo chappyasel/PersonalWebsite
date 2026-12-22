@@ -510,7 +510,7 @@ export default function UnitTalks({ palette, dark, index }: UnitProps) {
                       hoverKey: "grab:plant:talks-pothos",
                     }}
                     dark={dark}
-                    variant="recolor"
+                    variant="authored"
                     position={[0, -0.135, 0]}
                     rotation={[0, 2.3, 0]}
                     scale={0.62}
@@ -605,6 +605,7 @@ export default function UnitTalks({ palette, dark, index }: UnitProps) {
                   hoverKey: "grab:plant:talks-top",
                 }}
                 dark={dark}
+                variant="authored"
                 rotation={[0, -0.42, 0]}
                 scale={0.82}
               />

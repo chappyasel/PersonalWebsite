@@ -11,6 +11,10 @@ Every prop is a drop-in for the CC0 model it replaces: same bounding box, same
 bottom-at-origin seat, same front. The room's scales, physics hulls, insect
 perches and boot silhouettes were all measured against those boxes.
 
+The plants are refined from the CC0 originals in ./plants instead of modelled
+from scratch. Each pot, stem and leaf keeps its own box, because plantWind.ts
+tells them apart by count and exact bounds.
+
 Blender is Z up with the front at -Y; the glTF exporter turns that into the
 room's Y up with the front at +Z. So a room size (w, h, d) is (x, z, y) here.
 
@@ -1514,6 +1518,385 @@ KEEP_OUT = [
     (1.42, 0.78, 0.28, 0.08),
 ]
 
+# ---------------------------------------------------------------------- plants
+
+PLANT_SOURCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plants")
+
+
+class Piece:
+    """One connected piece of a source plant: a pot, a stem or a leaf."""
+
+    def __init__(self, bm):
+        self.bm = bm
+        self.low = Vector(min(v.co[i] for v in bm.verts) for i in range(3))
+        self.high = Vector(max(v.co[i] for v in bm.verts) for i in range(3))
+        self.size = self.high - self.low
+        self.middle = (self.high + self.low) / 2
+
+    def spread(self):
+        return min(self.size.x, self.size.y)
+
+
+def pieces_of(name):
+    """The CC0 plant this one refines, welded and split into its pieces."""
+    bpy.ops.import_scene.gltf(filepath=os.path.join(PLANT_SOURCES, f"{name}.glb"))
+    whole = bmesh.new()
+    for obj in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
+        mesh = obj.data.copy()
+        mesh.transform(obj.matrix_world)
+        whole.from_mesh(mesh)
+    for obj in list(bpy.context.scene.objects):
+        bpy.data.objects.remove(obj)
+    bmesh.ops.remove_doubles(whole, verts=whole.verts, dist=1e-4)
+    whole.verts.ensure_lookup_table()
+    seen, pieces = set(), []
+    for start in whole.verts:
+        if start.index in seen or not start.link_faces:
+            continue
+        seen.add(start.index)
+        stack, group = [start], []
+        while stack:
+            vert = stack.pop()
+            group.append(vert)
+            for edge in vert.link_edges:
+                other = edge.other_vert(vert)
+                if other.index not in seen:
+                    seen.add(other.index)
+                    stack.append(other)
+        part = bmesh.new()
+        copies = {v.index: part.verts.new(v.co) for v in group}
+        for face in {f for v in group for f in v.link_faces}:
+            corners = [copies[v.index] for v in face.verts]
+            if part.faces.get(corners) is None:
+                part.faces.new(corners)
+        bmesh.ops.recalc_face_normals(part, faces=part.faces)
+        pieces.append(Piece(part))
+    whole.free()
+    return pieces
+
+
+def refine(name, piece, materials, choose, levels, crease_angle, crease, rings=False):
+    """Smooth a piece, then scale it back into its own box. The wind and the
+    landing code tell pieces apart by those boxes. `rings` keeps only the level
+    edges crisp, so a pot with eight flat sides comes out round."""
+    bm = piece.bm
+    for face in bm.faces:
+        face.material_index = choose(face)
+        face.smooth = True
+    layer = bm.edges.layers.float.new("crease_edge")
+    for edge in bm.edges:
+        if len(edge.link_faces) != 2 or edge.calc_face_angle() < math.radians(crease_angle):
+            continue
+        rise = abs(edge.verts[0].co.z - edge.verts[1].co.z)
+        if not rings or rise < edge.calc_length() * 0.2:
+            edge[layer] = crease
+    bmesh.ops.join_triangles(
+        bm,
+        faces=bm.faces,
+        cmp_materials=True,
+        angle_face_threshold=math.radians(30),
+        angle_shape_threshold=math.radians(60),
+    )
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    obj = link(name, mesh)
+    for material in materials:
+        mesh.materials.append(material)
+    if levels:
+        modify(obj, "SUBSURF", levels=levels, render_levels=levels)
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.convert(target="MESH")
+        mesh = obj.data
+        points = [v.co for v in mesh.vertices]
+        low = Vector(min(p[i] for p in points) for i in range(3))
+        high = Vector(max(p[i] for p in points) for i in range(3))
+        for vert in mesh.vertices:
+            for i in range(3):
+                if high[i] - low[i] > 1e-6:
+                    share = (vert.co[i] - low[i]) / (high[i] - low[i])
+                    vert.co[i] = piece.low[i] + share * piece.size[i]
+    mesh.set_sharp_from_angle(angle=math.radians(55))
+    return obj
+
+
+def leaf_frame(obj, root, seed):
+    """Per vertex: how far along the leaf (0 root, 1 tip), how far across it
+    (-1 to 1), and a number of the leaf's own."""
+    points = [v.co.copy() for v in obj.data.vertices]
+    base = min(points, key=lambda p: (p - root).length)
+    tip = max(points, key=lambda p: (p - base).length)
+    axis = (tip - base).normalized()
+    # The blade's plane: the widest direction square to its length.
+    flat = [p - base - axis * (p - base).dot(axis) for p in points]
+    side = max(flat, key=lambda p: p.length).normalized()
+    length = max((tip - base).length, 1e-6)
+    # Centred slice by slice, so the midrib follows a curved leaf.
+    slices = 8
+    spans = [[] for _ in range(slices + 1)]
+    along = [min(max((p - base).dot(axis) / length, 0), 1) for p in points]
+    for t, p in zip(along, flat):
+        spans[round(t * slices)].append(p.dot(side))
+    filled = [(i / slices, (min(s) + max(s)) / 2) for i, s in enumerate(spans) if s]
+    half = max(abs(p.dot(side)) for p in flat) or 1
+
+    def middle(t):
+        for (t0, m0), (t1, m1) in zip(filled, filled[1:]):
+            if t0 <= t <= t1:
+                return m0 + (m1 - m0) * (t - t0) / (t1 - t0)
+        return filled[-1][1]
+
+    across = [(p.dot(side) - middle(t)) / half for t, p in zip(along, flat)]
+    for key, values in (("along", along), ("across", across), ("seed", [seed] * len(points))):
+        layer = obj.data.attributes.new(key, "FLOAT", "POINT")
+        layer.data.foreach_set("value", values)
+
+
+def attribute(shader, name):
+    node = shader.nodes.new("ShaderNodeAttribute")
+    node.attribute_name = name
+    return Term(shader, node.outputs["Fac"])
+
+
+def wave(shader, term):
+    """0 to 1 and back, once per whole number of term."""
+    sine = shader.math("SINE", (term * math.tau).socket, 0)
+    return Term(shader, sine) * 0.5 + 0.5
+
+
+def leaf_material(
+    name, color, deep, pale, edge=None, veins=9, slant=0.5, vein=0.5, tip=None, rough=0.5, relief=0.004, rib=1.5
+):
+    s = Shader(name, color, rough)
+    along, across, seed = (attribute(s, key) for key in ("along", "across", "seed"))
+    s.mix_color((seed * 0.55).socket, deep)
+    s.mix_color(s.ramp(s.noise(5), 0.45, 0.8), pale)
+    # Older growth is darker at the root.
+    s.mix_color(s.math("MULTIPLY", s.ramp((1 - along).socket, 0.55, 1.0), 0.6), deep)
+    if edge:
+        s.mix_color(s.ramp(across.abs().socket, 0.62, 0.74), edge)
+    if veins:
+        ribs = wave(s, (along - across.abs() * slant) * veins)
+        lateral = s.math("MULTIPLY", s.ramp(ribs.socket, 0.86, 1.0), vein)
+        s.mix_color(lateral, pale)
+        s.bump(ribs.socket, -relief * 0.5)
+    midrib = s.ramp((0.1 - across.abs()).socket, 0.03, 0.09)
+    s.mix_color(s.math("MULTIPLY", midrib, min(1, vein * rib)), pale)
+    s.bump(midrib, -relief)
+    if tip:
+        s.mix_color(s.ramp(along.socket, 0.72, 1.0), tip)
+    s.mix_value("roughness", s.noise(18), rough + 0.14)
+    return s.finish()
+
+
+def clay_material(name, color, deep, bloom, scale=1.0):
+    """Terracotta: fired unevenly, with a little salt drying out of it."""
+    s = Shader(name, color, 0.86)
+    s.mix_color(s.ramp(s.noise(3 / scale), 0.42, 0.72), deep)
+    s.mix_color(s.math("MULTIPLY", s.ramp(s.noise(9 / scale, 6), 0.56, 0.74), 0.45), bloom)
+    s.mix_color(s.math("MULTIPLY", s.cavity(0.06 * scale), 0.7), deep)
+    s.bump(s.noise(60 / scale), 0.002 * scale)
+    # Thrown on a wheel: faint rings up the wall.
+    s.bump(s.noise(14 / scale, 2, (0.05, 0.05, 1)), 0.006 * scale)
+    return s.finish()
+
+
+def glaze_material(name, color, shade, speck, scale=1.0):
+    s = Shader(name, color, 0.34)
+    s.mix_color(s.ramp(s.noise(4 / scale), 0.5, 0.8), shade)
+    s.mix_color(s.math("MULTIPLY", s.ramp(s.noise(55 / scale, 2), 0.68, 0.72), 0.7), speck)
+    s.mix_color(s.math("MULTIPLY", s.cavity(0.05 * scale), 0.5), shade)
+    s.bump(s.noise(7 / scale, 2), 0.004 * scale)
+    return s.finish()
+
+
+def soil_material(scale=1.0):
+    s = Shader("Soil", "#3b271b", 0.97)
+    grain = s.pebbles(26 / scale)
+    s.mix_color(s.ramp(grain, 0.35, 0.8), "#1d130d")
+    s.mix_color(s.math("MULTIPLY", s.ramp(s.noise(40 / scale), 0.62, 0.7), 0.7), "#7a624c")
+    s.bump(grain, -0.012 * scale)
+    return s.finish()
+
+
+def bark_material(name, color, deep, rings):
+    s = Shader(name, color, 0.9)
+    height = s.position()[2] + Term(s, s.noise(6)) * 0.03
+    ring = wave(s, height * rings)
+    s.mix_color(s.ramp(ring.socket, 0.6, 1.0), deep)
+    s.mix_color(s.math("MULTIPLY", s.ramp(s.noise(22, 5, (1, 1, 0.3)), 0.5, 0.75), 0.6), deep)
+    s.bump(ring.socket, -0.008)
+    return s.finish()
+
+
+def stem_material(color, deep):
+    s = Shader("Stem", color, 0.6)
+    s.mix_color(s.ramp(s.noise(8), 0.4, 0.75), deep)
+    return s.finish()
+
+
+def grow(name, pot, stem, leaf, is_stem=None, leaf_levels=1, scale=1.0, fixed=None, crease=0.6):
+    """Rebuild one plant. `leaf` picks a material for a leaf piece; leaves with
+    no stems grow out of the soil."""
+    pieces = pieces_of(name)
+    soil = soil_material(scale)
+    widest = max(piece.spread() for piece in pieces)
+    is_fixed = fixed or (lambda piece: piece.spread() == widest)
+    pots = [piece for piece in pieces if is_fixed(piece)]
+    rest = [piece for piece in pieces if not is_fixed(piece)]
+    stems = [piece for piece in rest if is_stem and is_stem(piece)]
+    leaves = [piece for piece in rest if piece not in stems]
+    stem_points = [v.co.copy() for piece in stems for v in piece.bm.verts]
+    low = min(piece.low.z for piece in pots)
+    high = max(piece.high.z for piece in pots)
+
+    for index, piece in enumerate(pots):
+        middle, reach = piece.middle, max(piece.size.x, piece.size.y) / 2
+
+        def is_soil(face):
+            centre = face.calc_center_median()
+            inside = math.hypot(centre.x - middle.x, centre.y - middle.y) < reach * 0.86
+            share = (centre.z - low) / (high - low)
+            return int(inside and face.normal.z > 0.9 and 0.5 < share < 0.96)
+
+        flat = piece.size.z < 0.001
+        refine(f"pot{index}", piece, [pot, soil], is_soil, 0 if flat else 1, 32, 0.75, rings=True)
+    for index, piece in enumerate(stems):
+        refine(f"stem{index}", piece, [stem], lambda face: 0, 1, 70, 0.4)
+    draw = random.Random(name)
+    for index, piece in enumerate(leaves):
+        points = [v.co.copy() for v in piece.bm.verts]
+        if stem_points:
+            root = min(points, key=lambda p: min((p - q).length for q in stem_points))
+        else:
+            root = min(points, key=lambda p: p.z)
+        levels = leaf_levels(piece) if callable(leaf_levels) else leaf_levels
+        obj = refine(f"leaf{index}", piece, [leaf(piece)], lambda face: 0, levels, 50, crease)
+        leaf_frame(obj, root, draw.random())
+
+
+def potted_plant():
+    grow(
+        "potted-plant",
+        clay_material("Clay", "#a94f33", "#7c3521", "#c98a6c", 0.13),
+        stem_material("#5d7a37", "#40572a"),
+        lambda piece, m=leaf_material("Leaf", "#4f8a3c", "#2c5a2a", "#93b862", veins=7, relief=0.0006): m,
+        is_stem=lambda p: p.low.z < 0.115 and p.size.x < 0.03,
+        scale=0.13,
+    )
+
+
+def pothos():
+    leaf = leaf_material(
+        "Leaf", "#558f3f", "#2f6230", "#c3cf74", veins=5, slant=0.7, vein=0.6, rough=0.36, relief=0.003
+    )
+    grow(
+        "pothos",
+        glaze_material("Glaze", "#e6ddcd", "#cbbda6", "#8f7a60", 0.5),
+        stem_material("#7a9548", "#55743a"),
+        lambda piece: leaf,
+        is_stem=lambda p: p.size.z > 0.45,
+        scale=0.5,
+    )
+
+
+def monstera():
+    leaf = leaf_material(
+        "Leaf", "#3f7d3a", "#1f4d2a", "#86ad58", veins=6, slant=0.6, vein=0.55, rough=0.34, relief=0.008
+    )
+    grow(
+        "monstera",
+        clay_material("Clay", "#b77a52", "#8f5636", "#d8b392"),
+        stem_material("#5e8240", "#41622f"),
+        lambda piece: leaf,
+        is_stem=lambda p: abs(p.low.z - 0.4812) < 0.003,
+    )
+
+
+def yucca():
+    leaf = leaf_material(
+        "Leaf", "#5b8c4a", "#2f5f38", "#a9bd6a", veins=0, vein=0.35, tip="#9a9a4e", rough=0.48, relief=0.004
+    )
+    grow(
+        "yucca-plant",
+        clay_material("Clay", "#b9805a", "#8f5b3b", "#dab899", 0.6),
+        bark_material("Bark", "#9a7a56", "#5b432e", 11),
+        lambda piece: leaf,
+        is_stem=lambda p: max(p.size.x, p.size.y) < 0.14,
+        scale=0.6,
+    )
+
+
+def sansevieria():
+    s = Shader("Blade", "#6f9163", 0.42)
+    along, across, seed = (attribute(s, key) for key in ("along", "across", "seed"))
+    wobble = Term(s, s.noise(7, 3)) * 0.9
+    bands = wave(s, along * 9 + seed + wobble)
+    s.mix_color(s.ramp(bands.socket, 0.45, 0.75), "#28482f")
+    s.mix_color(s.math("MULTIPLY", s.ramp(s.noise(30, 3, (1, 1, 0.1)), 0.55, 0.75), 0.4), "#9fb487")
+    s.mix_color(s.ramp(across.abs().socket, 0.66, 0.74), "#d8cf86")
+    s.bump(s.noise(24, 2, (1, 1, 0.05)), 0.006)
+    blade = s.finish()
+    grow(
+        "sansevieria",
+        clay_material("Clay", "#b77f58", "#8b5637", "#dcbb9c", 1.4),
+        None,
+        lambda piece: blade,
+        leaf_levels=0,
+        scale=1.4,
+        fixed=lambda p: p.spread() > 1.0,
+    )
+
+
+def succulents():
+    rose = leaf_material("Rose", "#b9836f", "#8a9a7c", "#dfb09a", veins=0, vein=0, tip="#a8433f", rough=0.6)
+    haworthia = leaf_material("Haworthia", "#47763f", "#2b5232", "#e4e6cf", veins=6, slant=0, vein=0.85, rough=0.5, rib=0)
+    agave = leaf_material(
+        "Agave", "#6d9187", "#48695f", "#a9c2b2", edge="#c9d3b0", veins=0, vein=0.2, tip="#6b3f35", rough=0.66
+    )
+    sedum = leaf_material("Sedum", "#7ea35a", "#547c42", "#b8cc85", veins=0, vein=0, tip="#c0574a", rough=0.55)
+
+    def pick(piece):
+        x, y = piece.middle.x, piece.middle.y
+        beds = (
+            (rose, -0.345, 0.16),
+            (haworthia, -0.115, -0.24),
+            (agave, 0.33, -0.055),
+            (sedum, 0.07, 0.34),
+        )
+        return min(beds, key=lambda bed: math.hypot(x - bed[1], y - bed[2]))[0]
+
+    grow(
+        "succulent-pot",
+        glaze_material("Glaze", "#e9e5da", "#cfc8b8", "#9a8b76"),
+        None,
+        pick,
+        # The rose's petals are the coarse ones; the rest are fine as they are.
+        leaf_levels=lambda piece: int(pick(piece) is rose),
+    )
+
+
+def cactus():
+    def skin(name, color, deep, pale):
+        s = Shader(name, color, 0.62)
+        s.mix_color(s.ramp(s.noise(5), 0.4, 0.75), deep)
+        spines = s.pebbles(20)
+        s.mix_color(s.ramp(s.math("SUBTRACT", 0.3, spines), 0.02, 0.12), pale)
+        s.bump(s.ramp(s.math("SUBTRACT", 0.45, spines), 0.0, 0.4), 0.008)
+        return s.finish()
+
+    green = skin("Green", "#527d3d", "#32572c", "#e6dfb8")
+    blue = skin("Blue", "#5c8a7b", "#3b655b", "#ece6cc")
+    grow(
+        "cactus",
+        glaze_material("Glaze", "#e9e5da", "#cfc8b8", "#9a8b76"),
+        None,
+        lambda p: blue if p.middle.x > 0.2 and p.middle.y > -0.3 and p.size.z > 0.1 and p.spread() > 0.1 else green,
+        crease=0.0,
+    )
+
+
 # build, box (x, y, z), island margin, texture share by material, texture size
 PROPS = {
     "trophy": (trophy, (0.1652, 0.1186, 0.2923), 0.02, {"Plate": 1.8, "Engraving": 1.8}, 512),
@@ -1524,6 +1907,14 @@ PROPS = {
     "baseball": (baseball, (0.8785, 0.8785, 0.8785), 0.02, {"Thread": 0.6}, 256),
     "kettle": (kettle, (0.8126, 0.6, 0.5952), 0.02, {}, 384),
     "arduino": (arduino, (1.0108, 0.719, 0.2662), 0.02, {}, 384),
+    # No box: a plant's pieces each keep the box they had in its source.
+    "potted-plant": (potted_plant, None, 0.02, {"Soil": 0.6}, 256),
+    "pothos": (pothos, None, 0.02, {"Soil": 0.6}, 256),
+    "monstera": (monstera, None, 0.02, {"Clay": 0.7, "Soil": 0.5}, 384),
+    "yucca-plant": (yucca, None, 0.02, {"Soil": 0.5}, 384),
+    "sansevieria": (sansevieria, None, 0.02, {"Clay": 0.7, "Soil": 0.4}, 384),
+    "succulent-pot": (succulents, None, 0.02, {"Glaze": 0.6, "Soil": 0.6}, 384),
+    "cactus": (cactus, None, 0.02, {"Glaze": 0.6, "Soil": 0.6}, 256),
 }
 
 # Exported as separate meshes, cut where x crosses each value. The insects'
@@ -1792,7 +2183,8 @@ def main():
     reset()
     build()
     obj = join_all(args.only)
-    fit(obj, size)
+    if size:
+        fit(obj, size)
     unwrap(obj, margin, detail)
     maps = bake(obj, args.only, pixels, args.samples, args.out)
     material = baked_material(args.only, *maps)

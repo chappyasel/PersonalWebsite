@@ -1,3 +1,4 @@
+import { geometryOnlyLoader } from "../geometryOnlyLoader";
 import {
   createInsectFlightVolume,
   createInsectFlightVolumeContainment,
@@ -28,11 +29,9 @@ import {
   scenePerformanceController,
 } from "../scenePerformance";
 import { unitPose } from "../worldLayout";
-import { MeshoptDecoder } from "meshoptimizer";
 import fs from "node:fs";
 import path from "node:path";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { TRAINING_BARBELL_POSE } from "./UnitTraining";
@@ -60,13 +59,7 @@ async function loadBarbell() {
     bytes.byteOffset,
     bytes.byteOffset + bytes.byteLength,
   );
-  const loader = new GLTFLoader()
-    // Node has no image decoder, and only the geometry matters here.
-    .register(() => ({
-      name: "geometry-only",
-      loadMaterial: async () => new THREE.MeshBasicMaterial(),
-    }))
-    .setMeshoptDecoder(MeshoptDecoder);
+  const loader = geometryOnlyLoader();
   const model = (await loader.parseAsync(buffer, "")).scene;
   model.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;

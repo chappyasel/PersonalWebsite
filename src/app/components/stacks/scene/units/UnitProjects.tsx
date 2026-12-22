@@ -75,18 +75,6 @@ import {
   REVIEWED_SHELF_LAYOUT,
 } from "./unitShelfLayout";
 
-// tiny-treats' themed atlas deliberately retains one cool blue foliage role.
-// The Yucca uses that role on half of its leaf clusters, where it reads as a
-// second species rather than lighting variation. Keep this correction private
-// to the Yucca instance: ModelProp clones the texture and material for the
-// override, so the shared atlas and every other plant remain immutable.
-const YUCCA_ATLAS_LIGHT = {
-  colorSwaps: [{ from: "#4c6d90", to: "#648b4c", tolerance: 6 }] as const,
-} as const;
-const YUCCA_ATLAS_DARK = {
-  colorSwaps: [{ from: "#334d68", to: "#4e713d", tolerance: 6 }] as const,
-} as const;
-
 /** Light travelling across polished brass, and nothing else.
  *
  * The trophy is the one prop in the world carrying a metal exception
@@ -847,6 +835,7 @@ export default function UnitProjects({ palette, dark, index }: UnitProps) {
                   hoverKey: "grab:plant:projects-small",
                 }}
                 dark={dark}
+                variant="authored"
                 rotation={[0, 0.45, 0]}
                 scale={0.78}
               />
@@ -877,8 +866,7 @@ export default function UnitProjects({ palette, dark, index }: UnitProps) {
               hoverKey: "grab:plant:projects-yucca",
             }}
             dark={dark}
-            variant="recolor"
-            atlasOverride={dark ? YUCCA_ATLAS_DARK : YUCCA_ATLAS_LIGHT}
+            variant="authored"
             rotation={[0, -0.32, 0]}
             scale={0.76}
           />

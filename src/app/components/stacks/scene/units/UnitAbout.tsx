@@ -932,7 +932,7 @@ export default function UnitAbout({
                 <ModelProp
                   url="/models/cactus.glb"
                   dark={dark}
-                  variant="recolor"
+                  variant="authored"
                   rotation={[...ABOUT_MODEL_POSES.cactus.rotation]}
                   scale={ABOUT_BOOT_LANDMARKS.cactus.sceneScale}
                 />
@@ -1182,6 +1182,7 @@ export default function UnitAbout({
                     hoverKey: "grab:plant:about-large",
                   }}
                   dark={dark}
+                  variant="authored"
                   rotation={[...ABOUT_MODEL_POSES["large-plant"].rotation]}
                   scale={ABOUT_BOOT_LANDMARKS["large-plant"].sceneScale}
                 />

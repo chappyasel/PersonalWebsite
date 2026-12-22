@@ -3,8 +3,9 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { ATLAS_URLS, RECOLOR_URLS } from "./ModelProp";
+import { ATLAS_URLS } from "./ModelProp";
 import { ABOUT_ROLES } from "./aboutRoleIcons";
+import { ABOUT_MODEL_POSES } from "./aboutScenePose";
 import { MODEL_PROP_ATLAS_SETS, UNIT_ASSETS } from "./unitAssetManifest";
 
 const SCENE = path.dirname(new URL(import.meta.url).pathname);
@@ -81,6 +82,14 @@ describe("unit asset manifest", () => {
     },
   );
 
+  // The dumbbell mounts by `ABOUT_MODEL_POSES.dumbbell.source`, so the literal
+  // scan above missed it and it loaded only after the rest of the shelf.
+  it("lists every model posed on the About shelf", () => {
+    for (const pose of Object.values(ABOUT_MODEL_POSES)) {
+      expect(UNIT_ASSETS.about.models).toContain(pose.source);
+    }
+  });
+
   it("lists every About role icon", () => {
     for (const role of ABOUT_ROLES) {
       expect(UNIT_ASSETS.about.textures).toContain(role.artwork);
@@ -101,7 +110,7 @@ describe("unit asset manifest", () => {
     }
   });
 
-  it("matches ModelProp's atlas pairs", () => {
-    expect(MODEL_PROP_ATLAS_SETS).toEqual([ATLAS_URLS, RECOLOR_URLS]);
+  it("matches ModelProp's atlas pair", () => {
+    expect(MODEL_PROP_ATLAS_SETS).toEqual([ATLAS_URLS]);
   });
 });

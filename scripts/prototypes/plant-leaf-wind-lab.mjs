@@ -20,7 +20,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (
-    /^\/models\/(monstera\.glb|pothos\.glb|potted-plant\.glb|sansevieria\.glb|yucca-plant\.glb|succulent-pot\.glb|atlas-light\.png|tiny-treats-light\.png)$/.test(
+    /^\/models\/(monstera\.glb|pothos\.glb|potted-plant\.glb|sansevieria\.glb|yucca-plant\.glb|succulent-pot\.glb)$/.test(
       req.url ?? "",
     )
   ) {
