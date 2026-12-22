@@ -600,6 +600,15 @@ const VENDORED_LICENSES = [
     license: "Original work",
     source: "scripts/blender/props.py",
   })),
+  // The room's Arduino is ours now, but the Projects loading drawing was
+  // captured from this one. Drop the credit when that drawing is recaptured.
+  {
+    file: "../images/stacks/boot/projects/*.svg",
+    title: "arduino (in the Projects loading drawing)",
+    author: "Mauricio Martínez González",
+    license: "CC-BY 3.0",
+    source: "https://poly.pizza/m/fWRtJe-ZHR6",
+  },
   {
     file: "vision-pro.glb",
     title: "Apple Vision Pro",

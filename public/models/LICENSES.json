@@ -10,7 +10,8 @@
     "Alex Safayan",
     "jeremy",
     "Zsky",
-    "Ignition Labs"
+    "Ignition Labs",
+    "Mauricio Martínez González"
   ],
   "models": [
     {
@@ -306,6 +307,13 @@
       "author": "Chappy Asel",
       "license": "Original work",
       "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "../images/stacks/boot/projects/*.svg",
+      "title": "arduino (in the Projects loading drawing)",
+      "author": "Mauricio Martínez González",
+      "license": "CC-BY 3.0",
+      "source": "https://poly.pizza/m/fWRtJe-ZHR6"
     },
     {
       "file": "vision-pro.glb",
