@@ -6,7 +6,7 @@
 //
 // Needs Blender 5 on the PATH (`brew install --cask blender`), or its binary in
 // BLENDER. Each prop bakes in under a minute on an M-series GPU. Lit and clay
-// previews land in $TMPDIR/blender-props. The dumbbell also draws part of the
+// previews land in a new folder, printed at the end. The dumbbell also draws part of the
 // About boot screen, so follow it with `pnpm generate:about-boot`.
 import { execFile } from "node:child_process";
 import fs from "node:fs";
@@ -16,19 +16,18 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 const ALL = ["trophy", "dumbbell", "circuit-board"];
-const names = process.argv.slice(2);
+const names = [...new Set(process.argv.slice(2))];
 const unknown = names.filter((name) => !ALL.includes(name));
 if (unknown.length) {
   console.error(`Unknown prop: ${unknown.join(", ")}. Known: ${ALL.join(", ")}`);
   process.exit(1);
 }
-const out = path.join(os.tmpdir(), "blender-props");
-fs.mkdirSync(out, { recursive: true });
+// Its own folder each run, so two runs never read each other's bakes.
+const out = fs.mkdtempSync(path.join(os.tmpdir(), "blender-props-"));
 
 await Promise.all(
   (names.length ? names : ALL).map(async (name) => {
     const raw = path.join(out, `${name}.glb`);
-    fs.rmSync(raw, { force: true });
     const build = () =>
       run(
         process.env.BLENDER ?? "blender",
@@ -58,3 +57,4 @@ await Promise.all(
     console.log(`${target} ${size} KB, ${triangles} triangles`);
   }),
 );
+console.log(`Previews: ${out}`);
