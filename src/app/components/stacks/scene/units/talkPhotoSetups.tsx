@@ -21,6 +21,7 @@ import { RoundedBox } from "../RoundedBox";
 import { useRegisterArtifactPreviewFrame } from "../artifactPreviewFrames";
 import { scenePhotoUrl } from "../photoTextures";
 import { WoodMaterial } from "../primitives";
+import { useRoomReflection } from "../roomReflections";
 import React from "react";
 
 import {
@@ -313,10 +314,13 @@ export function TalkEaselFrame({
 export function TalkBezelPanel({
   src,
   textured,
+  dark,
 }: {
   src: string;
   textured: boolean;
+  dark: boolean;
 }) {
+  const reflection = useRoomReflection(dark);
   const setup = TALK_SETUPS["talk-ann-interview-v8"];
   const framed = talkFramedSize(setup);
   useTalkPreviewFrame(setup, src);
@@ -333,6 +337,7 @@ export function TalkBezelPanel({
           color={TALK_BEZEL}
           roughness={0.38}
           metalness={0.65}
+          envMap={reflection}
         />
       </RoundedBox>
       <TalkImage src={src} setup={setup} textured={textured} />
@@ -598,12 +603,14 @@ export function TalkTableEasel({ palette }: { palette: Palette }) {
   );
 }
 
-function ArmMetal() {
+function ArmMetal({ dark }: { dark: boolean }) {
+  const reflection = useRoomReflection(dark);
   return (
     <meshStandardMaterial
       color={TALK_BEZEL}
       roughness={0.36}
       metalness={0.72}
+      envMap={reflection}
     />
   );
 }
@@ -612,7 +619,13 @@ function ArmMetal() {
  * rises from it, and a boom reaches forward to the head bolted on the back of
  * the panel — which is why nothing stands under that photograph. The
  * counterweight is not decoration: it is what makes the cantilever honest. */
-export function TalkMonitorArm({ palette }: { palette: Palette }) {
+export function TalkMonitorArm({
+  palette,
+  dark,
+}: {
+  palette: Palette;
+  dark: boolean;
+}) {
   const mount = talkArmMount();
   const boomLength = mount.boomToZ - mount.boomFromZ;
   const dropHeight = Math.abs(TALK_ARM.boomY - mount.head[1]);
@@ -631,7 +644,7 @@ export function TalkMonitorArm({ palette }: { palette: Palette }) {
             TALK_ARM.clampDepth,
           ]}
         />
-        <ArmMetal />
+        <ArmMetal dark={dark} />
       </mesh>
       <mesh
         position={[
@@ -652,7 +665,7 @@ export function TalkMonitorArm({ palette }: { palette: Palette }) {
         <cylinderGeometry
           args={[TALK_ARM.postRadius, TALK_ARM.postRadius, TALK_ARM.boomY, 14]}
         />
-        <ArmMetal />
+        <ArmMetal dark={dark} />
       </mesh>
       {/* Counterweight disc, low on the post and behind it. */}
       <mesh
@@ -682,11 +695,11 @@ export function TalkMonitorArm({ palette }: { palette: Palette }) {
         <boxGeometry
           args={[TALK_ARM.boomThickness, TALK_ARM.boomThickness, boomLength]}
         />
-        <ArmMetal />
+        <ArmMetal dark={dark} />
       </mesh>
       <mesh castShadow position={[0, TALK_ARM.boomY, mount.boomToZ]}>
         <sphereGeometry args={[TALK_ARM.boomThickness * 0.72, 12, 10]} />
-        <ArmMetal />
+        <ArmMetal dark={dark} />
       </mesh>
       {/* Drop from the elbow to the head, and the head itself. */}
       <mesh
@@ -694,11 +707,11 @@ export function TalkMonitorArm({ palette }: { palette: Palette }) {
         position={[0, (TALK_ARM.boomY + mount.head[1]) / 2, mount.boomToZ]}
       >
         <boxGeometry args={[TALK_ARM.headWidth * 0.45, dropHeight, 0.016]} />
-        <ArmMetal />
+        <ArmMetal dark={dark} />
       </mesh>
       <mesh castShadow position={[0, mount.head[1], mount.head[2] - 0.014]}>
         <boxGeometry args={[TALK_ARM.headWidth, TALK_ARM.headHeight, 0.026]} />
-        <ArmMetal />
+        <ArmMetal dark={dark} />
       </mesh>
     </group>
   );

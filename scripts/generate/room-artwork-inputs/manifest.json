@@ -4479,7 +4479,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/ModelProp.tsx",
-      "sha256": "dccf4469c80a31d0e86d40fb1746f6e7e674d24d8bed3bb2eb43f5df81930476",
+      "sha256": "ea55867a7f263ac004ff20c9d9177bb927f891177dbe9ff7912f90815b892b66",
       "archivedSha256": "2d9e1eab12a99e3652c522936ecde2a3492d531479d426d019d582eb76881ab1"
     },
     {
@@ -4649,7 +4649,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/golf/GolfExperience.tsx",
-      "sha256": "6bb3f6fbdb1b14bfc10e5a1db5e41510ebc806a6772a3ee09395ad5e654ded40",
+      "sha256": "7e5934bb61c884e4d9275e85e3d1fec2a1cf4c55de244ae93772bb0ef3c4c3a3",
       "archivedSha256": "dfd55d1398ccf3f0289cfc31f2ab1b910b64cc5c5d37c72acb86c58f8b585665"
     },
     {
@@ -4844,7 +4844,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/objects.tsx",
-      "sha256": "0d35fccdd84b0213e7a4ed64c5ba169f5c432fb20e3919f25947bdb75a2c80a2",
+      "sha256": "95dab5e361fdeb76d38e9bb795e1765cab1bbe8591335bd1f30d85be58a821c5",
       "archivedSha256": "03d77434b40fa153548e452a1b5ddb22badbd198cef92591e48a7930a1991846"
     },
     {
@@ -5084,7 +5084,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/StickerCamera.tsx",
-      "sha256": "7b2d4874db82bb22057cfc522793dd9f7848424c682233658b883eeeb1c13329",
+      "sha256": "baa40bd46bccac3bf174b363f99d86a4267da2473ac8e6835de6543f42b78c6e",
       "archivedSha256": "7b2d4874db82bb22057cfc522793dd9f7848424c682233658b883eeeb1c13329"
     },
     {
@@ -5109,7 +5109,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
-      "sha256": "d645b30982074cdaab61757a362168429fe049cd8197706d71c085d47b81d73b",
+      "sha256": "07f3de42bbc00eca6c9bc29493af889d4aacc154fdad11e6cdf32da57bf8c185",
       "archivedSha256": "2d266fba88fcae71fd486d614dbfee13d42aa155b22eeb48dadf697812a0bab7"
     },
     {
@@ -5119,12 +5119,12 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitTalks.tsx",
-      "sha256": "0d2d51786f2e31e624e8e4ea9f26367e6a0f53781e0a8f7e473e38b85d8e8e21",
+      "sha256": "10929cb99a1905344da044e16b09e847afde092ae680244a2c51708e37990c6d",
       "archivedSha256": "567752b48fedd6d067c375e7577ae6be581713ee1c5a38ba5d18643834946a69"
     },
     {
       "path": "src/app/components/stacks/scene/units/UnitTraining.tsx",
-      "sha256": "bfc166246a9e11a4baf9978540473fc9c414aca8e48f799a34ad1136a8324641",
+      "sha256": "655cde0dd23bbd1bda31697d8c944320c78135246071f45b10ca49f0eff91cf1",
       "archivedSha256": "08921e1ae90613c729dfbda650ddc1ed6caafafed13e1c0d0075138daede0b2d"
     },
     {
@@ -5169,7 +5169,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/talkPhotoSetups.tsx",
-      "sha256": "724fb8dfcfd8731590fe8fbb0235b01620b51987650039095202bd03eeaa157d",
+      "sha256": "dff91193add7b472638d7aafa595a1853014fd111d4c0891dadf2d9c8f01d49e",
       "archivedSha256": "38dd61a8ac8b17246a8b5f8974bcf97ff7d05b07fabd0052be86a7c6231e0e98"
     },
     {
@@ -5223,7 +5223,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "6b08dccc7e36d5b01afa47cfbdc79864279cf0332bb332b2ffbd286a7a53c9e4",
+  "sourceFingerprint": "5da036cbf4e57a52250c567f286a57566b8081a65a9c397b71b4cc1f7fe8577a",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6276,6 +6276,53 @@
           "path": "src/app/components/stacks/scene/units/UnitTalks.tsx",
           "previousSha256": "cf05498ec007c50403b07723caea0f802a70184bdcad04bbd052679154788ffd",
           "sha256": "0d2d51786f2e31e624e8e4ea9f26367e6a0f53781e0a8f7e473e38b85d8e8e21"
+        }
+      ]
+    },
+    {
+      "reason": "Metal props gain a reflection map; no geometry, placement or outline moves. The drawings still show the old browner metal until they are captured again (issue #256).",
+      "previousFingerprint": "6b08dccc7e36d5b01afa47cfbdc79864279cf0332bb332b2ffbd286a7a53c9e4",
+      "sourceFingerprint": "5da036cbf4e57a52250c567f286a57566b8081a65a9c397b71b4cc1f7fe8577a",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/ModelProp.tsx",
+          "previousSha256": "dccf4469c80a31d0e86d40fb1746f6e7e674d24d8bed3bb2eb43f5df81930476",
+          "sha256": "ea55867a7f263ac004ff20c9d9177bb927f891177dbe9ff7912f90815b892b66"
+        },
+        {
+          "path": "src/app/components/stacks/scene/golf/GolfExperience.tsx",
+          "previousSha256": "6bb3f6fbdb1b14bfc10e5a1db5e41510ebc806a6772a3ee09395ad5e654ded40",
+          "sha256": "7e5934bb61c884e4d9275e85e3d1fec2a1cf4c55de244ae93772bb0ef3c4c3a3"
+        },
+        {
+          "path": "src/app/components/stacks/scene/objects.tsx",
+          "previousSha256": "0d35fccdd84b0213e7a4ed64c5ba169f5c432fb20e3919f25947bdb75a2c80a2",
+          "sha256": "95dab5e361fdeb76d38e9bb795e1765cab1bbe8591335bd1f30d85be58a821c5"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/StickerCamera.tsx",
+          "previousSha256": "7b2d4874db82bb22057cfc522793dd9f7848424c682233658b883eeeb1c13329",
+          "sha256": "baa40bd46bccac3bf174b363f99d86a4267da2473ac8e6835de6543f42b78c6e"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitProjects.tsx",
+          "previousSha256": "d645b30982074cdaab61757a362168429fe049cd8197706d71c085d47b81d73b",
+          "sha256": "07f3de42bbc00eca6c9bc29493af889d4aacc154fdad11e6cdf32da57bf8c185"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitTalks.tsx",
+          "previousSha256": "0d2d51786f2e31e624e8e4ea9f26367e6a0f53781e0a8f7e473e38b85d8e8e21",
+          "sha256": "10929cb99a1905344da044e16b09e847afde092ae680244a2c51708e37990c6d"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/UnitTraining.tsx",
+          "previousSha256": "bfc166246a9e11a4baf9978540473fc9c414aca8e48f799a34ad1136a8324641",
+          "sha256": "655cde0dd23bbd1bda31697d8c944320c78135246071f45b10ca49f0eff91cf1"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/talkPhotoSetups.tsx",
+          "previousSha256": "724fb8dfcfd8731590fe8fbb0235b01620b51987650039095202bd03eeaa157d",
+          "sha256": "dff91193add7b472638d7aafa595a1853014fd111d4c0891dadf2d9c8f01d49e"
         }
       ]
     }

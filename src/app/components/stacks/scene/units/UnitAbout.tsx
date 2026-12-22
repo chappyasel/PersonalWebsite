@@ -1222,6 +1222,7 @@ export default function UnitAbout({
             url={ABOUT_MODEL_POSES.dumbbell.source}
             dark={dark}
             variant="authored"
+            reflectsRoom
             rotation={[...ABOUT_MODEL_POSES.dumbbell.rotation]}
             scale={ABOUT_MODEL_POSES.dumbbell.scale}
           />

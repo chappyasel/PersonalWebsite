@@ -63,6 +63,7 @@ import {
   recordArchetype,
 } from "./reactionArchetype";
 import { propReactionsSuppressed } from "./reactionEngagement";
+import { REFLECTIVE_METALNESS, useRoomReflection } from "./roomReflections";
 import { useSceneQualityControls } from "./sceneQualityController";
 import { useRoomFrame } from "./useRoomFrame";
 
@@ -900,6 +901,7 @@ export default function ModelProp({
   deskLampHeadQuaternion,
   deskLampShadeGlowColor,
   deskLampShadeGlowOpacity,
+  reflectsRoom = false,
   hover = true,
   position,
   rotation,
@@ -953,6 +955,9 @@ export default function ModelProp({
    * be present; other models and unlit lamp uses create no extra mesh. */
   deskLampShadeGlowColor?: string;
   deskLampShadeGlowOpacity?: number;
+  /** authored and tinted: mirror the sky, grass and lights (roomReflections.ts).
+   * For metal; paint and rubber keep the room's soft light. */
+  reflectsRoom?: boolean;
   /** Universal interaction floor, ON by default: a small prop with no other
    * answer still rises a little under the pointer.
    *
@@ -969,6 +974,7 @@ export default function ModelProp({
 }) {
   const { scene } = useGLTF(url, false);
   const { cinematicPlus } = useSceneQualityControls();
+  const reflection = useRoomReflection(dark, reflectsRoom);
   const atlases = useTexture(ATLAS_URLS);
   // The globe's map, when the ball carries one. An empty list suspends on
   // nothing, so every other prop makes no request for this.
@@ -1025,6 +1031,10 @@ export default function ModelProp({
         // Private per prop so a reaction can write to it (the trophy's glint);
         // the textures stay shared with the cached GLB.
         mesh.material = mesh.material.clone();
+        if (reflection) {
+          mesh.material.envMap = reflection;
+          mesh.material.metalness *= REFLECTIVE_METALNESS;
+        }
         for (const map of [mesh.material.map, mesh.material.normalMap])
           if (map) map.anisotropy = 8;
       });
@@ -1043,6 +1053,7 @@ export default function ModelProp({
         const properties = materialProperties?.[src.name];
         mat.metalness = properties?.metalness ?? 0;
         mat.roughness = properties?.roughness ?? roughness;
+        if (reflection && mat.metalness > 0) mat.envMap = reflection;
         if (properties?.emissive) {
           mat.emissive.set(properties.emissive);
           mat.emissiveIntensity = properties.emissiveIntensity ?? 1;
@@ -1162,6 +1173,7 @@ export default function ModelProp({
     deskLampHeadQuaternion,
     deskLampShadeGlowColor,
     deskLampShadeGlowOpacity,
+    reflection,
   ]);
 
   // GLTF nodes do not inherit the castShadow flags used by the hand-authored
