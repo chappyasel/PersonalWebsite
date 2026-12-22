@@ -177,6 +177,9 @@ export function bodyFatEstimates(
   const scaleAt = (scan: Scan) =>
     byTime.get(timeOf(scan.date))?.trailing ?? scan.weight;
   const latest = anchors.at(-1);
+  // Parsed once: this loop visits every day of the history.
+  const times = anchors.map((scan) => timeOf(scan.date));
+  const latestTime = times.at(-1) ?? NaN;
   return points.map((point) => {
     const result: CompositionEstimate = {
       measured: null,
@@ -185,18 +188,16 @@ export function bodyFatEstimates(
       projected: null,
     };
     if (!latest) return result;
-    const measured = anchors.find((scan) => timeOf(scan.date) === point.time);
+    const measured = anchors[times.indexOf(point.time)];
     if (measured)
       result.measured = percentage(measured.weight, fatFreeMass(measured)!);
-    const rightIndex = anchors.findIndex(
-      (scan) => timeOf(scan.date) >= point.time,
-    );
+    const rightIndex = times.findIndex((time) => time >= point.time);
     if (rightIndex > 0 && point.trailing !== null) {
       const left = anchors[rightIndex - 1]!,
         right = anchors[rightIndex]!;
       const fraction =
-        (point.time - timeOf(left.date)) /
-        (timeOf(right.date) - timeOf(left.date));
+        (point.time - times[rightIndex - 1]!) /
+        (times[rightIndex]! - times[rightIndex - 1]!);
       const ffm =
         fatFreeMass(left)! +
         fraction * (fatFreeMass(right)! - fatFreeMass(left)!);
@@ -206,7 +207,7 @@ export function bodyFatEstimates(
       result.interpolated = percentage(point.trailing + offset, ffm);
     }
     if (result.measured !== null) result.interpolated = result.measured;
-    if (point.time > timeOf(latest.date)) {
+    if (point.time > latestTime) {
       const offset = latest.weight - scaleAt(latest);
       const estimate = (weight: number) => {
         const corrected = weight + offset;

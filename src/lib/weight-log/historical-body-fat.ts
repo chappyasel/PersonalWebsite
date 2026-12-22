@@ -45,10 +45,39 @@ export interface HistoricalBodyFatPoint {
   bodyFatHistoricalRange: [number, number] | null;
 }
 
+const CYCLE_SHARES = [0, 0.5, 1] as const;
+const SCAN_SHIFTS = [-0.02, 0, 0.02] as const;
+
+/** One lift's median within 90 days of a date, or null under three readings.
+ * Asked for dates in ascending order, the window only moves forward, and the
+ * median is taken again only when a reading enters or leaves it. */
+function liftMedians(readings: { time: number; value: number }[]) {
+  const sorted = [...readings].sort((a, b) => a.time - b.time);
+  let from = 0,
+    to = 0,
+    value: number | null = null;
+  return (time: number) => {
+    const previousFrom = from,
+      previousTo = to;
+    while (to < sorted.length && sorted[to]!.time - time <= 90 * DAY) to++;
+    while (from < to && time - sorted[from]!.time > 90 * DAY) from++;
+    if (from !== previousFrom || to !== previousTo)
+      value =
+        to - from >= 3
+          ? median(sorted.slice(from, to).map((point) => point.value))
+          : null;
+    return value;
+  };
+}
+
 /** Reconstruct FFM BETWEEN a recollection and a DEXA, rather than assuming
  * that later body composition applies at the same weight in earlier years.
  * These are conditional scenarios, not a fit with calibrated probabilities.
- * Strength affects timing only; it never converts lifted pounds to muscle. */
+ * Strength affects timing only; it never converts lifted pounds to muscle.
+ *
+ * `points` are in date order, as `buildWeightChart` returns them. This runs on
+ * the server and again as the page hydrates, over every day of the history, so
+ * each day's windows advance from the day before instead of being searched. */
 export function historicalBodyFat(
   points: readonly CompositionInput[],
   model: HistoricalBodyFatModel | null,
@@ -76,46 +105,47 @@ export function historicalBodyFat(
       const readings = model.context.strength
         .filter((point) => point.lift === lift)
         .map((point) => ({ time: timeOf(point.date), value: point.value }));
-      const at = (time: number) => {
-        const values = readings
-          .filter((point) => Math.abs(point.time - time) <= 90 * DAY)
-          .map((point) => point.value);
-        return values.length >= 3 ? median(values) : null;
-      };
-      const first = at(start),
-        last = at(end);
+      const endpoints = liftMedians(readings);
+      const first = endpoints(start),
+        last = endpoints(end);
       // Nearly unchanged or declining endpoint performance cannot time muscle gain.
       return first !== null && last !== null && last > first * 1.05
-        ? [{ at, first, last }]
+        ? [{ at: liftMedians(readings), first, last }]
         : [];
     })
     .flat();
 
+  // Latest start first, so the first phase covering a date is the one that
+  // began last.
+  const phases = [...model.phases]
+    .sort((a, b) => b.start.localeCompare(a.start))
+    .map((phase) => ({
+      kind: phase.kind,
+      start: timeOf(phase.start),
+      end: timeOf(phase.end) + DAY - 1,
+    }));
+
+  let windowStart = 0;
   let previousWeight: number | null = null;
   let cycleMass = 0,
     bulkProgress = 0,
     strengthProgress = 0;
-  const history = timeline.map((point) => {
+  const history = timeline.map((point, index) => {
     const fraction = clamp((point.time - start) / (end - start));
     // A 28-day mean reduces the amount of water-weight noise assigned to a phase.
-    const weights = timeline
-      .filter(
-        (candidate) =>
-          candidate.time <= point.time &&
-          candidate.time > point.time - 28 * DAY &&
-          candidate.trailing !== null,
-      )
-      .map((candidate) => candidate.trailing!);
-    const smooth = weights.length
-      ? weights.reduce((sum, weight) => sum + weight, 0) / weights.length
-      : null;
-    const phase = model.phases
-      .filter(
-        (phase) =>
-          timeOf(phase.start) <= point.time &&
-          point.time <= timeOf(phase.end) + DAY - 1,
-      )
-      .sort((a, b) => b.start.localeCompare(a.start))[0];
+    while (timeline[windowStart]!.time <= point.time - 28 * DAY) windowStart++;
+    let sum = 0,
+      count = 0;
+    for (let cursor = windowStart; cursor <= index; cursor++) {
+      const weight = timeline[cursor]!.trailing;
+      if (weight === null) continue;
+      sum += weight;
+      count++;
+    }
+    const smooth = count ? sum / count : null;
+    const phase = phases.find(
+      (phase) => phase.start <= point.time && point.time <= phase.end,
+    );
     if (smooth !== null && previousWeight !== null) {
       const change = smooth - previousWeight;
       cycleMass +=
@@ -188,27 +218,25 @@ export function historicalBodyFat(
     };
     const central = estimate((low + high) / 2, centralProgress, 0.5, 0);
     if (central === null) continue;
-    const scenarios = timings.flatMap((progress) =>
-      [low, high].flatMap((bodyFat) =>
-        [0, 0.5, 1].flatMap((cycleShare) =>
-          [-0.02, 0, 0.02].flatMap((shift) => {
+    let lowest = central,
+      highest = central;
+    for (const progress of timings)
+      for (const bodyFat of [low, high])
+        for (const cycleShare of CYCLE_SHARES)
+          for (const shift of SCAN_SHIFTS) {
             const value = estimate(
               bodyFat,
               progress,
               cycleShare,
               shift * model.anchor.weight,
             );
-            return value === null ? [] : [value];
-          }),
-        ),
-      ),
-    );
+            if (value === null) continue;
+            if (value < lowest) lowest = value;
+            if (value > highest) highest = value;
+          }
     results.set(row.point.time, {
       bodyFatHistorical: central,
-      bodyFatHistoricalRange: [
-        Math.min(central, ...scenarios),
-        Math.max(central, ...scenarios),
-      ],
+      bodyFatHistoricalRange: [lowest, highest],
     });
   }
   return points.map((point) => results.get(point.time) ?? empty());

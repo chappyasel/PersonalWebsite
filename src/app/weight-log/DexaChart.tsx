@@ -4,7 +4,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { memo, useId, useMemo, useState } from "react";
 
 import { buildDexaAnalysis } from "~/lib/weight-log/dexa";
-import { projectDexaBulk } from "~/lib/weight-log/dexa-projection";
+import { projectDexaBulks } from "~/lib/weight-log/dexa-projection";
 import type { WeightLog } from "~/lib/weight-log/schema";
 
 import {
@@ -68,9 +68,9 @@ export const DexaChart = memo(function DexaChart({
   const forecasts = useMemo(
     () =>
       showProjection
-        ? targets.map((target) => ({
-            target,
-            ...projectDexaBulk(scans, target),
+        ? projectDexaBulks(scans, targets).map((result, index) => ({
+            target: targets[index]!,
+            ...result,
           }))
         : [],
     [scans, showProjection],
