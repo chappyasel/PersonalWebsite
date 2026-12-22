@@ -56,6 +56,7 @@ export const UNIT_ASSETS: Record<UnitSlug, UnitAssets> = {
       "/models/cactus.glb",
       "/models/potted-plant.glb",
       "/models/couch.glb",
+      "/models/dumbbell.glb",
       // Scene.tsx mounts the monstera with the About shelf.
       "/models/monstera.glb",
       "/models/vision-pro.glb",
