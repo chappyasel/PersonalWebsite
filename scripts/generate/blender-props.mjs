@@ -6,8 +6,8 @@
 //
 // Needs Blender 5 on the PATH (`brew install --cask blender`), or its binary in
 // BLENDER. Each prop bakes in under a minute on an M-series GPU. Lit and clay
-// previews land in a new folder, printed at the end. The dumbbell also draws part of the
-// About boot screen, so follow it with `pnpm generate:about-boot`.
+// previews land in a new folder, printed at the end. The dumbbell also draws
+// part of the About boot screen, so follow it with `pnpm generate:about-boot`.
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -25,7 +25,7 @@ if (unknown.length) {
 // Its own folder each run, so two runs never read each other's bakes.
 const out = fs.mkdtempSync(path.join(os.tmpdir(), "blender-props-"));
 
-await Promise.all(
+const built = await Promise.all(
   (names.length ? names : ALL).map(async (name) => {
     const raw = path.join(out, `${name}.glb`);
     const build = () =>
@@ -46,15 +46,21 @@ await Promise.all(
       console.warn(`${name}: Blender died with ${error.signal}, trying again`);
       return build();
     });
-    const target = path.join("public", "models", `${name}.glb`);
+    const target = path.join(out, `${name}.min.glb`);
     await run("npx", [
       ...["--yes", "@gltf-transform/cli@4", "optimize", raw, target],
       ...["--compress", "meshopt", "--texture-compress", "false"],
       ...["--simplify", "false", "--palette", "false"],
     ]);
-    const size = (fs.statSync(target).size / 1024).toFixed(1);
     const triangles = /(\d+) triangles/.exec(stdout)?.[1];
-    console.log(`${target} ${size} KB, ${triangles} triangles`);
+    return { name, target, triangles };
   }),
 );
+// Only once every prop has built, so a failure never ships half a batch.
+for (const { name, target, triangles } of built) {
+  const shipped = path.join("public", "models", `${name}.glb`);
+  fs.copyFileSync(target, shipped);
+  const size = (fs.statSync(shipped).size / 1024).toFixed(1);
+  console.log(`${shipped} ${size} KB, ${triangles} triangles`);
+}
 console.log(`Previews: ${out}`);
