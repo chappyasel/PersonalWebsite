@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { projectDexaBulk } from "./dexa-projection";
+import { projectDexaBulk, projectDexaBulks } from "./dexa-projection";
 import type { WeightLog } from "./schema";
 
 const fixture = (): WeightLog["scans"] =>
@@ -52,6 +52,13 @@ describe("current bulk projection", () => {
       2 * (near.expected - near.anchor.leanMass),
     );
     expect(far.upper - far.lower).toBeCloseTo(2 * (near.upper - near.lower));
+  });
+
+  it("gives several targets the same answers as asking for each alone", () => {
+    const targets = [210, 225, 240, 271];
+    expect(projectDexaBulks(fixture(), targets)).toEqual(
+      targets.map((target) => projectDexaBulk(fixture(), target)),
+    );
   });
 
   it("does not count consecutive bulks sharing a scan as independent groups", () => {

@@ -33,7 +33,7 @@ function randomGenerator() {
   };
 }
 
-function quantile(sorted: number[], probability: number) {
+function quantile(sorted: Float64Array, probability: number) {
   const position = (sorted.length - 1) * probability;
   const left = Math.floor(position);
   const fraction = position - left;
@@ -42,15 +42,37 @@ function quantile(sorted: number[], probability: number) {
   );
 }
 
+type Scan = WeightLog["scans"][number];
+
 /** Adapts the analysis repo's block-bootstrap mean plus future-bulk residual.
  * Uses lean soft tissue directly, with the latest scan fixed as the anchor.
  * This conditional model interval is not calibrated 95% real-world coverage.
  */
 export function projectDexaBulk(
-  scans: readonly WeightLog["scans"][number][],
+  scans: readonly Scan[],
   target = 240,
 ): ProjectionResult {
+  return projectDexaBulks(scans, [target])[0]!;
+}
+
+/** Projects several targets from one simulation: the draws depend on the scans
+ * alone, and a target only scales them. */
+export function projectDexaBulks(
+  scans: readonly Scan[],
+  targets: readonly number[],
+): ProjectionResult[] {
   const ordered = [...scans].sort((a, b) => a.date.localeCompare(b.date));
+  let gains: GainFractions | undefined;
+  return targets.map((target) =>
+    projectTarget(ordered, target, () => (gains ??= gainFractions(ordered))),
+  );
+}
+
+function projectTarget(
+  ordered: readonly Scan[],
+  target: number,
+  simulate: () => GainFractions,
+): ProjectionResult {
   const latest = ordered.at(-1);
   if (latest?.leanMass == null)
     return {
@@ -70,6 +92,62 @@ export function projectDexaBulk(
         "The target is more than 60 lb beyond the latest scan, outside this model’s projection range.",
     };
 
+  const gains = simulate();
+  if (!gains.usable) return { projection: null, reason: gains.reason };
+  const { lowerFraction, medianFraction, upperFraction } = gains;
+  const gain = target - latest.weight;
+  const lower = latest.leanMass + lowerFraction * gain;
+  const expected = latest.leanMass + medianFraction * gain;
+  const upper = latest.leanMass + upperFraction * gain;
+  const bone =
+    latest.fatMass === null
+      ? 0
+      : latest.weight - latest.leanMass - latest.fatMass;
+  if (lower <= 0 || upper + Math.max(0, bone) >= target)
+    return {
+      projection: null,
+      reason:
+        "The fitted interval extends beyond valid body-composition values. A 95% ribbon cannot be shown without clipping the model.",
+    };
+  if (upper - lower < 0.01)
+    return {
+      projection: null,
+      reason:
+        "The usable bulk intervals have too little variation to estimate a meaningful 95% ribbon.",
+    };
+  return {
+    projection: {
+      anchor: { ...latest, leanMass: latest.leanMass },
+      target,
+      intervals: gains.intervals,
+      blocks: gains.blocks,
+      excluded: gains.excluded,
+      simulations: SIMULATIONS,
+      lower,
+      expected,
+      upper,
+      lowerFraction,
+      medianFraction,
+      upperFraction,
+    },
+    reason: null,
+  };
+}
+
+type GainFractions =
+  | { usable: false; reason: string }
+  | {
+      usable: true;
+      intervals: number;
+      blocks: number;
+      excluded: number;
+      lowerFraction: number;
+      medianFraction: number;
+      upperFraction: number;
+    };
+
+/** The simulated share of a future bulk's gain that is lean tissue. */
+function gainFractions(ordered: readonly Scan[]): GainFractions {
   const intervals: { start: number; end: number; fraction: number }[] = [];
   let excluded = 0;
   for (let index = 1; index < ordered.length; index++) {
@@ -104,7 +182,7 @@ export function projectDexaBulk(
   }
   if (intervals.length < 3 || blocks.length < 3)
     return {
-      projection: null,
+      usable: false,
       reason: `A 95% ribbon needs at least 3 usable bulk intervals in 3 separate scan groups. This history has ${intervals.length} intervals in ${blocks.length} groups.`,
     };
 
@@ -116,7 +194,8 @@ export function projectDexaBulk(
     sum: block.reduce((sum, interval) => sum + interval.fraction, 0),
   }));
   const random = randomGenerator();
-  const fractions = Array.from({ length: SIMULATIONS }, () => {
+  const fractions = new Float64Array(SIMULATIONS);
+  for (let draw = 0; draw < SIMULATIONS; draw++) {
     let sum = 0,
       count = 0;
     let remaining = blocks.length;
@@ -130,46 +209,16 @@ export function projectDexaBulk(
     const residual =
       intervals[Math.floor(random() * intervals.length)]!.fraction -
       observedMean;
-    return sum / count + residual;
-  }).sort((a, b) => a - b);
-  const lowerFraction = quantile(fractions, 0.025);
-  const medianFraction = quantile(fractions, 0.5);
-  const upperFraction = quantile(fractions, 0.975);
-  const gain = target - latest.weight;
-  const lower = latest.leanMass + lowerFraction * gain;
-  const expected = latest.leanMass + medianFraction * gain;
-  const upper = latest.leanMass + upperFraction * gain;
-  const bone =
-    latest.fatMass === null
-      ? 0
-      : latest.weight - latest.leanMass - latest.fatMass;
-  if (lower <= 0 || upper + Math.max(0, bone) >= target)
-    return {
-      projection: null,
-      reason:
-        "The fitted interval extends beyond valid body-composition values. A 95% ribbon cannot be shown without clipping the model.",
-    };
-  if (upper - lower < 0.01)
-    return {
-      projection: null,
-      reason:
-        "The usable bulk intervals have too little variation to estimate a meaningful 95% ribbon.",
-    };
+    fractions[draw] = sum / count + residual;
+  }
+  fractions.sort();
   return {
-    projection: {
-      anchor: { ...latest, leanMass: latest.leanMass },
-      target,
-      intervals: intervals.length,
-      blocks: blocks.length,
-      excluded,
-      simulations: SIMULATIONS,
-      lower,
-      expected,
-      upper,
-      lowerFraction,
-      medianFraction,
-      upperFraction,
-    },
-    reason: null,
+    usable: true,
+    intervals: intervals.length,
+    blocks: blocks.length,
+    excluded,
+    lowerFraction: quantile(fractions, 0.025),
+    medianFraction: quantile(fractions, 0.5),
+    upperFraction: quantile(fractions, 0.975),
   };
 }

@@ -135,6 +135,56 @@ describe("recollection-to-DEXA reconstruction", () => {
     expect(bulk[5]).toEqual(calendar[5]);
   });
 
+  it("reads each date's own strength window and latest-started phase, whatever order they arrive in", () => {
+    const day = 86_400_000;
+    const start = time("2020-01-01");
+    const daily = Array.from({ length: 1462 }, (_, index) => ({
+      time: start + index * day,
+      trailing: 100 + 10 * Math.sin(index / 60),
+      projectedWeight: null,
+    }));
+    const strength = Array.from({ length: 200 }, (_, index) => ({
+      date: new Date(start + index * 7 * day).toISOString().slice(0, 10),
+      lift: index % 2 ? "Upper" : "Lower",
+      value: 100 + index / 2 + 5 * Math.sin(index),
+    }));
+    const phase = (
+      kind: WeightLog["phases"][number]["kind"],
+      from: string,
+      to: string,
+    ) => ({ id: from, label: kind, kind, start: from, end: to });
+    const phases = [
+      phase("bulk", "2020-01-01", "2022-12-31"),
+      phase("cut", "2020-06-01", "2021-06-01"),
+      phase("bulk", "2021-03-01", "2021-09-01"),
+    ];
+    const estimate = (
+      points: typeof daily,
+      readings: typeof strength,
+      order: typeof phases,
+    ) =>
+      historicalBodyFat(
+        points,
+        fitHistoricalBodyFat(scans, { ...context, strength: readings }, order),
+      );
+    const values = estimate(daily, strength, phases);
+    expect(values.every((point) => point.bodyFatHistorical !== null)).toBe(
+      true,
+    );
+    expect(
+      estimate(daily, [...strength].reverse(), [...phases].reverse()),
+    ).toEqual(values);
+    // Pinned from the version that searched the whole history for every day.
+    const pinned = {
+      200: 21.72012,
+      500: 27.82071,
+      900: 22.94488,
+      1300: 18.91321,
+    };
+    for (const [index, value] of Object.entries(pinned))
+      expect(values[Number(index)]!.bodyFatHistorical).toBeCloseTo(value, 4);
+  });
+
   it("tapers the scale offset toward the scan and preserves long gaps and impossible estimates", () => {
     const adjusted = points.map((p, i) => ({
       ...p,
