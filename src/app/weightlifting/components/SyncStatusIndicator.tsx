@@ -1,6 +1,7 @@
 "use client";
 
 import { syncStatusText } from "../lib/dashboard";
+import { useNow } from "../lib/renderTime";
 import { QUERY_STALE_TIME } from "../lib/utils";
 
 import { api } from "~/trpc/react";
@@ -13,11 +14,12 @@ import {
 } from "~/components/ui/tooltip";
 
 export function SyncStatusIndicator() {
+  const now = useNow();
   const { data } = api.weightlifting.getSyncStatus.useQuery(undefined, {
     staleTime: QUERY_STALE_TIME,
   });
 
-  const status = data ? syncStatusText(data) : null;
+  const status = data ? syncStatusText(data, now) : null;
   if (!status) return null;
   const [first, ...rest] = status.details;
 

@@ -1,8 +1,13 @@
 "use client";
 
 import { useWlPath } from "../lib/paths";
+import { useToday } from "../lib/renderTime";
 import { wlSearchParams } from "../lib/searchParams";
-import { QUERY_STALE_TIME, categoryColor } from "../lib/utils";
+import {
+  CACHED_QUERY_STALE_TIME,
+  QUERY_STALE_TIME,
+  categoryColor,
+} from "../lib/utils";
 import {
   CALENDAR_DAY_HEADERS,
   CALENDAR_MONTH_NAMES,
@@ -134,20 +139,17 @@ function DayCell({
 function MonthMiniCalendar({
   year,
   month,
+  today,
   dayMap,
   onDayClick,
 }: {
   year: number;
   month: number;
+  /** YYYY-MM-DD */
+  today: string;
   dayMap: Record<string, Record<string, number>>;
   onDayClick: (dateStr: string, rect: DOMRect) => void;
 }) {
-  const today = new Date();
-  const todayStr =
-    today.getFullYear() === year && today.getMonth() === month
-      ? today.getDate()
-      : -1;
-
   const cells = monthCells(year, month);
 
   return (
@@ -172,7 +174,7 @@ function MonthMiniCalendar({
               day={cell.day}
               dateStr={dateStr}
               categories={dateStr ? dayMap[dateStr] : undefined}
-              isToday={cell.day === todayStr}
+              isToday={dateStr === today}
               isCurrentMonth={cell.day > 0}
               onDayClick={onDayClick}
             />
@@ -187,9 +189,10 @@ export function YearCalendar() {
   const router = useRouter();
   const wlPath = useWlPath();
   const { data: stats } = api.weightlifting.getStats.useQuery(undefined, {
-    staleTime: QUERY_STALE_TIME,
+    staleTime: CACHED_QUERY_STALE_TIME,
   });
-  const currentYear = new Date().getFullYear();
+  const today = useToday();
+  const currentYear = Number(today.slice(0, 4));
   const [year, setYear] = useQueryState("year", wlSearchParams.year);
   // A day opens the workout preview route — intercepted into a card sheet
   // over the calendar, popping from the clicked cell, or loaded as its own
@@ -206,7 +209,7 @@ export function YearCalendar() {
     refetch,
   } = api.weightlifting.getCalendarData.useQuery(
     { year },
-    { staleTime: QUERY_STALE_TIME },
+    { staleTime: CACHED_QUERY_STALE_TIME },
   );
 
   const { min: minYear } = calendarYearBounds(stats?.earliestWorkout);
@@ -259,6 +262,7 @@ export function YearCalendar() {
                 key={month}
                 year={year}
                 month={month}
+                today={today}
                 dayMap={dayMap}
                 onDayClick={openDay}
               />

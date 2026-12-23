@@ -1,6 +1,7 @@
 "use client";
 
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { useStableDay } from "../lib/renderTime";
 import { wlSearchParams } from "../lib/searchParams";
 import {
   CHART_MODES,
@@ -19,7 +20,7 @@ import {
   toggleSelectedExercise,
   yearLineYears,
 } from "../lib/strengthProgression";
-import { QUERY_STALE_TIME, categoryColor } from "../lib/utils";
+import { CACHED_QUERY_STALE_TIME, categoryColor } from "../lib/utils";
 import { CaretDownIcon, PlusIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { AnimatePresence, motion } from "framer-motion";
 import { useQueryStates } from "nuqs";
@@ -112,7 +113,7 @@ export function StrengthProgressionChart({
     refetch: refetchExercises,
   } = api.weightlifting.getTopExercises.useQuery(
     { minSets: 10 },
-    { staleTime: QUERY_STALE_TIME },
+    { staleTime: CACHED_QUERY_STALE_TIME },
   );
 
   const {
@@ -124,10 +125,11 @@ export function StrengthProgressionChart({
     { exercises: selectedExercises },
     {
       enabled: selectedExercises.length > 0 && selectedExercises.length <= 20,
-      staleTime: QUERY_STALE_TIME,
+      staleTime: CACHED_QUERY_STALE_TIME,
     },
   );
 
+  const now = useStableDay();
   const series = useMemo(
     () =>
       buildProgressionSeries(
@@ -135,8 +137,9 @@ export function StrengthProgressionChart({
         selectedExercises,
         timeRange,
         chartMode,
+        now,
       ),
-    [progressionData, selectedExercises, timeRange, chartMode],
+    [progressionData, selectedExercises, timeRange, chartMode, now],
   );
   const trendline = series.mode === "aggregate" ? series.trendline : null;
   const dataKeys = series.mode === "aggregate" ? ["total"] : series.keys;

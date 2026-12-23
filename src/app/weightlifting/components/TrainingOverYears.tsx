@@ -1,5 +1,6 @@
 "use client";
 
+import { useStableDay } from "../lib/renderTime";
 import {
   DEFAULT_TRAINING_METRIC,
   DEFAULT_TRAINING_MODE,
@@ -35,6 +36,7 @@ import {
   trainingTooltipRows,
   trainingTotalLabel,
 } from "../lib/trainingHistory";
+import { CACHED_QUERY_STALE_TIME } from "../lib/utils";
 import {
   BarbellIcon,
   CaretLeftIcon,
@@ -196,16 +198,17 @@ export function TrainingOverYears() {
     storeChoice("mode", m);
   };
 
+  const now = useStableDay();
   const analyticsQuery = api.weightlifting.getTrainingAnalytics.useQuery(
     undefined,
-    { staleTime: 5 * 60 * 1000 },
+    { staleTime: CACHED_QUERY_STALE_TIME },
   );
   const categoryQuery = api.weightlifting.getCategoryVolume.useQuery(
     undefined,
-    { staleTime: 5 * 60 * 1000 },
+    { staleTime: CACHED_QUERY_STALE_TIME },
   );
   const splitsQuery = api.weightlifting.getTrainingSplits.useQuery(undefined, {
-    staleTime: 5 * 60 * 1000,
+    staleTime: CACHED_QUERY_STALE_TIME,
   });
   const analytics = analyticsQuery.data;
   const categoryVolume = categoryQuery.data;
@@ -223,8 +226,8 @@ export function TrainingOverYears() {
   );
 
   const stats = useMemo(
-    () => (analytics ? buildTrainingStats(analytics, scope) : null),
-    [analytics, scope],
+    () => (analytics ? buildTrainingStats(analytics, scope, now) : null),
+    [analytics, scope, now],
   );
 
   const activeKeys = trainingStackKeys(metric, indexes.categories);
@@ -276,6 +279,7 @@ export function TrainingOverYears() {
     scope,
     mode,
     analytics?.weekly[0]?.period ?? null,
+    now,
   );
   const deltaText = trainingDeltaText(stats);
   const paceText = trainingPaceText(stats);

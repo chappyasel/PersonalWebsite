@@ -1,3 +1,9 @@
+/** For data the server caches for 6 hours (`WEIGHTLIFTING_REVALIDATE`) and
+ * prerenders into the dashboard. Asking again sooner returns the same rows, and
+ * a shorter time would make every visitor to the cached page fetch them all. A
+ * page older than this refreshes itself. */
+export const CACHED_QUERY_STALE_TIME = 6 * 60 * 60 * 1000;
+
 /** Keep server-prefetched data fresh past the first window focus */
 export const QUERY_STALE_TIME = 30 * 60 * 1000; // 30 minutes
 
