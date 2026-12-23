@@ -142,7 +142,15 @@ def vignette(lab, amount, start):
     yy, xx = np.mgrid[0:h, 0:w]
     r = np.hypot((xx - (w - 1) / 2) / (w / 2), (yy - (h - 1) / 2) / (h / 2)) / np.sqrt(2)
     t = np.clip((r - start) / (1 - start), 0, 1)
-    light = 1 - amount * t * t * (3 - 2 * t)
+    t = t * t * (3 - 2 * t)
+    light = 1 - amount * t
+    # The sun's haze sits in the top-left corner, and darkening it alone turns it grey. Pull
+    # it toward the color of the open sky in its row, leaving the bridge's red alone.
+    sky = np.median(lab[:, int(w * 0.55) : int(w * 0.65), 1:], axis=1, keepdims=True)
+    haze = np.clip(1.6 * t, 0, 1) * np.clip((0.4 - yy / h) / 0.2, 0, 1) * (xx < w / 2)
+    haze = haze * np.clip((22 - lab[..., 1]) / 8, 0, 1)
+    lab = lab.copy()
+    lab[..., 1:] += 0.8 * haze[..., None] * (sky - lab[..., 1:])
     # Scaling linear light by k scales Lab by about the cube root of k.
     k = np.cbrt(light)[..., None]
     out = lab * k
