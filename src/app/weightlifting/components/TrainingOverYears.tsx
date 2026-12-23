@@ -45,7 +45,7 @@ import {
   HashIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react/dist/ssr";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Bar, BarChart, Rectangle, XAxis, YAxis } from "recharts";
 
 import { api } from "~/trpc/react";
@@ -89,7 +89,6 @@ function readStoredChoice<T extends string>(
   valid: readonly T[],
   fallback: T,
 ): T {
-  if (typeof window === "undefined") return fallback;
   try {
     const stored = window.localStorage.getItem(
       `${TRAINING_STORAGE_PREFIX}${key}`,
@@ -106,6 +105,28 @@ function storeChoice(key: string, value: string) {
   } catch {
     // Storage unavailable (private mode) — persistence is best-effort
   }
+}
+
+const emptySubscribe = () => () => undefined;
+
+/** A toggle choice that persists across visits. The server can't see what was
+ * saved, so hydration starts from the fallback and then switches. */
+function useStoredChoice<T extends string>(
+  key: string,
+  valid: readonly T[],
+  fallback: T,
+): [T, (choice: T) => void] {
+  const [chosen, setChosen] = useState<T | null>(null);
+  const stored = useSyncExternalStore(
+    emptySubscribe,
+    () => readStoredChoice(key, valid, fallback),
+    () => fallback,
+  );
+  const choose = (choice: T) => {
+    setChosen(choice);
+    storeChoice(key, choice);
+  };
+  return [chosen ?? stored, choose];
 }
 
 type ChartPoint = TrainingBar & Record<string, unknown>;
@@ -182,21 +203,16 @@ export function TrainingOverYears() {
   // Legend chip under the pointer: its segments light up in the chart and
   // the chip shows that slice's number for the current scope
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
-  const [metric, setMetric] = useState<TrainingMetric>(() =>
-    readStoredChoice("metric", TRAINING_METRICS, DEFAULT_TRAINING_METRIC),
+  const [metric, updateMetric] = useStoredChoice<TrainingMetric>(
+    "metric",
+    TRAINING_METRICS,
+    DEFAULT_TRAINING_METRIC,
   );
-  const [mode, setMode] = useState<TrainingMode>(() =>
-    readStoredChoice("mode", TRAINING_MODES, DEFAULT_TRAINING_MODE),
+  const [mode, updateMode] = useStoredChoice<TrainingMode>(
+    "mode",
+    TRAINING_MODES,
+    DEFAULT_TRAINING_MODE,
   );
-
-  const updateMetric = (m: TrainingMetric) => {
-    setMetric(m);
-    storeChoice("metric", m);
-  };
-  const updateMode = (m: TrainingMode) => {
-    setMode(m);
-    storeChoice("mode", m);
-  };
 
   const now = useStableDay();
   const analyticsQuery = api.weightlifting.getTrainingAnalytics.useQuery(
