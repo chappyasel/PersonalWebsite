@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("~/trpc/react", () => ({
   api: {
+    useUtils: () => ({}),
     weightlifting: {
       getStats: {
         useQuery: () => ({ data: { earliestWorkout: "2015-06-01" } }),
