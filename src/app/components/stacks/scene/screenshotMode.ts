@@ -41,6 +41,7 @@ export const SCREENSHOT_FOV_PARAM = "screenshot-fov";
 export const SCREENSHOT_TILT_PARAM = "screenshot-tilt";
 export const SCREENSHOT_GRASS_LIFT_PARAM = "screenshot-grass-lift";
 export const SCREENSHOT_GRASS_VARIATION_PARAM = "screenshot-grass-variation";
+export const SCREENSHOT_GRASS_PATCHES_PARAM = "screenshot-grass-patches";
 export const SCREENSHOT_PORTRAIT_PARAM = "screenshot-portrait";
 export const SCREENSHOT_UNIT_PARAM = "screenshot-unit";
 export const SCREENSHOT_QUERY_KEYS = [
@@ -50,6 +51,7 @@ export const SCREENSHOT_QUERY_KEYS = [
   SCREENSHOT_TILT_PARAM,
   SCREENSHOT_GRASS_LIFT_PARAM,
   SCREENSHOT_GRASS_VARIATION_PARAM,
+  SCREENSHOT_GRASS_PATCHES_PARAM,
   SCREENSHOT_PORTRAIT_PARAM,
   SCREENSHOT_UNIT_PARAM,
 ] as const;
@@ -157,6 +159,12 @@ export const SCREENSHOT_GRASS_LIFT_MAX = 2;
 export const SCREENSHOT_GRASS_STEP = 0.02;
 export const SCREENSHOT_GRASS_LIFT_DEFAULT = 0.06;
 export const SCREENSHOT_GRASS_VARIATION_DEFAULT = 0.6;
+/** How much of the lawn's slow light and dark color patches a still keeps: 1
+ * is the room's own lawn, 0 is one even green. The patches are about six
+ * units wide, so in a daytime header a dark one beside the only shelf on
+ * screen reads as the shadow of a shelf that isn't there (Owner,
+ * 2026-12-23). The social headers ask for 0. */
+export const SCREENSHOT_GRASS_PATCHES_DEFAULT = 1;
 
 export type ScreenshotModeSnapshot = Readonly<{
   enabled: boolean;
@@ -166,6 +174,7 @@ export type ScreenshotModeSnapshot = Readonly<{
   tilt: number;
   grassLift: number;
   grassVariation: number;
+  grassPatches: number;
   /** Keep the large portrait on the top shelf instead of the header's
    * Macintosh. Off for the social headers, where the profile picture already
    * sits beside the image; on for a card that stands alone, like the OG
@@ -182,6 +191,7 @@ export const SCREENSHOT_MODE_DEFAULT: ScreenshotModeSnapshot = Object.freeze({
   tilt: SCREENSHOT_TILT_DEFAULT,
   grassLift: SCREENSHOT_GRASS_LIFT_DEFAULT,
   grassVariation: SCREENSHOT_GRASS_VARIATION_DEFAULT,
+  grassPatches: SCREENSHOT_GRASS_PATCHES_DEFAULT,
   portrait: false,
   stop: SCREENSHOT_UNIT,
 });
@@ -269,6 +279,11 @@ export function screenshotModeFromSearch(
       SCREENSHOT_GRASS_VARIATION_DEFAULT,
       SCREENSHOT_GRASS_MAX,
     ),
+    grassPatches: grass(
+      SCREENSHOT_GRASS_PATCHES_PARAM,
+      SCREENSHOT_GRASS_PATCHES_DEFAULT,
+      SCREENSHOT_GRASS_MAX,
+    ),
     portrait:
       params.has(SCREENSHOT_PORTRAIT_PARAM) &&
       screenshotFlagFromValue(params.get(SCREENSHOT_PORTRAIT_PARAM)),
@@ -315,6 +330,11 @@ export function screenshotModeUrl(
       url.searchParams.set(
         SCREENSHOT_GRASS_VARIATION_PARAM,
         String(snapshot.grassVariation),
+      );
+    if (snapshot.grassPatches !== SCREENSHOT_GRASS_PATCHES_DEFAULT)
+      url.searchParams.set(
+        SCREENSHOT_GRASS_PATCHES_PARAM,
+        String(snapshot.grassPatches),
       );
     if (snapshot.portrait) url.searchParams.set(SCREENSHOT_PORTRAIT_PARAM, "1");
     if (snapshot.stop !== SCREENSHOT_UNIT)
@@ -397,6 +417,15 @@ class ScreenshotModeController {
     );
     if (this.snapshot.grassVariation === next) return;
     this.publish({ ...this.snapshot, grassVariation: next });
+  }
+
+  setGrassPatches(patches: number) {
+    const next = clampScreenshotGrass(
+      patches,
+      SCREENSHOT_GRASS_PATCHES_DEFAULT,
+    );
+    if (this.snapshot.grassPatches === next) return;
+    this.publish({ ...this.snapshot, grassPatches: next });
   }
 
   setFov(fov: number | null) {

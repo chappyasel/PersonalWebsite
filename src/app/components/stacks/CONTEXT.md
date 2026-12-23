@@ -721,7 +721,9 @@ skipped for furniture that is absent (`MeadowFurniture`); the grass instances
 rebuild with that and with the still's profile (`GrassStillProfile`: a lift
 outside About's footprint, feathered over 1.5 units, and extra height
 variation everywhere, both as the console's Grass lift and Grass variation
-sliders and the `screenshot-grass-*` parameters); the lawn itself reaches
+sliders and the `screenshot-grass-*` parameters; Grass patches, the third of
+them, evens out the lawn's color patches, and the social headers set it to 0);
+the lawn itself reaches
 further (`GRASS_STILL_ENVELOPE`: the trapezoid's west edge and its feather
 pushed out 18 units, counts up 1.4x to hold the spacing, the camera-side
 apron carried back to z 12), because the room's envelope is sized for a 3:1

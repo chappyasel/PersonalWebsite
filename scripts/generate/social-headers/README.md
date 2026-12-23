@@ -20,28 +20,31 @@ The scripts need Google Chrome, which Playwright drives through `channel: "chrom
 
 ## What each step does
 
-`capture.mjs` loads `/?screenshot=1` in headless Chrome with Metal and renders a 1500×603 viewport at 3x. It passes `screenshot-fov=24`, `screenshot-dolly=6` and `screenshot-tilt=0`.
+`capture.mjs` loads `/?screenshot=1` in headless Chrome with Metal and renders a 1500×603 viewport at 3x. It passes `screenshot-fov=24`, `screenshot-dolly=6`, `screenshot-tilt=0` and `screenshot-grass-patches=0`.
 
 - **fov 24:** the telephoto look. It makes the background large compared with the shelf, which moves the bridge to the left and the sun out of frame. 24 is the parameter's floor, so `headers.py` crops in the rest of the way: 1.45x for X and 1.16x for LinkedIn.
 - **tilt 0:** lowers the horizon, so the bridge clears the iPhone status bar. Tilt moves the horizon but not the shelf, because screenshot mode re-aims at the shelf.
 - **dolly 6:** a positive dolly moves the camera back.
+- **grass-patches 0:** evens out the lawn's light and dark color patches. A dark one sits where the Books shelf would stand, and in a header it looks like that hidden shelf's shadow.
 - **Other options:** `--origin http://localhost:3000`, `--theme dark`, `--params` and `--settle-ms`.
 
-For the X header, `headers.py build` does four things:
+For the X header, `headers.py build` does five things:
 
 1. **Crop:** a window around the shelf.
 2. **Row match:** each row's median Lab and spread move to the same row of `look-reference.jpg`. This carries over the reference's brightness, contrast and color, and it removes haze.
 3. **Cool:** Lab b drops by 4 everywhere except warm shelf pixels such as wood, the lamp and the books.
 4. **Tone:** an S-curve plus a lift on L, 4 more points of cooling, and bright warm haze pulled to neutral.
+5. **Vignette:** the corners lose light. The room has its own vignette, but it is fitted to the full render and the crops cut most of it off.
 
-LinkedIn is a wider crop of the same render. Grading it on its own came out washed out, so it replays X's per-row transform at the same scene height, then the same cool and tone, then cools the top-left corner where the sun's glow sits.
+LinkedIn is a wider crop of the same render. Grading it on its own came out washed out, so it replays X's per-row transform at the same scene height, then the same cool and tone, then cools the top-left corner where the sun's glow sits. The vignette comes last, fitted to LinkedIn's own frame.
 
-The approved pipeline saved a JPEG between steps, and the script keeps those round trips because they cool the result by about 0.5 Lab b. With them, it reproduces the approved X header byte for byte, and the LinkedIn banner matches in color, within 1/255 per pixel on average.
+The approved pipeline saved a JPEG between steps, and the script keeps those round trips because they cool the result by about 0.5 Lab b. Before the vignette was added on 2026-12-23, they reproduced the approved X header byte for byte, and the LinkedIn banner matched in color, within 1/255 per pixel on average.
 
 ## Changing the look
 
 - **Warmer or cooler:** `COOL` and `TONE["cool_amount"]`. Each point is about 1 Lab b. When you compare two crops, mean Lab b is a poor gauge, because more grass raises it. Compare the sky and the fog line instead.
 - **Brightness and contrast:** `TONE["exposure"]` (8) and `TONE["contrast"]` (0.6).
+- **Vignette:** `VIGNETTE["amount"]` is the share of light lost at the very corners, and `VIGNETTE["start"]` is where the falloff begins, from 0 at the center to 1 at the corner.
 - **Framing:** if the camera, the viewport or the room's layout changes, update `X_CROP` and `LI_CROP`. Each is a zoom plus a top edge in CSS pixels, and LinkedIn's row mapping follows from them.
 - **Reference look:** pass `--ref other.jpg`, which must have the same composition: sky, then a fog line, then grass.
 

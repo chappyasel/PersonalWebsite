@@ -42,10 +42,12 @@ CSS_W = 1500  # render viewport width in CSS px
 
 # Crops, in CSS px of the render: zoom (relative to full width) and top edge.
 X_CROP = dict(zoom=1.45, top=82.4, size=(1500, 500))
-LI_CROP = dict(zoom=1.16, top=140.8, size=(1584, 396))
+LI_CROP = dict(zoom=1.16, top=135.3, size=(1584, 396))
 
 COOL = 4.0
 TONE = dict(exposure=8.0, contrast=0.6, cool_amount=4.0)
+# Light lost at the very corners, and where the falloff starts (0 center, 1 corner).
+VIGNETTE = dict(amount=0.42, start=0.45)
 
 
 def load_rgb(path, size=None):
@@ -133,6 +135,21 @@ def cool_corner(lab):
     return lab
 
 
+def vignette(lab, amount, start):
+    """Darken toward the corners of the finished crop. The room's own vignette is fitted to
+    the full render, so the crops cut most of it off."""
+    h, w = lab.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.hypot((xx - (w - 1) / 2) / (w / 2), (yy - (h - 1) / 2) / (h / 2)) / np.sqrt(2)
+    t = np.clip((r - start) / (1 - start), 0, 1)
+    light = 1 - amount * t * t * (3 - 2 * t)
+    # Scaling linear light by k scales Lab by about the cube root of k.
+    k = np.cbrt(light)[..., None]
+    out = lab * k
+    out[..., 0] -= 16 * (1 - k[..., 0])
+    return out
+
+
 def punch(lab, contrast=0.2, chroma=1.12):
     x = lab[..., 0] / 100
     lab[..., 0] = np.clip((x + contrast * (x - 0.5) * (1 - np.abs(2 * x - 1))) * 100, 0, 100)
@@ -152,7 +169,7 @@ def build(render, out_dir, ref=HERE / "look-reference.jpg", punchier=True):
     x_out = (x_lab - ms[:, None]) * k[:, None] + mr[:, None]
     x_out = tone(jpeg(cool(x_out, COOL), 94), **TONE)
     written = [out_dir / "x-header-1500x500.jpg"]
-    save_lab(x_out, written[-1], quality=94)
+    save_lab(vignette(x_out, **VIGNETTE), written[-1], quality=94)
 
     # LinkedIn: replay X's row transform at the same scene height
     li_lab = to_lab(jpeg(crop(render, **LI_CROP), 95, is_lab=False))
@@ -166,10 +183,10 @@ def build(render, out_dir, ref=HERE / "look-reference.jpg", punchier=True):
         li_out[j] = (li_lab[j] - ms[i]) * k[i] + mr[i]
     li_out = cool_corner(jpeg(tone(jpeg(cool(li_out, COOL), 95), **TONE), 94))
     written.append(out_dir / "linkedin-banner-1584x396.jpg")
-    save_lab(li_out, written[-1], quality=94)
+    save_lab(vignette(li_out, **VIGNETTE), written[-1], quality=94)
     if punchier:
         written.append(out_dir / "linkedin-banner-1584x396-punchier.jpg")
-        save_lab(punch(jpeg(li_out, 94)), written[-1])
+        save_lab(vignette(punch(jpeg(li_out, 94)), **VIGNETTE), written[-1])
     print("wrote", *(p.name for p in written))
 
 
