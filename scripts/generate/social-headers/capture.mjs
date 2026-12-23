@@ -28,8 +28,9 @@ const outDir = resolve(outArg);
 const origin = option("origin", "https://www.chappyasel.com");
 const theme = option("theme", "light");
 // fov 24 is screenshot mode's floor (the telephoto look that moves the Golden
-// Gate left and the sun out of frame); tilt 0 lowers the horizon.
-const params = option("params", "&screenshot-fov=24&screenshot-dolly=6&screenshot-tilt=0");
+// Gate left and the sun out of frame); tilt 0 lowers the horizon; grass-patches 0
+// evens out the lawn, whose dark patch otherwise reads as a hidden shelf's shadow.
+const params = option("params", "&screenshot-fov=24&screenshot-dolly=6&screenshot-tilt=0&screenshot-grass-patches=0");
 const settleMs = Number(option("settle-ms", 25000));
 
 // Check for uv before spending a minute on the render.

@@ -1763,6 +1763,29 @@ const descriptors: readonly MutableDescriptor[] = Object.freeze([
       screenshotModeController.setGrassVariation(Number(value)),
     disabled: () => !screenshotModeController.getSnapshot().enabled,
   }),
+  mutableDescriptor({
+    id: "screenshot.grass-patches",
+    panel: "render",
+    group: "render.screenshot",
+    label: "Grass patches",
+    help: "How much of the lawn's light and dark color patches to keep; 0 is one even green.",
+    valueKind: "range",
+    allowedValues: {
+      kind: "range",
+      min: 0,
+      max: SCREENSHOT_GRASS_MAX,
+      step: SCREENSHOT_GRASS_STEP,
+      decimals: 2,
+    },
+    defaultValue: SCREENSHOT_MODE_DEFAULT.grassPatches,
+    experimental: false,
+    behavior: { read: "live", update: "session-only", reset: "reload" },
+    store: screenshotModeController,
+    read: () => screenshotModeController.getSnapshot().grassPatches,
+    update: (value) =>
+      screenshotModeController.setGrassPatches(Number(value)),
+    disabled: () => !screenshotModeController.getSnapshot().enabled,
+  }),
   // Grade profiles. The shipped print pays nothing: the develop stage is one
   // uniform branch in the pass the grade already owns, taken only when a
   // profile moves a value off identity.

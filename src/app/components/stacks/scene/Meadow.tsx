@@ -319,6 +319,7 @@ const SHARED_UNIFORMS_GLSL = /* glsl */ `
   uniform float uWindStrength;
   uniform float uWindSpeed;
   uniform float uFogEnabled;
+  uniform float uPatches;
   #ifdef COORDINATION_ENVIRONMENT_FLICKER
     uniform float uEnvironmentFlicker;
   #endif
@@ -359,6 +360,14 @@ const FOG_CAP_GLSL = /* glsl */ `
   }
 `;
 
+// Slow light and dark color patches, shared by the tufts and the carpet under
+// them. A still can even them out (screenshotMode.ts, grassPatches).
+const PATCH_GLSL = /* glsl */ `
+  float patchAt(vec2 wxz) {
+    return mix(0.5, vnoise(wxz * 0.16), uPatches);
+  }
+`;
+
 // Traveling cloud shadows — a slow low-frequency dimming field drifting
 // loosely downwind. THE scale cue: the lawn reads as a landscape under a
 // sky rather than a carpet. Sampled per vertex (blobs are tens of units
@@ -396,6 +405,7 @@ export const meadowGrassVertexShader = (deformation: boolean) => /* glsl */ `
   #endif
   varying vec3 vFogColor;
   ${NOISE_GLSL}
+  ${PATCH_GLSL}
   ${WIND_GLSL}
   ${DOME_GLSL}
   ${LAMP_GLSL}
@@ -535,7 +545,7 @@ export const meadowGrassVertexShader = (deformation: boolean) => /* glsl */ `
     vApron = instanceColor.b;
     // Patch-scale tip variation (FluffyGrass drives this with a perlin
     // texture; low-frequency value noise is the textureless equivalent).
-    vPatch = vnoise(origin.xz * 0.16);
+    vPatch = patchAt(origin.xz);
     vWind = length(w);
     #ifdef FAR_SIMPLE
       vLamp = 0.0;
@@ -701,6 +711,7 @@ const TERRAIN_FRAGMENT = /* glsl */ `
   varying float vFog;
   varying vec3 vFogColor;
   ${NOISE_GLSL}
+  ${PATCH_GLSL}
   void main() {
   #ifdef MEADOW_GOLF_GREEN
     // The flag model supplies the recessed liner and bottom. Discarding the
@@ -720,7 +731,7 @@ const TERRAIN_FRAGMENT = /* glsl */ `
     float m2 = vnoise(vWorld.xz * 7.1 + 13.0);
     float m3 = vnoise(vWorld.xz * 21.0 + 47.0) * smoothstep(20.0, 6.0, vDepth);
     float mott = 0.46 * m1 + 0.34 * m2 + 0.20 * m3;
-    float patchN = vnoise(vWorld.xz * 0.16);
+    float patchN = patchAt(vWorld.xz);
     vec3 base = mix(uBaseL, uBaseD, uDark);
     vec3 tip = mix(mix(uTipAL, uTipBL, patchN), mix(uTipAD, uTipBD, patchN), uDark);
     vec3 col = mix(base, tip * 0.82, 0.18 + 0.55 * mott);
@@ -1430,6 +1441,7 @@ export default function Meadow({
       },
       uWindSpeed: { value: MEADOW_WIND.speed as number },
       uFogEnabled: { value: 1 },
+      uPatches: { value: 1 },
       uEnvironmentFlicker: { value: 1 },
       // skyShadow/dcWater come from PALETTES — never a duplicated hex.
       uShadowL: { value: c(PALETTES.light.skyShadow) },
@@ -1673,6 +1685,12 @@ export default function Meadow({
     alphaMap.needsUpdate = true;
     built.grassOnly.uAlpha.value = alphaMap;
   }, [alphaMap, built]);
+
+  useEffect(() => {
+    built.shared.uPatches.value = screenshot.enabled
+      ? screenshot.grassPatches
+      : 1;
+  }, [built, screenshot.enabled, screenshot.grassPatches]);
 
   useEffect(() => {
     built.shared.uFogEnabled.value = freeRoamFogVisible(freeRoam) ? 1 : 0;

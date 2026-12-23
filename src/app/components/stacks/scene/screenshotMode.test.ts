@@ -123,8 +123,10 @@ describe("screenshot mode", () => {
 
   it("reads the lawn values with the switch and clamps them", () => {
     const lawn = screenshotModeFromSearch(
-      "?screenshot=1&screenshot-grass-lift=0.3&screenshot-grass-variation=9",
+      "?screenshot=1&screenshot-grass-lift=0.3&screenshot-grass-variation=9&screenshot-grass-patches=0",
     );
+    expect(lawn.grassPatches).toBe(0);
+    expect(screenshotModeFromSearch("?screenshot=1").grassPatches).toBe(1);
     expect(lawn.grassLift).toBe(0.3);
     expect(lawn.grassVariation).toBe(SCREENSHOT_GRASS_MAX);
     expect(
@@ -136,6 +138,8 @@ describe("screenshot mode", () => {
     expect(screenshotModeController.getSnapshot().grassLift).toBe(0);
     screenshotModeController.setGrassVariation(0.25);
     expect(screenshotModeController.getSnapshot().grassVariation).toBe(0.25);
+    screenshotModeController.setGrassPatches(0.5);
+    expect(screenshotModeController.getSnapshot().grassPatches).toBe(0.5);
   });
 
   it("keeps the portrait only when asked, and says so in the URL", () => {
@@ -208,7 +212,11 @@ describe("screenshot mode", () => {
       enabled: true,
       grassLift: 0.3,
       grassVariation: 0.2,
+      grassPatches: 0,
     });
+    expect(new URL(lawn).searchParams.get("screenshot-grass-patches")).toBe(
+      "0",
+    );
     expect(new URL(lawn).searchParams.get("screenshot-grass-lift")).toBe("0.3");
     expect(new URL(lawn).searchParams.get("screenshot-grass-variation")).toBe(
       "0.2",
