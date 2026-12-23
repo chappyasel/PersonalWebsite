@@ -17,7 +17,7 @@ import {
   directoryInstancesLabel,
 } from "../lib/dashboard";
 import { useWlPath } from "../lib/paths";
-import { categoryColor } from "../lib/utils";
+import { cachedQueryStaleTime, categoryColor } from "../lib/utils";
 import { CaretRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 
@@ -41,7 +41,9 @@ import { QueryErrorFallback } from "./QueryErrorFallback";
 export function AllExercises() {
   const path = useWlPath();
   const { data, isLoading, isError, refetch } =
-    api.weightlifting.getExerciseDirectory.useQuery();
+    api.weightlifting.getExerciseDirectory.useQuery(undefined, {
+      staleTime: cachedQueryStaleTime,
+    });
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState<ExerciseSort>(DIRECTORY_DEFAULT_SORT);

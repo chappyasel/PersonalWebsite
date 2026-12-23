@@ -1,37 +1,50 @@
 import { WeightliftingDashboard } from "../components/WeightliftingDashboard";
-import { wlSearchParamsCache } from "../lib/searchParams";
-import { type SearchParams } from "nuqs/server";
+import { RenderTimeProvider } from "../lib/renderTime";
+import { DEFAULT_EXERCISES } from "../lib/searchParams";
+// The React adapter, because the Next one reads useSearchParams, which leaves
+// the dashboard out of a prerendered page's HTML.
+import { NuqsAdapter } from "nuqs/adapters/react";
 
-import { HydrateClient, api } from "~/trpc/server";
+import {
+  StaticHydrateClient,
+  assertPrefetched,
+  staticApi,
+} from "~/trpc/static";
 
-export default async function WeightliftingPage({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
-  const { exercises, year } = await wlSearchParamsCache.parse(searchParams);
+// WEIGHTLIFTING_REVALIDATE. Next needs a literal here. A sync revalidates the
+// page sooner, through the tag on the cached queries below.
+export const revalidate = 21600;
 
-  // Fire-and-forget: pending queries stream into the client-side cache via
-  // HydrateClient, so the dashboard's first render needs no client fetches
-  void api.weightlifting.getStats.prefetch();
-  void api.weightlifting.getTrainingAnalytics.prefetch();
-  void api.weightlifting.getCategoryVolume.prefetch();
-  void api.weightlifting.getTrainingSplits.prefetch();
-  void api.weightlifting.getTopExercises.prefetch({ minSets: 10 });
-  void api.weightlifting.getPersonalRecords.prefetch();
-  void api.weightlifting.getSyncStatus.prefetch();
-  void api.weightlifting.getCalendarData.prefetch({ year });
-  // Guard hand-crafted URLs — tRPC input requires 1–20 exercises
-  if (exercises.length > 0 && exercises.length <= 20) {
-    void api.weightlifting.getStrengthProgression.prefetch({ exercises });
-  }
-
-  // Render the directory controls and first rows in the initial page.
-  await api.weightlifting.getExerciseDirectory.prefetch();
+/**
+ * The dashboard as cached HTML. Reading `searchParams` here would render it on
+ * every request again, so the proxy sends URLs that carry dashboard state to
+ * `view/dashboard` instead.
+ */
+export default async function WeightliftingPage() {
+  const { weightlifting } = staticApi;
+  await Promise.all([
+    weightlifting.getStats.prefetch(),
+    weightlifting.getTrainingAnalytics.prefetch(),
+    weightlifting.getCategoryVolume.prefetch(),
+    weightlifting.getTrainingSplits.prefetch(),
+    weightlifting.getTopExercises.prefetch({ minSets: 10 }),
+    weightlifting.getPersonalRecords.prefetch(),
+    weightlifting.getSyncStatus.prefetch(),
+    weightlifting.getCalendarData.prefetch({ year: new Date().getFullYear() }),
+    weightlifting.getStrengthProgression.prefetch({
+      exercises: DEFAULT_EXERCISES,
+    }),
+    weightlifting.getExerciseDirectory.prefetch(),
+  ]);
+  assertPrefetched();
 
   return (
-    <HydrateClient>
-      <WeightliftingDashboard />
-    </HydrateClient>
+    <StaticHydrateClient>
+      <NuqsAdapter>
+        <RenderTimeProvider at={Date.now()}>
+          <WeightliftingDashboard />
+        </RenderTimeProvider>
+      </NuqsAdapter>
+    </StaticHydrateClient>
   );
 }

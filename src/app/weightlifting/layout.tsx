@@ -1,5 +1,4 @@
 import { type Metadata } from "next";
-import { NuqsAdapter } from "nuqs/adapters/next/app";
 
 import { siteIconMetadata } from "~/lib/icons/siteIconMetadata";
 import { SITE_PAGES } from "~/lib/site/pages";
@@ -55,10 +54,8 @@ export default function WeightliftingLayout({
   // full page and leave both slots empty.
   return (
     <TRPCReactProvider>
-      <NuqsAdapter>
-        <main className="p-3 sm:p-6 md:p-8">{children}</main>
-        {sheet}
-      </NuqsAdapter>
+      <main className="p-3 sm:p-6 md:p-8">{children}</main>
+      {sheet}
     </TRPCReactProvider>
   );
 }

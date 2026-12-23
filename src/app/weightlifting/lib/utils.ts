@@ -1,6 +1,18 @@
 /** Keep server-prefetched data fresh past the first window focus */
 export const QUERY_STALE_TIME = 30 * 60 * 1000; // 30 minutes
 
+const loadedAt = Date.now();
+
+/** For data the server caches for 6 hours (`WEIGHTLIFTING_REVALIDATE`) and
+ * prerenders into the dashboard. A visit accepts data up to that old, or every
+ * visitor to the cached page would download it all again. A tab left open goes
+ * back to the shorter time, so it shows new workouts when the sync status does. */
+export function cachedQueryStaleTime() {
+  return Date.now() - loadedAt < QUERY_STALE_TIME
+    ? 6 * 60 * 60 * 1000
+    : QUERY_STALE_TIME;
+}
+
 // ── Category colors from WeightliftingApp ────────────────────────────
 
 export const CATEGORY_COLORS: Record<string, string> = {

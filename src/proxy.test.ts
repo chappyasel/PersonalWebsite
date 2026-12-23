@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { dadAccessToken } from "~/lib/dad/access";
 import { youtubeAccessToken } from "~/lib/youtube/access";
 
-import { proxy } from "./proxy";
+import { wlSearchParams } from "./app/weightlifting/lib/searchParams";
+import { WEIGHTLIFTING_VIEW_PARAMS, proxy } from "./proxy";
 
 vi.mock("~/env", () => ({
   env: { DAD_CONTENT_PASSWORD: "correct-password" },
@@ -224,4 +225,45 @@ describe("production standalone section URLs", () => {
       );
     },
   );
+});
+
+describe("weightlifting dashboard routing", () => {
+  const rewriteOf = async (href: string) =>
+    (await proxy(new NextRequest(href, { headers: { rsc: "1" } }))).headers.get(
+      "x-middleware-rewrite",
+    );
+
+  it("lists every parameter the dashboard reads", () => {
+    expect([...WEIGHTLIFTING_VIEW_PARAMS].sort()).toEqual(
+      Object.keys(wlSearchParams).sort(),
+    );
+  });
+
+  it.each(Object.keys(wlSearchParams))(
+    "renders a URL with ?%s= on request",
+    async (param) => {
+      expect(
+        await rewriteOf(`https://weightlifting.chappyasel.com/?${param}=1`),
+      ).toBe(
+        `https://weightlifting.chappyasel.com/weightlifting/view/dashboard?${param}=1`,
+      );
+      expect(
+        await rewriteOf(`https://www.chappyasel.com/weightlifting?${param}=1`),
+      ).toBe(
+        `https://www.chappyasel.com/weightlifting/view/dashboard?${param}=1`,
+      );
+    },
+  );
+
+  it("serves the cached page for any other URL", async () => {
+    expect(
+      await rewriteOf("https://weightlifting.chappyasel.com/?utm_source=x"),
+    ).toBe("https://weightlifting.chappyasel.com/weightlifting?utm_source=x");
+    expect(
+      await rewriteOf("https://www.chappyasel.com/weightlifting?utm_source=x"),
+    ).toBeNull();
+    expect(
+      await rewriteOf("https://weightlifting.chappyasel.com/squat?year=2020"),
+    ).toBe("https://weightlifting.chappyasel.com/weightlifting/squat?year=2020");
+  });
 });

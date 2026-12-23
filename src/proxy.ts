@@ -14,6 +14,26 @@ import { env } from "~/env";
  */
 const SECTION_ICON_PATH = /^\/[a-z]+\/(?:icon\/[a-z]+|tab-icon)$/;
 
+/**
+ * The dashboard's query parameters, `wlSearchParams` in
+ * `src/app/weightlifting/lib/searchParams.ts`. /weightlifting is one cached
+ * page, so a URL that carries any of these goes to the page that renders them
+ * on request. Kept as a literal so the proxy doesn't bundle nuqs;
+ * `proxy.test.ts` compares the two.
+ */
+export const WEIGHTLIFTING_VIEW_PARAMS = [
+  "exercises",
+  "mode",
+  "range",
+  "year",
+] as const;
+
+function weightliftingRootPath(searchParams: URLSearchParams) {
+  return WEIGHTLIFTING_VIEW_PARAMS.some((param) => searchParams.has(param))
+    ? "/weightlifting/view/dashboard"
+    : "/weightlifting";
+}
+
 export async function proxy(req: NextRequest) {
   // Protect Dad and YouTube sub-routes with the same signed tokens their pages
   // and tRPC procedures check. The section roots (/dad, /youtube) are the
@@ -196,11 +216,21 @@ export async function proxy(req: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    url.pathname = `/weightlifting${url.pathname === "/" ? "" : url.pathname}`;
+    url.pathname =
+      url.pathname === "/"
+        ? weightliftingRootPath(url.searchParams)
+        : `/weightlifting${url.pathname}`;
 
     const response = NextResponse.rewrite(url);
     response.headers.set("x-weightlifting-subdomain", "true");
     return response;
+  }
+
+  // The same page on the main host, for in-app navigations and local visits.
+  if (pathname === "/weightlifting") {
+    const url = req.nextUrl.clone();
+    url.pathname = weightliftingRootPath(url.searchParams);
+    if (url.pathname !== pathname) return NextResponse.rewrite(url);
   }
 
   return NextResponse.next();
