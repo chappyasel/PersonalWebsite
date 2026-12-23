@@ -34,7 +34,7 @@ For the X header, `headers.py build` does five things:
 2. **Row match:** each row's median Lab and spread move to the same row of `look-reference.jpg`. This carries over the reference's brightness, contrast and color, and it removes haze.
 3. **Cool:** Lab b drops by 4 everywhere except warm shelf pixels such as wood, the lamp and the books.
 4. **Tone:** an S-curve plus a lift on L, 4 more points of cooling, and bright warm haze pulled to neutral.
-5. **Vignette:** the corners lose light. The room has its own vignette, but it is fitted to the full render and the crops cut most of it off.
+5. **Vignette:** the corners lose light. The room has its own vignette, but it is fitted to the full render and the crops cut most of it off. The sun's haze at top left also takes the sky's color as it darkens, because darkening it alone turned it grey.
 
 LinkedIn is a wider crop of the same render. Grading it on its own came out washed out, so it replays X's per-row transform at the same scene height, then the same cool and tone, then cools the top-left corner where the sun's glow sits. The vignette comes last, fitted to LinkedIn's own frame.
 
