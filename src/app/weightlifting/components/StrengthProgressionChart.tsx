@@ -20,7 +20,7 @@ import {
   toggleSelectedExercise,
   yearLineYears,
 } from "../lib/strengthProgression";
-import { CACHED_QUERY_STALE_TIME, categoryColor } from "../lib/utils";
+import { cachedQueryStaleTime, categoryColor } from "../lib/utils";
 import { CaretDownIcon, PlusIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { AnimatePresence, motion } from "framer-motion";
 import { useQueryStates } from "nuqs";
@@ -113,7 +113,7 @@ export function StrengthProgressionChart({
     refetch: refetchExercises,
   } = api.weightlifting.getTopExercises.useQuery(
     { minSets: 10 },
-    { staleTime: CACHED_QUERY_STALE_TIME },
+    { staleTime: cachedQueryStaleTime },
   );
 
   const {
@@ -125,7 +125,7 @@ export function StrengthProgressionChart({
     { exercises: selectedExercises },
     {
       enabled: selectedExercises.length > 0 && selectedExercises.length <= 20,
-      staleTime: CACHED_QUERY_STALE_TIME,
+      staleTime: cachedQueryStaleTime,
     },
   );
 

@@ -36,7 +36,7 @@ import {
   trainingTooltipRows,
   trainingTotalLabel,
 } from "../lib/trainingHistory";
-import { CACHED_QUERY_STALE_TIME } from "../lib/utils";
+import { cachedQueryStaleTime } from "../lib/utils";
 import {
   BarbellIcon,
   CaretLeftIcon,
@@ -217,14 +217,14 @@ export function TrainingOverYears() {
   const now = useStableDay();
   const analyticsQuery = api.weightlifting.getTrainingAnalytics.useQuery(
     undefined,
-    { staleTime: CACHED_QUERY_STALE_TIME },
+    { staleTime: cachedQueryStaleTime },
   );
   const categoryQuery = api.weightlifting.getCategoryVolume.useQuery(
     undefined,
-    { staleTime: CACHED_QUERY_STALE_TIME },
+    { staleTime: cachedQueryStaleTime },
   );
   const splitsQuery = api.weightlifting.getTrainingSplits.useQuery(undefined, {
-    staleTime: CACHED_QUERY_STALE_TIME,
+    staleTime: cachedQueryStaleTime,
   });
   const analytics = analyticsQuery.data;
   const categoryVolume = categoryQuery.data;

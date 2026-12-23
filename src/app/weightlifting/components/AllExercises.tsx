@@ -17,7 +17,7 @@ import {
   directoryInstancesLabel,
 } from "../lib/dashboard";
 import { useWlPath } from "../lib/paths";
-import { CACHED_QUERY_STALE_TIME, categoryColor } from "../lib/utils";
+import { cachedQueryStaleTime, categoryColor } from "../lib/utils";
 import { CaretRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 
@@ -42,7 +42,7 @@ export function AllExercises() {
   const path = useWlPath();
   const { data, isLoading, isError, refetch } =
     api.weightlifting.getExerciseDirectory.useQuery(undefined, {
-      staleTime: CACHED_QUERY_STALE_TIME,
+      staleTime: cachedQueryStaleTime,
     });
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");

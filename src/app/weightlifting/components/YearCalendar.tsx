@@ -2,9 +2,8 @@
 
 import { useWlPath } from "../lib/paths";
 import { useToday } from "../lib/renderTime";
-import { wlSearchParams } from "../lib/searchParams";
 import {
-  CACHED_QUERY_STALE_TIME,
+  cachedQueryStaleTime,
   QUERY_STALE_TIME,
   categoryColor,
 } from "../lib/utils";
@@ -18,7 +17,7 @@ import {
 } from "../lib/yearCalendar";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
-import { useQueryState } from "nuqs";
+import { parseAsInteger, useQueryState } from "nuqs";
 
 import { recordModalOrigin } from "~/lib/originFlight";
 
@@ -189,11 +188,16 @@ export function YearCalendar() {
   const router = useRouter();
   const wlPath = useWlPath();
   const { data: stats } = api.weightlifting.getStats.useQuery(undefined, {
-    staleTime: CACHED_QUERY_STALE_TIME,
+    staleTime: cachedQueryStaleTime,
   });
   const today = useToday();
   const currentYear = Number(today.slice(0, 4));
-  const [year, setYear] = useQueryState("year", wlSearchParams.year);
+  // No default in the parser: that would be the browser's year while the cached
+  // HTML can still show the last one.
+  const [yearParam, setYearParam] = useQueryState("year", parseAsInteger);
+  const year = yearParam ?? currentYear;
+  const goToYear = (next: number) =>
+    void setYearParam(next === currentYear ? null : next);
   // A day opens the workout preview route — intercepted into a card sheet
   // over the calendar, popping from the clicked cell, or loaded as its own
   // page on a phone-sized viewport.
@@ -209,7 +213,7 @@ export function YearCalendar() {
     refetch,
   } = api.weightlifting.getCalendarData.useQuery(
     { year },
-    { staleTime: CACHED_QUERY_STALE_TIME },
+    { staleTime: cachedQueryStaleTime },
   );
 
   const { min: minYear } = calendarYearBounds(stats?.earliestWorkout);
@@ -225,7 +229,7 @@ export function YearCalendar() {
     <div>
       <div className="mb-4 flex items-center justify-center gap-3">
         <button
-          onClick={() => setYear((y) => Math.max(minYear, y - 1))}
+          onClick={() => goToYear(Math.max(minYear, year - 1))}
           disabled={year <= minYear}
           className="rounded-lg p-1.5 text-neutral-600 transition-colors hover:bg-neutral-100 disabled:opacity-30 dark:text-neutral-300 dark:hover:bg-neutral-700"
         >
@@ -235,7 +239,7 @@ export function YearCalendar() {
           {year}
         </span>
         <button
-          onClick={() => setYear((y) => Math.min(currentYear, y + 1))}
+          onClick={() => goToYear(Math.min(currentYear, year + 1))}
           disabled={year >= currentYear}
           className="rounded-lg p-1.5 text-neutral-600 transition-colors hover:bg-neutral-100 disabled:opacity-30 dark:text-neutral-300 dark:hover:bg-neutral-700"
         >

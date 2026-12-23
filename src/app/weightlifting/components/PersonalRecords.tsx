@@ -7,7 +7,7 @@ import {
   featuredRecords,
   featuredRowText,
 } from "../lib/dashboard";
-import { CACHED_QUERY_STALE_TIME, categoryColor } from "../lib/utils";
+import { cachedQueryStaleTime, categoryColor } from "../lib/utils";
 
 import { recordModalOrigin } from "~/lib/originFlight";
 
@@ -30,7 +30,7 @@ export function PersonalRecords({ selectedExercises }: PersonalRecordsProps) {
     isError,
     refetch,
   } = api.weightlifting.getPersonalRecords.useQuery(undefined, {
-    staleTime: CACHED_QUERY_STALE_TIME,
+    staleTime: cachedQueryStaleTime,
   });
 
   if (isLoading) {
