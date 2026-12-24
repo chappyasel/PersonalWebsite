@@ -155,6 +155,112 @@ const sizeStyles = {
   },
 } as const;
 
+/**
+ * The cover image (aspect ratio 2:3) and its glass, memoized apart from the
+ * card. Rendering an element with a `layoutId` marks it for measuring, and the
+ * shelf's LayoutGroup then measures every other cover too, so the card's ring
+ * and copy button must be able to change without rendering this.
+ */
+const BookJacket = memo(function BookJacket({
+  book,
+  size,
+  backdropBlur,
+}: {
+  book: Book;
+  size: keyof typeof sizeStyles;
+  backdropBlur: boolean;
+}) {
+  const coverUrl = enhanceCoverUrl(book.coverUrl);
+  const styles = sizeStyles[size];
+
+  return (
+    <motion.div
+      layoutId={`book-cover-${book.id}`}
+      className={cn(
+        "relative aspect-[2/3] w-full overflow-hidden",
+        // The jacket's own color holds the slot until the image lands;
+        // books without a sampled color keep the neutral gradient.
+        !book.coverColor &&
+          "bg-gradient-to-b from-stone-500/20 to-stone-700/20",
+      )}
+      style={
+        book.coverColor ? { backgroundColor: book.coverColor } : undefined
+      }
+      transition={{
+        layout: { type: "spring", stiffness: 300, damping: 30 },
+      }}
+    >
+      {coverUrl ? (
+        <Image
+          src={coverUrl}
+          alt={`${book.title} cover`}
+          fill
+          sizes={coverSizes[size]}
+          className="h-full w-full select-none object-cover"
+          draggable="false"
+          onDragStart={(e) => e.preventDefault()}
+        />
+      ) : (
+        <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
+          <p
+            className={`line-clamp-3 font-semibold text-foreground ${styles.placeholderTitle}`}
+          >
+            {book.title}
+          </p>
+          <p
+            className={`mt-1 line-clamp-2 text-muted-foreground ${styles.placeholderAuthor}`}
+          >
+            {book.author}
+          </p>
+          {book.publicationYear && (
+            <p
+              className={`mt-px text-muted-foreground ${styles.placeholderAuthor}`}
+            >
+              {book.publicationYear}
+            </p>
+          )}
+        </div>
+      )}
+      {!styles.hideOverlays && (
+        // Cover and glass share the same flat plane and rounded clip.
+        <div className={cardStyles.overlay}>
+          <div className={cn(cardStyles.body, cardStyles.materialBody)}>
+            {backdropBlur && (
+              <>
+                <div
+                  aria-hidden="true"
+                  className={cn(
+                    cardStyles.glass,
+                    cardStyles.soft,
+                    styles.overlayTitle,
+                  )}
+                />
+                <div
+                  aria-hidden="true"
+                  className={cn(
+                    cardStyles.glass,
+                    cardStyles.medium,
+                    styles.overlayTitle,
+                  )}
+                />
+                <div
+                  aria-hidden="true"
+                  className={cn(
+                    cardStyles.glass,
+                    cardStyles.deep,
+                    styles.overlayTitle,
+                  )}
+                />
+              </>
+            )}
+            <div aria-hidden="true" className={cardStyles.wash} />
+          </div>
+        </div>
+      )}
+    </motion.div>
+  );
+});
+
 export const BookCard = memo(function BookCard({
   book,
   size = "M",
@@ -162,7 +268,6 @@ export const BookCard = memo(function BookCard({
   keyboardCopyTrigger = 0,
   onHover,
 }: BookCardProps) {
-  const coverUrl = enhanceCoverUrl(book.coverUrl);
   const palette = bookCardPalette(book.coverColor);
   const visualEffects = useSyncExternalStore(
     bookCardVisualEffects.subscribe,
@@ -428,91 +533,11 @@ export const BookCard = memo(function BookCard({
               "ring-2 ring-primary ring-offset-2 ring-offset-background",
           )}
         >
-          {/* Cover Image (aspect ratio 2:3) */}
-          <motion.div
-            layoutId={`book-cover-${book.id}`}
-            className={cn(
-              "relative aspect-[2/3] w-full overflow-hidden",
-              // The jacket's own color holds the slot until the image lands;
-              // books without a sampled color keep the neutral gradient.
-              !book.coverColor &&
-                "bg-gradient-to-b from-stone-500/20 to-stone-700/20",
-            )}
-            style={
-              book.coverColor ? { backgroundColor: book.coverColor } : undefined
-            }
-            transition={{
-              layout: { type: "spring", stiffness: 300, damping: 30 },
-            }}
-          >
-            {coverUrl ? (
-              <Image
-                src={coverUrl}
-                alt={`${book.title} cover`}
-                fill
-                sizes={coverSizes[size]}
-                className="h-full w-full select-none object-cover"
-                draggable="false"
-                onDragStart={(e) => e.preventDefault()}
-              />
-            ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
-                <p
-                  className={`line-clamp-3 font-semibold text-foreground ${styles.placeholderTitle}`}
-                >
-                  {book.title}
-                </p>
-                <p
-                  className={`mt-1 line-clamp-2 text-muted-foreground ${styles.placeholderAuthor}`}
-                >
-                  {book.author}
-                </p>
-                {book.publicationYear && (
-                  <p
-                    className={`mt-px text-muted-foreground ${styles.placeholderAuthor}`}
-                  >
-                    {book.publicationYear}
-                  </p>
-                )}
-              </div>
-            )}
-            {!styles.hideOverlays && (
-              // Cover and glass share the same flat plane and rounded clip.
-              <div className={cardStyles.overlay}>
-                <div className={cn(cardStyles.body, cardStyles.materialBody)}>
-                  {visualEffects.backdropBlur && (
-                    <>
-                      <div
-                        aria-hidden="true"
-                        className={cn(
-                          cardStyles.glass,
-                          cardStyles.soft,
-                          styles.overlayTitle,
-                        )}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className={cn(
-                          cardStyles.glass,
-                          cardStyles.medium,
-                          styles.overlayTitle,
-                        )}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className={cn(
-                          cardStyles.glass,
-                          cardStyles.deep,
-                          styles.overlayTitle,
-                        )}
-                      />
-                    </>
-                  )}
-                  <div aria-hidden="true" className={cardStyles.wash} />
-                </div>
-              </div>
-            )}
-          </motion.div>
+          <BookJacket
+            book={book}
+            size={size}
+            backdropBlur={visualEffects.backdropBlur}
+          />
         </BookCoverSurface>
 
         {/* Floating elements - outside overflow-hidden for parallax effect */}

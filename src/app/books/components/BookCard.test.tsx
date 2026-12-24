@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -9,7 +10,10 @@ import type { Book } from "~/lib/books/types";
 import { BookCard } from "./BookCard";
 import cardStyles from "./BookCard.module.css";
 
-const { openModal } = vi.hoisted(() => ({ openModal: vi.fn() }));
+const { openModal, jacketRender } = vi.hoisted(() => ({
+  openModal: vi.fn(),
+  jacketRender: vi.fn(),
+}));
 
 afterEach(() => {
   cleanup();
@@ -25,6 +29,16 @@ vi.mock("../contexts/BookPreviewContext", () => ({
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
+
+vi.mock("next/image", async (importOriginal) => {
+  const { default: Image } = await importOriginal<typeof import("next/image")>();
+  return {
+    default: (props: ComponentProps<typeof Image>) => {
+      jacketRender();
+      return <Image {...props} />;
+    },
+  };
+});
 
 vi.mock("~/lib/analytics", () => ({ capture: vi.fn() }));
 vi.mock("~/components/ui/intersection-motion", () => ({
@@ -309,5 +323,22 @@ describe("BookCard cover overlay", () => {
       <BookCard book={CURRENT_BOOK_WITHOUT_NOTES} size="XS" />,
     );
     expect(container.querySelector(`.${cardStyles.overlay}`)).toBeNull();
+  });
+});
+
+describe("BookCard jacket", () => {
+  // The jacket's layoutId makes the whole shelf measure when it renders.
+  it("does not render again when the focus ring or a copied link changes", () => {
+    const book = {
+      ...CURRENT_BOOK_WITHOUT_NOTES,
+      coverUrl: "https://covers.openlibrary.org/b/id/1-L.jpg",
+    };
+    const { rerender } = render(<BookCard book={book} />);
+    jacketRender.mockClear();
+
+    rerender(<BookCard book={book} isKeyboardFocused />);
+    rerender(<BookCard book={book} isKeyboardFocused keyboardCopyTrigger={1} />);
+
+    expect(jacketRender).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,7 @@ import { BOOK_MODAL_HISTORY_STATE } from "../components/modalHistory";
 import { useModalActions, useModalState } from "../contexts/BookPreviewContext";
 import { useBookPath } from "../hooks/useBookPath";
 import { noteMatchHref } from "../lib/noteMatchLink";
+import { createShelfFocus } from "../lib/shelfFocus";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -26,18 +27,14 @@ export function useKeyboardNavigation({
   isZoomOut,
   noteAnchors,
 }: UseKeyboardNavigationOptions) {
-  const { isModalOpen, keyboardFocusedIndex, keyboardFocusedBookId } =
-    useModalState();
-  const { setKeyboardFocus, clearKeyboardFocus, openModal, closeModal } =
-    useModalActions();
+  const { isModalOpen } = useModalState();
+  const { openModal, closeModal } = useModalActions();
+  const [focus] = useState(createShelfFocus);
   const searchParams = useSearchParams();
   const bookPath = useBookPath();
 
   // Track the last focused book ID to restore after modal close
   const lastFocusedBookIdRef = useRef<string | null>(null);
-
-  // Track whether to show the visual focus indicator (only after keyboard use)
-  const [showFocusIndicator, setShowFocusIndicator] = useState(false);
 
   // Track mouse movement to distinguish real hover from scroll-induced mouseenter
   const lastMousePosRef = useRef<{ x: number; y: number } | null>(null);
@@ -90,26 +87,23 @@ export function useKeyboardNavigation({
       if (bookId) {
         const index = books.findIndex((b) => b.id === bookId);
         if (index !== -1) {
-          setKeyboardFocus(index, bookId);
-          setShowFocusIndicator(false); // Hide indicator on hover
+          focus.set({ index, bookId, showIndicator: false });
         }
       }
     },
-    [books, setKeyboardFocus],
+    [books, focus],
   );
-
-  // Track copy trigger for visual feedback (increments on each Cmd+C)
-  const [copyTrigger, setCopyTrigger] = useState(0);
 
   // Find the book element that is visually above or below the current one
   // This handles cross-section navigation by using actual DOM positions
   const findVerticallyAdjacentBook = useCallback(
     (direction: "up" | "down"): { index: number; bookId: string } | null => {
-      if (!keyboardFocusedBookId) return null;
+      const focusedBookId = focus.get().bookId;
+      if (!focusedBookId) return null;
 
       // Get current focused element
       const currentElement = document.querySelector(
-        `[data-book-id="${keyboardFocusedBookId}"]`,
+        `[data-book-id="${focusedBookId}"]`,
       );
       if (!currentElement || !(currentElement instanceof HTMLElement))
         return null;
@@ -129,7 +123,7 @@ export function useKeyboardNavigation({
 
       allBookElements.forEach((element) => {
         const bookId = element.getAttribute("data-book-id");
-        if (!bookId || bookId === keyboardFocusedBookId) return;
+        if (!bookId || bookId === focusedBookId) return;
 
         const rect = element.getBoundingClientRect();
         const centerY = rect.top + rect.height / 2;
@@ -192,7 +186,7 @@ export function useKeyboardNavigation({
 
       return { index, bookId: candidate.bookId };
     },
-    [books, keyboardFocusedBookId],
+    [books, focus],
   );
 
   // Navigate to a new index based on direction
@@ -201,7 +195,7 @@ export function useKeyboardNavigation({
       if (books.length === 0) return;
 
       // Use current keyboard focus, or start from beginning
-      const currentIndex = keyboardFocusedIndex ?? -1;
+      const currentIndex = focus.get().index ?? -1;
 
       let newIndex: number;
       let newBookId: string | undefined;
@@ -237,12 +231,11 @@ export function useKeyboardNavigation({
       }
 
       if (newBookId) {
-        setKeyboardFocus(newIndex, newBookId);
-        setShowFocusIndicator(true); // Show indicator on keyboard navigation
+        focus.set({ index: newIndex, bookId: newBookId, showIndicator: true });
         lastFocusedBookIdRef.current = newBookId;
       }
     },
-    [books, keyboardFocusedIndex, findVerticallyAdjacentBook, setKeyboardFocus],
+    [books, focus, findVerticallyAdjacentBook],
   );
 
   // Open the focused book or the first book
@@ -250,18 +243,16 @@ export function useKeyboardNavigation({
     if (books.length === 0) return;
 
     // Use current keyboard focus, or first book
+    const focusedIndex = focus.get().index;
     const indexToOpen =
-      keyboardFocusedIndex !== null && keyboardFocusedIndex >= 0
-        ? keyboardFocusedIndex
-        : 0;
+      focusedIndex !== null && focusedIndex >= 0 ? focusedIndex : 0;
 
     const book = books[indexToOpen];
 
     if (book) {
       // Set focus if not already set
-      if (keyboardFocusedIndex === null) {
-        setKeyboardFocus(indexToOpen, book.id);
-        setShowFocusIndicator(true); // Show indicator on keyboard action
+      if (focusedIndex === null) {
+        focus.set({ index: indexToOpen, bookId: book.id, showIndicator: true });
         lastFocusedBookIdRef.current = book.id;
       }
       // A "Mentioned in Notes" row opens where its click does: at the
@@ -283,27 +274,17 @@ export function useKeyboardNavigation({
     }
   }, [
     books,
-    keyboardFocusedIndex,
-    setKeyboardFocus,
+    focus,
     openModal,
     searchParams,
     bookPath,
     noteAnchors,
   ]);
 
-  // Copy the focused book's URL and trigger visual feedback
-  const copyFocusedBookUrl = useCallback(() => {
-    if (keyboardFocusedBookId) {
-      const shareUrl = getBookShareUrl(keyboardFocusedBookId);
-      void navigator.clipboard.writeText(shareUrl);
-      setCopyTrigger((prev) => prev + 1);
-    }
-  }, [keyboardFocusedBookId]);
-
   // Clear focus when books array changes (e.g., filters applied)
   useEffect(() => {
-    clearKeyboardFocus();
-  }, [books.length, clearKeyboardFocus]);
+    focus.set({ index: null, bookId: null });
+  }, [books.length, focus]);
 
   // Restore focus after modal closes
   useEffect(() => {
@@ -312,10 +293,10 @@ export function useKeyboardNavigation({
         (b) => b.id === lastFocusedBookIdRef.current,
       );
       if (index !== -1) {
-        setKeyboardFocus(index, lastFocusedBookIdRef.current);
+        focus.set({ index, bookId: lastFocusedBookIdRef.current });
       }
     }
-  }, [isModalOpen, books, setKeyboardFocus]);
+  }, [isModalOpen, books, focus]);
 
   // Global keyboard event handler
   useEffect(() => {
@@ -336,12 +317,12 @@ export function useKeyboardNavigation({
         // Only handle if nothing is selected
         if (!window.getSelection()?.toString()) {
           // Copy focused book URL, or first book if none focused
-          const bookIdToCopy = keyboardFocusedBookId ?? books[0]?.id;
+          const bookIdToCopy = focus.get().bookId ?? books[0]?.id;
           if (bookIdToCopy) {
             e.preventDefault();
             const shareUrl = getBookShareUrl(bookIdToCopy);
             void navigator.clipboard.writeText(shareUrl);
-            setCopyTrigger((prev) => prev + 1);
+            focus.set({ copyTrigger: focus.get().copyTrigger + 1 });
           }
         }
         return;
@@ -387,9 +368,9 @@ export function useKeyboardNavigation({
         openFocusedBook();
       }
       // Escape to clear selection
-      else if (e.key === "Escape" && keyboardFocusedBookId) {
+      else if (e.key === "Escape" && focus.get().bookId) {
         e.preventDefault();
-        clearKeyboardFocus();
+        focus.set({ index: null, bookId: null });
       }
     };
 
@@ -399,19 +380,11 @@ export function useKeyboardNavigation({
     isZoomOut,
     isModalOpen,
     books,
+    focus,
     navigate,
     openFocusedBook,
     closeModal,
-    copyFocusedBookUrl,
-    keyboardFocusedBookId,
-    clearKeyboardFocus,
   ]);
 
-  return {
-    focusedIndex: keyboardFocusedIndex,
-    focusedBookId: keyboardFocusedBookId,
-    showFocusIndicator,
-    copyTrigger,
-    setHoveredBookId,
-  };
+  return { focus, setHoveredBookId };
 }
