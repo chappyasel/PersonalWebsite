@@ -311,3 +311,25 @@ describe("BookCard cover overlay", () => {
     expect(container.querySelector(`.${cardStyles.overlay}`)).toBeNull();
   });
 });
+
+describe("BookCard jacket", () => {
+  // The jacket's layoutId makes the whole shelf measure when it renders.
+  it("does not render again when the focus ring or a copied link changes", () => {
+    // Only the jacket reads the cover's address, so reading it marks a render.
+    const coverUrl = vi.fn(() => "https://covers.openlibrary.org/b/id/1-L.jpg");
+    const book: Book = {
+      ...CURRENT_BOOK_WITHOUT_NOTES,
+      get coverUrl() {
+        return coverUrl();
+      },
+    };
+    const { rerender } = render(<BookCard book={book} />);
+    expect(coverUrl).toHaveBeenCalled();
+    coverUrl.mockClear();
+
+    rerender(<BookCard book={book} isKeyboardFocused />);
+    rerender(<BookCard book={book} isKeyboardFocused keyboardCopyTrigger={1} />);
+
+    expect(coverUrl).not.toHaveBeenCalled();
+  });
+});

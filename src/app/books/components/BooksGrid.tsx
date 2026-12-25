@@ -9,12 +9,13 @@ import {
   sectionCountLabel,
   sortShelf,
 } from "../lib/shelf";
+import { type ShelfFocusStore, useShelfFocusRing } from "../lib/shelfFocus";
 import { BOOK_SIZE_WIDTHS, type BookSize, DEFAULT_BOOK_SIZE } from "../lib/size";
 import { resolveSort } from "../lib/sort";
 import { keepPreviousData, useIsRestoring } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { useQueryStates } from "nuqs";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useMemo, useRef } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 
 import { noteSearchQuery } from "~/lib/books/notesSearch";
@@ -46,6 +47,50 @@ type BooksGridProps = {
   onBookCountChange?: (count: number) => void;
 };
 
+function scrollBookIntoView(bookId: string) {
+  const focusedElement = document.querySelector(`[data-book-id="${bookId}"]`);
+  if (!focusedElement) return;
+
+  const rect = focusedElement.getBoundingClientRect();
+  const padding = 150; // Buffer space at top and bottom
+
+  // Check if element is above visible area (with padding)
+  if (rect.top < padding) {
+    const scrollAmount = rect.top - padding;
+    // Only scroll if we can actually scroll up (not already at top)
+    if (window.scrollY > 0 && scrollAmount < -30) {
+      window.scrollBy({ top: scrollAmount, behavior: "smooth" });
+    }
+  }
+  // Check if element is below visible area (with padding)
+  else if (rect.bottom > window.innerHeight - padding) {
+    const scrollAmount = rect.bottom - window.innerHeight + padding;
+    // Only scroll if it's a meaningful amount
+    if (scrollAmount > 30) {
+      window.scrollBy({ top: scrollAmount, behavior: "smooth" });
+    }
+  }
+}
+
+/** A cover that listens for its own focus ring, so moving the focus renders
+ * two covers instead of the grid. */
+function ShelfCover({
+  focus,
+  ...card
+}: Omit<
+  ComponentProps<typeof BookCard>,
+  "isKeyboardFocused" | "keyboardCopyTrigger"
+> & { focus: ShelfFocusStore }) {
+  const copyTrigger = useShelfFocusRing(focus, card.book.id);
+  return (
+    <BookCard
+      {...card}
+      isKeyboardFocused={copyTrigger !== null}
+      keyboardCopyTrigger={copyTrigger ?? 0}
+    />
+  );
+}
+
 export function BooksGrid({
   initialBooks,
   zoomOutWidth,
@@ -58,7 +103,9 @@ export function BooksGrid({
   // Track scrolling state for conditional animations
   // When scrolling, skip enter animations (items appear instantly)
   // When filter/sort changes, animate items in
-  const [isScrolling, setIsScrolling] = useState(false);
+  // A ref, because only a cover that is mounting reads it. As state it
+  // re-rendered and re-measured the whole grid at both ends of every scroll.
+  const isScrollingRef = useRef(false);
   const dataVersionRef = useRef(0);
 
   // Ref for virtuoso scroll control
@@ -67,7 +114,7 @@ export function BooksGrid({
   // Reset scroll flag when filters/sort change (data change = should animate)
   useEffect(() => {
     dataVersionRef.current++;
-    setIsScrolling(false);
+    isScrollingRef.current = false;
   }, [
     params.tags,
     params.minRating,
@@ -221,42 +268,26 @@ export function BooksGrid({
   }, [allBooks?.length, onBookCountChange]);
 
   // Initialize keyboard navigation
-  const { focusedBookId, showFocusIndicator, copyTrigger, setHoveredBookId } =
-    useKeyboardNavigation({
-      books: navigableBooks,
-      isZoomOut,
-      noteAnchors,
-    });
+  const { focus, setHoveredBookId } = useKeyboardNavigation({
+    books: navigableBooks,
+    isZoomOut,
+    noteAnchors,
+  });
 
   // Scroll focused book into view with padding buffer (keyboard navigation only)
   useEffect(() => {
-    if (!focusedBookId || isZoomOut || !showFocusIndicator) return;
-
-    const focusedElement = document.querySelector(
-      `[data-book-id="${focusedBookId}"]`,
-    );
-    if (!focusedElement) return;
-
-    const rect = focusedElement.getBoundingClientRect();
-    const padding = 150; // Buffer space at top and bottom
-
-    // Check if element is above visible area (with padding)
-    if (rect.top < padding) {
-      const scrollAmount = rect.top - padding;
-      // Only scroll if we can actually scroll up (not already at top)
-      if (window.scrollY > 0 && scrollAmount < -30) {
-        window.scrollBy({ top: scrollAmount, behavior: "smooth" });
-      }
-    }
-    // Check if element is below visible area (with padding)
-    else if (rect.bottom > window.innerHeight - padding) {
-      const scrollAmount = rect.bottom - window.innerHeight + padding;
-      // Only scroll if it's a meaningful amount
-      if (scrollAmount > 30) {
-        window.scrollBy({ top: scrollAmount, behavior: "smooth" });
-      }
-    }
-  }, [focusedBookId, isZoomOut, showFocusIndicator]);
+    if (isZoomOut) return;
+    let revealed: string | null = null;
+    const reveal = () => {
+      const { bookId, showIndicator } = focus.get();
+      const target = showIndicator ? bookId : null;
+      if (target === revealed) return;
+      revealed = target;
+      if (target) scrollBookIntoView(target);
+    };
+    reveal();
+    return focus.subscribe(reveal);
+  }, [focus, isZoomOut]);
 
   // Only show loading skeleton when restoring cache or loading without any data
   // Once we have cached data, show it immediately (background refetch won't show skeleton)
@@ -327,8 +358,7 @@ export function BooksGrid({
             }
           : null
       }
-      focusedBookId={focusedBookId}
-      showFocusIndicator={showFocusIndicator}
+      focus={focus}
       onHover={setHoveredBookId as (bookId: string | null) => void}
     />
   );
@@ -362,39 +392,33 @@ export function BooksGrid({
         }}
       >
         <AnimatePresence mode="popLayout">
-          {section.books.map((book) => {
-            const isFocused = book.id === focusedBookId;
-            return (
-              <motion.div
-                key={book.id}
-                {...(!isZoomOut && { layout: true })}
-                // Conditional initial: skip animation during scroll/zoom, animate on filter/sort
-                initial={
-                  isScrolling || isZoomOut
-                    ? { opacity: 1, scale: 1, y: 0 } // Match animate = no animation
-                    : { opacity: 0, scale: 0.9, y: -10 } // Animate on data change
-                }
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.85, y: 20 }}
-                transition={{
-                  layout: { type: "spring", stiffness: 300, damping: 30 },
-                  opacity: { duration: 0.15 },
-                  scale: { duration: 0.15 },
-                  y: { duration: 0.15 },
-                }}
-              >
-                <BookCard
-                  book={book}
-                  size={effectiveSize}
-                  isKeyboardFocused={Boolean(isFocused && showFocusIndicator)}
-                  keyboardCopyTrigger={
-                    isFocused && showFocusIndicator ? copyTrigger : 0
-                  }
-                  onHover={setHoveredBookId as (bookId: string | null) => void}
-                />
-              </motion.div>
-            );
-          })}
+          {section.books.map((book) => (
+            <motion.div
+              key={book.id}
+              {...(!isZoomOut && { layout: true })}
+              // Conditional initial: skip animation during scroll/zoom, animate on filter/sort
+              initial={
+                isScrollingRef.current || isZoomOut
+                  ? { opacity: 1, scale: 1, y: 0 } // Match animate = no animation
+                  : { opacity: 0, scale: 0.9, y: -10 } // Animate on data change
+              }
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.85, y: 20 }}
+              transition={{
+                layout: { type: "spring", stiffness: 300, damping: 30 },
+                opacity: { duration: 0.15 },
+                scale: { duration: 0.15 },
+                y: { duration: 0.15 },
+              }}
+            >
+              <ShelfCover
+                focus={focus}
+                book={book}
+                size={effectiveSize}
+                onHover={setHoveredBookId as (bookId: string | null) => void}
+              />
+            </motion.div>
+          ))}
         </AnimatePresence>
       </motion.div>
     </div>
@@ -413,7 +437,9 @@ export function BooksGrid({
       ref={virtuosoRef}
       useWindowScroll
       data={sections}
-      isScrolling={setIsScrolling}
+      isScrolling={(scrolling) => {
+        isScrollingRef.current = scrolling;
+      }}
       overscan={200} // Buffer pixels above/below viewport
       initialItemCount={1}
       itemContent={(_, section) =>

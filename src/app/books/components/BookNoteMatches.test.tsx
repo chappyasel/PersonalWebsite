@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Book } from "~/lib/books/types";
 
+import { createShelfFocus } from "../lib/shelfFocus";
 import { BookNoteMatches } from "./BookNoteMatches";
 
 const { openModal } = vi.hoisted(() => ({ openModal: vi.fn() }));
@@ -70,8 +71,7 @@ function renderMatches(
     <BookNoteMatches
       rows={[ROW]}
       isSearching={false}
-      focusedBookId={null}
-      showFocusIndicator={false}
+      focus={createShelfFocus()}
       onHover={vi.fn()}
       {...props}
     />,
@@ -134,7 +134,9 @@ describe("BookNoteMatches", () => {
   });
 
   it("shows the keyboard focus the grid hands it", () => {
-    renderMatches({ focusedBookId: "behave", showFocusIndicator: true });
+    const focus = createShelfFocus();
+    focus.set({ index: 0, bookId: "behave", showIndicator: true });
+    renderMatches({ focus });
 
     expect(
       screen.getByRole("button").getAttribute("data-keyboard-focused"),

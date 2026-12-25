@@ -3,6 +3,7 @@
 import { useModalActions } from "../contexts/BookPreviewContext";
 import { useBookPath } from "../hooks/useBookPath";
 import { noteMatchHref } from "../lib/noteMatchLink";
+import { type ShelfFocusStore, useShelfFocusRing } from "../lib/shelfFocus";
 import { useSearchParams } from "next/navigation";
 import { useRef } from "react";
 
@@ -32,8 +33,7 @@ type BookNoteMatchesProps = {
   isSearching: boolean;
   /** The server could not search the notes for the current query. */
   failure?: { retrying: boolean; retry: () => void } | null;
-  focusedBookId: string | null;
-  showFocusIndicator: boolean;
+  focus: ShelfFocusStore;
   onHover: (bookId: string | null) => void;
 };
 
@@ -46,8 +46,7 @@ export function BookNoteMatches({
   rows,
   isSearching,
   failure,
-  focusedBookId,
-  showFocusIndicator,
+  focus,
   onHover,
 }: BookNoteMatchesProps) {
   return (
@@ -84,13 +83,7 @@ export function BookNoteMatches({
         >
           {rows.map((row) => (
             <li key={row.book.id}>
-              <BookNoteMatchRow
-                row={row}
-                isKeyboardFocused={
-                  showFocusIndicator && row.book.id === focusedBookId
-                }
-                onHover={onHover}
-              />
+              <BookNoteMatchRow row={row} focus={focus} onHover={onHover} />
             </li>
           ))}
         </ul>
@@ -101,13 +94,14 @@ export function BookNoteMatches({
 
 function BookNoteMatchRow({
   row: { book, excerpt, anchor },
-  isKeyboardFocused,
+  focus,
   onHover,
 }: {
   row: BookNoteRow;
-  isKeyboardFocused: boolean;
+  focus: ShelfFocusStore;
   onHover: (bookId: string | null) => void;
 }) {
+  const isKeyboardFocused = useShelfFocusRing(focus, book.id) !== null;
   const { openModal } = useModalActions();
   const searchParams = useSearchParams();
   const bookPath = useBookPath();

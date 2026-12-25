@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | Reference: observations, not decisions. Each line dates or names its evidence |
-| Updated | 2026-12-18 |
+| Updated | 2026-12-24 |
 | Decisions | [docs/adr/](adr/) and each context's own `docs/adr/` |
 | The 3D room | [src/app/components/stacks/docs/facts.md](../src/app/components/stacks/docs/facts.md) |
 
@@ -132,6 +132,7 @@ Peculiarities of Next.js, Safari, Notion, the data syncs, the iOS shell and this
 ## Animation
 
 - **A Framer Motion WAAPI fade can show its starting value for one frame at the end.** motion-dom 12's `onfinish` writes the final value on Framer's next tick and cancels the browser animation at once, so a backdrop blinks clear at the end of a fade-in. Framer uses WAAPI only for opacity, transform, filter and clipPath, and never on an element with `onUpdate`. The books modal backdrop runs its own fades (`ModalBackdrop.tsx`).
+- **Rendering one Framer Motion element that has `layout` or `layoutId` measures every one in its `LayoutGroup`.** With no `layoutDependency`, each render calls `willUpdate()`, and the group passes that to all its members. Hovering one book cover read 226 element positions, 678 zoomed out, until the shelf's focus moved out of React state (`src/app/books/lib/shelfFocus.ts`). Keep hover, focus and scroll state out of a component that renders such elements, and memoize the element away from its card's own state (framer-motion 12.24.7, 2026-12-24).
 - **`safeToRemove()` called synchronously from a child's layout effect is lost.** AnimatePresence marks the exit pending in its own later layout effect, so the modal stayed mounted and invisible, eating clicks. Defer it with `queueMicrotask`. AnimatePresence also replays the exiting child's last rendered props, so clear exit flags in `onExitComplete`.
 - **Headless screenshots don't show one-frame blinks.** Screencast frames at 20 ms missed one. Headed Chromium (`--window-position=-3000,0`) with the CDP tracing category `disabled-by-default-devtools.screenshot` records every painted frame (2026-10-03).
 - **CSS-module animation names carry a prefix.** `meet-pop` compiles to something like `meet-module__X__meet-pop`, so match `getAnimations()` names with `/(^|_)meet-(pop|...)$/`. `getAnimations()` also drops finished animations, so read entrances before finishing them.
