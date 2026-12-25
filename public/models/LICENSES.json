@@ -15,13 +15,6 @@
   ],
   "models": [
     {
-      "file": "desk-lamp.glb",
-      "title": "desk-lamp",
-      "author": "CreativeTrio",
-      "license": "CC0 1.0",
-      "source": "https://poly.pizza/m/SF3cZuqW3s"
-    },
-    {
       "file": "mug.glb",
       "title": "mug",
       "author": "CreativeTrio",
@@ -262,6 +255,13 @@
     {
       "file": "open-book.glb",
       "title": "open-book",
+      "author": "Chappy Asel",
+      "license": "Original work",
+      "source": "scripts/blender/props.py"
+    },
+    {
+      "file": "desk-lamp.glb",
+      "title": "desk-lamp",
       "author": "Chappy Asel",
       "license": "Original work",
       "source": "scripts/blender/props.py"

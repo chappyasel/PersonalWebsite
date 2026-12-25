@@ -425,6 +425,7 @@ export function EggLamp({
         <React.Suspense fallback={null}>
           <ModelProp
             url="/models/desk-lamp.glb"
+            variant="authored"
             dark={dark}
             deskLampHeadQuaternion={headQuaternion}
             deskLampShadeGlowColor={postfx ? "#ffffff" : "#ffb26a"}
