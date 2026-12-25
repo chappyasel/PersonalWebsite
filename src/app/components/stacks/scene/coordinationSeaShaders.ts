@@ -235,7 +235,8 @@ export const BALL_FRAGMENT = /* glsl */ `
   uniform float uPixels,uDisplay,uNight,uHot;
   vec3 room(vec2 at){
     vec3 c=texture2D(uRoom,clamp((at-uPatch.xy)/uPatch.z,.002,.998)).rgb;
-    return uDisplay>.5?c:sRGBTransferOETF(vec4(clamp(c,0.,1.),1.)).rgb;
+    // Lamps run past 1 here. Keep that for the bloom and tone mapping.
+    return uDisplay>.5?c:sRGBTransferOETF(vec4(clamp(c,0.,64.),1.)).rgb;
   }
   void main(){
     vec2 q=sight();
@@ -265,7 +266,7 @@ export const BALL_FRAGMENT = /* glsl */ `
       g+=vec3(.012,.016,.026);
       g=mix(g,light,line);
       g+=t*glow;
-      gl_FragColor=vec4(sRGBTransferEOTF(vec4(clamp(g,0.,1.),1.)).rgb,inside);
+      gl_FragColor=vec4(sRGBTransferEOTF(vec4(max(g,0.),1.)).rgb,inside);
     }else{
       // No copy of the room: only the light on the glass.
       float a=clamp(line+milk+glow*.8,0.,1.);
