@@ -2368,8 +2368,8 @@ def desk_lamp():
     deskLampHead.ts's hinge, and it lights the shade's own mouth, so the hinge,
     axis, wall and feet are the ones measured on the lamp this replaces. No box
     to fit: scaling it would move the hinge."""
-    oak = Shader("Oak", "#7d5834", 0.6)
-    oak.mix_color(oak.ramp(oak.noise(34, 5, (5, 5, 0.7)), 0.42, 0.72), "#684729")
+    oak = Shader("Oak", "#5c4229", 0.65)
+    oak.mix_color(oak.ramp(oak.noise(34, 5, (5, 5, 0.7)), 0.42, 0.72), "#4b3521")
     oak.bump(oak.noise(60, 3, (5, 5, 0.6)), 0.0002)
     oak = oak.finish()
     linen = Shader("Linen", "#a58a63", 0.86)

@@ -72,7 +72,7 @@ export const ABOUT_BOOT_MODEL_SILHOUETTES = {
     source: "/models/desk-lamp.glb",
     sourceKind: "file",
     sourceFile: "public/models/desk-lamp.glb",
-    sha256: "3765ea2d899138e18f740eb25ed15038b8a7e03549ce8dd2b3cb3d46e705bfee",
+    sha256: "d873a83d483c052fa9d936d3956609025408d0fe541d55d6b3bbe99bd8d6735d",
     poseSha256:
       "c9fd622bbade6868bd89e5a495e3e4cfed382a1de8cfae90bf437246537f6da6",
     profile: [0.22800035641885288, 0.6471826880299603],

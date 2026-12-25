@@ -4259,7 +4259,7 @@
     },
     {
       "path": "public/models/desk-lamp.glb",
-      "sha256": "3765ea2d899138e18f740eb25ed15038b8a7e03549ce8dd2b3cb3d46e705bfee",
+      "sha256": "d873a83d483c052fa9d936d3956609025408d0fe541d55d6b3bbe99bd8d6735d",
       "archivedSha256": "4b5b613b9d904ebb0df017eba417875b1057322d30a116d6c39b48c51f65619f"
     },
     {
@@ -4539,7 +4539,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/aboutBootSilhouettes.ts",
-      "sha256": "0e13f323efd188f25385ff815d8bebc04064f6a2bb5100d7b1490bf8d6314177",
+      "sha256": "0d0fbf1c12c5ff32be583a056ada42410312bf46032ee16c575115c9e32ed05c",
       "archivedSha256": "ffdb69efacc32913e6426196c229ee80aaf4fbb1592cf5909d228aa9d67be552"
     },
     {
@@ -5228,7 +5228,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "c4e25bca598c089ff68d6a8aac54fb34d74944663f2d7b916e5aab8b07bde73f",
+  "sourceFingerprint": "732cc123885eb8a13cdfd2dd521364026ca2a42a2736188b185e8b55e99b950d",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6475,6 +6475,23 @@
           "path": "src/app/components/stacks/scene/primitives.tsx",
           "previousSha256": "3cfa62ef0bef526c3873afa9e4b36e21fd15128dd0767948b51b8f3c5a0a6b75",
           "sha256": "375d4da0834e81795fb58c4301220253a1da298ecab7424e05c7d39b4caeabbe"
+        }
+      ]
+    },
+    {
+      "reason": "Desk lamp oak darkened; same mesh, placement and approved drawings",
+      "previousFingerprint": "c4e25bca598c089ff68d6a8aac54fb34d74944663f2d7b916e5aab8b07bde73f",
+      "sourceFingerprint": "732cc123885eb8a13cdfd2dd521364026ca2a42a2736188b185e8b55e99b950d",
+      "changes": [
+        {
+          "path": "public/models/desk-lamp.glb",
+          "previousSha256": "3765ea2d899138e18f740eb25ed15038b8a7e03549ce8dd2b3cb3d46e705bfee",
+          "sha256": "d873a83d483c052fa9d936d3956609025408d0fe541d55d6b3bbe99bd8d6735d"
+        },
+        {
+          "path": "src/app/components/stacks/scene/aboutBootSilhouettes.ts",
+          "previousSha256": "0e13f323efd188f25385ff815d8bebc04064f6a2bb5100d7b1490bf8d6314177",
+          "sha256": "0d0fbf1c12c5ff32be583a056ada42410312bf46032ee16c575115c9e32ed05c"
         }
       ]
     }
