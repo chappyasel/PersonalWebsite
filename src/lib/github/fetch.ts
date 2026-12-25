@@ -1,11 +1,11 @@
 import { z } from "zod";
 
-import {
-  type GitHubActiveRepo,
-  type GitHubActivity,
-  type GitHubContributionLevel,
-  type GitHubRepo,
-  gitHubActivitySchema,
+import { gitHubActivitySchema } from "./schema";
+import type {
+  GitHubActiveRepo,
+  GitHubActivity,
+  GitHubContributionLevel,
+  GitHubRepo,
 } from "./types";
 
 const GRAPHQL_ENDPOINT = "https://api.github.com/graphql";

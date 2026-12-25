@@ -1,7 +1,7 @@
 import snapshot from "../../../public/data/github.json";
 import { describe, expect, it } from "vitest";
 
-import { gitHubActivitySchema } from "./types";
+import { gitHubActivitySchema } from "./schema";
 
 describe("committed GitHub snapshot", () => {
   it("parses against the activity schema with a full calendar", () => {

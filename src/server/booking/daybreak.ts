@@ -6,7 +6,6 @@ import {
   DEFAULT_SLUG,
   READ_DAYS,
   SLUG_PATTERN,
-  bookingPageSchema,
 } from "~/lib/booking/page";
 import {
   type BookResult,
@@ -15,6 +14,7 @@ import {
   REQUEST_ID,
   readBookingAnswer,
 } from "~/lib/booking/request";
+import { bookingPageSchema } from "~/lib/booking/schema";
 
 import { fixtureBook, fixturePage } from "./fixture";
 
