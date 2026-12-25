@@ -209,7 +209,7 @@ it("drops both rows, the portrait, and both globes with their support", () => {
 
 it("lets the sea through the glass globe without turning its picture", () => {
   const room = new Scene();
-  const camera = new PerspectiveCamera(90, 1, 0.1, 100);
+  const camera = new PerspectiveCamera(90, 2, 0.1, 100);
   camera.position.z = 5;
   camera.updateMatrixWorld();
   const group = new Group();
@@ -238,6 +238,12 @@ it("lets the sea through the glass globe without turning its picture", () => {
     const core = glass.core!.value as Vector4;
     expect(core.z).toBeCloseTo(-5);
     expect(core.w).toBeCloseTo(0.25);
+    // The water front passes round the ball instead of tearing its glow.
+    expect(props.calm.x).toBeCloseTo(0.5);
+    expect(props.calm.y).toBeCloseTo(0.5);
+    // On a wide screen its radius is a smaller share of the width.
+    expect(props.calm.z).toBeCloseTo(0.0125);
+    expect(props.calm.w).toBeCloseTo(0.025);
     // Both ride one body, so the ball stays on its stand as it tips.
     expect(glass.pivot!.value).toBe(wood.pivot!.value);
     expect(glass.spin!.value).toBe(wood.spin!.value);

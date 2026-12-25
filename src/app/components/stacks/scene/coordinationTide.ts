@@ -135,12 +135,49 @@ void main(){
 }`;
 const pieceFragment = `
 uniform sampler2D plate, owners, paint;
-uniform bool mapping, textured, glass;
+uniform bool mapping, textured, glass, plank;
 uniform float piece, visibility, seaBehind;
 uniform vec3 tint;
 varying vec4 source;
 varying vec2 paintUv;
 varying vec2 across;
+bool mine(vec2 p){
+  return abs(texture2D(owners,p).r-piece)<.5/255.&&all(equal(clamp(p,0.,1.),p));
+}
+// The nearest lit part of this same piece, or alpha 0.
+vec4 nearby(vec2 p){
+  vec2 texel=1./vec2(textureSize(owners,0));
+  // Where something stood on a board, carry the lit grain across the gap.
+  vec4 sum=vec4(0.);
+  if(plank) for(int side=-1;side<2;side+=2){
+    // Even steps, so a narrow strip of wood between two props still counts.
+    float reach=4.;
+    for(int i=0;i<64;i++){
+      vec2 at=p+vec2(float(side)*reach*texel.x,0.);
+      if(mine(at)){
+        // Close in on the gap's edge, then step past the shadow beside it, so
+        // the whole row takes the same grain.
+        float low=reach-4.,high=reach;
+        for(int j=0;j<3;j++){
+          float mid=.5*(low+high);
+          if(mine(p+vec2(float(side)*mid*texel.x,0.))) high=mid; else low=mid;
+        }
+        vec2 past=p+vec2(float(side)*(high+7.)*texel.x,0.);
+        sum+=vec4(texture2D(plate,mine(past)?past:at).rgb,1.)/high;
+        break;
+      }
+      reach+=4.;
+    }
+  }
+  if(sum.a>0.) return vec4(sum.rgb/sum.a,1.);
+  // A cut edge misses its own pixel by one or two.
+  for(int i=0;i<16;i++){
+    float a=.7854*float(i);
+    vec2 at=p+vec2(cos(a),sin(a))*texel*(i<8?1.2:2.4);
+    if(mine(at)) return vec4(texture2D(plate,at).rgb,1.);
+  }
+  return vec4(0.);
+}
 void main(){
   if(mapping){
     gl_FragColor=vec4(piece,0.,0.,1.);
@@ -151,8 +188,11 @@ void main(){
   // Use the lit room only where this piece was visible. Newly exposed
   // faces get their own material, never the cover of the book in front.
   vec3 ink;
-  if(abs(texture2D(owners,p).r-piece)<.5/255. && all(equal(clamp(p,0.,1.),p))){
+  vec4 near;
+  if(mine(p)){
     ink=texture2D(plate,p).rgb;
+  }else if((near=nearby(p)).a>0.){
+    ink=near.rgb;
   }else{
     vec3 color=tint;
     if(textured) color*=texture2D(paint,paintUv).rgb;
@@ -232,6 +272,9 @@ export function makeShelf(
   // Keep the globe's screen trajectory fixed for the CR handoff. All
   // pieces use its depth once the loop has collected the whole shelf.
   // Fall back to the boards when the globe hasn't loaded.
+  // The glass globe on screen: its middle, and its radius across and
+  // down as shares of the captured picture.
+  const calm = new THREE.Vector4(0, 0, 0, 0);
   let globe: string | undefined;
   let referenceDepth: number | undefined;
   let drops = 0;
@@ -305,6 +348,15 @@ export function makeShelf(
           original.geometry.boundingSphere!.radius *
           original.matrixWorld.getMaxScaleOnAxis();
         core.set(middle.x, middle.y, middle.z, reach);
+        const scale = eye.projectionMatrix.elements;
+        const size = reach / (-2 * middle.z);
+        middle.applyMatrix4(eye.projectionMatrix);
+        calm.set(
+          0.5 + middle.x * 0.5,
+          0.5 - middle.y * 0.5,
+          size * scale[0],
+          size * scale[5],
+        );
       }
       const clear = ball || glass;
       const paint =
@@ -319,6 +371,7 @@ export function makeShelf(
         uniforms: {
           ...uniforms,
           glass: { value: glass },
+          plank: { value: board },
           core: { value: core },
           tint: { value: glass ? GLASS_TINT : tint },
           textured: { value: !!paint },
@@ -397,6 +450,7 @@ export function makeShelf(
   return {
     shelf,
     globe,
+    calm,
     impacts,
     captureOwners(gl: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget) {
       if (!mapping.value) return;
@@ -457,6 +511,7 @@ export function createTide(
       ),
     },
     aspect: { value: 1 },
+    calm: { value: props.calm },
     hits: { value: props.impacts },
   };
   const material = new THREE.ShaderMaterial({
