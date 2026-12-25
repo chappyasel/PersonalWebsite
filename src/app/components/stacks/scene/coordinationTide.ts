@@ -271,8 +271,9 @@ export function makeShelf(
   // Keep the globe's screen trajectory fixed for the CR handoff. All
   // pieces use its depth once the loop has collected the whole shelf.
   // Fall back to the boards when the globe hasn't loaded.
-  // The glass globe on screen: its middle, and its radius in screen heights.
-  const calm = new THREE.Vector3(0, 0, 0);
+  // The glass globe on screen: its middle, and its radius across and
+  // down as shares of the captured picture.
+  const calm = new THREE.Vector4(0, 0, 0, 0);
   let globe: string | undefined;
   let referenceDepth: number | undefined;
   let drops = 0;
@@ -346,9 +347,15 @@ export function makeShelf(
           original.geometry.boundingSphere!.radius *
           original.matrixWorld.getMaxScaleOnAxis();
         core.set(middle.x, middle.y, middle.z, reach);
-        const size = (reach * eye.projectionMatrix.elements[5]) / (-2 * middle.z);
+        const scale = eye.projectionMatrix.elements;
+        const size = reach / (-2 * middle.z);
         middle.applyMatrix4(eye.projectionMatrix);
-        calm.set(0.5 + middle.x * 0.5, 0.5 - middle.y * 0.5, size);
+        calm.set(
+          0.5 + middle.x * 0.5,
+          0.5 - middle.y * 0.5,
+          size * scale[0],
+          size * scale[5],
+        );
       }
       const clear = ball || glass;
       const paint =

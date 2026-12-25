@@ -7,7 +7,7 @@ export const waterFragment = /* glsl */ `
 varying vec2 v;
 uniform sampler2D plate, objects;
 uniform vec2 origin;
-uniform vec3 calm;
+uniform vec4 calm;
 uniform float time, aspect, water, afloat;
 uniform vec3 hits[10];
 float hash(vec2 p) {
@@ -43,7 +43,8 @@ void main(){
   vec2 shift=vec2(sign(delta.x)*curl+.014*wind*ridge,-abs(curl)-.017*ridge);
   // The glass globe's glow is in the plate too, and refracting it tears it
   // into rags. Pass round the globe and let the glow dissolve with the room.
-  shift*=smoothstep(1.2,2.3,length((p-calm.xy)*metric)/max(calm.z,.0001));
+  // Its size is a share of the plate, which stretches when a phone rotates.
+  shift*=smoothstep(1.2,2.3,length((p-calm.xy)/max(calm.zw,.0001)));
   // The room plate still contains the shelf. Refracting that copy
   // outside the solid pieces draws a second, wobbling outline. Let
   // only the background cross the advancing front.
