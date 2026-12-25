@@ -2755,6 +2755,10 @@ export function GlowSprite({
  * lining), and the pool is a hard ellipse thrown too far forward (the spot
  * starts 17 cm higher and further back than the mouth it is supposed to leave).
  *
+ * The lamp is now `desk_lamp()` in scripts/blender/props.py. It has no vent
+ * hole and no bulb, and it was built to these same numbers, so the islands
+ * above describe the lamp it replaced and the frame below still holds.
+ *
  * All five numbers below are measured, and they are stated as a mouth-relative
  * frame on purpose: `along(t)` walks the axis from the mouth, so every
  * position in the rig reads as a distance out of (or back into) the opening
@@ -2791,8 +2795,8 @@ const along = (t: number): [number, number, number] => [
  * The one light this rig no longer spends is the interior one. It used to sit
  * 0.03 back up the axis to make the cup glow — the job the exact-surface shade
  * treatment now does for no light at all — and there is nowhere safe to put it:
- * the bulb island fills t 0.045…0.111, so a point light inside this shade is
- * always a few millimetres from geometry, which is the blown-hotspot failure
+ * the shade is a narrow cup, so a point light inside it is always a few
+ * millimetres from geometry, which is the blown-hotspot failure
  * the table lamp on Musings is currently exhibiting. It is respent on the
  * room. The count is unchanged at three, which matters: three.js bakes light
  * counts into every program.

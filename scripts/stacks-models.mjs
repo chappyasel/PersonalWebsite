@@ -48,15 +48,6 @@ const CACHE = path.join(os.tmpdir(), "stacks-models-cache");
 // live numbers. license/author/page feed public/models/LICENSES.json.
 const MANIFEST = [
   {
-    name: "desk-lamp",
-    id: "SF3cZuqW3s",
-    url: "https://static.poly.pizza/4c60b118-f475-4703-bd86-61108ab5a816.glb",
-    strip: true,
-    unit: "about+talks",
-    author: "CreativeTrio",
-    license: "CC0 1.0",
-  },
-  {
     name: "mug",
     id: "4jSgnM5WWk",
     url: "https://static.poly.pizza/6be3fa9a-e9f1-4b2f-996f-dc711a4340fa.glb",
@@ -435,7 +426,7 @@ const VENDORED_LICENSES = [
   ...[
     ...["trophy", "dumbbell", "circuit-board", "barbell", "basketball"],
     ...["baseball", "kettle", "arduino", "shaker", "cup-tea"],
-    ...["microphone", "soda-can", "lamp-floor", "open-book"],
+    ...["microphone", "soda-can", "lamp-floor", "open-book", "desk-lamp"],
   ].map((name) => ({
     file: `${name}.glb`,
     title: name,

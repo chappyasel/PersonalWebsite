@@ -4259,7 +4259,7 @@
     },
     {
       "path": "public/models/desk-lamp.glb",
-      "sha256": "4b5b613b9d904ebb0df017eba417875b1057322d30a116d6c39b48c51f65619f",
+      "sha256": "3765ea2d899138e18f740eb25ed15038b8a7e03549ce8dd2b3cb3d46e705bfee",
       "archivedSha256": "4b5b613b9d904ebb0df017eba417875b1057322d30a116d6c39b48c51f65619f"
     },
     {
@@ -4484,7 +4484,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/ModelProp.tsx",
-      "sha256": "85224abfa8360cccbe99b843ea83fde33f1ca727272093611d6f52fd3f0c7aeb",
+      "sha256": "24770b54f23df353e1872dcc6a3d04625ecb0dede0994b157da3156a1ba5893d",
       "archivedSha256": "2d9e1eab12a99e3652c522936ecde2a3492d531479d426d019d582eb76881ab1"
     },
     {
@@ -4539,7 +4539,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/aboutBootSilhouettes.ts",
-      "sha256": "6b24ad943da6f528ec00c39c33dfca8a3bef5a008b1ecd01d42d38d0c7ee5767",
+      "sha256": "0e13f323efd188f25385ff815d8bebc04064f6a2bb5100d7b1490bf8d6314177",
       "archivedSha256": "ffdb69efacc32913e6426196c229ee80aaf4fbb1592cf5909d228aa9d67be552"
     },
     {
@@ -4629,7 +4629,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/eggs.tsx",
-      "sha256": "bfdc3160028eacafab6793a42920d5f319d3d4100dfa7333c6678cd7eea79d15",
+      "sha256": "a93ed0f1a8c46667cc149e69ed70d9caf8f179375ecadd5f042573f1ae4490a0",
       "archivedSha256": "7ba63597cb9f63034db991c2f6c97b0c384ca66ffeaf4437cb7f729a7a6a9125"
     },
     {
@@ -4924,7 +4924,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/primitives.tsx",
-      "sha256": "3cfa62ef0bef526c3873afa9e4b36e21fd15128dd0767948b51b8f3c5a0a6b75",
+      "sha256": "375d4da0834e81795fb58c4301220253a1da298ecab7424e05c7d39b4caeabbe",
       "archivedSha256": "8bd6fe1015963fa693af43dcef961c62e2278f115e086a0ae984b11186e5bf57"
     },
     {
@@ -5228,7 +5228,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "947a9908a0e7eea8aae4793437ab71df72612bab37a6570525473db1fca010d3",
+  "sourceFingerprint": "c4e25bca598c089ff68d6a8aac54fb34d74944663f2d7b916e5aab8b07bde73f",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6443,6 +6443,38 @@
           "path": "public/models/shaker.glb",
           "previousSha256": null,
           "sha256": "08a9811f2c9e7177003c71c30678f3f7ba8218ebabc7fa5925e548a194f700de"
+        }
+      ]
+    },
+    {
+      "reason": "Desk lamp rebuilt in Blender on the same hinge, feet and shade wall as the stock model, mounted with its authored maps, with a softer shade glow and comments to match; placement, lights and approved drawings are unchanged",
+      "previousFingerprint": "947a9908a0e7eea8aae4793437ab71df72612bab37a6570525473db1fca010d3",
+      "sourceFingerprint": "c4e25bca598c089ff68d6a8aac54fb34d74944663f2d7b916e5aab8b07bde73f",
+      "changes": [
+        {
+          "path": "public/models/desk-lamp.glb",
+          "previousSha256": "4b5b613b9d904ebb0df017eba417875b1057322d30a116d6c39b48c51f65619f",
+          "sha256": "3765ea2d899138e18f740eb25ed15038b8a7e03549ce8dd2b3cb3d46e705bfee"
+        },
+        {
+          "path": "src/app/components/stacks/scene/ModelProp.tsx",
+          "previousSha256": "85224abfa8360cccbe99b843ea83fde33f1ca727272093611d6f52fd3f0c7aeb",
+          "sha256": "24770b54f23df353e1872dcc6a3d04625ecb0dede0994b157da3156a1ba5893d"
+        },
+        {
+          "path": "src/app/components/stacks/scene/aboutBootSilhouettes.ts",
+          "previousSha256": "6b24ad943da6f528ec00c39c33dfca8a3bef5a008b1ecd01d42d38d0c7ee5767",
+          "sha256": "0e13f323efd188f25385ff815d8bebc04064f6a2bb5100d7b1490bf8d6314177"
+        },
+        {
+          "path": "src/app/components/stacks/scene/eggs.tsx",
+          "previousSha256": "bfdc3160028eacafab6793a42920d5f319d3d4100dfa7333c6678cd7eea79d15",
+          "sha256": "a93ed0f1a8c46667cc149e69ed70d9caf8f179375ecadd5f042573f1ae4490a0"
+        },
+        {
+          "path": "src/app/components/stacks/scene/primitives.tsx",
+          "previousSha256": "3cfa62ef0bef526c3873afa9e4b36e21fd15128dd0767948b51b8f3c5a0a6b75",
+          "sha256": "375d4da0834e81795fb58c4301220253a1da298ecab7424e05c7d39b4caeabbe"
         }
       ]
     }

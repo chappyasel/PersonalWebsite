@@ -2362,6 +2362,149 @@ def shaker():
         )
 
 
+def desk_lamp():
+    """0.4155 tall. One oak shape from three feet to a soft bend, and a plain
+    linen shade. The room cuts the shade and the swivel away and turns them on
+    deskLampHead.ts's hinge, and it lights the shade's own mouth, so the hinge,
+    axis, wall and feet are the ones measured on the lamp this replaces. No box
+    to fit: scaling it would move the hinge."""
+    oak = Shader("Oak", "#7d5834", 0.6)
+    oak.mix_color(oak.ramp(oak.noise(34, 5, (5, 5, 0.7)), 0.42, 0.72), "#684729")
+    oak.bump(oak.noise(60, 3, (5, 5, 0.6)), 0.0002)
+    oak = oak.finish()
+    linen = Shader("Linen", "#a58a63", 0.86)
+    linen.mix_color(linen.ramp(linen.noise(420, 3), 0.45, 0.8), "#9c8159")
+    linen.bump(linen.noise(700, 2), 0.0003)
+    linen = linen.finish()
+
+    def at(x, y, z):
+        """From the room's frame, y up and z to the front."""
+        return Vector((x, -z, y))
+
+    pivot, vent = at(0, 0.34283, -0.010554), at(0, 0.3989, 0.0107)
+    axis = at(0, -0.9167, 0.3996).normalized()
+    outward = (pivot - vent - axis * (pivot - vent).dot(axis)).normalized()
+    hub, elbow = at(0, 0.084, 0), at(0, 0.2763, -0.0972)
+    tip = pivot + outward * 0.006
+
+    def arc(a, b, c, steps):
+        """A quadratic curve from a to c, pulled toward b."""
+        return [
+            a * (1 - t) ** 2 + b * (2 * t * (1 - t)) + c * t * t
+            for t in (i / steps for i in range(steps + 1))
+        ]
+
+    def tube(name, points, radii, sides=24):
+        """A round tube for a path that never runs along x."""
+        bm = bmesh.new()
+        side, rings = Vector((1, 0, 0)), []
+        for i, point in enumerate(points):
+            along = points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]
+            across = along.cross(side).normalized()
+            flank = across.cross(along).normalized()
+            rings.append(
+                [
+                    bm.verts.new(
+                        point
+                        + (flank * math.cos(turn) + across * math.sin(turn)) * radii[i]
+                    )
+                    for turn in (math.tau * k / sides for k in range(sides))
+                ]
+            )
+        for lower, upper in zip(rings, rings[1:]):
+            for k in range(sides):
+                j = (k + 1) % sides
+                bm.faces.new((lower[k], lower[j], upper[j], upper[k]))
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1])
+        return from_bmesh(name, bm, oak)
+
+    rise = (elbow - hub).normalized()
+    start, bend = hub + rise * 0.012, 0.034
+    enter = elbow - rise * bend
+    leave = elbow + (tip - elbow).normalized() * bend
+    path = [start.lerp(enter, i / 24) for i in range(24)]
+    path += arc(enter, elbow, leave, 20)
+    path += [leave.lerp(tip, i / 8) for i in range(1, 9)]
+    last = len(path) - 1
+    wood = [
+        tube(
+            "stem",
+            path,
+            [(0.0062 - 0.0026 * i / last) * min(1, 0.4 + 0.6 * i / 4) for i in range(last + 1)],
+        )
+    ]
+    for index, foot in enumerate(((0.0527, 0.0256), (-0.0527, 0.0197), (0, -0.049))):
+        leg = arc(at(foot[0], 0, foot[1]), hub - rise * 0.004, hub + rise * 0.034, 26)
+        # Each leg thins to nothing inside the stem, which leaves no collar.
+        radii = [
+            (0.0034 + 0.0020 * min(1, i / 16)) * (1 if i < 17 else 1 - 0.6 * (i - 17) / 9)
+            for i in range(27)
+        ]
+        wood.append(tube(f"leg{index}", leg, radii))
+    # Melt the four tubes into one skin, soften where they meet, then thin it.
+    bpy.ops.object.select_all(action="DESELECT")
+    for part in wood:
+        part.select_set(True)
+    bpy.context.view_layer.objects.active = wood[0]
+    bpy.ops.object.join()
+    frame = wood[0]
+    modify(frame, "REMESH", mode="VOXEL", voxel_size=0.0006, use_smooth_shade=True)
+    modify(frame, "SMOOTH", factor=0.5, iterations=24)
+    modify(frame, "DECIMATE", ratio=0.02)
+    # Feet flat on the plank: cut the tubes' slanted ends level.
+    bpy.ops.object.convert(target="MESH")
+    for vertex in frame.data.vertices:
+        vertex.co.z = max(vertex.co.z, 0)
+
+    def turned(name, profile, material, center, direction, steps):
+        part = lathe(name, profile, material, steps)
+        turn = direction.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        part.matrix_world = Matrix.Translation(center) @ turn
+        return part
+
+    ball = 0.0052
+    turned(
+        "swivel",
+        [
+            (ball * math.sin(math.pi * i / 10), -ball * math.cos(math.pi * i / 10))
+            for i in range(11)
+        ],
+        oak,
+        pivot + outward * 0.004,
+        Vector((0, 0, 1)),
+        16,
+    )
+    # The shade, measured down its axis from the vent: a closed top with a soft
+    # shoulder that meets the straight wall on its own slope, and a folded hem.
+    length, slope, top, soft = 0.11, 0.2, -0.002, 0.009
+    lean = math.pi / 2 - math.atan(slope)
+    meet = top + soft - soft * math.cos(lean)
+
+    def wall(t):
+        return 0.0336 + slope * t
+
+    middle = wall(meet) - soft * math.sin(lean)
+    shoulder = [
+        (middle + soft * math.sin(lean * i / 7), top + soft - soft * math.cos(lean * i / 7))
+        for i in range(8)
+    ]
+    turned(
+        "shade",
+        [
+            *((0, top - 0.0008), (middle * 0.6, top - 0.0005)),
+            *shoulder,
+            *((wall(0.04), 0.04), (wall(0.075), 0.075), (wall(length - 0.0008), length - 0.0008)),
+            *((wall(length) - 0.0008, length), (wall(length) - 0.0018, length - 0.0006)),
+            *((wall(0.09) - 0.0022, 0.09), (wall(0.05) - 0.0022, 0.05)),
+        ],
+        linen,
+        vent,
+        axis,
+        56,
+    )
+
+
 # build, box (x, y, z), island margin, texture share by material, texture size
 PROPS = {
     "trophy": (trophy, (0.1652, 0.1186, 0.2923), 0.02, {"Plate": 1.8, "Engraving": 1.8}, 512),
@@ -2382,6 +2525,8 @@ PROPS = {
     "cactus": (cactus, None, 0.02, {"Glaze": 0.6, "Soil": 0.6}, 256),
     "cup-tea": (cup_tea, (0.1130, 0.1130, 0.0505), 0.02, {}, 384),
     "microphone": (microphone, (3.5422, 3.5422, 11.1418), 0.02, {"Mesh": 2.6}, 512),
+    # No box: the room turns the shade on a hinge measured in this frame.
+    "desk-lamp": (desk_lamp, None, 0.02, {}, 256),
 }
 
 # Not baked: the room colours these by material name (ModelProp's `tinted`), so

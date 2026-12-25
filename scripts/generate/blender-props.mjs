@@ -7,8 +7,8 @@
 // Needs Blender 5 on the PATH (`brew install --cask blender`), or its binary in
 // BLENDER. Each prop bakes in under a minute on an M-series GPU. Lit and clay
 // previews land in a new folder, printed at the end. The dumbbell,
-// cactus, succulent and small potted plant also draw part of the About boot
-// screen, so follow those with `pnpm generate:about-boot`.
+// cactus, succulent, small potted plant and desk lamp also draw part of the
+// About boot screen, so follow those with `pnpm generate:about-boot`.
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -21,7 +21,7 @@ const ALL = [
   ...["baseball", "kettle", "arduino"],
   ...["potted-plant", "pothos", "monstera", "yucca-plant", "sansevieria"],
   ...["succulent-pot", "cactus", "cup-tea", "microphone"],
-  ...["soda-can", "lamp-floor", "open-book", "shaker"],
+  ...["soda-can", "lamp-floor", "open-book", "shaker", "desk-lamp"],
 ];
 const names = [...new Set(process.argv.slice(2))];
 const unknown = names.filter((name) => !ALL.includes(name));
