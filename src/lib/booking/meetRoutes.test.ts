@@ -13,7 +13,7 @@ describe("Booking link addresses", () => {
     expect(meetPath("aic-45")).toBe("/meet/aic-45");
   });
 
-  it("serves each group address from /meet/[slug]", () => {
+  it("serves each group address from /meet/[slug], and /cr from /meet", () => {
     expect(meetRewrites()).toEqual([
       { source: "/aic", destination: "/meet/aic" },
       { source: "/aic/15", destination: "/meet/aic-15" },
@@ -21,6 +21,9 @@ describe("Booking link addresses", () => {
       { source: "/personal", destination: "/meet/personal" },
       { source: "/personal/15", destination: "/meet/personal-15" },
       { source: "/personal/60", destination: "/meet/personal-60" },
+      { source: "/cr", destination: "/meet" },
+      { source: "/cr/15", destination: "/meet/15" },
+      { source: "/cr/60", destination: "/meet/60" },
     ]);
   });
 
@@ -33,7 +36,7 @@ describe("Booking link addresses", () => {
     });
     expect(redirects).toContainEqual({
       source: "/meet/cr",
-      destination: "/meet",
+      destination: "/cr",
       permanent: false,
     });
     // A rewrite's source is never a redirect's, so neither undoes the other.
