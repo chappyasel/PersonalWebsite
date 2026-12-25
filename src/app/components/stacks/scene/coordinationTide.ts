@@ -17,6 +17,7 @@ const ease = THREE.MathUtils.smoothstep;
 // Half the acceleration, in viewport heights per squared shader second
 // at the globe's depth. The shader clock already applies slow motion.
 const halfGravity = 1.55;
+const GLASS_TINT = new THREE.Color(0.2, 0.36, 0.62);
 // The framed CR renderer starts showing its globe at 2.95 seconds.
 // Settle on its waterline before either silhouette can show through.
 const afloat = 2.95;
@@ -113,25 +114,33 @@ uniform vec3 pivot;
 uniform vec2 drift;
 uniform mat3 spin;
 uniform float size, widthScale;
+uniform bool glass;
+uniform vec4 core;
 varying vec4 source;
 varying vec2 paintUv;
+varying vec2 across;
 uniform mat3 paintTransform;
 void main(){
   paintUv=(paintTransform*vec3(uv,1.)).xy;
   vec4 local=modelViewMatrix*vec4(position,1.);
   source=projectionMatrix*local;
-  vec3 pos=pivot+spin*(local.xyz-pivot)*size;
+  // A glass ball looks the same whichever way it rolls, and its water stays
+  // level. Carry its middle round with its stand, but never turn its picture.
+  across=(local.xy-core.xy)/core.w;
+  vec3 arm=glass?spin*(core.xyz-pivot)+local.xyz-core.xyz:spin*(local.xyz-pivot);
+  vec3 pos=pivot+arm*size;
   pos.x=pivot.x+(pos.x-pivot.x)*widthScale;
   pos.xy+=vec2(2.,-2.)*drift*(-pivot.z)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
   gl_Position=projectionMatrix*vec4(pos,1.);
 }`;
 const pieceFragment = `
 uniform sampler2D plate, owners, paint;
-uniform bool mapping, textured;
-uniform float piece, visibility;
+uniform bool mapping, textured, glass;
+uniform float piece, visibility, seaBehind;
 uniform vec3 tint;
 varying vec4 source;
 varying vec2 paintUv;
+varying vec2 across;
 void main(){
   if(mapping){
     gl_FragColor=vec4(piece,0.,0.,1.);
@@ -149,7 +158,11 @@ void main(){
     if(textured) color*=texture2D(paint,paintUv).rgb;
     ink=.65*sqrt(max(color,vec3(0.)));
   }
-  gl_FragColor=vec4(ink*(gl_FrontFacing?1.:.63),1.)*visibility;
+  float solid=visibility;
+  // Through the air in the glass, show what is behind it now, not the room
+  // that was there. Its water and rim stay as they were lit.
+  if(glass) solid*=1.-.62*seaBehind*(1.-smoothstep(.72,.93,length(across)))*smoothstep(-.2,-.08,across.y);
+  gl_FragColor=vec4(ink*(gl_FrontFacing?1.:.63),1.)*solid;
 }`;
 
 export function makeShelf(
@@ -205,7 +218,7 @@ export function makeShelf(
       if (n.name === "stacks-spin") ball = true;
       if (!n.name.startsWith(landmark)) continue;
       const key = n.name.slice(landmark.length);
-      if (key !== "coordination-globe" && key !== "large-plant")
+      if (key !== "large-plant")
         add(key === "globe" && !ball ? "stand" : key, mesh);
       return;
     }
@@ -278,8 +291,22 @@ export function makeShelf(
       widthScale: { value: 1 },
       drift: { value: new THREE.Vector2() },
       spin: { value: new THREE.Matrix3() },
+      seaBehind: { value: 0 },
     };
-    const materialFor = (source: THREE.Material) => {
+    const materialFor = (source: THREE.Material, original: THREE.Mesh) => {
+      const glass = name === "coordination-globe" && source.transparent;
+      const core = new THREE.Vector4(0, 0, 0, 1);
+      if (glass) {
+        const middle = new THREE.Vector3()
+          .setFromMatrixPosition(original.matrixWorld)
+          .applyMatrix4(eye.matrixWorldInverse);
+        original.geometry.computeBoundingSphere();
+        const reach =
+          original.geometry.boundingSphere!.radius *
+          original.matrixWorld.getMaxScaleOnAxis();
+        core.set(middle.x, middle.y, middle.z, reach);
+      }
+      const clear = ball || glass;
       const paint =
         "map" in source && source.map instanceof THREE.Texture
           ? source.map
@@ -291,7 +318,9 @@ export function makeShelf(
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           ...uniforms,
-          tint: { value: tint },
+          glass: { value: glass },
+          core: { value: core },
+          tint: { value: glass ? GLASS_TINT : tint },
           textured: { value: !!paint },
           paint: { value: paint },
           paintTransform: { value: paint?.matrix ?? new THREE.Matrix3() },
@@ -301,18 +330,18 @@ export function makeShelf(
         // The closed sphere needs only its front surface. Draw it last
         // over the opaque props, so its underwater fade reveals the
         // pieces behind it without blending in the back hemisphere.
-        side: ball ? THREE.FrontSide : THREE.DoubleSide,
-        transparent: ball,
-        depthWrite: !ball,
-        premultipliedAlpha: ball,
+        side: clear ? THREE.FrontSide : THREE.DoubleSide,
+        transparent: clear,
+        depthWrite: !clear,
+        premultipliedAlpha: clear,
       });
       materials.push(mat);
       return mat;
     };
     for (const original of meshes) {
       const material = Array.isArray(original.material)
-        ? original.material.map(materialFor)
-        : materialFor(original.material);
+        ? original.material.map((source) => materialFor(source, original))
+        : materialFor(original.material, original);
       const mesh = new THREE.Mesh(original.geometry, material);
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(original.matrixWorld);
@@ -324,6 +353,7 @@ export function makeShelf(
       angles = new THREE.Euler();
     updates.push((t, w, h, horizon) => {
       const dt = Math.max(0, t - release);
+      uniforms.seaBehind.value = ease(t, 0.2, 1.1);
       const lean = ease(dt, 0, board ? 0.98 : 1.09);
       // Carry the portrait sideways with its neighbours so it cannot
       // overtake the smaller frames while they fall together.

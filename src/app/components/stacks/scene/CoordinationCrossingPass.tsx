@@ -10,7 +10,6 @@ import {
 } from "react";
 import * as THREE from "three";
 
-import { aboutLandmarkNodeName } from "./aboutBootComposition";
 import { blinkerPlate } from "./coordinationBlinkerPlate";
 import { blinkerSpot, isShown } from "./coordinationBlinkerSpot";
 import {
@@ -378,13 +377,12 @@ function ActiveTide({ run }: { run: CrossingRun }) {
       mark.current = null;
     };
   }, [run]);
-  // The flight renders the glass separately above the tide. Keep it out
-  // of the room plate so no second mark stays behind on the shelf.
+  // The flight renders the mark separately above the tide. Keep it out of the
+  // room plate so no second one stays behind in its globe, which falls with the
+  // rest of the shelf.
   useFrame(({ scene }) => {
     if (mark.current || motion.matches) return;
-    const object = scene.getObjectByName(
-      aboutLandmarkNodeName("coordination-globe"),
-    );
+    const object = scene.getObjectByName("cr-lens");
     if (object?.visible) {
       object.visible = false;
       mark.current = object;

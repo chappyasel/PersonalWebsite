@@ -44,6 +44,8 @@ it("lifts the open glass alone and carries the glint into its turn before going 
     }),
   );
   lens.name = "cr-lens";
+  // The crossing hides the shelf's mark before the flight borrows it.
+  lens.visible = false;
   room.add(lens);
   const { uFlat, uSweep, uHot } = lens.material.uniforms;
   const flight = liftGlass(room, eye)!;
@@ -59,6 +61,7 @@ it("lifts the open glass alone and carries the glint into its turn before going 
         eye.projectionMatrix.elements[5] / eye.projectionMatrix.elements[0],
       ).toBeCloseTo(eye.aspect);
       const airborne = scene.getObjectByName("cr-lens") as THREE.Mesh;
+      expect(airborne.visible).toBe(true);
       expect(airborne.geometry).toBe(lens.geometry);
       expect(airborne.material).toBe(lens.material);
       expect(scene.rotation.z).toBeCloseTo(-Math.PI / 2);
