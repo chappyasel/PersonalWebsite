@@ -27,7 +27,9 @@ const HEAVY = /^(three|three\/.*|@react-three\/.*|zod|zod\/.*)$/;
 const USE_CLIENT = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/;
 const EXTENSIONS = [".ts", ".tsx", "/index.ts", "/index.tsx"];
 const IMPORT =
-  /(?:^|\n)\s*(import|export)\s+(type\s+)?([\s\S]*?)\s+from\s+["']([^"']+)["']/g;
+  /(?:^|\n)\s*(import|export)\s+(type\s+)?([^"';]*?)\s+from\s+["']([^"']+)["']/g;
+/** `import "./register"`: no names, but the module still ships and runs. */
+const SIDE_EFFECT_IMPORT = /(?:^|\n)\s*import\s+["']([^"']+)["']/g;
 
 function resolveSpecifier(from: string, specifier: string) {
   const base = specifier.startsWith("~/")
@@ -72,10 +74,16 @@ export function heavyImportChains(roots: string[]) {
     if (parent.has(key)) continue;
     parent.set(key, from);
     if (client) clientModules += 1;
+    const specifiers = [...source.matchAll(SIDE_EFFECT_IMPORT)].map(
+      ([, specifier]) => specifier!,
+    );
     for (const match of source.matchAll(IMPORT)) {
       const [, , typeKeyword, clause, specifier] = match;
       if (typeKeyword || typeOnlyClause(clause ?? "")) continue;
-      if (HEAVY.test(specifier!)) {
+      specifiers.push(specifier!);
+    }
+    for (const specifier of specifiers) {
+      if (HEAVY.test(specifier)) {
         if (!client) continue;
         const chain: string[] = [];
         let cursor: string | null = key;
@@ -88,7 +96,7 @@ export function heavyImportChains(roots: string[]) {
         chains.push(`${specifier} <= ${chain.join(" <= ")}`);
         continue;
       }
-      const resolved = resolveSpecifier(file, specifier!);
+      const resolved = resolveSpecifier(file, specifier);
       if (resolved) queue.push({ file: resolved, from: key, client });
     }
   }
