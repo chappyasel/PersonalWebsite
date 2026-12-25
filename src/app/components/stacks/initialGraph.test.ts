@@ -3,27 +3,28 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The homepage's first route load must not carry three.js. The 3D room
- * arrives through `dynamic(() => import("./StacksCanvas"))`, so three should
- * only ever live in that lazy chunk. Every module the page reaches
- * statically, through the boot screen, the placard, the chrome, the store,
- * is in the initial client chunk group, and one value import of three
- * anywhere on that graph ships the 98 KB core with the first paint. PR #45
- * did exactly that: a shelf-layout constant imported from the lamp pose
- * module, which computes with three.
+ * The first route load must not carry three.js or zod. The 3D room arrives
+ * through `dynamic(() => import("./StacksCanvas"))`, so three should only ever
+ * live in that lazy chunk. Any client component a page imports is in its
+ * initial chunk group, rendered or not, and React waits for the whole group
+ * before it hydrates. PR #45 put three there through a shelf-layout constant,
+ * and PR #64 through a development-only prototype that `RoomHomePage`
+ * imported and never rendered in production. Zod came in through constants
+ * that shared a file with a schema.
  *
- * This walks the static import graph from the roots the page renders and
- * names the chain when it finds three, so the failure reads as a path, not
- * a size.
+ * This walks the static import graph from the pages themselves and names the
+ * chain when it finds one, so the failure reads as a path, not a size. A
+ * server component may use zod, so only client modules count: a file marked
+ * "use client", and everything it imports.
  */
 
 const STACKS_DIR = path.dirname(new URL(import.meta.url).pathname);
 const SRC_DIR = path.resolve(STACKS_DIR, "../../..");
-const ROOTS = [
-  path.join(STACKS_DIR, "StacksHome.tsx"),
-  path.join(STACKS_DIR, "dom/BootScreen.tsx"),
-];
-const HEAVY = /^(three|three\/|@react-three\/)/;
+const HOME = path.join(SRC_DIR, "app/RoomHomePage.tsx");
+const MEET = path.join(SRC_DIR, "app/meet/page.tsx");
+const LAYOUT = path.join(SRC_DIR, "app/layout.tsx");
+const HEAVY = /^(three|three\/.*|@react-three\/.*|zod|zod\/.*)$/;
+const USE_CLIENT = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/;
 const EXTENSIONS = [".ts", ".tsx", "/index.ts", "/index.tsx"];
 const IMPORT =
   /(?:^|\n)\s*(import|export)\s+(type\s+)?([\s\S]*?)\s+from\s+["']([^"']+)["']/g;
@@ -54,43 +55,54 @@ function typeOnlyClause(clause: string) {
     .every((part) => /^type\s/.test(part));
 }
 
-/** Static value-import chains from `roots` to any heavy module. */
+/** Static value-import chains from `roots` to any heavy client module. */
 export function heavyImportChains(roots: string[]) {
+  // The server and client graphs are walked apart, since a server page and a
+  // client component can both import the same file.
   const parent = new Map<string, string | null>();
-  const queue: Array<[string, string | null]> = roots.map((root) => [
-    root,
-    null,
-  ]);
+  const queue: Array<{ file: string; from: string | null; client: boolean }> =
+    roots.map((file) => ({ file, from: null, client: false }));
   const chains: string[] = [];
+  let clientModules = 0;
   while (queue.length) {
-    const [file, from] = queue.shift()!;
-    if (parent.has(file)) continue;
-    parent.set(file, from);
+    const { file, from, client: fromClient } = queue.shift()!;
     const source = fs.readFileSync(file, "utf8");
+    const client = fromClient || USE_CLIENT.test(source);
+    const key = `${client ? "client" : "server"}:${file}`;
+    if (parent.has(key)) continue;
+    parent.set(key, from);
+    if (client) clientModules += 1;
     for (const match of source.matchAll(IMPORT)) {
       const [, , typeKeyword, clause, specifier] = match;
       if (typeKeyword || typeOnlyClause(clause ?? "")) continue;
       if (HEAVY.test(specifier!)) {
+        if (!client) continue;
         const chain: string[] = [];
-        let cursor: string | null = file;
+        let cursor: string | null = key;
         while (cursor) {
-          chain.push(path.relative(STACKS_DIR, cursor));
+          chain.push(
+            path.relative(SRC_DIR, cursor.slice(cursor.indexOf(":") + 1)),
+          );
           cursor = parent.get(cursor) ?? null;
         }
         chains.push(`${specifier} <= ${chain.join(" <= ")}`);
         continue;
       }
       const resolved = resolveSpecifier(file, specifier!);
-      if (resolved) queue.push([resolved, file]);
+      if (resolved) queue.push({ file: resolved, from: key, client });
     }
   }
-  return { chains, walked: parent.size };
+  return { chains, clientModules };
 }
 
-describe("homepage initial client graph", () => {
-  it("reaches three only through the lazy canvas", () => {
-    const { chains, walked } = heavyImportChains(ROOTS);
-    expect(walked).toBeGreaterThan(40);
+describe("initial client graph", () => {
+  it.each([
+    { page: "the homepage", root: HOME, atLeast: 200 },
+    { page: "/meet", root: MEET, atLeast: 30 },
+    { page: "the root layout", root: LAYOUT, atLeast: 15 },
+  ])("keeps three.js and zod out of $page", ({ root, atLeast }) => {
+    const { chains, clientModules } = heavyImportChains([root]);
+    expect(clientModules).toBeGreaterThan(atLeast);
     expect(chains, chains.join("\n")).toEqual([]);
   });
 });

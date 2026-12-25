@@ -21,7 +21,6 @@ import PersonalSystems from "./components/PersonalSystems";
 import Projects from "./components/Projects";
 import Quotes from "./components/Quotes";
 import Talks from "./components/Talks";
-import BooksBootPrototype from "./components/route-transition-prototype/BooksBootPrototype";
 import StacksHome from "./components/stacks/StacksHome";
 import {
   selectHomepageReadingBooks,
@@ -119,9 +118,20 @@ async function ResolvedRoomPage({ initialUnit }: { initialUnit: number }) {
   // Sampling is server-side and time-boxed, avoiding remote-cover CORS work in
   // the client while giving the first SVG the same jacket colors as WebGL.
   const readingBookColors = await readingBookEdgeColors(readingBooks);
+  // Imported here, not at the top: a static import puts the prototype, and
+  // the three.js it measures with, in every visitor's first load even though
+  // production never renders it.
+  const BooksBootPrototype =
+    process.env.NODE_ENV !== "production"
+      ? (
+          await import(
+            "./components/route-transition-prototype/BooksBootPrototype"
+          )
+        ).default
+      : null;
   return (
     <>
-      {process.env.NODE_ENV !== "production" ? (
+      {BooksBootPrototype ? (
         <BooksBootPrototype
           featuredBooks={allBooks
             .filter((book) => book.isFeatured && book.coverUrl)
