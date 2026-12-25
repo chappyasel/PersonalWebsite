@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 
 const STACKS_DIR = path.dirname(new URL(import.meta.url).pathname);
 const SRC_DIR = path.resolve(STACKS_DIR, "../../..");
-const HOME = path.join(SRC_DIR, "app/RoomHomePage.tsx");
+const HOME = path.join(SRC_DIR, "app/page.tsx");
 const MEET = path.join(SRC_DIR, "app/meet/page.tsx");
 const LAYOUT = path.join(SRC_DIR, "app/layout.tsx");
 const HEAVY = /^(three|three\/.*|@react-three\/.*|zod|zod\/.*)$/;
