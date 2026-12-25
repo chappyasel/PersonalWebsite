@@ -13,6 +13,7 @@ describe("About presentation", () => {
   });
 
   it("links the current bio to its related pages and organizations", () => {
+    expect(source).toContain('href="https://coordination.inc"');
     expect(source).toContain('href="https://tjpartnershipfund.org/"');
     expect(source).toContain('href="https://books.chappyasel.com"');
     expect(source).toContain('href="https://weightlifting.chappyasel.com"');

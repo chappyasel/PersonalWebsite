@@ -88,6 +88,12 @@
    them. The website, and app builds without the flag, keep the CSS glass. */
 html[data-native-glass] [data-glass-surface] {
   visibility: hidden !important;
+  /* The app draws this text in the phone's Georgia, so measure it in Georgia
+     too. Georgia Bold is about 8% wider than Georgia Pro SemiBold, and a title
+     measured in the narrower face lost its last word to a second line the app
+     had no room for ("Chappy's Weightlifting" read "Chappy's"). */
+  --font-selected: Georgia;
+  font-family: Georgia, serif;
 }
 
 /* Homepage cards share corner highlights in the scene and flat layout.

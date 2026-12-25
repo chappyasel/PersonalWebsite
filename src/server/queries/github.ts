@@ -3,11 +3,8 @@ import snapshot from "public/data/github.json";
 import "server-only";
 
 import { fetchGitHubActivity } from "~/lib/github/fetch";
-import {
-  GITHUB_LOGIN,
-  type GitHubActivity,
-  gitHubActivitySchema,
-} from "~/lib/github/types";
+import { gitHubActivitySchema } from "~/lib/github/schema";
+import { GITHUB_LOGIN, type GitHubActivity } from "~/lib/github/types";
 
 import { env } from "~/env";
 
