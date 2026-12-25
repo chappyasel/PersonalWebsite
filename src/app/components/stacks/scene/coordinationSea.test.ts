@@ -72,6 +72,19 @@ describe("the water in the Coordination globe", () => {
     expect(edge()).toBeGreaterThan(before);
   });
 
+  it("bounces a wave off the wall instead of passing it to the far side", () => {
+    const sea = new GlobeSea();
+    const row = (SEA_GRID / 2) * SEA_GRID;
+    sea.press(-0.095, 0, 0.012, 0.3);
+    run(sea, 1 / 30);
+    expect(sea.height[row]!).toBeLessThan(-0.001);
+    // Volume evens out everywhere at once. Nothing else has arrived yet.
+    expect(sea.height[row + SEA_GRID - 1]!).toBeCloseTo(
+      sea.height[row + SEA_GRID - 8]!,
+      7,
+    );
+  });
+
   it("stays flat for reduced motion, however the globe moves", () => {
     const sea = new GlobeSea();
     for (let i = 0; i < 30; i++)

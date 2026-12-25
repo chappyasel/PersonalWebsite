@@ -112,13 +112,13 @@ export const SEA_FRAGMENT = /* glsl */ `
         float thick=cloud(p);
         if(thick>.004){
           float shade=clamp(.42+(thick-cloud(p+vec3(-.006,.011,.004)))*1.1,0.,1.);
-          vec3 c=mix(cloudDark,cloudLit,shade)+lamp*(.05+.2*uNight)*smoothstep(.02,-.09,p.x)*shade;
+          vec3 c=mix(cloudDark,cloudLit,shade)+lamp*(.05+.2*uNight)*(1.-smoothstep(-.09,.02,p.x))*shade;
           float hide=1.-exp(-thick*dt*165.);
           sum+=clear*hide*c; clear*=1.-hide;
         }
         // A breath of air, so the meadow behind reads as far away.
         float air=1.-exp(-dt*mix(.9,2.4,uNight));
-        sum+=clear*air*mix(sky,sky*1.25,smoothstep(.07,LEVEL,p.y)); clear*=1.-air;
+        sum+=clear*air*mix(sky,sky*1.25,1.-smoothstep(LEVEL,.07,p.y)); clear*=1.-air;
       }
       before=at; over=now;
       if(at>=t1||clear<.015)break;
@@ -133,7 +133,7 @@ export const SEA_FRAGMENT = /* glsl */ `
       // Light bent by the swell plays over the shallows.
       float net=abs(sin(q.x*88.+sin(q.z*61.+uTime)*1.6+uTime*.6)*sin(q.z*83.-sin(q.x*57.-uTime*.8)*1.6));
       body+=shallow*pow(1.-net,5.)*.85*(1.-down);
-      body+=lamp*.1*smoothstep(.02,-.09,q.x)*(1.-down)*(.5+uNight);
+      body+=lamp*.1*(1.-smoothstep(-.09,.02,q.x))*(1.-down)*(.5+uNight);
       sum+=clear*(1.-fade)*body; clear*=fade;
     }
     float alpha=1.-clear;
@@ -196,8 +196,9 @@ export const MARK_FRAGMENT = /* glsl */ `
   }
 `;
 
-// How far off the ball's middle a line of sight passes, in radii, across and up
-// the screen. Exact for a ball anywhere in view, where a flat circle isn't.
+// How far off the ball's middle a line of sight passes, in radii, pointing
+// across and up the screen. Exact for a ball anywhere in view, where a flat
+// circle isn't: near the edge of the view some of that distance is depth.
 const SIGHT = /* glsl */ `
   uniform vec3 uCenter;
   uniform float uRadius;
@@ -205,8 +206,9 @@ const SIGHT = /* glsl */ `
   vec2 sight(){
     vec3 d=normalize(vWorld-cameraPosition),to=uCenter-cameraPosition;
     vec3 off=(d*dot(to,d)-to)/uRadius;
-    return vec2(dot(off,vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])),
-                dot(off,vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])));
+    vec2 across=vec2(dot(off,vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])),
+                     dot(off,vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])));
+    return across*length(off)/max(length(across),1e-6);
   }
   // Lamp light on the left, sky on the right.
   vec3 rimTint(float x){ return mix(vec3(1.,.66,.36),vec3(.2,.52,1.),smoothstep(-.95,.25,x)); }

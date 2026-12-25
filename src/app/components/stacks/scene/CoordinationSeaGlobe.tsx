@@ -89,7 +89,9 @@ function makeGlobe() {
     uTime: { value: 0 },
     uSwell: { value: 1 },
     uWaves: { value: waves },
-    uMark: { value: new THREE.Vector4(0, 0, 1, 0) },
+    uMark: {
+      value: new THREE.Vector4(Math.sin(MARK_YAW), 0, Math.cos(MARK_YAW), 0),
+    },
     uClouds: { value: clouds },
     uNight: night,
   };
@@ -294,6 +296,27 @@ type Parts = Readonly<{
 /** Where the pointer last touched the water, on its own x and z. */
 type Touch = { x: number; z: number; strength: number };
 
+/** Back to how it is drawn with no motion, so switching off never freezes a
+ * wave or a glint, and switching on again starts from what was showing. */
+function settle(
+  globe: Globe,
+  level: THREE.Group | null,
+  buoy: THREE.Group | null,
+) {
+  (globe.waves.image.data as Uint16Array).fill(0);
+  globe.waves.needsUpdate = true;
+  placeClouds(globe.clouds, 0);
+  globe.sea.uTime.value = 0;
+  globe.sea.uSwell.value = 1;
+  globe.sea.uMark.value.set(Math.sin(MARK_YAW), 0, Math.cos(MARK_YAW), 0);
+  globe.hot.value = 0;
+  globe.markUniforms.uHot.value = 0;
+  globe.markUniforms.uSweep.value = 0;
+  level?.quaternion.identity();
+  buoy?.position.set(0, SEA_MARK_Y, 0);
+  buoy?.rotation.set(0, MARK_YAW, 0);
+}
+
 type MotionProps = Readonly<{
   globe: Globe;
   parts: Parts;
@@ -342,6 +365,11 @@ function SeaMotion({
     }),
     [],
   );
+  useEffect(() => {
+    const level = parts.level.current;
+    const buoy = parts.buoy.current;
+    return () => settle(globe, level, buoy);
+  }, [globe, parts]);
   useUnitFrame((_state, delta) => {
     const body = parts.body.current;
     const level = parts.level.current;

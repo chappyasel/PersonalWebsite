@@ -114,8 +114,10 @@ export class GlobeSea {
       let bend = 0;
       // A neighbour in the glass counts as level with this cell, so waves
       // bounce off the wall.
-      if (inside[cell - 1]) bend += height[cell - 1]! - here;
-      if (inside[cell + 1]) bend += height[cell + 1]! - here;
+      const column = cell % SEA_GRID;
+      if (column > 0 && inside[cell - 1]) bend += height[cell - 1]! - here;
+      if (column < SEA_GRID - 1 && inside[cell + 1])
+        bend += height[cell + 1]! - here;
       if (inside[cell - SEA_GRID]) bend += height[cell - SEA_GRID]! - here;
       if (inside[cell + SEA_GRID]) bend += height[cell + SEA_GRID]! - here;
       speed[cell] = (speed[cell]! + bend * pull) * (1 - 1.7 * STEP);
