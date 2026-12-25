@@ -82,7 +82,7 @@ const BOOKS = IDS.map((id, index) => ({
 })) as unknown as Book[];
 
 const cover = (id: string) =>
-  document.querySelector(`[data-book-id="${id}"]`) as HTMLElement;
+  document.querySelector<HTMLElement>(`[data-book-id="${id}"]`)!;
 const focused = () =>
   Array.from(
     document.querySelectorAll<HTMLElement>('[data-keyboard-focused="true"]'),
