@@ -281,20 +281,23 @@ export function useKeyboardNavigation({
     noteAnchors,
   ]);
 
-  // Clear focus when books array changes (e.g., filters applied)
+  // Clear focus when the number of books changes (e.g., filters applied), and
+  // restore it to the last keyboard-focused book if that is still on the shelf,
+  // also after the modal closes. One write, because the shelf scrolls to a
+  // book that gains focus, so clearing it first would jump back to it.
+  const bookCountRef = useRef<number | null>(null);
   useEffect(() => {
-    focus.set({ index: null, bookId: null });
-  }, [books.length, focus]);
+    const countChanged = bookCountRef.current !== books.length;
+    bookCountRef.current = books.length;
 
-  // Restore focus after modal closes
-  useEffect(() => {
-    if (!isModalOpen && lastFocusedBookIdRef.current) {
-      const index = books.findIndex(
-        (b) => b.id === lastFocusedBookIdRef.current,
-      );
-      if (index !== -1) {
-        focus.set({ index, bookId: lastFocusedBookIdRef.current });
-      }
+    const lastFocused = isModalOpen ? null : lastFocusedBookIdRef.current;
+    const index = lastFocused
+      ? books.findIndex((b) => b.id === lastFocused)
+      : -1;
+    if (index !== -1) {
+      focus.set({ index, bookId: lastFocused });
+    } else if (countChanged) {
+      focus.set({ index: null, bookId: null });
     }
   }, [isModalOpen, books, focus]);
 

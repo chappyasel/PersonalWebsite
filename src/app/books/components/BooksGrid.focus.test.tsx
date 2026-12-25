@@ -96,16 +96,19 @@ const hover = (id: string) => {
   fireEvent.mouseEnter(cover(id));
 };
 
+const shelf = () => (
+  <NuqsTestingAdapter>
+    <BookPreviewProvider>
+      <BooksGrid initialBooks={BOOKS} />
+    </BookPreviewProvider>
+  </NuqsTestingAdapter>
+);
+let view: ReturnType<typeof render>;
+
 beforeEach(() => {
   mocks.shelf.data = BOOKS;
   window.scrollBy = vi.fn() as unknown as typeof window.scrollBy;
-  render(
-    <NuqsTestingAdapter>
-      <BookPreviewProvider>
-        <BooksGrid initialBooks={BOOKS} />
-      </BookPreviewProvider>
-    </NuqsTestingAdapter>,
-  );
+  view = render(shelf());
   mocks.renders.length = 0;
 });
 afterEach(cleanup);
@@ -159,6 +162,34 @@ describe("BooksGrid focus", () => {
     hover("a");
     press("ArrowRight");
     expect(window.scrollBy).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the focus without scrolling back when other books leave", () => {
+    vi.spyOn(cover("b"), "getBoundingClientRect").mockReturnValue({
+      top: 5000,
+      bottom: 5200,
+    } as DOMRect);
+    press("ArrowRight");
+    press("ArrowRight");
+    expect(window.scrollBy).toHaveBeenCalledOnce();
+
+    mocks.shelf.data = BOOKS.slice(1);
+    view.rerender(shelf());
+    expect(focused()).toEqual(["b"]);
+    expect(window.scrollBy).toHaveBeenCalledOnce();
+
+    press("ArrowRight");
+    expect(focused()).toEqual(["c"]);
+  });
+
+  it("drops the ring when the focused book leaves", () => {
+    press("ArrowRight");
+    mocks.shelf.data = BOOKS.slice(1);
+    view.rerender(shelf());
+
+    expect(focused()).toEqual([]);
+    press("ArrowRight");
+    expect(focused()).toEqual(["b"]);
   });
 
   it("renders nothing when a scroll starts or stops", () => {
