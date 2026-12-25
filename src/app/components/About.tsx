@@ -84,9 +84,16 @@ function Bio({ className }: { className: string }) {
       <br />
       I am now returning to the kind of work that has always energized me most:
       starting from zero, learning at full speed, and working with exceptional
-      people on a problem that matters. I am searching for the idea and team I
-      want to commit the next decade to, with the ambition to build something at
-      the frontier of AI that can reach enormous scale.
+      people on a problem that matters. I founded{" "}
+      <Link
+        href="https://coordination.inc"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Coordination Research
+      </Link>
+      , an applied research company studying how people and their agents work
+      together.
       <br />
       <br />
       Alongside my own building, I serve on the board of the{" "}
