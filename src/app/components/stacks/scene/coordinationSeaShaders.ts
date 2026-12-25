@@ -61,11 +61,11 @@ export const SEA_FRAGMENT = /* glsl */ `
     if(uFront>.5)t1=plane; else t0=plane;
     if(t1-t0<1e-5)discard;
 
-    vec3 deep=mix(vec3(.004,.075,.17),vec3(.003,.022,.075),uNight);
-    vec3 shallow=mix(vec3(.02,.36,.5),vec3(.012,.12,.26),uNight);
+    vec3 deep=mix(vec3(.003,.042,.18),vec3(.003,.022,.075),uNight);
+    vec3 shallow=mix(vec3(.014,.19,.5),vec3(.012,.12,.26),uNight);
     vec3 sky=mix(vec3(.42,.68,.93),vec3(.07,.1,.24),uNight);
     vec3 lamp=vec3(1.,.55,.22);
-    vec3 cloudLit=mix(vec3(.93,.94,.95),vec3(.3,.36,.54),uNight);
+    vec3 cloudLit=mix(vec3(.7,.8,.93),vec3(.17,.22,.4),uNight);
     vec3 cloudDark=mix(vec3(.25,.38,.58),vec3(.04,.06,.14),uNight);
 
     vec3 sum=vec3(0.); float clear=1.;
@@ -170,9 +170,9 @@ export const MARK_FRAGMENT = /* glsl */ `
   void main(){
     vec3 n=normalize(vNormalView),v=normalize(vEye);
     float sun=step(1.5,vRole);
-    // The logo's arcs are white at 55%, so they sit back from both rings and
-    // from the clouds.
-    vec3 glaze=mix(vRole<.5?vec3(.36,.44,.56):vec3(.9,.91,.92),vec3(.97,.2,.01),sun);
+    // The logo's arcs are white at 55%, so they sit back from both rings.
+    // The clouds sit further back still.
+    vec3 glaze=mix(vRole<.5?vec3(.64,.7,.8):vec3(.9,.91,.92),vec3(.97,.2,.01),sun);
     vec3 key=normalize(vec3(-.5,.62,.6));
     float lit=.5+.5*dot(n,key);
     vec3 light=mix(mix(vec3(.3,.42,.5),vec3(.92,.9,.85),lit),mix(vec3(.13,.17,.3),vec3(.86,.74,.62),lit),uNight);
