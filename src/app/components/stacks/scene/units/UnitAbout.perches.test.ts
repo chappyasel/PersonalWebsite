@@ -47,7 +47,7 @@ import path from "node:path";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 const disposables: Array<{ dispose(): void }> = [];
 
@@ -71,6 +71,11 @@ function box(
   mesh.position.set(...position);
   return mesh;
 }
+
+// GLTFLoader reaches for `self` once a GLB carries textures. Node cannot decode
+// them, and nothing here looks at one.
+vi.stubGlobal("self", globalThis);
+afterAll(() => vi.unstubAllGlobals());
 
 async function loadModel(name: "globe" | "desk-lamp") {
   const bytes = fs.readFileSync(
