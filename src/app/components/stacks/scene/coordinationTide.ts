@@ -150,14 +150,15 @@ vec4 nearby(vec2 p){
   // Where something stood on a board, carry the lit grain across the gap.
   vec4 sum=vec4(0.);
   if(plank) for(int side=-1;side<2;side+=2){
+    // Even steps, so a narrow strip of wood between two props still counts.
     float reach=4.;
-    for(int i=0;i<16;i++){
+    for(int i=0;i<64;i++){
       vec2 at=p+vec2(float(side)*reach*texel.x,0.);
       if(mine(at)){
         // Close in on the gap's edge, then step past the shadow beside it, so
         // the whole row takes the same grain.
-        float low=reach/1.32,high=reach;
-        for(int j=0;j<6;j++){
+        float low=reach-4.,high=reach;
+        for(int j=0;j<3;j++){
           float mid=.5*(low+high);
           if(mine(p+vec2(float(side)*mid*texel.x,0.))) high=mid; else low=mid;
         }
@@ -165,7 +166,7 @@ vec4 nearby(vec2 p){
         sum+=vec4(texture2D(plate,mine(past)?past:at).rgb,1.)/high;
         break;
       }
-      reach*=1.32;
+      reach+=4.;
     }
   }
   if(sum.a>0.) return vec4(sum.rgb/sum.a,1.);

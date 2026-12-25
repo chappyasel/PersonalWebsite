@@ -44,7 +44,12 @@ void main(){
   // The glass globe's glow is in the plate too, and refracting it tears it
   // into rags. Pass round the globe and let the glow dissolve with the room.
   // Its size is a share of the plate, which stretches when a phone rotates.
-  shift*=smoothstep(1.2,2.3,length((p-calm.xy)/max(calm.zw,.0001)));
+  // Judge the whole way from this pixel to the one it would borrow, so a
+  // pixel outside the glow can't reach into it. The plate's y points up.
+  vec2 away=(p-calm.xy)/max(calm.zw,.0001);
+  vec2 pull=vec2(shift.x,-shift.y)/metric/max(calm.zw,.0001);
+  float nearest=clamp(-dot(away,pull)/max(dot(pull,pull),1e-8),0.,1.);
+  shift*=smoothstep(1.2,2.3,length(away+nearest*pull));
   // The room plate still contains the shelf. Refracting that copy
   // outside the solid pieces draws a second, wobbling outline. Let
   // only the background cross the advancing front.
