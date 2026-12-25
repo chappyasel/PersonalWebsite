@@ -339,15 +339,15 @@ function splitSpinPart(
 }
 
 const DESK_LAMP_SHADE_GLOW_STOPS = [
-  [0, 0.06],
-  [0.1, 0.46],
-  [0.2, 0.84],
+  [0, 0.16],
+  [0.1, 0.5],
+  [0.2, 0.85],
   [0.29, 1],
   [0.45, 0.8],
-  [0.62, 0.46],
-  [0.8, 0.18],
-  [0.92, 0.05],
-  [1, 0.02],
+  [0.62, 0.5],
+  [0.8, 0.26],
+  [0.92, 0.15],
+  [1, 0.12],
 ] as const;
 
 export function deskLampShadeGlowStrength(distanceFromMouth: number) {
@@ -396,8 +396,8 @@ function deskLampShadeGlowTexture() {
   return texture;
 }
 
-/** Recover the shade and bulb from the desk lamp's single source mesh, then
- * hang them from the measured arm/shade seam. The arm remains in the rest
+/** Recover the shade and its swivel from the desk lamp's single source mesh, then
+ * hang them from the measured arm/shade seam. The stem remains in the rest
  * mesh. */
 export function articulateDeskLampHead(
   root: THREE.Object3D,
@@ -431,8 +431,8 @@ export function articulateDeskLampHead(
     .flatMap((island) => island.triangles)
     .sort((left, right) => left - right);
   // The measurements are in the loaded model's root frame, while the source
-  // triangles are in the child mesh's accessor frame. desk-lamp.glb places
-  // that mesh at y=.2081 with a .2081 scale, so treating the two frames as
+  // triangles are in the child mesh's accessor frame. The compressed GLB
+  // offsets and scales that mesh, so treating the two frames as
   // interchangeable rotates the shade around the wrong point and leaves the
   // separately authored emission visibly behind. Convert both the hinge and
   // the extra rotation into mesh-local space before cutting the geometry.
@@ -949,7 +949,7 @@ export default function ModelProp({
    * equirectangular textures and stand the markers on it (globeBall.ts).
    * Pass a module-level object: it is a memo dep like everything else here. */
   spinPartMap?: SpinPartMap;
-  /** Isolate the desk-lamp shade and bulb at their measured arm/shade hinge,
+  /** Isolate the desk-lamp shade and swivel at their measured arm/shade hinge,
    * then apply this fixed local articulation without moving its base or arms. */
   deskLampHeadQuaternion?: QuaternionTuple;
   /** Exact-surface additive treatment for desk-lamp fabric. Both values must
@@ -1154,7 +1154,7 @@ export default function ModelProp({
       process.env.NODE_ENV === "development"
     )
       console.error(
-        "[stacks] desk lamp head: expected the measured shade and bulb islands; model left whole.",
+        "[stacks] desk lamp head: expected the measured shade and swivel islands; model left whole.",
       );
     return clone;
   }, [

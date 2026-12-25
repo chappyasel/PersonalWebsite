@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { articulateDeskLampHead, deskLampShadeGlowStrength } from "./ModelProp";
 import { ABOUT_LAMP_HEAD_QUATERNION } from "./aboutCoordinationLayout";
@@ -16,6 +16,11 @@ import {
   DESK_LAMP_SHADE_NODE,
   deskLampPointAlongAxis,
 } from "./deskLampHead";
+
+// GLTFLoader reaches for `self` once a GLB carries textures. Node cannot decode
+// them, and nothing here looks at one.
+vi.stubGlobal("self", globalThis);
+afterAll(() => vi.unstubAllGlobals());
 
 async function loadDeskLamp() {
   const bytes = fs.readFileSync(
@@ -146,9 +151,9 @@ describe("desk-lamp head frame", () => {
   });
 
   it("retains the authored bulb-weighted shade ramp", () => {
-    expect(deskLampShadeGlowStrength(0)).toBeCloseTo(0.06, 8);
+    expect(deskLampShadeGlowStrength(0)).toBeCloseTo(0.16, 8);
     expect(deskLampShadeGlowStrength(0.29)).toBeCloseTo(1, 8);
-    expect(deskLampShadeGlowStrength(1)).toBeCloseTo(0.02, 8);
+    expect(deskLampShadeGlowStrength(1)).toBeCloseTo(0.12, 8);
   });
 
   it("keeps the articulated shade joined to the top of the support arm", async () => {
