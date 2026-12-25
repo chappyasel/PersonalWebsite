@@ -27,7 +27,7 @@ export const SCENE_LIGHT_PADDING_CAPACITY: SceneLightCounts = Object.freeze({
  * still honoured: the padding takes the larger of the two. */
 export const EXPECTED_UNIT_LIGHT_COUNTS: readonly SceneLightCounts[] =
   Object.freeze([
-    { point: 3, spot: 2 }, // about
+    { point: 2, spot: 2 }, // about, less the CR mark's own light since 2026-12-25
     { point: 0, spot: 1 }, // books
     { point: 0, spot: 1 }, // training
     { point: 2, spot: 2 }, // systems

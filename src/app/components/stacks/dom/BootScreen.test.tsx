@@ -730,9 +730,10 @@ describe("Homepage entrance", () => {
     }
   });
 
-  it("puts the glass mark in the illustrated room before WebGL starts", () => {
+  it("puts the sea globe in the illustrated room before WebGL starts", () => {
     const markup = renderBoot();
     expect(markup).toContain("/images/stacks/coordination/mark.svg");
+    expect(markup).toContain("data-boot-coordination-sea");
     expect(markup).not.toContain("stacks-boot-coordination-blinker-block");
   });
 

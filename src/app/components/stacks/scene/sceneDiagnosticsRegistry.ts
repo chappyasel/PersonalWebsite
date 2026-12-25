@@ -2408,13 +2408,13 @@ const descriptors: readonly MutableDescriptor[] = Object.freeze([
     panel: "render",
     group: "render.scene-effects",
     label: "Coordination glass",
-    help: "Show the CR mark with refraction and an ocean preview. Off restores the globe and its original crossing.",
+    help: "Show the CR mark afloat in a glass globe with a small sea. Off restores the orb and its original crossing.",
     defaultValue: true,
     experimental: false,
     productionCost: {
       activeValues: [true],
       enabled:
-        "A cropped framebuffer copy behind the glass, two light cards and one still of the sea.",
+        "A cropped framebuffer copy behind the glass, two short raymarches of the sea and clouds, and a 32x32 wave texture each frame.",
       offPath: {
         renderTargetAllocations: 0,
         textureSamples: 0,
