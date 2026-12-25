@@ -70,6 +70,17 @@ import {
   COORDINATION_STEM_HEIGHT,
   COORDINATION_STEM_TOP_RADIUS,
 } from "../scene/coordinationGlobeGeometry";
+import {
+  SEA_GLOBE_BASE_BOTTOM_RADIUS,
+  SEA_GLOBE_BASE_HEIGHT,
+  SEA_GLOBE_BASE_TOP_RADIUS,
+  SEA_GLOBE_CENTER_Y,
+  SEA_GLOBE_RADIUS,
+  SEA_LEVEL,
+  SEA_MARK_SCALE,
+  SEA_MARK_Y,
+  SEA_RADIUS,
+} from "../scene/coordinationSeaGeometry";
 import { GLASS_DIAMETER } from "../scene/coordinationHandoff";
 import {
   COORDINATION_CORE_RADIUS,
@@ -904,22 +915,46 @@ function CoordinationGlobeGlyph({
     height / (COORDINATION_GLOBE_PROFILE_HEIGHT * SCENE_TO_BOOT_SVG);
   const pixels = SCENE_TO_BOOT_SVG * sceneScale;
   if (glass) {
-    const size = GLASS_DIAMETER * pixels;
+    const size = GLASS_DIAMETER * SEA_MARK_SCALE * pixels;
+    const radius = SEA_GLOBE_RADIUS * pixels;
+    const middle = -SEA_GLOBE_CENTER_Y * pixels;
+    const surface = middle - SEA_LEVEL * pixels;
+    const shore = Math.sqrt(SEA_RADIUS ** 2 - SEA_LEVEL ** 2) * pixels;
+    const base = SEA_GLOBE_BASE_HEIGHT * pixels;
+    const top = SEA_GLOBE_BASE_TOP_RADIUS * pixels;
+    const bottom = SEA_GLOBE_BASE_BOTTOM_RADIUS * pixels;
     return (
       <g data-boot-coordination-glass="">
-        <ellipse
-          rx={size * 0.34}
-          ry={size * 0.034}
-          cy={-size * 0.022}
-          fill="#ffbc72"
-          opacity={0.36}
+        <circle cy={middle} r={radius} fill="#a9cfee" opacity={0.3} />
+        <path
+          d={`M${-radius * 0.62} ${middle - radius * 0.3}h${radius * 0.95}a${radius * 0.13} ${radius * 0.13} 0 0 0 ${-radius * 0.2} ${-radius * 0.12}a${radius * 0.22} ${radius * 0.22} 0 0 0 ${-radius * 0.4} ${-radius * 0.06}a${radius * 0.15} ${radius * 0.15} 0 0 0 ${-radius * 0.35} ${radius * 0.18}Z`}
+          fill="#fff"
+          opacity={0.5}
         />
         <image
           href="/images/stacks/coordination/mark.svg"
           x={-size / 2}
-          y={-COORDINATION_CORE_CENTER_Y * pixels - size / 2}
+          y={middle - SEA_MARK_Y * pixels - size / 2}
           width={size}
           height={size}
+        />
+        <path
+          data-boot-coordination-sea=""
+          d={`M${-shore} ${surface}A${SEA_RADIUS * pixels} ${SEA_RADIUS * pixels} 0 0 0 ${shore} ${surface}Z`}
+          fill="#2f9fc4"
+          opacity={0.82}
+        />
+        <circle
+          cy={middle}
+          r={radius}
+          fill="none"
+          stroke="#fff"
+          strokeWidth={radius * 0.03}
+          opacity={0.75}
+        />
+        <path
+          d={`M${-top} ${-base}H${top}L${bottom} 0H${-bottom}Z`}
+          fill="#4a2d1a"
         />
       </g>
     );

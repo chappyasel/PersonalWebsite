@@ -153,7 +153,10 @@ Peculiarities of three.js, react-three-fiber, the room's shaders, input, boot, a
 - CR’s `/home/room/sea` draws the same glass mark and glow as its homepage. The shelf borrows those two pictures during the turn and lets the real mark take over once the lift settles.
 
 - The section rails sit directly under `.stacks-og-ui`. The name and scene controls sit one level deeper inside `RoomChrome` wrappers with `display: contents`. Fade their children because the wrappers have no box for opacity.
-- The optical pass reads the depth behind transparent materials with depth writes off. The glass mark needs its own depth or the camera blurs it with the grass. Its center stays open through hover and flight. The light pool stays out of the depth buffer.
+- The optical pass reads the depth behind transparent materials with depth writes off. The sea globe's glass needs its own depth or the camera blurs it with the grass. The water, clouds and rim light stay out of the depth buffer.
+- The sea globe draws back to front in the transparent queue: rim light, the far half of the sea, the mark, the near half, then the glass, which bends a copy of all of it. The two halves split at the mark's plane (`CoordinationSeaGlobe.tsx`).
+- The crossing hides only the mesh named `cr-lens`. The globe stays in the room plate and falls with the shelf, and `liftGlass` flies a visible clone of the mark.
+- Playwright's `deviceScaleFactor` doesn't reach the embedded sea, which then fills only part of the screen. Film the crossing at 1.
 - Measure the eight map slices together in the spin frame. The world bounds of their rotated boxes overstate the diameter and change it as the globe turns.
 
 ## Props built in Blender

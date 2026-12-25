@@ -142,7 +142,7 @@ it("fits the same captured globe to each screen after a rotation", () => {
   }
 });
 
-it("drops both rows, the portrait, and the globe with their support", () => {
+it("drops both rows, the portrait, and both globes with their support", () => {
   const room = new Scene();
   const camera = new PerspectiveCamera(90, 1, 0.1, 100);
   camera.position.z = 5;
@@ -158,12 +158,13 @@ it("drops both rows, the portrait, and the globe with their support", () => {
     room.add(group);
     return mesh.geometry;
   };
-  add("coordination-globe", 0);
+  const sea = add("coordination-globe", 0);
   // Exaggerate the depth difference. Even a board six times closer to
   // the camera must not slow the globe down at the handoff.
   const board = add("wood", 0, 5 - 5 / 6);
   const globe = add("globe", 2);
   const items = [
+    sea,
     add("portrait", 2),
     add("reading-stack", -1),
     globe,

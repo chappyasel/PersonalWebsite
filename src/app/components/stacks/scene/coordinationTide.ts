@@ -205,7 +205,7 @@ export function makeShelf(
       if (n.name === "stacks-spin") ball = true;
       if (!n.name.startsWith(landmark)) continue;
       const key = n.name.slice(landmark.length);
-      if (key !== "coordination-globe" && key !== "large-plant")
+      if (key !== "large-plant")
         add(key === "globe" && !ball ? "stand" : key, mesh);
       return;
     }

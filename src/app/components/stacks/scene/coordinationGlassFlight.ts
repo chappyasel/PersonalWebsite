@@ -21,6 +21,8 @@ export function liftGlass(room: THREE.Scene, capture: THREE.Camera) {
   const eye = capture.clone();
   const glass = new THREE.Scene();
   const lens = source.clone(false);
+  // The room plate hides the one on the shelf (CoordinationCrossingPass).
+  lens.visible = true;
   lens.onBeforeRender = source.onBeforeRender.bind(lens);
   glass.add(lens);
   const opening = source.getWorldQuaternion(new THREE.Quaternion());

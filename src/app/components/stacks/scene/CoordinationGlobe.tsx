@@ -23,7 +23,7 @@ import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeome
 
 import { CoordinationBurstFragments } from "./CoordinationBurstFragments";
 import { CoordinationDustCore } from "./CoordinationDustCore";
-import { CoordinationGlass, StillCoordinationMark } from "./CoordinationGlass";
+import { CoordinationSeaGlobe } from "./CoordinationSeaGlobe";
 import Grabbable from "./Grabbable";
 import { aboutLandmarkNodeName } from "./aboutBootComposition";
 import {
@@ -47,6 +47,10 @@ import {
   COORDINATION_STEM_HEIGHT,
   COORDINATION_STEM_TOP_RADIUS,
 } from "./coordinationGlobeGeometry";
+import {
+  SEA_GLOBE_CENTER_Y,
+  SEA_GLOBE_RADIUS,
+} from "./coordinationSeaGeometry";
 import {
   type CoordinationGlobeLegibility,
   coordinationGlobeLegibility,
@@ -1070,11 +1074,14 @@ export function CoordinationGlobe({
       min: [-radius, 0, -radius] as const,
       max: [
         radius,
-        (COORDINATION_CORE_CENTER_Y + COORDINATION_INTERACTION_RADIUS) * scale,
+        (glass
+          ? SEA_GLOBE_CENTER_Y + SEA_GLOBE_RADIUS
+          : COORDINATION_CORE_CENTER_Y + COORDINATION_INTERACTION_RADIUS) *
+          scale,
         radius,
       ] as const,
     };
-  }, [scale]);
+  }, [glass, scale]);
   useEffect(() => {
     if (!effectEnabled) burstSignal.current = createCoordinationBurst();
   }, [effectEnabled]);
@@ -1161,33 +1168,14 @@ export function CoordinationGlobe({
       <group ref={shockwaveOrigin} scale={scale}>
         {glass ? (
           <group name={aboutLandmarkNodeName("coordination-globe")}>
-            {effectEnabled ? (
-              <CoordinationGlass
-                unitIndex={unitIndex}
-                engaged={hovered || focused}
-                dragged={dragged}
-                still={still}
-                dark={dark}
-                burstSignal={burstSignal}
-              />
-            ) : (
-              <StillCoordinationMark />
-            )}
-            <mesh
-              name="interaction-hit:coordination-globe"
-              position={[0, COORDINATION_CORE_CENTER_Y, 0]}
-              userData={{ physicsIgnore: true }}
-            >
-              <sphereGeometry
-                args={[COORDINATION_INTERACTION_RADIUS, 20, 14]}
-              />
-              <meshBasicMaterial
-                transparent
-                opacity={0}
-                depthWrite={false}
-                colorWrite={false}
-              />
-            </mesh>
+            <CoordinationSeaGlobe
+              dark={dark}
+              live={effectEnabled}
+              engaged={hovered || focused}
+              dragged={dragged}
+              still={still}
+              burstSignal={burstSignal}
+            />
           </group>
         ) : (
           <CoordinationGlobeBody
