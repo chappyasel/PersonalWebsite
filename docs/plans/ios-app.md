@@ -571,6 +571,10 @@ web text in one web view.
 - New glass opts in with `data-glass-surface`, and each icon in it with
   `data-glass-icon="<Phosphor name>"`. Add the name to `ios-icons.mjs`; the
   test fails on a missing icon.
+- Glass text is laid out in Georgia, not Georgia Pro, while the flag is set
+  (`globals.css`), because the app draws it in the phone's Georgia. Georgia
+  Bold is about 8% wider, and until 2026-12-25 most two-word titles lost
+  their last word: "Chappy's Weightlifting" read "Chappy's".
 - Marked so far: the photo viewer (close, caption, link, pager), prop
   captions and their link, portal and globe labels, the 2D room's notice and
   object labels.

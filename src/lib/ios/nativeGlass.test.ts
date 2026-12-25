@@ -72,6 +72,18 @@ describe("native glass", () => {
     expect(missing).toEqual([]);
   });
 
+  it("lays glass text out in the Georgia the app draws it in", () => {
+    // Georgia Pro is narrower, so a title measured in it wraps in the app's
+    // label and loses its last word.
+    const css = readFileSync(join(ROOT, "src/styles/globals.css"), "utf8");
+    const rule =
+      /html\[data-native-glass\] \[data-glass-surface\] \{([^}]*)\}/.exec(
+        css,
+      )?.[1];
+    expect(rule).toContain("--font-selected: Georgia;");
+    expect(rule).toContain("font-family: Georgia, serif;");
+  });
+
   it("reads a surface's place, text, icon and tap target", () => {
     document.body.innerHTML = `
       <a data-glass-surface href="https://example.com" style="border-top-left-radius: 999px; color: rgb(255, 255, 255)">
