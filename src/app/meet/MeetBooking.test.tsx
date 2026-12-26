@@ -767,7 +767,7 @@ describe("booking on /meet", () => {
     screen.queryByText(
       (_, el) =>
         el?.getAttribute("role") === "status" &&
-        /may still go through/.test(el.textContent ?? ""),
+        (el.textContent ?? "").includes("may still go through"),
     );
 
   it("keeps an unconfirmed time picked, and its Check again, once the Days are read without it", async () => {
