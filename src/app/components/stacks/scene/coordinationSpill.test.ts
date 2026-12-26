@@ -40,6 +40,31 @@ describe("the globe's glass", () => {
     expect(Math.abs(seen)).toBeCloseTo(4 * Math.PI, 3);
   });
 
+  it("joins every edge to the next piece's, so none shows a slit", () => {
+    const cut = cutBall(SEA_GLOBE_RADIUS, blow, seeded(29));
+    const places: THREE.Vector3[] = [];
+    const place = cut.pieces.slice(0, cut.whole).flatMap((piece) =>
+      Array.from({ length: piece.count }, (_, i) => {
+        const at = new THREE.Vector3()
+          .fromArray(cut.corner, (piece.start + i) * 3)
+          .add(piece.home);
+        const known = places.findIndex((p) => p.distanceToSquared(at) < 1e-12);
+        return known < 0 ? places.push(at) - 1 : known;
+      }),
+    );
+    const sides = new Map<string, number>();
+    for (let i = 0; i < cut.wholeIndex; i += 3) {
+      if (cut.cant[cut.index[i]! * 3 + 2] !== 0) continue;
+      const ends = [0, 1, 2].map((n) => place[cut.index[i + n]!]!);
+      ends.forEach((a, n) => {
+        const b = ends[(n + 1) % 3]!;
+        const key = a < b ? `${a} ${b}` : `${b} ${a}`;
+        sides.set(key, (sides.get(key) ?? 0) + 1);
+      });
+    }
+    expect([...sides.values()].filter((n) => n !== 2)).toEqual([]);
+  });
+
   it("breaks smallest round the blow", () => {
     const { pieces, whole } = cutBall(SEA_GLOBE_RADIUS, blow, seeded(29));
     const size = (near: boolean) => {

@@ -8,6 +8,7 @@ import {
   BREAK_AT,
   CRACK_AT,
   FLOOR,
+  LET_GO,
   Spill,
   measureBoard,
 } from "./coordinationSpill";
@@ -88,7 +89,7 @@ const glassVertex = /* glsl */ `
 // it, and alpha is how much light it keeps back.
 const glassFragment = /* glsl */ `
   ${HIDDEN}
-  uniform float uCrack,uLoose,uFade;
+  uniform float uCrack,uSince,uFade;
   varying float vRim,vReach;
   varying vec3 vNormal,vEye,vCant,vAt;
   void main(){
@@ -103,7 +104,7 @@ const glassFragment = /* glsl */ `
     float key=pow(max(0.,dot(r,normalize(vec3(-.55,.6,.58)))),26.);
     float fill=pow(max(0.,dot(r,normalize(vec3(.7,.35,.62)))),14.);
     float rim=pow(1.-facing,3.);
-    if(uLoose<.5){
+    if(uSince<0.){
       // Still in one ball. A crack is a hair, lit only where it turns to the
       // light, and each piece sits a little out of true.
       if(vCant.z>.5)discard;
@@ -117,9 +118,11 @@ const glassFragment = /* glsl */ `
       return;
     }
     if(vCant.z>.5){
-      // The cut face. It's either bright or dark, hardly ever between.
-      float flash=(.05+.9*key+.5*fill+.22*smoothstep(.6,.95,r.y))*min(1.,uLoose-.5);
-      gl_FragColor=vec4(n.xy*1.1,flash,.34)*uFade;
+      // The cut face. It's either bright or dark, hardly ever between, and
+      // can't be seen at all until its piece has let go and moved off.
+      float open=smoothstep(0.,.05,uSince-vReach*${LET_GO.round}-${LET_GO.stray});
+      float flash=.05+.9*key+.5*fill+.22*smoothstep(.6,.95,r.y);
+      gl_FragColor=vec4(n.xy*1.1,flash,.34)*open*uFade;
       return;
     }
     float lip=1.-smoothstep(wide*.4,wide*1.3,vRim);
@@ -425,7 +428,7 @@ export function createBreak(
       uDepth: { value: depth },
       uGrid: { value: new THREE.Vector2(width, height) },
       uCrack: { value: 0 },
-      uLoose: { value: 0 },
+      uSince: { value: -1 },
       uFade: { value: 1 },
     },
     vertexShader: glassVertex,
@@ -438,8 +441,11 @@ export function createBreak(
   };
   // A small copy that is already here, since the water only needs its colours.
   const day = sky.endsWith("/sun.webp");
+  let pictured = false;
+  let pourAt = Infinity;
   const picture = new THREE.TextureLoader().load(
     day ? seaPreview.sun : seaPreview.moon,
+    () => (pictured = true),
   );
   picture.minFilter = THREE.LinearMipmapLinearFilter;
   const uniforms = {
@@ -507,10 +513,7 @@ export function createBreak(
       const gone = 1 - smoothstep(t, 1.2, 1.7);
       glassMaterial.uniforms.uCrack!.value =
         3.5 * smoothstep(t, CRACK_AT, BREAK_AT - 0.01) ** 0.8;
-      // The cut faces light up as they come apart, not all at once.
-      glassMaterial.uniforms.uLoose!.value = loose
-        ? 0.5 + smoothstep(t, BREAK_AT, BREAK_AT + 0.09)
-        : 0;
+      glassMaterial.uniforms.uSince!.value = loose ? t - BREAK_AT : -1;
       glassMaterial.uniforms.uFade!.value = gone;
       dropMaterial.uniforms.uSea!.value = smoothstep(t, 0.35, 0.6);
       uniforms.uAspect.value = aspect;
@@ -518,7 +521,9 @@ export function createBreak(
         Math.min(1, aspect / SEA_ASPECT),
         Math.min(1, SEA_ASPECT / aspect),
       );
-      uniforms.uPour.value = smoothstep(t, BREAK_AT, BREAK_AT + 0.2);
+      // It stays the globe's blue until there is a sea to take the colour of.
+      if (pictured && loose) pourAt = Math.min(pourAt, t);
+      uniforms.uPour.value = smoothstep(t, pourAt, pourAt + 0.2);
       uniforms.uFade.value = loose ? gone : 0;
       uniforms.uKeep.value = loose ? 0 : 1;
       uniforms.uGlow.value = 1 - smoothstep(t, BREAK_AT, BREAK_AT + 0.07);

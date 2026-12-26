@@ -77,6 +77,30 @@ function snap(outline: Outline, random: () => number): [Outline, Outline] {
   return [one, two];
 }
 
+/** Gives each piece the corners its neighbours have along its own edges. A
+ * corner is on the ball, off the straight edge beside it, so without this the
+ * two would leave a slit. */
+function join(outlines: Outline[]): Outline[] {
+  const corners = [...new Set(outlines.flat())];
+  const across = new THREE.Vector3();
+  return outlines.map((outline) =>
+    outline.flatMap((p, i) => {
+      const q = outline[(i + 1) % outline.length]!;
+      const long = p.distanceTo(q);
+      across.crossVectors(p, q).normalize();
+      const between = corners
+        .filter(
+          (c) =>
+            Math.abs(c.dot(across)) < 1e-7 &&
+            c.distanceTo(p) < long - 1e-7 &&
+            c.distanceTo(q) < long - 1e-7,
+        )
+        .sort((a, b) => a.distanceTo(p) - b.distanceTo(p));
+      return [p, ...between];
+    }),
+  );
+}
+
 /** Cuts a ball round the origin. `blow` points at where it was struck. */
 export function cutBall(
   radius: number,
@@ -196,7 +220,7 @@ export function cutBall(
       count: corner.length / 3 - start,
     });
   };
-  for (const outline of outlines) add(outline);
+  for (const outline of join(outlines)) add(outline);
   const whole = pieces.length;
   const wholeIndex = index.length;
   for (let i = 0; i < SPLINTERS; i++) {

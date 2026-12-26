@@ -67,6 +67,10 @@ export function rest(board: Board) {
   };
 }
 
+/** The break runs round the ball: seconds it takes per radian from the blow,
+ * and how much later still a piece may let go. */
+export const LET_GO = { round: 0.022, stray: 0.012 };
+
 export class Spill {
   readonly fluid: Fluid;
   readonly shards: Shards;
@@ -144,7 +148,9 @@ export class Spill {
           .normalize(),
         spin: Math.min(30, (0.12 + 0.42 * random()) / Math.max(size, 0.012)),
         // The break runs round the ball from the blow.
-        wait: splinter ? 0 : out.angleTo(blow) * 0.022 + 0.012 * random(),
+        wait: splinter
+          ? 0
+          : out.angleTo(blow) * LET_GO.round + LET_GO.stray * random(),
       };
     });
     // The mark goes out through the glass and takes some of the water with it.
