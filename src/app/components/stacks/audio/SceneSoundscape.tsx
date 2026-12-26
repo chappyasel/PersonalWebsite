@@ -6,12 +6,14 @@ import {
 } from "../scene/coordinationCrossing";
 import { SEA_CROSSING_MS } from "../scene/coordinationHandoff";
 import { BREAK_AT, CRACK_AT } from "../scene/coordinationSpill";
+import { globeApproach, globeSpin } from "../scene/globeCloseUpState";
 import { getSceneInteraction } from "../scene/interactionRegistry";
 import {
   nearPropApproach,
   subscribePropApproaches,
 } from "../scene/propApproachState";
 import { useStacks } from "../store";
+import { addEffect } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
@@ -21,6 +23,8 @@ import {
   type RoomSoundName,
   TAKE_SOUNDS,
   approachVoice,
+  globeSpinVoice,
+  impactForce,
   impactGain,
   impactSound,
   isSkySound,
@@ -30,6 +34,7 @@ import {
   roomSoundFiles,
   soundsEndedBy,
   takeSound,
+  voicing,
 } from "./roomSounds";
 import { sceneAudio } from "./sceneAudio";
 import { type SoundPoint, subscribeSoundCues } from "./soundCue";
@@ -42,10 +47,8 @@ const PROP_IMPACT_GAP_MS = 110;
 const SEA_AT = 0.26;
 
 /** Sounds of a prop held up to the camera, over once it goes back. */
-const CLOSE_UP_SOUNDS: readonly RoomSoundName[] = [
-  "camera-shutter",
-  "globe-spin",
-];
+const CLOSE_UP_SOUNDS: readonly RoomSoundName[] = ["camera-shutter"];
+const GLOBE_SPIN = roomSoundFiles("globe-spin")[0]!;
 
 /** A show or a chime may start this late on a slow connection. A landing may
  * not, which is why landings are fetched ahead. */
@@ -62,18 +65,21 @@ function placeOf(id: string): SoundPoint | undefined {
 
 function createPlayer() {
   const playedAt = new Map<RoomSoundName, number>();
-  const nextTake = new Map<RoomSoundName, number>();
+  const lastTake = new Map<RoomSoundName, number>();
   return (
     name: RoomSoundName | null,
     {
       at,
       gain = 1,
-      rate,
+      rate = 1,
+      force,
       landing = false,
     }: {
       at?: SoundPoint;
       gain?: number;
       rate?: number;
+      /** How hard it was, 0 to 1, when the room knows. */
+      force?: number;
       /** Already spaced by the landing gaps, so it neither waits for the
        * cooldown nor spends it: a mug must not silence a barbell. */
       landing?: boolean;
@@ -92,18 +98,25 @@ function createPlayer() {
     )
       return;
     const files = roomSoundFiles(name);
-    const take = nextTake.get(name) ?? 0;
-    sceneAudio.playEffect(files[take % files.length]!, {
+    // Any take but the last one heard.
+    const last = lastTake.get(name);
+    const others = files.length - (last === undefined ? 0 : 1);
+    let take = Math.floor(Math.random() * others);
+    if (last !== undefined && files.length > 1 && take >= last) take += 1;
+    const voice = voicing(name, force);
+    sceneAudio.playEffect(files[take]!, {
+      ...voice,
       position: at ?? null,
-      gain: sound.level * gain,
-      rate,
+      gain: sound.level * gain * voice.gain,
+      rate: rate * voice.rate,
+      restarts: sound.restarts,
       maxPendingMs:
         sound.lateMs ?? (sound.onDemand ? ON_DEMAND_LATENESS_MS : undefined),
       cue: name,
       // A sound nobody heard spends neither the cooldown nor the take.
       onStart: () => {
         if (!landing) playedAt.set(name, performance.now());
-        nextTake.set(name, take + 1);
+        lastTake.set(name, take);
       },
     });
   };
@@ -155,6 +168,7 @@ export function SceneSoundscape() {
         at: cue.at,
         gain,
         rate: massRate(cue.massKg),
+        force: impactForce(cue.speed),
         landing: true,
       });
     });
@@ -210,6 +224,36 @@ export function SceneSoundscape() {
       if (voice) play(voice, {});
     });
   }, [play]);
+
+  // The room's own frames turn the globe, so they also shape its sound.
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    const sync = () => {
+      if (globeApproach.near === Boolean(stop)) return;
+      if (stop) {
+        stop();
+        stop = undefined;
+        sceneAudio.shapeLoop(GLOBE_SPIN, null);
+        return;
+      }
+      sceneAudio.prefetchEffects([GLOBE_SPIN]);
+      const { level } = roomSound("globe-spin");
+      stop = addEffect(() => {
+        const voice = globeSpinVoice(globeSpin.state.velocity);
+        sceneAudio.shapeLoop(
+          GLOBE_SPIN,
+          voice && { ...voice, gain: voice.gain * level },
+        );
+      });
+    };
+    sync();
+    const unsubscribe = subscribePropApproaches(sync);
+    return () => {
+      unsubscribe();
+      stop?.();
+      sceneAudio.shapeLoop(GLOBE_SPIN, null);
+    };
+  }, []);
 
   // The globe breaks on the crossing's own clock, which waits for a stalled
   // frame, so the sounds follow that clock and not a timer.

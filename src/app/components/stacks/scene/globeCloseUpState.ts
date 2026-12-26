@@ -6,7 +6,6 @@
 // flies the globe and raycasts the marks) and the DOM label in the chrome
 // layer. None of it goes through React state except the hover, which the
 // label subscribes to.
-import { playCue } from "../audio/soundCue";
 import { recordFieldNoteEvent } from "../fieldNotes/progress";
 import { roomWindowEvents } from "../room/roomEvents";
 import { touchWorldRef } from "../store";
@@ -231,7 +230,6 @@ export function beginGlobeDrag(
   if (typeof window === "undefined") return;
   cancelGlobeDrag();
   globeSpin.setHeld(true);
-  playCue("globe-spin");
   globeChapterHover.set(null);
   let activePointer = pointerId;
   let last: DragSample | null = start

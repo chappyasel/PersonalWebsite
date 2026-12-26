@@ -1,24 +1,40 @@
 // @vitest-environment jsdom
 import { coordinationCrossing } from "../scene/coordinationCrossing";
 import { SEA_CROSSING_MS } from "../scene/coordinationHandoff";
+import { globeApproach, globeSpin } from "../scene/globeCloseUpState";
 import { useStacks } from "../store";
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SceneSoundscape } from "./SceneSoundscape";
-import { PREFETCHED_FILES } from "./roomSounds";
+import { PREFETCHED_FILES, type Voicing } from "./roomSounds";
 import { emitSoundCue, playCue } from "./soundCue";
 
-const { dropWaitingEffects, playEffect, prefetchEffects } = vi.hoisted(() => ({
+type Heard = Voicing & { restarts?: boolean; onStart?: () => void };
+
+const {
+  dropWaitingEffects,
+  frames: roomFrames,
+  playEffect,
+  prefetchEffects,
+  shapeLoop,
+} = vi.hoisted(() => ({
   dropWaitingEffects: vi.fn((_cues: readonly string[]) => undefined),
-  playEffect: vi.fn((_file: string, options: { onStart?: () => void }) =>
-    options.onStart?.(),
-  ),
+  frames: new Set<() => void>(),
+  playEffect: vi.fn((_file: string, options: Heard) => options.onStart?.()),
+  shapeLoop: vi.fn((_file: string, _shape: Voicing | null) => undefined),
   prefetchEffects: vi.fn(),
 }));
 vi.mock("./sceneAudio", () => ({
-  sceneAudio: { dropWaitingEffects, playEffect, prefetchEffects },
+  sceneAudio: { dropWaitingEffects, playEffect, prefetchEffects, shapeLoop },
+}));
+vi.mock("@react-three/fiber", async (original) => ({
+  ...(await original<typeof import("@react-three/fiber")>()),
+  addEffect: (run: () => void) => {
+    roomFrames.add(run);
+    return () => roomFrames.delete(run);
+  },
 }));
 
 let root: Root;
@@ -26,7 +42,7 @@ let now = 10_000;
 
 const played = () =>
   playEffect.mock.calls.map(([file]) =>
-    file.replace("/audio/stacks/fx/", "").replace(".ogg", ""),
+    file.replace("/audio/stacks/fx/", "").replace(/(-[bcd])?\.ogg$/, ""),
   );
 const set = (state: Partial<ReturnType<typeof useStacks.getState>>) =>
   act(() => useStacks.setState(state));
@@ -37,6 +53,7 @@ beforeEach(() => {
   playEffect.mockClear();
   dropWaitingEffects.mockClear();
   prefetchEffects.mockClear();
+  shapeLoop.mockClear();
   useStacks.setState(useStacks.getInitialState(), true);
   root = createRoot(document.createElement("div"));
   act(() => root.render(<SceneSoundscape />));
@@ -55,14 +72,74 @@ describe("SceneSoundscape", () => {
     expect(played()).toEqual([]);
   });
 
-  it("uses the takes in turn and drops an instant repeat", () => {
+  it("drops an instant repeat and never plays one take twice running", () => {
     playCue("take-book");
     playCue("take-book");
-    now += 200;
-    playCue("take-book");
-    now += 200;
-    playCue("take-book");
-    expect(played()).toEqual(["take-book", "take-book-b", "take-book"]);
+    expect(played()).toEqual(["take-book"]);
+    for (let turn = 0; turn < 40; turn += 1) {
+      now += 200;
+      playCue("take-book");
+    }
+    const files = playEffect.mock.calls.map(([file]) => file);
+    expect(files).toHaveLength(41);
+    expect(new Set(files).size).toBe(3);
+    files.forEach((file, turn) => expect(file).not.toBe(files[turn - 1]));
+  });
+
+  it("starts a prop's voice over when it is pressed again", () => {
+    playCue("shaker");
+    now += 250;
+    playCue("shaker");
+    expect(played()).toEqual(["shaker", "shaker"]);
+    expect(playEffect.mock.calls[1]![1].restarts).toBe(true);
+  });
+
+  it("makes a hard throw louder, brighter and longer than a set-down", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const land = (speed: number) => {
+      now += 500;
+      emitSoundCue({
+        type: "impact",
+        id: "book:a",
+        speed,
+        at: { x: 0, y: 0, z: 0 },
+        massKg: 1,
+        ground: false,
+      });
+      return playEffect.mock.lastCall![1];
+    };
+    const soft = land(1);
+    const hard = land(6);
+    expect(hard.gain).toBeGreaterThan(soft.gain * 2);
+    expect(hard.cutoffHz).toBeGreaterThan(soft.cutoffHz! * 2);
+    expect(hard.length).toBeGreaterThan(soft.length!);
+    expect(hard.rate).toBeGreaterThan(soft.rate);
+  });
+
+  it("follows the globe's spin for as long as it is up and turning", () => {
+    const frame = () => {
+      for (const run of roomFrames) run();
+      return shapeLoop.mock.lastCall![1];
+    };
+    expect(roomFrames.size).toBe(0);
+    act(() => globeApproach.set(true));
+    expect(prefetchEffects).toHaveBeenLastCalledWith([
+      "/audio/stacks/fx/globe-spin.ogg",
+    ]);
+    globeSpin.state.velocity = -2.4;
+    const fast = frame()!;
+    globeSpin.state.velocity = 0.6;
+    const slow = frame()!;
+    expect(fast.gain).toBeGreaterThan(slow.gain);
+    expect(fast.rate).toBeGreaterThan(slow.rate);
+    globeSpin.state.velocity = 0.045;
+    expect(frame()).toBeNull();
+    globeSpin.state.velocity = 2;
+    act(() => globeApproach.set(false));
+    expect(roomFrames.size).toBe(0);
+    expect(shapeLoop.mock.lastCall![1]).toBeNull();
+    globeSpin.state.velocity = 0;
+    expect(played()).toEqual([]);
   });
 
   it("does not spend the cooldown on a sound nobody heard", () => {

@@ -564,6 +564,75 @@ describe("scene audio policy", () => {
     runtime.teardown();
   });
 
+  it("softens, shortens and restarts an effect when asked", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    const onStart = vi.fn();
+    const effect = { cue: "a", position: null, gain: 0.3, onStart };
+    runtime.playEffect("/fx/a.ogg", effect);
+    await vi.waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
+    const context = FakeAudioContext.latest!;
+    const first = context.sources.at(-1)!;
+    expect(first.stop).not.toHaveBeenCalled();
+    const filters = context.filters.length;
+
+    // Two seconds long: half of it at double speed is half a second.
+    const shaped = { rate: 2, length: 0.5, cutoffHz: 2_000, restarts: true };
+    runtime.playEffect("/fx/a.ogg", { ...effect, ...shaped });
+    const second = context.sources.at(-1)!;
+    expect(first.stop).toHaveBeenCalledWith(0.25);
+    expect(second.playbackRate.value).toBe(2);
+    expect(second.stop).toHaveBeenCalledWith(0.5);
+    expect(context.filters).toHaveLength(filters + 1);
+    expect(context.filters.at(-1)!.frequency.value).toBe(2_000);
+
+    // The second is fading by now, so a third leaves it to finish.
+    context.currentTime = 0.4;
+    runtime.playEffect("/fx/a.ogg", { ...effect, ...shaped });
+    expect(onStart).toHaveBeenCalledTimes(3);
+    expect(first.stop).toHaveBeenCalledTimes(1);
+    expect(second.stop).toHaveBeenCalledTimes(1);
+    runtime.teardown();
+  });
+
+  it("runs a loop only while it is shaped, heard and loaded", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    const context = FakeAudioContext.latest!;
+    const shape = { gain: 0.2, rate: 0.8 };
+    const file = "/fx/loop.ogg";
+    runtime.prefetchEffects([file]);
+    const loops = () =>
+      context.sources.filter((source) => source.playbackRate.value === 0.8);
+    await vi.waitFor(() => {
+      runtime.shapeLoop(file, shape);
+      expect(loops()).toHaveLength(1);
+    });
+    const [loop] = loops();
+    runtime.shapeLoop(file, shape);
+    expect(loops()).toHaveLength(1);
+    expect(loop!.loop).toBe(true);
+    // Every frame also books its own fade, in case it is the last.
+    expect(context.gains.at(-1)!.gain.schedule.at(-1)).toMatchObject({
+      value: 0,
+      time: 0.25,
+    });
+    runtime.shapeLoop(file, null);
+    expect(loop!.stop).toHaveBeenCalledTimes(1);
+
+    runtime.shapeLoop(file, shape);
+    expect(loops()).toHaveLength(2);
+    runtime.setMuted(true);
+    runtime.shapeLoop(file, shape);
+    expect(loops()[1]!.stop).toHaveBeenCalledTimes(1);
+    runtime.setMuted(false);
+    runtime.shapeLoop(file, shape);
+    runtime.teardown();
+    expect(loops()[2]!.stop).toHaveBeenCalledTimes(1);
+  });
+
   describe("effects still waiting for their file", () => {
     /** Holds every /fx/ download until the test lets it finish. */
     function holdEffects() {

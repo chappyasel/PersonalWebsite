@@ -27,6 +27,11 @@ const EFFECT_VOICE_CAP = 8;
 /** An effect whose file is still on its way plays if it lands within this. */
 const MAX_PENDING_EFFECT_MS = 450;
 const EFFECT_PREFETCH_LANES = 3;
+/** A loop not reshaped for this long fades out by itself, so a room that stops
+ * drawing frames cannot leave one running. */
+const LOOP_HOLD_SECONDS = 0.25;
+/** Above this a filter changes nothing worth a node. */
+const OPEN_CUTOFF_HZ = 16_000;
 // The ambient bed is scenery, not feedback. It was halved on 2026-09-11 after
 // the owner heard the beds compete with the room, and the wind takes a further
 // quarter off on top so a full gust stays under the birds rather than over
@@ -72,7 +77,12 @@ const FILES = {
 type SoundName = keyof typeof FILES;
 type ActiveVoice = {
   source: AudioBufferSourceNode;
+  level: GainNode;
+  /** The effect's cue; core sounds have none. */
+  cue?: string;
   started: number;
+  /** When it starts to fade by itself. */
+  fadesAt: number;
   effect: boolean;
 };
 export type EffectOptions = {
@@ -83,9 +93,25 @@ export type EffectOptions = {
   /** Where in the room it happens. Null plays it centred. */
   position: GolfVec3 | null;
   gain: number;
-  /** Base playback rate; each play still varies a little around it. */
   rate?: number;
+  /** Softens everything above it, as a gentle touch does. */
+  cutoffHz?: number;
+  /** Share of the recording to hear; it fades out by then. */
+  length?: number;
+  /** Fades out the last play of this cue rather than overlapping it. */
+  restarts?: boolean;
   maxPendingMs?: number;
+};
+/** What a loop should sound like this frame. */
+export type LoopShape = Readonly<{
+  gain: number;
+  rate: number;
+  cutoffHz?: number;
+}>;
+type ActiveLoop = {
+  source: AudioBufferSourceNode;
+  level: GainNode;
+  tone: BiquadFilterNode;
 };
 type PendingPlay = {
   soundName: SoundName;
@@ -171,6 +197,7 @@ export class SceneAudioRuntime {
   private effectPrefetch: readonly string[] = [];
   private prefetchQueue: string[] = [];
   private prefetching = new Set<string>();
+  private loops = new Map<string, ActiveLoop>();
   private waitingEffects = new Map<string, EffectOptions>();
   private ambience: AudioBufferSourceNode[] = [];
   private ambienceGains: GainNode[] = [];
@@ -487,12 +514,82 @@ export class SceneAudioRuntime {
 
   private startEffect(buffer: AudioBuffer, options: EffectOptions) {
     if (!this.effectsAudible()) return;
+    // One already fading is left alone: cancelling its fade would lift it.
+    if (options.restarts)
+      for (const voice of this.voices)
+        if (
+          voice.cue === options.cue &&
+          (this.context?.currentTime ?? 0) < voice.fadesAt
+        ) {
+          this.fadeOut(voice);
+          voice.fadesAt = 0;
+        }
+    const { rate = 1, cutoffHz, length, cue } = options;
     const started = this.startVoice(buffer, options.position, options.gain, {
       effect: true,
-      rate: (options.rate ?? 1) * (0.97 + Math.random() * 0.06),
+      rate,
+      cutoffHz,
+      length,
+      cue,
     });
     if (started) options.onStart?.();
   }
+
+  /** Quick, but not a click. */
+  private fadeOut({ source, level }: Pick<ActiveVoice, "source" | "level">) {
+    const now = this.context?.currentTime ?? 0;
+    level.gain.cancelScheduledValues(now);
+    level.gain.setTargetAtTime(0, now, 0.04);
+    source.stop(now + 0.25);
+  }
+
+  /** Keep an effect file running and give it this frame's shape, or null to
+   * end it. Call it every frame. It starts anywhere in the recording, and only
+   * once the file is in: prefetchEffects is what asks for that. */
+  shapeLoop = (file: string, shape: LoopShape | null) => {
+    const context = this.context;
+    const master = this.master;
+    let loop = this.loops.get(file);
+    if (
+      !shape ||
+      !context ||
+      !master ||
+      context.state !== "running" ||
+      this.state.muted ||
+      this.state.suspended
+    ) {
+      if (!loop) return;
+      this.loops.delete(file);
+      this.fadeOut(loop);
+      return;
+    }
+    const now = context.currentTime;
+    const cutoff = shape.cutoffHz ?? OPEN_CUTOFF_HZ;
+    if (!loop) {
+      const buffer = this.effectBuffers.get(file);
+      if (!buffer) return;
+      loop = {
+        source: context.createBufferSource(),
+        level: context.createGain(),
+        tone: context.createBiquadFilter(),
+      };
+      loop.source.buffer = buffer;
+      loop.source.loop = true;
+      loop.source.playbackRate.value = shape.rate;
+      loop.tone.type = "lowpass";
+      loop.tone.frequency.value = cutoff;
+      loop.level.gain.value = 0;
+      loop.source.connect(loop.tone).connect(loop.level).connect(master);
+      loop.source.start(0, Math.random() * buffer.duration);
+      this.loops.set(file, loop);
+    }
+    const { gain } = loop.level;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(Math.min(1, Math.max(0, shape.gain)), now, 0.04);
+    gain.setTargetAtTime(0, now + LOOP_HOLD_SECONDS, 0.05);
+    loop.source.playbackRate.setTargetAtTime(shape.rate, now, 0.06);
+    loop.tone.frequency.setTargetAtTime(cutoff, now, 0.06);
+  };
 
   private loadEffect(
     file: string,
@@ -560,7 +657,19 @@ export class SceneAudioRuntime {
     buffer: AudioBuffer,
     position: GolfVec3 | null,
     gain: number,
-    { effect = false, rate = 0.94 + Math.random() * 0.12 } = {},
+    {
+      effect = false,
+      rate = 0.94 + Math.random() * 0.12,
+      cutoffHz = OPEN_CUTOFF_HZ,
+      length = 1,
+      cue,
+    }: {
+      effect?: boolean;
+      rate?: number;
+      cutoffHz?: number;
+      length?: number;
+      cue?: string;
+    } = {},
   ) {
     const context = this.context;
     const master = this.master;
@@ -581,12 +690,28 @@ export class SceneAudioRuntime {
     const voiceGain = context.createGain();
     source.buffer = buffer;
     source.playbackRate.value = rate;
-    voiceGain.gain.value = Math.min(1, Math.max(0, gain));
-    if (position)
-      source.connect(this.voicePanner(context, position)).connect(voiceGain);
-    else source.connect(voiceGain);
-    voiceGain.connect(master);
-    const voice = { source, started: context.currentTime, effect };
+    const level = Math.min(1, Math.max(0, gain));
+    voiceGain.gain.value = level;
+    let tail: AudioNode = source;
+    if (cutoffHz < OPEN_CUTOFF_HZ) {
+      const tone = context.createBiquadFilter();
+      tone.type = "lowpass";
+      tone.frequency.value = cutoffHz;
+      tail = tail.connect(tone);
+    }
+    if (position) tail = tail.connect(this.voicePanner(context, position));
+    tail.connect(voiceGain).connect(master);
+    const now = context.currentTime;
+    const end = now + (buffer.duration / rate) * length;
+    const fadesAt = length < 1 ? now + (end - now) * 0.6 : Infinity;
+    const voice = {
+      source,
+      level: voiceGain,
+      started: now,
+      fadesAt,
+      effect,
+      cue,
+    };
     this.voices.push(voice);
     source.onended = () => {
       this.voices = this.voices.filter((candidate) => candidate !== voice);
@@ -594,6 +719,11 @@ export class SceneAudioRuntime {
       this.publish();
     };
     source.start();
+    if (length < 1) {
+      voiceGain.gain.setValueAtTime(level, fadesAt);
+      voiceGain.gain.linearRampToValueAtTime(0, end);
+      source.stop(end);
+    }
     this.state.voices = this.voices.length;
     this.publish();
     return true;
@@ -648,6 +778,12 @@ export class SceneAudioRuntime {
       } catch {}
     }
     this.voices = [];
+    for (const { source } of this.loops.values()) {
+      try {
+        source.stop();
+      } catch {}
+    }
+    this.loops.clear();
     const context = this.context;
     this.context = null;
     this.master = null;
