@@ -274,7 +274,12 @@ export async function submitBooking(
 ): Promise<BookResult> {
   const { source } = config;
   if (source.kind === "off" || !SLUG_PATTERN.test(config.slug)) {
-    return { ok: false, code: "closed", message: MESSAGES.closed };
+    return {
+      ok: false,
+      code: "closed",
+      message: MESSAGES.closed,
+      unsent: true,
+    };
   }
   if (!REQUEST_ID.test(request.requestId)) {
     return {
@@ -294,6 +299,7 @@ export async function submitBooking(
       ok: false,
       code: challenge.code,
       message: CHALLENGE_MESSAGES[challenge.code],
+      unsent: true,
     };
   }
   const result =

@@ -461,7 +461,7 @@ describe("booking", () => {
       undefined,
       { fetch, now },
     );
-    expect(result).toMatchObject({ ok: false, code: "closed" });
+    expect(result).toMatchObject({ ok: false, code: "closed", unsent: true });
     expect(fetch).not.toHaveBeenCalled();
   });
 

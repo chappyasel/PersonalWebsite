@@ -142,7 +142,13 @@ export type BookingErrorCode =
 
 export type BookResult =
   | { ok: true; booked: Booked }
-  | { ok: false; code: BookingErrorCode; message: string };
+  | {
+      ok: false;
+      code: BookingErrorCode;
+      message: string;
+      /** This site refused it without asking Daybreak, so it says nothing of a booking sent before. */
+      unsent?: true;
+    };
 
 /** What the page does after a failed booking. */
 export type Recovery =

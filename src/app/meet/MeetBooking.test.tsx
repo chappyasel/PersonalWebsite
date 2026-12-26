@@ -861,6 +861,54 @@ describe("booking on /meet", () => {
     expect(sent()[2]).toEqual(sent()[0]);
   }, 15_000);
 
+  it("keeps an unconfirmed booking when this site refuses to ask about it", async () => {
+    const user = await unconfirmed();
+    mocks.mutateAsync.mockResolvedValueOnce({
+      ok: false,
+      code: "closed",
+      message: MESSAGES.closed,
+      unsent: true,
+    });
+    await user.click(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toBe(MESSAGES.closed),
+    );
+    mocks.mutateAsync.mockResolvedValueOnce(pending);
+    await user.click(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(3));
+    expect(sent()[2]).toEqual(sent()[0]);
+  }, 15_000);
+
+  it("keeps another booking's request ID when an unconfirmed one turns out refused", async () => {
+    const user = await unconfirmed();
+    const toBest = () =>
+      user.click(
+        screen.getByRole("button", { name: "Back to the nearest best time" }),
+      );
+    await toBest();
+    mocks.mutateAsync.mockRejectedValueOnce(new Error("Dropped"));
+    await user.click(screen.getByRole("button", { name: "Book 30 minutes" }));
+    await screen.findByRole("button", { name: "Try again" });
+    await user.click(
+      screen.getByRole("button", { name: "Check that time again" }),
+    );
+    mocks.mutateAsync.mockResolvedValueOnce({
+      ok: false,
+      code: "closed",
+      message: MESSAGES.closed,
+    });
+    await user.click(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(3));
+    await toBest();
+    mocks.mutateAsync.mockResolvedValueOnce(pending);
+    await user.click(
+      await screen.findByRole("button", { name: /Book 30 minutes|Try again/ }),
+    );
+    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(4));
+    expect(sent()[2]).toEqual(sent()[0]);
+    expect(sent()[3]).toEqual(sent()[1]);
+  }, 15_000);
+
   it("sends a new request ID after a refusal, since the old one stays refused", async () => {
     const closed = { ok: false, code: "closed", message: MESSAGES.closed };
     mocks.mutateAsync.mockResolvedValueOnce(closed).mockResolvedValueOnce({

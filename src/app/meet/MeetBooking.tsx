@@ -699,12 +699,20 @@ export function MeetBooking({
     }
     turnstile.current?.reset();
     const { requestId } = request;
-    // Any other answer, such as a dropped connection or a failed person
-    // check, says nothing new of a request already unconfirmed, and none
-    // says anything of another request.
+    // Any other answer, such as a dropped connection, or a refusal by this
+    // site before Daybreak heard of it, says nothing new of a request
+    // already unconfirmed, and none says anything of another request.
     const others = unconfirmed.filter((u) => u.request.requestId !== requestId);
-    if (answer.ok || answer.code === "taken" || answer.code === "closed")
-      setUnconfirmed(others);
+    const settled =
+      answer.ok ||
+      answer.code === "taken" ||
+      (answer.code === "closed" && !answer.unsent);
+    // The deployment keeps refusing a request it refused, and booked nothing
+    // for it, so the next press is a new one. Another booking whose answer
+    // was lost keeps its ID, to be asked about by.
+    if (settled && attempt.current?.requestId === requestId)
+      attempt.current = null;
+    if (settled) setUnconfirmed(others);
     else if (answer.code === "pending" && selected && !askingAgain)
       setUnconfirmed([...others, { request, day: selected.day }]);
     if (answer.ok) {
@@ -725,7 +733,6 @@ export function MeetBooking({
       const seeds = canAnimate()
         ? [...takeRing(), ...sampleForm(form, button ?? null)]
         : [];
-      attempt.current = null;
       document.scrollingElement?.scrollTo?.({ top: 0, behavior: "instant" });
       flushSync(() => {
         setSheet("closed");
@@ -743,11 +750,7 @@ export function MeetBooking({
       return;
     }
     setFailure(answer);
-    // The deployment keeps refusing a request it refused, and booked nothing
-    // for it, so the next press is a new one.
-    if (answer.code === "closed") attempt.current = null;
     if (recoveryFor(answer.code) === "repick") {
-      attempt.current = null;
       // Back to a time that may still be theirs, if there is one.
       const last = others.at(-1);
       if (last) {
