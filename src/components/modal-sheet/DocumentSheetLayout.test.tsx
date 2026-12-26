@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const headers = {} as never;
-const replace = vi.fn();
+const reload = vi.fn();
 let idle: (() => void) | undefined;
 
 /** A fresh module each time, since React keeps a lazy component's result. */
@@ -72,11 +72,12 @@ it("opens the sheet for a click that beats the preload", async () => {
 });
 
 it("opens the full page when the sheet's code fails to load", async () => {
-  vi.stubGlobal("location", { ...window.location, replace });
+  vi.stubGlobal("location", { ...window.location, reload });
   const Layout = await loadLayout(() => {
     throw new Error("chunk failed");
   });
   navigation.segment = "(.)manual";
   render(<Layout headers={headers}>Document</Layout>);
-  await waitFor(() => expect(replace).toHaveBeenCalledWith("/manual"));
+  // A reload keeps the query and anchor the link carried.
+  await waitFor(() => expect(reload).toHaveBeenCalledOnce());
 });

@@ -26,9 +26,10 @@ const DocumentSheet = dynamic(() =>
   loadSheet().catch(() => ({ default: FullPageDocument })),
 );
 
-/** The sheet's code didn't arrive, so open the document as its own page. */
-function FullPageDocument({ document }: { document: { href: string } }) {
-  useEffect(() => window.location.replace(document.href), [document.href]);
+/** The sheet's code didn't arrive, so open the document as its own page. The
+ * address already names it, query and anchor included. */
+function FullPageDocument() {
+  useEffect(() => window.location.reload(), []);
   return null;
 }
 
