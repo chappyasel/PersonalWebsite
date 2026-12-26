@@ -32,7 +32,7 @@ type RoomSound = {
   variation?: "steady" | "loose";
   /** Asking again starts it over instead of being ignored. */
   restarts?: true;
-  /** Runs for as long as the motion behind it does (globeSpinVoice). */
+  /** Runs for as long as the motion behind it does (createGlobeSpinVoice). */
   loops?: true;
   /** Fetched when first needed rather than soon after the first gesture:
    * long shows, and sounds behind one particular prop. */
@@ -92,7 +92,7 @@ export const ROOM_SOUNDS = {
   harmonica: { level: 0.34, ...STEADY_VOICE },
   lighthouse: { level: 0.36, ...STEADY_VOICE },
   "camera-shutter": { level: 0.32, onDemand: true, variation: "steady" },
-  "globe-spin": { level: 0.3, onDemand: true, loops: true },
+  "globe-spin": { level: 0.45, onDemand: true, loops: true },
   "chair-sit": { level: 0.36, cooldownMs: 500 },
   // The downswing lasts 140 ms, so later than this it would follow the strike.
   "club-swing": { level: 0.36, lateMs: 120 },
@@ -300,17 +300,46 @@ export function voicing(
 /** Slower than this the globe turns without a sound, which keeps its own idle
  * drift silent. Radians per second. */
 const GLOBE_SILENT_SPEED = 0.15;
+/** A slow drag and a fast flick, as the hand turns the ball. The ball itself
+ * tops out at SPIN_MAX_HAND_SPEED, which most swipes reach, so its speed alone
+ * would make them all sound alike. Radians per second. */
+const GLOBE_SLOW_HAND = 1.5;
+const GLOBE_FAST_HAND = 16;
+/** The hand's push fades at about the rate the ball coasts down. */
+const GLOBE_PUSH_DECAY = 1.8;
 
-/** The globe clatters on its axis as fast as it is turning, so a flick is
- * short and bright at first and every spin runs down by itself. */
-export function globeSpinVoice(radiansPerSecond: number): Voicing | null {
-  const speed = Math.abs(radiansPerSecond);
-  if (!(speed >= GLOBE_SILENT_SPEED)) return null;
-  const force = Math.min(1, speed / SPIN_MAX_HAND_SPEED);
-  return {
-    gain: force ** 1.2,
-    rate: 0.6 + 0.55 * force,
-    cutoffHz: cutoffFor(force),
+/** The globe clatters on its axis as fast as it turns and as hard as it was
+ * pushed, and runs down with it. Call the result once a frame, before the ball
+ * takes up the hand's pending turn. */
+export function createGlobeSpinVoice(random: () => number = Math.random) {
+  let push = 0;
+  let pitch = 1;
+  let wasHeld = false;
+  return (
+    spin: Readonly<{ held: boolean; pending: number; velocity: number }>,
+    seconds: number,
+  ): Voicing | null => {
+    if (spin.held && !wasHeld) pitch = 0.93 + 0.14 * random();
+    wasHeld = spin.held;
+    if (seconds > 0) {
+      const hand = Math.abs(spin.pending) / Math.max(seconds, 1 / 240);
+      const reach =
+        Math.log(Math.max(hand, GLOBE_SLOW_HAND) / GLOBE_SLOW_HAND) /
+        Math.log(GLOBE_FAST_HAND / GLOBE_SLOW_HAND);
+      push = Math.max(
+        push * Math.exp(-GLOBE_PUSH_DECAY * seconds),
+        Math.min(1, reach),
+      );
+    }
+    const speed = Math.abs(spin.velocity);
+    if (!(speed >= GLOBE_SILENT_SPEED)) return null;
+    const force =
+      Math.min(1, speed / SPIN_MAX_HAND_SPEED) * (0.45 + 0.55 * push);
+    return {
+      gain: force ** 1.2,
+      rate: pitch * (0.65 + 0.55 * force),
+      cutoffHz: cutoffFor(force),
+    };
   };
 }
 

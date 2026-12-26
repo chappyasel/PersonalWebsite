@@ -596,6 +596,41 @@ describe("scene audio policy", () => {
     runtime.teardown();
   });
 
+  it("restarts an effect even when the effects are full", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    const onStart = vi.fn();
+    const busy = { cue: "busy", position: null, gain: 0.3 };
+    const chime = { ...busy, cue: "chime", restarts: true, onStart };
+    runtime.playEffect("/fx/a.ogg", chime);
+    await vi.waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
+    for (let index = 0; index < 10; index += 1)
+      runtime.playEffect("/fx/a.ogg", busy);
+    expect(runtime.snapshot().voices).toBe(8);
+    runtime.playEffect("/fx/a.ogg", chime);
+    expect(onStart).toHaveBeenCalledTimes(2);
+    runtime.teardown();
+  });
+
+  it("fetches a file about to be needed ahead of the core pack", async () => {
+    installAudioBrowser();
+    const load = vi.mocked(fetch).getMockImplementation()!;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((file: string) =>
+        file.startsWith("/fx/") ? load(file) : new Promise(() => undefined),
+      ),
+    );
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    runtime.fetchEffect("/fx/globe.ogg");
+    await vi.waitFor(() =>
+      expect(runtime.effectReady("/fx/globe.ogg")).toBe(true),
+    );
+    runtime.teardown();
+  });
+
   it("runs a loop only while it is shaped, heard and loaded", async () => {
     installAudioBrowser();
     const runtime = new SceneAudioRuntime();
@@ -619,18 +654,23 @@ describe("scene audio policy", () => {
       value: 0,
       time: 0.25,
     });
+    expect(loop!.stop).toHaveBeenLastCalledWith(0.6);
     runtime.shapeLoop(file, null);
-    expect(loop!.stop).toHaveBeenCalledTimes(1);
+    expect(loop!.stop).toHaveBeenLastCalledWith(0.25);
 
     runtime.shapeLoop(file, shape);
     expect(loops()).toHaveLength(2);
     runtime.setMuted(true);
     runtime.shapeLoop(file, shape);
-    expect(loops()[1]!.stop).toHaveBeenCalledTimes(1);
+    expect(loops()[1]!.stop).toHaveBeenLastCalledWith(0.25);
     runtime.setMuted(false);
     runtime.shapeLoop(file, shape);
+    // Frames stopped, so it ran out; the next frame starts a new one.
+    loops()[2]!.onended?.();
+    runtime.shapeLoop(file, shape);
+    expect(loops()).toHaveLength(4);
     runtime.teardown();
-    expect(loops()[2]!.stop).toHaveBeenCalledTimes(1);
+    expect(loops()[3]!.stop).toHaveBeenLastCalledWith();
   });
 
   describe("effects still waiting for their file", () => {

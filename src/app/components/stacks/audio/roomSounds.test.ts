@@ -6,7 +6,7 @@ import {
   IMPACT_MIN_SPEED,
   PREFETCHED_FILES,
   ROOM_SOUND_NAMES,
-  globeSpinVoice,
+  createGlobeSpinVoice,
   impactForce,
   impactGain,
   impactSound,
@@ -189,12 +189,38 @@ describe("how one play differs from the next", () => {
       expect(voicing("drop-book", force).length).toBeLessThanOrEqual(1);
   });
 
+  const spin = (velocity: number, pending = 0, held = false) => ({
+    held,
+    pending,
+    velocity,
+  });
+
   it("ties the globe's clatter to its speed and ignores its idle drift", () => {
-    expect(globeSpinVoice(0.11)).toBeNull();
-    expect(globeSpinVoice(Number.NaN)).toBeNull();
-    expect(globeSpinVoice(-2)).toEqual(globeSpinVoice(2));
-    expect(globeSpinVoice(2)!.rate).toBeGreaterThan(globeSpinVoice(1)!.rate);
-    expect(globeSpinVoice(99)!.gain).toBe(1);
+    const voice = createGlobeSpinVoice();
+    expect(voice(spin(0.11), 0.016)).toBeNull();
+    expect(voice(spin(Number.NaN), 0.016)).toBeNull();
+    expect(voice(spin(-2), 0)).toEqual(voice(spin(2), 0));
+    expect(voice(spin(2), 0)!.rate).toBeGreaterThan(voice(spin(1), 0)!.rate);
+  });
+
+  it("tells a flick from a slow drag when the ball tops out on both", () => {
+    const swipe = (handSpeed: number) => {
+      const voice = createGlobeSpinVoice(() => 0.5);
+      return voice(spin(2.5, handSpeed * 0.016, true), 0.016)!;
+    };
+    expect(swipe(14).gain).toBeGreaterThan(swipe(2).gain * 2);
+    expect(swipe(14).rate).toBeGreaterThan(swipe(2).rate * 1.2);
+    expect(swipe(500).gain).toBeLessThanOrEqual(1);
+  });
+
+  it("runs down after the hand lets go, and gives each swipe its own pitch", () => {
+    const picks = [0, 1];
+    const voice = createGlobeSpinVoice(() => picks.shift()!);
+    const first = voice(spin(2.5, 0.25, true), 0.016)!;
+    const coasting = voice(spin(1.5), 0.3)!;
+    expect(coasting.gain).toBeLessThan(first.gain);
+    const second = voice(spin(2.5, 0.25, true), 0.016)!;
+    expect(second.rate).toBeGreaterThan(first.rate * 1.1);
   });
 });
 

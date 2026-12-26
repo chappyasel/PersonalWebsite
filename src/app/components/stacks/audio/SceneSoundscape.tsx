@@ -23,7 +23,7 @@ import {
   type RoomSoundName,
   TAKE_SOUNDS,
   approachVoice,
-  globeSpinVoice,
+  createGlobeSpinVoice,
   impactForce,
   impactGain,
   impactSound,
@@ -63,9 +63,26 @@ function placeOf(id: string): SoundPoint | undefined {
   return { x: point.x, y: point.y, z: point.z };
 }
 
+const oneOf = (files: readonly string[]) =>
+  files[Math.floor(Math.random() * files.length)];
+
+/** Any take but the last one heard. Being heard comes first, though: while the
+ * one picked is still loading, one already in plays instead. */
+function pickTake(files: readonly string[], last: string | undefined) {
+  const others = files.filter((file) => file !== last);
+  const wanted = oneOf(others) ?? files[0]!;
+  if (sceneAudio.effectReady(wanted)) return wanted;
+  const ready =
+    oneOf(others.filter(sceneAudio.effectReady)) ??
+    files.find(sceneAudio.effectReady);
+  if (!ready) return files[0]!;
+  sceneAudio.fetchEffect(wanted);
+  return ready;
+}
+
 function createPlayer() {
   const playedAt = new Map<RoomSoundName, number>();
-  const lastTake = new Map<RoomSoundName, number>();
+  const lastTake = new Map<RoomSoundName, string>();
   return (
     name: RoomSoundName | null,
     {
@@ -98,13 +115,9 @@ function createPlayer() {
     )
       return;
     const files = roomSoundFiles(name);
-    // Any take but the last one heard.
-    const last = lastTake.get(name);
-    const others = files.length - (last === undefined ? 0 : 1);
-    let take = Math.floor(Math.random() * others);
-    if (last !== undefined && files.length > 1 && take >= last) take += 1;
+    const file = pickTake(files, lastTake.get(name));
     const voice = voicing(name, force);
-    sceneAudio.playEffect(files[take]!, {
+    sceneAudio.playEffect(file, {
       ...voice,
       position: at ?? null,
       gain: sound.level * gain * voice.gain,
@@ -116,7 +129,7 @@ function createPlayer() {
       // A sound nobody heard spends neither the cooldown nor the take.
       onStart: () => {
         if (!landing) playedAt.set(name, performance.now());
-        lastTake.set(name, take);
+        lastTake.set(name, file);
       },
     });
   };
@@ -236,10 +249,17 @@ export function SceneSoundscape() {
         sceneAudio.shapeLoop(GLOBE_SPIN, null);
         return;
       }
-      sceneAudio.prefetchEffects([GLOBE_SPIN]);
+      sceneAudio.fetchEffect(GLOBE_SPIN);
       const { level } = roomSound("globe-spin");
-      stop = addEffect(() => {
-        const voice = globeSpinVoice(globeSpin.state.velocity);
+      const spinVoice = createGlobeSpinVoice();
+      let last: number | undefined;
+      // Runs before the frame's own work, so the hand's turn is still pending.
+      stop = addEffect((at) => {
+        const voice = spinVoice(
+          globeSpin.state,
+          Math.min(0.1, (at - (last ?? at)) / 1000),
+        );
+        last = at;
         sceneAudio.shapeLoop(
           GLOBE_SPIN,
           voice && { ...voice, gain: voice.gain * level },

@@ -27,9 +27,10 @@ const EFFECT_VOICE_CAP = 8;
 /** An effect whose file is still on its way plays if it lands within this. */
 const MAX_PENDING_EFFECT_MS = 450;
 const EFFECT_PREFETCH_LANES = 3;
-/** A loop not reshaped for this long fades out by itself, so a room that stops
- * drawing frames cannot leave one running. */
+/** A loop not reshaped for this long fades out by itself, then stops, so a
+ * room that stops drawing frames cannot leave one running. */
 const LOOP_HOLD_SECONDS = 0.25;
+const LOOP_STOP_SECONDS = 0.6;
 /** Above this a filter changes nothing worth a node. */
 const OPEN_CUTOFF_HZ = 16_000;
 // The ambient bed is scenery, not feedback. It was halved on 2026-09-11 after
@@ -467,12 +468,23 @@ export class SceneAudioRuntime {
     this.resumeEffectPrefetch();
   };
 
+  /** For a sound about to be needed: ahead of the queue and of the core pack
+   * when audio is running, otherwise first in line once it is. */
+  fetchEffect = (file: string) => {
+    this.prefetchEffects([file]);
+    const signal = this.loadAbort?.signal;
+    if (this.context && signal?.aborted === false && !this.state.muted)
+      void this.loadEffect(file, this.context, signal);
+  };
+
+  effectReady = (file: string) => this.effectBuffers.has(file);
+
   /** Play one of the room's effect files, now or, while its file is on the
    * way, as soon as it is in. `onStart` is the only word that it was heard. A
    * cue has one place in the waiting list, so asking again replaces it. */
   playEffect = (file: string, options: EffectOptions) => {
     this.waitingEffects.delete(options.cue);
-    if (!this.effectsAudible()) return;
+    if (!this.effectsAudible(options)) return;
     const buffer = this.effectBuffers.get(file);
     if (buffer) {
       this.startEffect(buffer, options);
@@ -503,17 +515,20 @@ export class SceneAudioRuntime {
     for (const cue of cues) this.waitingEffects.delete(cue);
   };
 
-  private effectsAudible() {
+  private effectsAudible({ cue, restarts }: EffectOptions) {
     return (
       this.context?.state === "running" &&
       !this.state.muted &&
       !this.state.suspended &&
-      this.voices.filter((voice) => voice.effect).length < EFFECT_VOICE_CAP
+      // One about to be replaced does not count against its replacement.
+      this.voices.filter(
+        (voice) => voice.effect && !(restarts && voice.cue === cue),
+      ).length < EFFECT_VOICE_CAP
     );
   }
 
   private startEffect(buffer: AudioBuffer, options: EffectOptions) {
-    if (!this.effectsAudible()) return;
+    if (!this.effectsAudible(options)) return;
     // One already fading is left alone: cancelling its fade would lift it.
     if (options.restarts)
       for (const voice of this.voices)
@@ -545,7 +560,7 @@ export class SceneAudioRuntime {
 
   /** Keep an effect file running and give it this frame's shape, or null to
    * end it. Call it every frame. It starts anywhere in the recording, and only
-   * once the file is in: prefetchEffects is what asks for that. */
+   * once the file is in: fetchEffect is what asks for that. */
   shapeLoop = (file: string, shape: LoopShape | null) => {
     const context = this.context;
     const master = this.master;
@@ -581,8 +596,14 @@ export class SceneAudioRuntime {
       loop.level.gain.value = 0;
       loop.source.connect(loop.tone).connect(loop.level).connect(master);
       loop.source.start(0, Math.random() * buffer.duration);
+      const started = loop;
+      loop.source.onended = () => {
+        if (this.loops.get(file) === started) this.loops.delete(file);
+      };
       this.loops.set(file, loop);
     }
+    // Each frame puts the end off again.
+    loop.source.stop(now + LOOP_STOP_SECONDS);
     const { gain } = loop.level;
     gain.cancelScheduledValues(now);
     gain.setTargetAtTime(Math.min(1, Math.max(0, shape.gain)), now, 0.04);
