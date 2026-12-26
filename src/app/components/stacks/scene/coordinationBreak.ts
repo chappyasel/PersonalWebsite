@@ -179,7 +179,9 @@ const viewFragment = /* glsl */ `
       deep=max(vec3(0.),mix(vec3(dot(deep,vec3(.3,.59,.11))),deep,1.75));
       vec3 blue=mix(own,deep,uPour);
       // Where the page's sea shows through, that is the colour already.
-      float hide=body*mix(.42,.88,depth)*mix(1.,mix(.3,1.,color.a),uPour);
+      // Over the shelf it hides more, or lamplit wood muddies the blue.
+      float hide=body*mix(mix(.42,.88,depth),
+        mix(mix(.42,.88,depth)*.3,mix(.78,.96,depth),color.a),uPour);
       color=color*(1.-hide)+vec4(blue,1.)*hide;
       // Every fold carries the sky of that same sea.
       vec3 r=reflect(vec3(0.,0.,-1.),n);
