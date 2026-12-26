@@ -6,8 +6,25 @@
 // is the mix. Anchors: a golf strike plays at 0.9 and the birds sit near
 // 0.035. Sounds heard over and over (picking a prop up, travel) stay lowest.
 
+type RoomState =
+  | "chair"
+  | "pixels"
+  | "lamp"
+  | "book"
+  | "photo"
+  | "album"
+  | "theme"
+  | "near";
+
 type RoomSound = {
   level: number;
+  /** Announces a change of this state, so it ends whatever the last change
+   * left waiting for its file. */
+  state?: RoomState;
+  /** Makes sense only until this state changes. */
+  within?: RoomState;
+  /** How late it may start when its file is still on the way. */
+  lateMs?: number;
   /** Recorded takes, used in turn so a repeat never sounds copied. */
   takes?: 2;
   cooldownMs?: number;
@@ -55,8 +72,8 @@ export const ROOM_SOUNDS = {
   "drop-grass": { level: 0.45, takes: 2 },
   "drop-grass-heavy": { level: 0.65, takes: 2 },
   // Props with a voice of their own.
-  "lamp-on": { level: 0.36 },
-  "lamp-off": { level: 0.32 },
+  "lamp-on": { level: 0.36, state: "lamp" },
+  "lamp-off": { level: 0.32, state: "lamp" },
   "alarm-clock": { level: 0.3, cooldownMs: 1_600, onDemand: true },
   "clock-chime": { level: 0.42, cooldownMs: 1_500, onDemand: true },
   "tea-stir": { level: 0.28, cooldownMs: 900, onDemand: true },
@@ -66,16 +83,27 @@ export const ROOM_SOUNDS = {
   microphone: { level: 0.42, cooldownMs: 400, onDemand: true },
   lighthouse: { level: 0.36, cooldownMs: 2_500, onDemand: true },
   "scale-step": { level: 0.32, cooldownMs: 700, onDemand: true },
-  "camera-shutter": { level: 0.32, onDemand: true },
-  "mac-on": { level: 0.3, cooldownMs: 1_000, onDemand: true },
-  "phone-tap": { level: 0.3, onDemand: true },
-  "globe-spin": { level: 0.24, cooldownMs: 700, onDemand: true },
-  "chair-sit": { level: 0.36, cooldownMs: 500, onDemand: true },
-  "chair-stand": { level: 0.28, cooldownMs: 500, onDemand: true },
-  "pixel-8": { level: 0.24, onDemand: true },
-  "pixel-16": { level: 0.24, onDemand: true },
-  "pixel-off": { level: 0.22, onDemand: true },
-  "club-swing": { level: 0.36, onDemand: true },
+  "camera-shutter": { level: 0.32, onDemand: true, within: "near" },
+  "mac-on": { level: 0.3, cooldownMs: 1_000, onDemand: true, within: "near" },
+  "phone-tap": { level: 0.3, onDemand: true, within: "near" },
+  "globe-spin": {
+    level: 0.24,
+    cooldownMs: 700,
+    onDemand: true,
+    within: "near",
+  },
+  "chair-sit": { level: 0.36, cooldownMs: 500, onDemand: true, state: "chair" },
+  "chair-stand": {
+    level: 0.28,
+    cooldownMs: 500,
+    onDemand: true,
+    state: "chair",
+  },
+  "pixel-8": { level: 0.24, onDemand: true, state: "pixels" },
+  "pixel-16": { level: 0.24, onDemand: true, state: "pixels" },
+  "pixel-off": { level: 0.22, onDemand: true, state: "pixels" },
+  // The downswing lasts 140 ms, so later than this it would follow the strike.
+  "club-swing": { level: 0.36, lateMs: 120 },
   // The skyline's shows, and leaving through the sea globe.
   fireworks: { level: 0.5, cooldownMs: 700, onDemand: true },
   crown: { level: 0.32, cooldownMs: 1_500, onDemand: true },
@@ -85,20 +113,20 @@ export const ROOM_SOUNDS = {
   "glass-break": { level: 0.7 },
   "sea-rise": { level: 0.5, onDemand: true },
   // Things opening, closing and moving around you.
-  "near-in": { level: 0.2 },
-  "near-out": { level: 0.16 },
-  "book-open": { level: 0.36, takes: 2 },
-  "book-close": { level: 0.34 },
-  "photo-open": { level: 0.24, cooldownMs: 120 },
-  "photo-close": { level: 0.24, cooldownMs: 400 },
-  "chart-open": { level: 0.26, onDemand: true },
-  "album-open": { level: 0.34, onDemand: true },
-  "album-close": { level: 0.32, onDemand: true },
-  "page-turn": { level: 0.3, takes: 2, onDemand: true },
+  "near-in": { level: 0.2, state: "near" },
+  "near-out": { level: 0.16, state: "near" },
+  "book-open": { level: 0.36, takes: 2, state: "book" },
+  "book-close": { level: 0.34, state: "book" },
+  "photo-open": { level: 0.24, cooldownMs: 120, state: "photo" },
+  "photo-close": { level: 0.24, cooldownMs: 400, state: "photo" },
+  "chart-open": { level: 0.26, onDemand: true, state: "photo" },
+  "album-open": { level: 0.34, onDemand: true, state: "album" },
+  "album-close": { level: 0.32, onDemand: true, state: "album" },
+  "page-turn": { level: 0.3, takes: 2, onDemand: true, within: "album" },
   "stamp-earned": { level: 0.34, cooldownMs: 900 },
-  "stamp-place": { level: 0.3, takes: 2, onDemand: true },
-  dusk: { level: 0.24, cooldownMs: 600, onDemand: true },
-  dawn: { level: 0.24, cooldownMs: 600, onDemand: true },
+  "stamp-place": { level: 0.3, takes: 2, onDemand: true, within: "album" },
+  dusk: { level: 0.24, cooldownMs: 600, onDemand: true, state: "theme" },
+  dawn: { level: 0.24, cooldownMs: 600, onDemand: true, state: "theme" },
   travel: { level: 0.09, cooldownMs: 900 },
 } as const satisfies Record<string, RoomSound>;
 
@@ -116,6 +144,22 @@ export function roomSoundFiles(name: RoomSoundName): string[] {
   return roomSound(name).takes === 2
     ? [`${base}.ogg`, `${base}-b.ogg`]
     : [`${base}.ogg`];
+}
+
+/** The sounds that no longer make sense once this one is called for. One still
+ * waiting for its file must not play after it: an album closed quickly would
+ * otherwise be heard closing, then opening. */
+export function soundsEndedBy(name: RoomSoundName): RoomSoundName[] {
+  const { state } = roomSound(name);
+  const lands = name.startsWith("drop-");
+  return ROOM_SOUND_NAMES.filter((other) => {
+    if (other === name) return false;
+    if (lands) return other.startsWith("take-") || other === "club-lift";
+    const sound = roomSound(other);
+    return (
+      state !== undefined && (sound.state === state || sound.within === state)
+    );
+  });
 }
 
 /** Loaded quietly after the first gesture, most often heard first. */
@@ -150,11 +194,11 @@ export type SoundMaterial =
 /** First match wins. Prop ids are stable strings (Field Notes and analytics
  * key on them too), so the material lives here instead of on every prop. */
 const MATERIALS: ReadonlyArray<readonly [RegExp, SoundMaterial]> = [
-  [/^(grab:(reading|pile|openbook)|book:|link:pile:)/, "book"],
+  [/^(grab:(reading|pile|openbook)|book:|link:(pile|row|riser):)/, "book"],
   [/^(notebook:|grab:notebook:)/, "book"],
   [/^(grab:paper:|grab:trust-essay|link:routineboard)/, "paper"],
   [/^(action:training-figure:|artifact:lift-table|grab:sticker:)/, "paper"],
-  [/^(frame:|grab:frame:|grab:photo:)/, "glass"],
+  [/^(frame:|grab:frame:|grab:photo:|link:photo:)/, "glass"],
   [/^(grab:barbell|grab:dumbbell:|link:plates:|bookend:)/, "iron"],
   [/^(grab:trophy|grab:tj-medallion|grab:harmonica|grab:kettle)/, "metal"],
   [/^(grab:microphone|egg:clock:alarm)/, "metal"],
@@ -169,7 +213,7 @@ const MATERIALS: ReadonlyArray<readonly [RegExp, SoundMaterial]> = [
   [/^grab:bag:/, "bag"],
   [/^grab:can:/, "can"],
   [/^grab:plant:/, "plant"],
-  [/^(link:projects:dice:|grab:golf-tee:)/, "dice"],
+  [/^(link:projects:dice:|(grab:)?golf-tee:)/, "dice"],
   [/^(grab:headphones|action:about:vision-ride|egg:chair)/, "soft"],
   [/^grab:basketball/, "basketball"],
   [/^grab:ball:/, "ball"],

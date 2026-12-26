@@ -13,6 +13,7 @@ import {
   roomSound,
   roomSoundFiles,
   soundMaterial,
+  soundsEndedBy,
   takeSound,
 } from "./roomSounds";
 
@@ -68,6 +69,9 @@ describe("which sound a prop makes", () => {
   it.each([
     ["grab:reading:abc", "book"],
     ["book:xyz", "book"],
+    ["link:row:5:75:0", "book"],
+    ["link:riser:1:abc", "book"],
+    ["link:photo:a", "glass"],
     ["grab:barbell", "iron"],
     ["grab:dumbbell:training:left", "iron"],
     ["grab:pills:bottle:fish-oil", "pills"],
@@ -122,6 +126,26 @@ describe("which sound a prop makes", () => {
     expect(propVoice("egg:clock:floor")).toBe("clock-chime");
     expect(propVoice("egg:clock:alarm")).toBe("alarm-clock");
     expect(propVoice("grab:mug")).toBeNull();
+  });
+});
+
+describe("sounds that end each other", () => {
+  it.each([
+    ["chair-sit", ["chair-stand"]],
+    ["lamp-off", ["lamp-on"]],
+    ["pixel-8", ["pixel-16", "pixel-off"]],
+    ["book-close", ["book-open"]],
+    ["photo-close", ["photo-open", "chart-open"]],
+    ["album-close", ["album-open", "page-turn", "stamp-place"]],
+    ["dusk", ["dawn"]],
+    [
+      "near-out",
+      ["near-in", "mac-on", "phone-tap", "camera-shutter", "globe-spin"],
+    ],
+    ["mac-on", []],
+    ["travel", []],
+  ] as const)("%s", (name, ended) => {
+    expect(soundsEndedBy(name).sort()).toEqual([...ended].sort());
   });
 });
 

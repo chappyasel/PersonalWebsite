@@ -76,6 +76,10 @@ type ActiveVoice = {
   effect: boolean;
 };
 export type EffectOptions = {
+  /** What it stands for. A cue waits for one file at a time. */
+  cue: string;
+  /** Called if and when it is actually heard. */
+  onStart?: () => void;
   /** Where in the room it happens. Null plays it centred. */
   position: GolfVec3 | null;
   gain: number;
@@ -165,6 +169,9 @@ export class SceneAudioRuntime {
   private effectBuffers = new Map<string, AudioBuffer>();
   private effectLoads = new Map<string, Promise<AudioBuffer | null>>();
   private effectPrefetch: readonly string[] = [];
+  private prefetchQueue: string[] = [];
+  private prefetching = new Set<string>();
+  private waitingEffects = new Map<string, EffectOptions>();
   private ambience: AudioBufferSourceNode[] = [];
   private ambienceGains: GainNode[] = [];
   private crossfadeTimer = 0;
@@ -237,7 +244,7 @@ export class SceneAudioRuntime {
       if (this.context !== context) return;
       this.loadComplete = true;
       this.pendingPlays = [];
-      void this.runEffectPrefetch(context, loadAbort.signal);
+      this.resumeEffectPrefetch();
     });
   };
 
@@ -275,7 +282,8 @@ export class SceneAudioRuntime {
       void this.context.resume();
     this.fadeMaster(muted ? 0 : 1, muted ? 0.08 : 0.25);
     if (!muted && this.state.rideRequested) this.ensureVisionRideAudio();
-    if (!muted) this.resumeEffectPrefetch();
+    if (muted) this.waitingEffects.clear();
+    else this.resumeEffectPrefetch();
     this.publish();
   };
 
@@ -432,45 +440,58 @@ export class SceneAudioRuntime {
     this.resumeEffectPrefetch();
   };
 
-  /** Play one of the room's effect files. Returns false when nothing will be
-   * heard: locked, muted, hidden, or too many effects already sounding. */
+  /** Play one of the room's effect files, now or, while its file is on the
+   * way, as soon as it is in. `onStart` is the only word that it was heard. A
+   * cue has one place in the waiting list, so asking again replaces it. */
   playEffect = (file: string, options: EffectOptions) => {
-    const context = this.context;
-    if (context?.state !== "running" || this.state.muted) return false;
-    if (this.effectVoices() >= EFFECT_VOICE_CAP) return false;
+    this.waitingEffects.delete(options.cue);
+    if (!this.effectsAudible()) return;
     const buffer = this.effectBuffers.get(file);
     if (buffer) {
       this.startEffect(buffer, options);
-      return true;
+      return;
     }
+    const context = this.context;
     const signal = this.loadAbort?.signal;
-    if (signal?.aborted !== false) return false;
+    if (!context || signal?.aborted !== false) return;
     const requestedAt = performance.now();
     // The caller may reuse its vector before the file arrives.
-    const { position: at } = options;
-    const queued = {
+    const { cue, position: at } = options;
+    const waiting = {
       ...options,
       position: at && { x: at.x, y: at.y, z: at.z },
     };
+    this.waitingEffects.set(cue, waiting);
     void this.loadEffect(file, context, signal).then((loaded) => {
-      if (!loaded || this.context !== context || this.state.muted) return;
+      if (this.waitingEffects.get(cue) !== waiting) return;
+      this.waitingEffects.delete(cue);
       const waited = performance.now() - requestedAt;
-      if (waited > (options.maxPendingMs ?? MAX_PENDING_EFFECT_MS)) return;
-      if (this.effectVoices() >= EFFECT_VOICE_CAP) return;
-      this.startEffect(loaded, queued);
+      if (loaded && waited <= (options.maxPendingMs ?? MAX_PENDING_EFFECT_MS))
+        this.startEffect(loaded, waiting);
     });
-    return true;
   };
 
-  private effectVoices() {
-    return this.voices.filter((voice) => voice.effect).length;
+  /** Forget these cues if they are still waiting for a file. */
+  dropWaitingEffects = (cues: readonly string[]) => {
+    for (const cue of cues) this.waitingEffects.delete(cue);
+  };
+
+  private effectsAudible() {
+    return (
+      this.context?.state === "running" &&
+      !this.state.muted &&
+      !this.state.suspended &&
+      this.voices.filter((voice) => voice.effect).length < EFFECT_VOICE_CAP
+    );
   }
 
   private startEffect(buffer: AudioBuffer, options: EffectOptions) {
-    this.startVoice(buffer, options.position, options.gain, {
+    if (!this.effectsAudible()) return;
+    const started = this.startVoice(buffer, options.position, options.gain, {
       effect: true,
       rate: (options.rate ?? 1) * (0.97 + Math.random() * 0.06),
     });
+    if (started) options.onStart?.();
   }
 
   private loadEffect(
@@ -505,22 +526,34 @@ export class SceneAudioRuntime {
   }
 
   private resumeEffectPrefetch() {
-    if (this.context && this.loadComplete && this.loadAbort)
-      void this.runEffectPrefetch(this.context, this.loadAbort.signal);
-  }
-
-  private async runEffectPrefetch(context: AudioContext, signal: AbortSignal) {
-    const queue = this.effectPrefetch.filter(
+    if (!this.loadComplete) return;
+    this.prefetchQueue = this.effectPrefetch.filter(
       (file) => !this.effectLoads.has(file),
     );
-    const lane = async () => {
-      while (!signal.aborted && !this.state.muted) {
-        const file = queue.shift();
-        if (!file) return;
-        await this.loadEffect(file, context, signal);
-      }
-    };
-    await Promise.all(Array.from({ length: EFFECT_PREFETCH_LANES }, lane));
+    this.fillPrefetchLanes();
+  }
+
+  /** Every request shares one set of lanes. Teardown replaces the set, so a
+   * download from before it cannot start another. */
+  private fillPrefetchLanes() {
+    const context = this.context;
+    const signal = this.loadAbort?.signal;
+    const lanes = this.prefetching;
+    while (
+      context &&
+      signal?.aborted === false &&
+      !this.state.muted &&
+      lanes.size < EFFECT_PREFETCH_LANES
+    ) {
+      const file = this.prefetchQueue.shift();
+      if (!file) return;
+      if (this.effectLoads.has(file)) continue;
+      lanes.add(file);
+      void this.loadEffect(file, context, signal).then(() => {
+        lanes.delete(file);
+        if (this.prefetching === lanes) this.fillPrefetchLanes();
+      });
+    }
   }
 
   private startVoice(
@@ -531,7 +564,7 @@ export class SceneAudioRuntime {
   ) {
     const context = this.context;
     const master = this.master;
-    if (!context || !master || context.state !== "running") return;
+    if (!context || !master || context.state !== "running") return false;
     this.pruneVoices();
     if (this.voices.length >= VOICE_CAP) {
       // An effect gives way first, so a landing never cuts off a golf strike
@@ -540,7 +573,7 @@ export class SceneAudioRuntime {
       const oldest =
         this.voices.find((voice) => voice.effect) ??
         (effect ? undefined : this.voices[0]);
-      if (!oldest) return;
+      if (!oldest) return false;
       this.voices = this.voices.filter((voice) => voice !== oldest);
       oldest.source.stop();
     }
@@ -563,6 +596,7 @@ export class SceneAudioRuntime {
     source.start();
     this.state.voices = this.voices.length;
     this.publish();
+    return true;
   }
 
   private voicePanner(context: AudioContext, position: GolfVec3) {
@@ -587,6 +621,7 @@ export class SceneAudioRuntime {
     window.clearTimeout(this.suspendTimer);
     this.state.suspended = hidden;
     if (hidden) {
+      this.waitingEffects.clear();
       this.fadeMaster(0, 0.12);
       this.suspendTimer = window.setTimeout(
         () => void this.context?.suspend(),
@@ -627,6 +662,9 @@ export class SceneAudioRuntime {
     this.buffers.clear();
     this.effectBuffers.clear();
     this.effectLoads.clear();
+    this.waitingEffects.clear();
+    this.prefetchQueue = [];
+    this.prefetching = new Set();
     this.loading = null;
     this.loadComplete = false;
     this.pendingPlays = [];

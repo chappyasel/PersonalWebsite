@@ -10,12 +10,15 @@ import { SceneSoundscape } from "./SceneSoundscape";
 import { PREFETCHED_FILES } from "./roomSounds";
 import { emitSoundCue, playCue } from "./soundCue";
 
-const { playEffect, prefetchEffects } = vi.hoisted(() => ({
-  playEffect: vi.fn((_file: string, _options: { gain: number }) => true),
+const { dropWaitingEffects, playEffect, prefetchEffects } = vi.hoisted(() => ({
+  dropWaitingEffects: vi.fn((_cues: readonly string[]) => undefined),
+  playEffect: vi.fn((_file: string, options: { onStart?: () => void }) =>
+    options.onStart?.(),
+  ),
   prefetchEffects: vi.fn(),
 }));
 vi.mock("./sceneAudio", () => ({
-  sceneAudio: { playEffect, prefetchEffects },
+  sceneAudio: { dropWaitingEffects, playEffect, prefetchEffects },
 }));
 
 let root: Root;
@@ -36,7 +39,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.spyOn(performance, "now").mockImplementation(() => now);
   playEffect.mockClear();
-  playEffect.mockReturnValue(true);
+  dropWaitingEffects.mockClear();
   prefetchEffects.mockClear();
   useStacks.setState(useStacks.getInitialState(), true);
   root = createRoot(document.createElement("div"));
@@ -67,10 +70,27 @@ describe("SceneSoundscape", () => {
   });
 
   it("does not spend the cooldown on a sound nobody heard", () => {
-    playEffect.mockReturnValueOnce(false);
-    playCue("dusk");
-    playCue("dusk");
-    expect(played()).toEqual(["dusk", "dusk"]);
+    playEffect.mockImplementationOnce(() => undefined);
+    playCue("take-book");
+    playCue("take-book");
+    playCue("take-book");
+    expect(played()).toEqual(["take-book", "take-book"]);
+  });
+
+  it("drops a waiting opposite even when the new cue is too soon to be heard", () => {
+    playCue("chair-sit");
+    playCue("chair-stand");
+    dropWaitingEffects.mockClear();
+    playCue("chair-sit");
+    expect(played()).toEqual(["chair-sit", "chair-stand"]);
+    expect(dropWaitingEffects).toHaveBeenCalledWith(["chair-stand"]);
+  });
+
+  it("drops a pickup still waiting when the prop lands", () => {
+    playCue("drop-book");
+    expect(dropWaitingEffects.mock.calls[0]![0]).toEqual(
+      expect.arrayContaining(["take-book", "club-lift"]),
+    );
   });
 
   it("sounds a pickup, a first tap and a prop with its own voice", () => {

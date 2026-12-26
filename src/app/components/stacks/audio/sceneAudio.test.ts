@@ -519,25 +519,33 @@ describe("scene audio policy", () => {
   it("plays an effect on demand, then from memory, and prefetches quietly", async () => {
     installAudioBrowser();
     const runtime = new SceneAudioRuntime();
-    const options = { position: { x: 1, y: 0, z: 0 }, gain: 0.3 };
-    expect(runtime.playEffect("/fx/a.ogg", options)).toBe(false);
+    const onStart = vi.fn();
+    const options = {
+      cue: "a",
+      position: { x: 1, y: 0, z: 0 },
+      gain: 0.3,
+      onStart,
+    };
+    runtime.playEffect("/fx/a.ogg", options);
     runtime.prefetchEffects(["/fx/b.ogg"]);
     runtime.unlock();
     const requests = (file: string) =>
       vi.mocked(fetch).mock.calls.filter(([url]) => url === file).length;
     await vi.waitFor(() => expect(requests("/fx/b.ogg")).toBe(1));
     expect(requests("/fx/a.ogg")).toBe(0);
+    expect(onStart).not.toHaveBeenCalled();
 
-    expect(runtime.playEffect("/fx/a.ogg", options)).toBe(true);
-    await vi.waitFor(() => expect(runtime.snapshot().voices).toBe(1));
-    expect(runtime.playEffect("/fx/a.ogg", { position: null, gain: 0.3 })).toBe(
-      true,
-    );
+    runtime.playEffect("/fx/a.ogg", options);
+    expect(onStart).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
+    runtime.playEffect("/fx/a.ogg", { ...options, position: null });
+    expect(onStart).toHaveBeenCalledTimes(2);
     expect(runtime.snapshot().voices).toBe(2);
     expect(requests("/fx/a.ogg")).toBe(1);
 
     runtime.setMuted(true);
-    expect(runtime.playEffect("/fx/a.ogg", options)).toBe(false);
+    runtime.playEffect("/fx/a.ogg", options);
+    expect(onStart).toHaveBeenCalledTimes(2);
     runtime.teardown();
   });
 
@@ -545,14 +553,226 @@ describe("scene audio policy", () => {
     installAudioBrowser();
     const runtime = new SceneAudioRuntime();
     runtime.unlock();
-    const effect = { position: null, gain: 0.3 };
+    const onStart = vi.fn();
+    const effect = { cue: "a", position: null, gain: 0.3, onStart };
     runtime.playEffect("/fx/a.ogg", effect);
-    await vi.waitFor(() => expect(runtime.snapshot().voices).toBe(1));
+    await vi.waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
     for (let index = 0; index < 20; index += 1)
       runtime.playEffect("/fx/a.ogg", effect);
     expect(runtime.snapshot().voices).toBe(8);
-    expect(runtime.playEffect("/fx/a.ogg", effect)).toBe(false);
+    expect(onStart).toHaveBeenCalledTimes(8);
     runtime.teardown();
+  });
+
+  describe("effects still waiting for their file", () => {
+    /** Holds every /fx/ download until the test lets it finish. */
+    function holdEffects() {
+      installAudioBrowser();
+      const held: Array<{ file: string; finish: (ok?: boolean) => void }> = [];
+      const asked: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (file: string) => {
+          const ok = file.startsWith("/fx/")
+            ? await new Promise<boolean>((resolve) => {
+                asked.push(file);
+                const entry = {
+                  file,
+                  finish: (loaded = true) => {
+                    held.splice(held.indexOf(entry), 1);
+                    resolve(loaded);
+                  },
+                };
+                held.push(entry);
+              })
+            : true;
+          return { ok, arrayBuffer: async () => new ArrayBuffer(1) };
+        }),
+      );
+      const finish = (file: string, ok = true) =>
+        held.find((entry) => entry.file === file)!.finish(ok);
+      return { held, asked, finish };
+    }
+    const settle = async () => {
+      for (let turn = 0; turn < 30; turn += 1) await Promise.resolve();
+    };
+    const effect = (cue: string) => ({
+      cue,
+      position: null,
+      gain: 0.3,
+      onStart: vi.fn(),
+    });
+
+    it("stays silent once its cue is dropped", async () => {
+      const { finish } = holdEffects();
+      const runtime = new SceneAudioRuntime();
+      runtime.unlock();
+      const open = effect("open");
+      const close = effect("close");
+      runtime.playEffect("/fx/open.ogg", open);
+      runtime.dropWaitingEffects(["open"]);
+      runtime.playEffect("/fx/close.ogg", close);
+      finish("/fx/close.ogg");
+      await settle();
+      finish("/fx/open.ogg");
+      await settle();
+      expect(close.onStart).toHaveBeenCalledOnce();
+      expect(open.onStart).not.toHaveBeenCalled();
+      runtime.teardown();
+    });
+
+    it("plays once when asked twice", async () => {
+      const { finish } = holdEffects();
+      const runtime = new SceneAudioRuntime();
+      runtime.unlock();
+      const first = effect("a");
+      const second = effect("a");
+      runtime.playEffect("/fx/a.ogg", first);
+      runtime.playEffect("/fx/a.ogg", second);
+      finish("/fx/a.ogg");
+      await settle();
+      expect(first.onStart).not.toHaveBeenCalled();
+      expect(second.onStart).toHaveBeenCalledOnce();
+      runtime.teardown();
+    });
+
+    it.each<[string, (runtime: SceneAudioRuntime) => void]>([
+      [
+        "muting and unmuting",
+        (runtime) => {
+          runtime.setMuted(true);
+          runtime.setMuted(false);
+        },
+      ],
+      [
+        "hiding and showing the page",
+        (runtime) => {
+          runtime.visibility(true);
+          runtime.visibility(false);
+        },
+      ],
+      [
+        "teardown and a new start",
+        (runtime) => {
+          runtime.teardown();
+          runtime.unlock();
+        },
+      ],
+    ])("is forgotten by %s", async (_name, interrupt) => {
+      const { finish } = holdEffects();
+      const runtime = new SceneAudioRuntime();
+      runtime.unlock();
+      const waiting = effect("a");
+      runtime.playEffect("/fx/a.ogg", waiting);
+      interrupt(runtime);
+      finish("/fx/a.ogg");
+      await settle();
+      expect(waiting.onStart).not.toHaveBeenCalled();
+      runtime.teardown();
+    });
+
+    it("reports nothing heard after a failed or late load, then can retry", async () => {
+      const { finish } = holdEffects();
+      const clock = vi.spyOn(performance, "now").mockReturnValue(1_000);
+      const runtime = new SceneAudioRuntime();
+      runtime.unlock();
+      const failed = effect("a");
+      runtime.playEffect("/fx/a.ogg", failed);
+      finish("/fx/a.ogg", false);
+      await settle();
+      expect(failed.onStart).not.toHaveBeenCalled();
+
+      const late = effect("a");
+      runtime.playEffect("/fx/a.ogg", late);
+      clock.mockReturnValue(1_451);
+      finish("/fx/a.ogg");
+      await settle();
+      expect(late.onStart).not.toHaveBeenCalled();
+
+      const retried = effect("a");
+      runtime.playEffect("/fx/a.ogg", retried);
+      expect(retried.onStart).toHaveBeenCalledOnce();
+      clock.mockRestore();
+      runtime.teardown();
+    });
+
+    it("reports nothing heard when the pool filled or the context stopped", async () => {
+      const { finish } = holdEffects();
+      const runtime = new SceneAudioRuntime();
+      runtime.unlock();
+      runtime.playEffect("/fx/full.ogg", effect("full"));
+      finish("/fx/full.ogg");
+      await settle();
+      const capped = effect("a");
+      runtime.playEffect("/fx/a.ogg", capped);
+      while (runtime.snapshot().voices < 8)
+        runtime.playEffect("/fx/full.ogg", effect("full"));
+      finish("/fx/a.ogg");
+      await settle();
+      expect(capped.onStart).not.toHaveBeenCalled();
+      runtime.teardown();
+
+      runtime.unlock();
+      const stopped = effect("b");
+      runtime.playEffect("/fx/b.ogg", stopped);
+      FakeAudioContext.latest!.state = "suspended";
+      finish("/fx/b.ogg");
+      await settle();
+      expect(stopped.onStart).not.toHaveBeenCalled();
+      runtime.teardown();
+    });
+
+    it("never has more than three prefetches running, and fetches each once", async () => {
+      const { held, asked } = holdEffects();
+      const runtime = new SceneAudioRuntime();
+      const common = ["1", "2", "3", "4", "5"].map((n) => `/fx/${n}.ogg`);
+      runtime.prefetchEffects(common);
+      runtime.unlock();
+      await vi.waitFor(() => expect(held).toHaveLength(3));
+      runtime.prefetchEffects(["/fx/sea.ogg"]);
+      runtime.setMuted(true);
+      runtime.setMuted(false);
+      await settle();
+      expect(held).toHaveLength(3);
+      held[0]!.finish();
+      await settle();
+      expect(asked.at(-1)).toBe("/fx/sea.ogg");
+      while (held.length) {
+        expect(held.length).toBeLessThanOrEqual(3);
+        held[0]!.finish();
+        await settle();
+      }
+      expect([...asked].sort()).toEqual([...common, "/fx/sea.ogg"].sort());
+      runtime.teardown();
+    });
+
+    it("does not hammer a prefetch that failed", async () => {
+      const { asked, held, finish } = holdEffects();
+      const runtime = new SceneAudioRuntime();
+      runtime.prefetchEffects(["/fx/a.ogg"]);
+      runtime.unlock();
+      await vi.waitFor(() => expect(held).toHaveLength(1));
+      finish("/fx/a.ogg", false);
+      await settle();
+      expect(asked).toEqual(["/fx/a.ogg"]);
+      runtime.teardown();
+    });
+
+    it("starts three fresh lanes after a teardown, and old ones start none", async () => {
+      const { held, asked } = holdEffects();
+      const runtime = new SceneAudioRuntime();
+      runtime.prefetchEffects(["1", "2", "3", "4", "5"].map((n) => `/fx/${n}`));
+      runtime.unlock();
+      await vi.waitFor(() => expect(held).toHaveLength(3));
+      const old = [...held];
+      runtime.teardown();
+      runtime.unlock();
+      await vi.waitFor(() => expect(asked).toHaveLength(6));
+      for (const entry of old) entry.finish();
+      await settle();
+      expect(asked).toHaveLength(6);
+      runtime.teardown();
+    });
   });
 
   it("gives a full pool's place to the core sounds, never to an effect", async () => {
@@ -561,7 +781,7 @@ describe("scene audio policy", () => {
     runtime.unlock();
     const at = { x: 0, y: 0, z: 0 };
     const context = FakeAudioContext.latest!;
-    const effect = { position: null, gain: 0.3 };
+    const effect = { cue: "a", position: null, gain: 0.3 };
     runtime.playEffect("/fx/a.ogg", effect);
     await vi.waitFor(() => expect(runtime.snapshot().voices).toBe(1));
     await vi.waitFor(() => {

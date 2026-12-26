@@ -30,6 +30,7 @@ import {
   propVoice,
   roomSound,
   roomSoundFiles,
+  soundsEndedBy,
   takeSound,
 } from "./roomSounds";
 import { sceneAudio } from "./sceneAudio";
@@ -62,6 +63,9 @@ function createPlayer() {
     name: RoomSoundName,
     { at, gain = 1, rate }: { at?: SoundPoint; gain?: number; rate?: number },
   ) => {
+    // Before the cooldown: the state has changed even when this change is too
+    // soon after the last to be heard.
+    sceneAudio.dropWaitingEffects(soundsEndedBy(name));
     const sound = roomSound(name);
     const now = performance.now();
     if (
@@ -71,15 +75,19 @@ function createPlayer() {
       return;
     const files = roomSoundFiles(name);
     const take = nextTake.get(name) ?? 0;
-    const played = sceneAudio.playEffect(files[take % files.length]!, {
+    sceneAudio.playEffect(files[take % files.length]!, {
       position: at ?? null,
       gain: sound.level * gain,
       rate,
-      maxPendingMs: sound.onDemand ? ON_DEMAND_LATENESS_MS : undefined,
+      maxPendingMs:
+        sound.lateMs ?? (sound.onDemand ? ON_DEMAND_LATENESS_MS : undefined),
+      cue: name,
+      // A sound nobody heard spends neither the cooldown nor the take.
+      onStart: () => {
+        playedAt.set(name, performance.now());
+        nextTake.set(name, take + 1);
+      },
     });
-    if (!played) return;
-    playedAt.set(name, now);
-    nextTake.set(name, take + 1);
   };
 }
 
