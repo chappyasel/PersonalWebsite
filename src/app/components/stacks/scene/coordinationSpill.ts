@@ -40,7 +40,7 @@ const onBoard = (board: Board, x: number, z: number) =>
   x > -board.left && x < board.right && z > -board.back && z < board.front;
 
 /** Keeps drops above the board and out of the walnut stand. */
-export function rest(board: Board) {
+function rest(board: Board, drain: () => number) {
   return (at: Float32Array, speed: Float32Array, p: number) => {
     const x = at[p]!;
     const z = at[p + 2]!;
@@ -63,6 +63,8 @@ export function rest(board: Board) {
     } else if (y < FLOOR && onBoard(board, x, z)) {
       at[p + 1] = FLOOR;
       speed[p + 1] = Math.max(0, speed[p + 1]!);
+      // A lone drop sticks in its grid cell unless the film carries it on.
+      speed[p + 2]! += drain() * Math.max(0, 0.24 - speed[p + 2]!);
     }
   };
 }
@@ -81,6 +83,7 @@ export class Spill {
     wait: number;
   }[];
   private time = 0;
+  private drift = 0;
 
   /** `drops` are the globe's own. `blow` is where the mark comes through. */
   constructor(
@@ -89,7 +92,7 @@ export class Spill {
     readonly board: Board,
     blow: THREE.Vector3,
   ) {
-    const collide = rest(board);
+    const collide = rest(board, () => this.drift);
     this.fluid = new Fluid(
       {
         size: SIZE,
@@ -167,13 +170,15 @@ export class Spill {
   runTo(time: number) {
     const gap = time - this.time;
     if (gap <= 0) return;
-    this.time = time;
     const steps = Math.min(10, Math.ceil(gap / LONGEST_STEP));
     const dt = gap / steps;
     for (let i = 0; i < steps; i++) {
+      const elapsed = this.time + i * dt;
+      this.drift = THREE.MathUtils.smoothstep(elapsed, 0.36, 0.72);
       this.fluid.step(dt, 0, -GRAVITY, 0);
       this.moveGlass(dt);
     }
+    this.time = time;
   }
 
   /** Hands over whatever has fallen past `surface`, and takes it away. A piece

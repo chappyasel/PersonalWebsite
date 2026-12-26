@@ -2,7 +2,10 @@ import { seaPreview } from "../dom/coordinationSeaPreview";
 import * as THREE from "three";
 
 import type { GlobeSea } from "./coordinationSea";
-import { SEA_GLOBE_RADIUS } from "./coordinationSeaGeometry";
+import {
+  SEA_GLOBE_BASE_HEIGHT,
+  SEA_GLOBE_RADIUS,
+} from "./coordinationSeaGeometry";
 import { seeded } from "./coordinationShards";
 import {
   BREAK_AT,
@@ -33,29 +36,71 @@ const DROP_RADIUS = 0.0135;
 export const SEA_ASPECT = 1.6;
 
 const dropVertex = /* glsl */ `
-  uniform float uSize,uTall,uStay,uLoose;
-  varying float vFine;
+  uniform float uSize,uTall,uStay,uLoose,uSurface,uClock;
   attribute vec3 speed;
   attribute float girth;
-  varying float vFast,vLong,vShare;
+  varying float vFast,vLong,vShare,vFine,vSpill;
   varying vec2 vWay;
   void main(){
-    vec4 eye=modelViewMatrix*vec4(position,1.);
-    gl_Position=projectionMatrix*eye;
-    // A falling drop is drawn along its path, thinner the faster it goes.
-    vec2 way=(modelViewMatrix*vec4(speed,0.)).xy;
-    float fast=length(way);
-    vWay=fast>1e-4?way/fast:vec2(0.,1.);
-    vLong=1.+mix(1.7*smoothstep(.5,2.6,length(speed)),
-      1.3*smoothstep(.05,.6,fast*projectionMatrix[1][1]/(2.*gl_Position.w)),uLoose);
-    // The spill breaks up as it falls. Spray is broken up already.
-    float fallen=(1.-uLoose)*clamp((${(FLOOR - 0.03).toFixed(4)}-position.y)/.42,0.,1.);
-    vShare=uStay;
+    vec3 at=position;
+    float size=girth;
+    if(uLoose<.5){
+      // A few large drops fly ahead of the burst.
+      float burst=smoothstep(${BREAK_AT},.3,uClock)*(1.-smoothstep(.3,.46,uClock));
+      float stray=burst*smoothstep(1.162,1.17,girth);
+      at+=vec3(.36*position.x,.02,.36*position.z)*stray;
+
+      const float board=${FLOOR.toFixed(4)};
+      float below=board-position.y;
+      float fall=clamp(below/max(.001,board-uSurface),0.,1.);
+      vSpill=1.-fall;
+      // Water spreads flat along the board and stand.
+      float gap=min(abs(below),abs(below+${SEA_GLOBE_BASE_HEIGHT.toFixed(4)}));
+      float film=(1.-smoothstep(.002,.014,gap))*(1.-smoothstep(.22,.63,abs(speed.y)));
+      // Follow each fold back to the lip.
+      float lip=smoothstep(0.,.01,below);
+      float drain=smoothstep(.57,.85,uClock);
+      float spread=1.65*(1.-drain);
+      float x=position.x/(1.+spread*max(below,0.));
+      float time=uClock-sqrt(2.*max(below,0.)/9.81);
+      float fold=125.*x+1.6*sin(37.*x)+2.*time;
+      float flow=smoothstep(-.74,1.2,
+        sin(fold)+.73*sin(51.*x-5.*time)+.6*sin(319.*x-15.*time)-drain);
+      // Thin folds tear first.
+      float thin=fall-.2*flow;
+      float tear=max(drain,smoothstep(.15,.55,thin));
+      float tip=smoothstep(.9,1.3,thin+.6*girth);
+      float run=1.-smoothstep(.8,1.15,time);
+      vWay=normalize(mix(vec2(spread*x,-1.),vec2(x<0.?-1.:1.,0.),film));
+      float width=mix(1.2-.9*fall,.7,stray);
+      width=mix(width,mix(.3,.5*girth*girth,tip),tear);
+      float stretch=mix(3.*girth/width,1.5,tip);
+      vLong=mix(mix(1.,stretch,lip),2.,film);
+      size=mix(width*run,1.04*girth,film);
+      // Gather trickles at the folds and keep their tops below the lip.
+      float hanging=smoothstep(0.,.5,drain)*smoothstep(0.,.003,below);
+      at.x+=.007*cos(fold)*hanging;
+      at.y-=max(0.,${DROP_RADIUS}*(size*vLong+1.)-below)*hanging;
+
+      float feed=.15+.42*smoothstep(.42,.8,uClock);
+      float weight=mix(.15,feed*(.4*(1.-drain)+flow),lip);
+      weight=mix(weight,feed*smoothstep(.8,1.1,girth),tip);
+      vShare=mix(mix(weight*run,.87,stray),.068*uStay,film);
+      vFast=1.-film;
+    }
+    gl_Position=projectionMatrix*(modelViewMatrix*vec4(at,1.));
+    if(uLoose>=.5){
+      vec2 way=(modelViewMatrix*vec4(speed,0.)).xy;
+      float fast=length(way);
+      vWay=fast>1e-4?way/fast:vec2(0.,1.);
+      vLong=1.+1.3*smoothstep(.05,.6,fast*projectionMatrix[1][1]/(2.*gl_Position.w));
+      vShare=uStay;
+      vSpill=0.;
+      vFast=mix(smoothstep(.9,2.8,length(speed)),1.,.8);
+    }
     // Fine spray is only white. The few big drops of it are water.
     vFine=uLoose*(1.-smoothstep(1.3,1.7,girth));
-    float size=uSize*girth*mix(1.,.62,fallen)*step(.01,vShare);
-    gl_PointSize=max(1.5,size*vLong*projectionMatrix[1][1]*uTall/gl_Position.w);
-    vFast=mix(smoothstep(.9,2.8,length(speed)),1.,.8*uLoose);
+    gl_PointSize=max(1.5,uSize*size*vLong*projectionMatrix[1][1]*uTall/gl_Position.w);
   }
 `;
 // Behind something on the shelf, or past the edge of the picture.
@@ -68,7 +113,7 @@ const HIDDEN = /* glsl */ `
 `;
 const dropFragment = /* glsl */ `
   ${HIDDEN}
-  varying float vFast,vLong,vShare,vFine;
+  varying float vFast,vLong,vShare,vFine,vSpill;
   varying vec2 vWay;
   void main(){
     vec2 p=(gl_PointCoord*2.-1.)*vec2(1.,-1.);
@@ -76,7 +121,7 @@ const dropFragment = /* glsl */ `
     float w=max(0.,1.-dot(p,p));
     if(w<=0.||hidden())discard;
     w*=w*vShare;
-    gl_FragColor=vec4(vec2(w,w*vFast)*(1.-vFine),w*vFine,0.);
+    gl_FragColor=vec4(vec2(w,w*vFast)*(1.-vFine),w*vFine,w*vSpill);
   }
 `;
 
@@ -146,12 +191,7 @@ const viewFragment = /* glsl */ `
   uniform vec2 uTexel,uCover;
   uniform vec3 uGlint;
   uniform float uSky;
-  uniform float uAspect,uNight,uGlow,uKeep,uFlash,uPour;
-  float drops(vec2 p){
-    // Rounded off, so a deep pool is as flat as a shallow one.
-    float a=texture2D(uDrops,p).r;
-    return a/(1.+.22*a);
-  }
+  uniform float uAspect,uNight,uGlow,uKeep,uFlash,uPreview;
   // The picture of the sea, laid over the window as the page lays it.
   vec3 sea(vec2 p,float blur){
     return textureLod(uSea,.5+(p-.5)*uCover,blur).rgb;
@@ -161,13 +201,27 @@ const viewFragment = /* glsl */ `
     vec4 glass=texture2D(uGlass,v);
     vec2 bend=clamp(glass.rg,-1.5,1.5)*.02;
 
-    float thick=drops(v);
-    float body=smoothstep(.2,.42,thick);
-    vec2 e=uTexel*1.6;
-    vec2 slope=vec2(drops(v+vec2(e.x,0.))-drops(v-vec2(e.x,0.)),
-      drops(v+vec2(0.,e.y))-drops(v-vec2(0.,e.y)));
-    vec3 n=normalize(vec3(-slope*1.5,1.));
-    vec2 through=-n.xy*.034*body;
+    vec4 water=texture2D(uDrops,v);
+    bool spill=water.a>0.;
+    float thick=water.r/(1.+.22*water.r);
+    float moving=water.g/max(water.r,.001);
+    float sheet=spill?moving:0.;
+    // The last film thins smoothly. The pour needs a sharper edge.
+    float body=spill?1.-exp(-water.r):smoothstep(.2,.42,thick);
+    body=mix(body,.7*smoothstep(.015,.66,water.r)+.15*body,sheet);
+    vec3 n=vec3(0.,0.,1.);
+    if(body>.001){
+      vec2 e=uTexel*(spill?.88+.48*sheet:1.6);
+      vec4 h=vec4(textureLod(uDrops,v+vec2(e.x,0.),0.).r,
+        textureLod(uDrops,v+vec2(0.,e.y),0.).r,
+        textureLod(uDrops,v-vec2(e.x,0.),0.).r,
+        textureLod(uDrops,v-vec2(0.,e.y),0.).r);
+      // Even the thickest part of the pour has folds.
+      h=spill?log(1.+1.4*h):1.5*h/(1.+.22*h);
+      h.xz*=1.+.34*sheet;
+      n=normalize(vec3(h.zw-h.xy,1.));
+    }
+    vec2 through=-n.xy*(spill?.014:.034)*body;
 
     // Glass splits what it bends into colours, a little.
     vec4 color=texture2D(uFrame,v+(through+bend)/metric);
@@ -177,37 +231,54 @@ const viewFragment = /* glsl */ `
     }
     if(body>.001){
       float depth=1.-exp(-thick*.42);
-      // It leaves the globe the globe's own blue, and is the sea's colour by
-      // the time it falls. The sea's middle distance stands for its water.
-      vec3 own=mix(mix(vec3(.15,.5,.88),vec3(.09,.34,.66),uNight),
-        mix(vec3(.03,.26,.68),vec3(.02,.15,.42),uNight),smoothstep(.1,.85,depth));
+      // Alpha holds the share still blue from the globe, weighted by thickness.
+      float pour=uPreview*(1.-smoothstep(.06,1.,water.a/water.r));
+      vec3 own=mix(vec3(.1,.64,1.),vec3(.02,.34,.8),depth);
       vec3 far=sea(vec2(v.x,.36),4.5),near=sea(vec2(v.x,.14),4.5);
       vec3 deep=mix(far,near,smoothstep(.1,.9,depth))+uSky*sea(vec2(v.x,.85),5.);
       // Blurred, its white crests have greyed it.
       deep=max(vec3(0.),mix(vec3(dot(deep,vec3(.3,.59,.11))),deep,1.75));
-      vec3 blue=mix(own,deep,uPour);
-      // Where the page's sea shows through, that is the colour already.
-      // Over the shelf it hides more, or lamplit wood muddies the blue.
-      float hide=body*mix(mix(.42,.88,depth),
-        mix(mix(.42,.88,depth)*.3,mix(.78,.96,depth),color.a),uPour);
+      vec3 blue=mix(own,deep,pour);
+      float film=spill?1.-moving:0.;
+      float hide;
+      if(spill){
+        // Keep the grain and the moving grass, but lose the lamp's red first.
+        color.rgb*=mix(vec3(1.),vec3(.19,.61,1.),body*body);
+        hide=body*mix(.3,.54,depth)*mix(1.,.28,pour*(1.-color.a));
+        color.b+=.17*body*color.a*(1.-pour);
+      }else{
+        // The larger drops of spray keep their sharp edge against the sea.
+        float drop=mix(.42,.88,depth);
+        hide=body*mix(drop,mix(drop*.3,mix(.78,.96,depth),color.a),pour);
+      }
       color=color*(1.-hide)+vec4(blue,1.)*hide;
       // Every fold carries the sky of that same sea.
       vec3 r=reflect(vec3(0.,0.,-1.),n);
       vec3 sky=sea(vec2(.5+r.x*.45,.78+r.y*.2),3.);
-      float f=body*(.05+.8*pow(1.-n.z,1.2));
-      sky=mix(mix(vec3(.8,.92,1.),vec3(.3,.5,.85),uNight),sky*(.7+uSky),uPour);
+      float f=body*(.05+.8*pow(1.-n.z,1.2)+film*.21);
+      sky=mix(mix(vec3(.8,.92,1.),vec3(.3,.5,.85),uNight),sky*(.7+uSky),pour);
+      sky=mix(sky,vec3(.53,.82,1.),film);
       color=color*(1.-f)+vec4(sky,1.)*f;
-      // White where it's thrown about, as bright as that sea's own crests.
-      float foam=texture2D(uDrops,v).g/max(texture2D(uDrops,v).r,.05);
       // Over the sea only the tops of it catch the light.
-      float white=body*foam*mix(.26,mix(.02,.06,color.a)+.5*smoothstep(.25,.75,n.y-.3*n.x),uPour);
+      float crest=mix(.02,.06,color.a)+.5*smoothstep(.25,.75,n.y-.3*n.x);
+      float white=body*moving*mix(spill?.02:.26,crest,pour);
       color=color*(1.-white)+vec4(uGlint*.9,1.)*white;
-      float edge=body*(1.-smoothstep(.42,.95,thick));
       float shine=pow(max(0.,dot(n,normalize(vec3(-.45,.62,.64)))),60.);
-      float lit=body*(shine*.9+edge*.06*(1.-uPour));
-      color+=vec4(uGlint*lit,lit);
+      float lit;
+      if(spill){
+        float fold=pow(max(0.,dot(n,normalize(vec3(.63,.14,.76)))),58.);
+        float gleam=pow(max(0.,dot(n,normalize(vec3(-.04,.24,1.)))),150.);
+        float ridge=pow(max(0.,dot(n,normalize(vec3(.52,.02,1.)))),78.);
+        float roll=smoothstep(.43,.85,-n.y);
+        lit=body*mix(1.1*shine+.75*fold+.2*smoothstep(.55,.95,r.y)+gleam*.71,
+          .64*shine+.7*ridge+.3*smoothstep(.65,.98,r.y)+.48*roll+.33*gleam,sheet);
+      }else{
+        float edge=body*(1.-smoothstep(.42,.95,thick));
+        lit=body*(shine*.9+edge*.06*(1.-pour));
+      }
+      color+=vec4(mix(vec3(.84,.96,1.),uGlint,pour)*lit,lit);
     }
-    float mist=.7*(1.-exp(-1.5*texture2D(uDrops,v).b));
+    float mist=.7*(1.-exp(-1.5*water.b));
     color=color*(1.-mist)+vec4(uGlint,1.)*mist;
     // Clear glass, faintly green where there is more of it to look through.
     float keep=min(glass.a,.8);
@@ -432,6 +503,8 @@ export function createBreak(
       uSize: { value: DROP_RADIUS * scale },
       uTall: { value: dropGrid.y },
       uStay: { value: 1 },
+      uSurface: { value: FLOOR },
+      uClock: { value: 0 },
       uLoose: { value: 0 },
       uDepth: { value: depth },
       uGrid: { value: dropGrid },
@@ -463,7 +536,7 @@ export function createBreak(
   // A small copy that is already here, since the water only needs its colours.
   const day = sky.endsWith("/sun.webp");
   let pictured = false;
-  let pourAt = Infinity;
+  let previewAt = Infinity;
   const picture = new THREE.TextureLoader().load(
     day ? seaPreview.sun : seaPreview.moon,
     () => (pictured = true),
@@ -480,7 +553,7 @@ export function createBreak(
     },
     // How much of its sky the water shows. A bright one would wash it out.
     uSky: { value: day ? 0.06 : 0.55 },
-    uPour: { value: 0 },
+    uPreview: { value: 0 },
     uFrame: { value: composed.texture },
     uWhole: { value: whole.picture },
     uDrops: { value: dropMap.texture },
@@ -621,7 +694,10 @@ export function createBreak(
       if (pouring) {
         spill.runTo(t - BREAK_AT);
         let odd = 0;
-        spill.land(surfaceAt(t, line), (at, p, weight) => {
+        const surface = surfaceAt(t, line);
+        dropMaterial.uniforms.uClock!.value = t;
+        dropMaterial.uniforms.uSurface!.value = surface;
+        spill.land(surface, (at, p, weight) => {
           // On grass it only wets the ground.
           if (t < FLOOD_AT + 0.05) return;
           const { x, y } = window2d(at, p);
@@ -636,15 +712,15 @@ export function createBreak(
         3.5 * smoothstep(t, CRACK_AT, BREAK_AT - 0.01) ** 0.8;
       glassMaterial.uniforms.uLoose!.value = loose ? 1 : 0;
       glassMaterial.uniforms.uFade!.value = gone;
-      dropMaterial.uniforms.uStay!.value = gone;
+      dropMaterial.uniforms.uStay!.value = 1 - smoothstep(t, 0.56, 1.48);
       uniforms.uAspect.value = aspect;
       uniforms.uCover.value.set(
         Math.min(1, aspect / SEA_ASPECT),
         Math.min(1, SEA_ASPECT / aspect),
       );
-      // It stays the globe's blue until there is a sea to take the colour of.
-      if (pictured && loose) pourAt = Math.min(pourAt, t);
-      uniforms.uPour.value = smoothstep(t, pourAt, pourAt + 0.2);
+      // Ease in a late picture so the falling water doesn't change in one frame.
+      if (pictured) previewAt = Math.min(previewAt, t);
+      uniforms.uPreview.value = smoothstep(t, previewAt, previewAt + 0.2);
       uniforms.uKeep.value = loose ? 0 : 1;
       uniforms.uGlow.value = 1 - smoothstep(t, BREAK_AT, BREAK_AT + 0.07);
       uniforms.uFlash.value = loose ? 0.3 * Math.exp((BREAK_AT - t) * 34) : 0;
@@ -659,7 +735,7 @@ export function createBreak(
 
       // The splinters are only there once it breaks.
       glassShape.setDrawRange(0, loose ? Infinity : shards.wholeIndex);
-      waterMesh.visible = pouring;
+      waterMesh.visible = pouring && dropMaterial.uniforms.uStay!.value > 0;
       sprayMesh.visible = spray.count > 0;
       glassMesh.visible = false;
       gl.setRenderTarget(dropMap);

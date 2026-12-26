@@ -96,6 +96,22 @@ describe("the spill", () => {
     return new Spill(drops, new Float32Array(drops.length), board, blow);
   };
 
+  it.each([1 / 120, 0.2])(
+    "drains the last film over the front edge at %f seconds per frame",
+    (gap) => {
+      const at = new Float32Array([0.12, FLOOR, 0.1]);
+      const speed = new Float32Array(3);
+      const spill = new Spill(at, speed, board, blow);
+      speed.fill(0);
+      spill.runTo(0.1);
+      expect(at[2]).toBeCloseTo(0.1);
+      for (let t = 0.1 + gap; t < 1.3; t += gap) spill.runTo(t);
+      spill.runTo(1.3);
+      expect(at[2]).toBeGreaterThan(board.front);
+      expect(at[1]).toBeLessThan(FLOOR - 0.05);
+    },
+  );
+
   it("spreads over the board, clear of the stand, and off the front", () => {
     const spill = pour();
     for (let t = 0; t < 1.1; t += 1 / 120) spill.runTo(t);
