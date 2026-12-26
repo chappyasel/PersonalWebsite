@@ -728,13 +728,11 @@ describe("booking on /meet", () => {
   }, 15_000);
 
   it("says a booking Google refused isn't one, after it wasn't confirmed at first", async () => {
-    mocks.mutateAsync
-      .mockResolvedValueOnce(pending)
-      .mockResolvedValueOnce({
-        ok: false,
-        code: "closed",
-        message: MESSAGES.closed,
-      });
+    mocks.mutateAsync.mockResolvedValueOnce(pending).mockResolvedValueOnce({
+      ok: false,
+      code: "closed",
+      message: MESSAGES.closed,
+    });
     render(<MeetBooking slug="meet" initial={PAGE} />);
     const user = await fillForm();
     await user.click(screen.getByRole("button", { name: "Book 30 minutes" }));
