@@ -117,6 +117,9 @@ export function fixtureBook(
   if (about.includes("taken")) {
     return readBookingAnswer(409, { error: { code: "taken" } });
   }
+  if (about.includes("pending")) {
+    return readBookingAnswer(500, { error: { code: "pending" } });
+  }
   if (about.includes("limit")) {
     return readBookingAnswer(429, { error: { code: "too_many" } });
   }

@@ -131,6 +131,8 @@ export type BookingErrorCode =
   | "too_many"
   /** The host can't take bookings, or this site isn't set up to. */
   | "closed"
+  /** Google hasn't confirmed the booking yet: neither booked nor refused. */
+  | "pending"
   /** No such link. */
   | "not_found"
   /** The person check failed or expired. */
@@ -140,7 +142,13 @@ export type BookingErrorCode =
 
 export type BookResult =
   | { ok: true; booked: Booked }
-  | { ok: false; code: BookingErrorCode; message: string };
+  | {
+      ok: false;
+      code: BookingErrorCode;
+      message: string;
+      /** This site refused it without asking Daybreak, so it says nothing of a booking sent before. */
+      unsent?: true;
+    };
 
 /** What the page does after a failed booking. */
 export type Recovery =
@@ -161,6 +169,7 @@ export function recoveryFor(code: BookingErrorCode): Recovery {
     case "challenge":
       return "fix";
     case "unavailable":
+    case "pending":
       return "retry";
     case "too_many":
     case "closed":
@@ -175,6 +184,8 @@ export const MESSAGES = {
   closed: "Booking isn't open right now.",
   notFound: "This booking link isn't open.",
   challenge: "The check that you're a person didn't go through. Try it again.",
+  pending:
+    "Google hasn't confirmed this time yet. Check again, or watch for the invite by email.",
   unavailable: "Couldn't reach the calendar. Try again.",
 } as const;
 
@@ -219,7 +230,16 @@ export function readBookingAnswer(status: number, body: unknown): BookResult {
     case 429:
       return { ok: false, code: "too_many", message: MESSAGES.tooMany };
     case 503:
-      return { ok: false, code: "closed", message: MESSAGES.closed };
+      // Any other 503 is a server that's down for now, which says nothing of
+      // the booking.
+      return error.code === "closed"
+        ? { ok: false, code: "closed", message: MESSAGES.closed }
+        : { ok: false, code: "unavailable", message: MESSAGES.unavailable };
+    case 500:
+      // Any other 500 is a failure that says nothing of the booking.
+      return error.code === "pending"
+        ? { ok: false, code: "pending", message: MESSAGES.pending }
+        : { ok: false, code: "unavailable", message: MESSAGES.unavailable };
     default:
       return { ok: false, code: "unavailable", message: MESSAGES.unavailable };
   }

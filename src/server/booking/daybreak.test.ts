@@ -461,7 +461,7 @@ describe("booking", () => {
       undefined,
       { fetch, now },
     );
-    expect(result).toMatchObject({ ok: false, code: "closed" });
+    expect(result).toMatchObject({ ok: false, code: "closed", unsent: true });
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -484,6 +484,17 @@ describe("booking", () => {
       [
         json(503, { error: { code: "closed", message: "x" } }),
         { code: "closed" },
+      ],
+      [
+        json(500, {
+          error: { code: "pending", message: "x", requestId: "x".repeat(26) },
+        }),
+        { code: "pending" },
+      ],
+      [json(500, { error: { code: "x" } }), { code: "unavailable" }],
+      [
+        json(404, { error: { code: "not_found", message: "x" } }),
+        { code: "not_found" },
       ],
       [new Response("<html>", { status: 502 }), { code: "unavailable" }],
       [new Error("timeout"), { code: "unavailable" }],

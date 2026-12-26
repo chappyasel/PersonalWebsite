@@ -103,21 +103,44 @@ describe("Daybreak's answers", () => {
       code: "too_many",
       message: MESSAGES.tooMany,
     });
-    expect(readBookingAnswer(503, secret)).toMatchObject({
-      code: "closed",
-      message: MESSAGES.closed,
-    });
+    expect(
+      readBookingAnswer(503, { error: { code: "closed", message: "secret" } }),
+    ).toEqual({ ok: false, code: "closed", message: MESSAGES.closed });
+    // A 503 that isn't Daybreak's own is a server that's down for now, which
+    // says nothing of the booking.
+    for (const body of [secret, {}, null]) {
+      expect(readBookingAnswer(503, body)).toEqual({
+        ok: false,
+        code: "unavailable",
+        message: MESSAGES.unavailable,
+      });
+    }
     expect(readBookingAnswer(404, secret)).toMatchObject({ code: "not_found" });
     expect(readBookingAnswer(500, secret)).toMatchObject({
       code: "unavailable",
     });
+    // Any other 500 is a failure that says nothing of the booking.
+    expect(readBookingAnswer(500, null)).toMatchObject({ code: "unavailable" });
     // A 200 without a booking is no booking.
     expect(readBookingAnswer(200, { what: 1 })).toMatchObject({
       code: "unavailable",
     });
   });
 
+  it("says Google hasn't confirmed a booking yet, neither booked nor refused", () => {
+    expect(
+      readBookingAnswer(500, {
+        error: {
+          code: "pending",
+          message: "internal detail",
+          requestId: "0123456789abcdefghij",
+        },
+      }),
+    ).toEqual({ ok: false, code: "pending", message: MESSAGES.pending });
+  });
+
   it("tells the page what to do next", () => {
+    expect(recoveryFor("pending")).toBe("retry");
     expect(recoveryFor("taken")).toBe("repick");
     expect(recoveryFor("invalid")).toBe("fix");
     expect(recoveryFor("challenge")).toBe("fix");
