@@ -82,9 +82,20 @@ describe("SceneSoundscape", () => {
     expect(dropWaitingEffects).toHaveBeenCalledWith(["lamp-off"]);
   });
 
-  it("drops a pickup still waiting when the prop lands", () => {
-    playCue("drop-book");
-    expect(dropWaitingEffects.mock.calls[0]![0]).toEqual(
+  it("drops a waiting pickup when a prop lands, not when one is tapped", () => {
+    const dropped = () => dropWaitingEffects.mock.calls.flatMap(([n]) => n);
+    emitSoundCue({ type: "tapped", id: "grab:kettle:about" });
+    expect(played()).toEqual(["drop-metal"]);
+    expect(dropped()).toEqual([]);
+    emitSoundCue({
+      type: "impact",
+      id: "book:a",
+      speed: 3,
+      at: { x: 0, y: 0, z: 0 },
+      massKg: 1,
+      ground: false,
+    });
+    expect(dropped()).toEqual(
       expect.arrayContaining(["take-book", "take-glass"]),
     );
   });

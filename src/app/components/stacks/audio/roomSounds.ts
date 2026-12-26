@@ -114,16 +114,20 @@ export function roomSoundFiles(name: RoomSoundName): string[] {
  * otherwise be heard closing, then opening. */
 export function soundsEndedBy(name: RoomSoundName): RoomSoundName[] {
   const { state } = roomSound(name);
-  const lands = name.startsWith("drop-");
   return ROOM_SOUND_NAMES.filter((other) => {
     if (other === name) return false;
-    if (lands) return other.startsWith("take-");
     const sound = roomSound(other);
     return (
       state !== undefined && (sound.state === state || sound.within === state)
     );
   });
 }
+
+/** A prop that has landed is no longer being picked up. Tied to the landing
+ * itself, because a tap on a ball or a die borrows its landing sound. */
+export const TAKE_SOUNDS = ROOM_SOUND_NAMES.filter((name) =>
+  name.startsWith("take-"),
+);
 
 /** Loaded quietly after the first gesture, most often heard first. */
 export const PREFETCHED_FILES = ROOM_SOUND_NAMES.filter(

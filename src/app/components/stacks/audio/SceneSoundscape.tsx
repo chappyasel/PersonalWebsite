@@ -19,6 +19,7 @@ import {
   DEFAULT_COOLDOWN_MS,
   PREFETCHED_FILES,
   type RoomSoundName,
+  TAKE_SOUNDS,
   approachVoice,
   impactGain,
   impactSound,
@@ -136,6 +137,7 @@ export function SceneSoundscape() {
         return;
       lastImpact = now;
       propImpacts.set(cue.id, now);
+      sceneAudio.dropWaitingEffects(TAKE_SOUNDS);
       play(impactSound(cue.id, cue.ground), {
         at: cue.at,
         gain,
