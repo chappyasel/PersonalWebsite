@@ -727,6 +727,24 @@ describe("booking on /meet", () => {
     ).toBeTruthy();
   }, 15_000);
 
+  it("checks again whatever the form holds by then, since it sends what was sent", async () => {
+    mocks.mutateAsync.mockResolvedValue(pending);
+    render(<MeetBooking slug="meet" initial={PAGE} />);
+    const user = await fillForm();
+    const email = screen.getByLabelText("Email");
+    await user.clear(email);
+    await user.click(screen.getByRole("button", { name: "Book 30 minutes" }));
+    // A booking not sent yet still needs its fields.
+    expect(mocks.mutateAsync).not.toHaveBeenCalled();
+    await user.type(email, "ana@example.com");
+    await user.click(screen.getByRole("button", { name: "Book 30 minutes" }));
+    const again = await screen.findByRole("button", { name: "Check again" });
+    await user.clear(email);
+    await user.click(again);
+    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalledTimes(2));
+    expect(sent()[1]).toEqual(sent()[0]);
+  });
+
   it("says a booking Google refused isn't one, after it wasn't confirmed at first", async () => {
     mocks.mutateAsync.mockResolvedValueOnce(pending).mockResolvedValueOnce({
       ok: false,

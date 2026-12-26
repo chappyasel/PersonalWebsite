@@ -103,10 +103,18 @@ describe("Daybreak's answers", () => {
       code: "too_many",
       message: MESSAGES.tooMany,
     });
-    expect(readBookingAnswer(503, secret)).toMatchObject({
-      code: "closed",
-      message: MESSAGES.closed,
-    });
+    expect(
+      readBookingAnswer(503, { error: { code: "closed", message: "secret" } }),
+    ).toEqual({ ok: false, code: "closed", message: MESSAGES.closed });
+    // A 503 that isn't Daybreak's own is a server that's down for now, which
+    // says nothing of the booking.
+    for (const body of [secret, {}, null]) {
+      expect(readBookingAnswer(503, body)).toEqual({
+        ok: false,
+        code: "unavailable",
+        message: MESSAGES.unavailable,
+      });
+    }
     expect(readBookingAnswer(404, secret)).toMatchObject({ code: "not_found" });
     expect(readBookingAnswer(500, secret)).toMatchObject({
       code: "unavailable",

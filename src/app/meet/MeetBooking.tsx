@@ -953,6 +953,8 @@ export function MeetBooking({
     <form
       id={FORM_ID}
       onSubmit={(event) => void submit(event)}
+      // Checking again sends the request as it was, whatever the form holds.
+      noValidate={askingAgain !== null}
       // The computer's card never scrolls inside itself: in a window too
       // short to hold it stuck, it scrolls with the page (.cardAside).
       className={cn("space-y-4", phone ? "px-5" : cn(styles.card, "p-5"))}
@@ -1850,8 +1852,8 @@ function StillOpen({
   return (
     <div className="space-y-1 text-sm">
       <p role="status" className="font-semibold">
-        {day} at {start} {zone} may still go through. Booking another time
-        could make two meetings.
+        {day} at {start} {zone} may still go through. Booking another time could
+        make two meetings.
       </p>
       <button
         type="button"
