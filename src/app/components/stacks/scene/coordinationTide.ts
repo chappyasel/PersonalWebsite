@@ -487,6 +487,7 @@ export function createTide(
         layer.width,
         layer.height,
         samples,
+        frame.image,
       )
     : null;
   // One depth-tested ID pass at rest separates overlapping props before

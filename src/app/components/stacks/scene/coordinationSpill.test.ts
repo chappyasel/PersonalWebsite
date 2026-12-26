@@ -16,7 +16,6 @@ const blow = new THREE.Vector3(0, 0.4, 1).normalize();
 describe("the globe's glass", () => {
   it("cuts the whole ball into pieces that leave no gap", () => {
     const cut = cutBall(SEA_GLOBE_RADIUS, blow, seeded(29));
-    expect(cut.pieces).toHaveLength(62);
     const corners = cut.pieces.flatMap((piece) =>
       Array.from({ length: piece.count }, (_, i) =>
         new THREE.Vector3()
@@ -24,11 +23,14 @@ describe("the globe's glass", () => {
           .add(piece.home),
       ),
     );
-    for (const corner of corners)
-      expect(corner.length()).toBeCloseTo(SEA_GLOBE_RADIUS, 5);
+    const isFace = (i: number) => cut.cant[i * 3 + 2] === 0;
+    corners.forEach((corner, i) => {
+      if (isFace(i)) expect(corner.length()).toBeCloseTo(SEA_GLOBE_RADIUS, 5);
+    });
     // The angle each face fills, seen from the middle, adds up to all round.
     let seen = 0;
-    for (let i = 0; i < cut.index.length; i += 3) {
+    for (let i = 0; i < cut.wholeIndex; i += 3) {
+      if (!isFace(cut.index[i]!)) continue;
       const [a, b, c] = [0, 1, 2].map((n) =>
         corners[cut.index[i + n]!]!.clone().normalize(),
       ) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
@@ -38,14 +40,53 @@ describe("the globe's glass", () => {
     expect(Math.abs(seen)).toBeCloseTo(4 * Math.PI, 3);
   });
 
+  it("joins every edge to the next piece's, so none shows a slit", () => {
+    const cut = cutBall(SEA_GLOBE_RADIUS, blow, seeded(29));
+    const places: THREE.Vector3[] = [];
+    const place = cut.pieces.slice(0, cut.whole).flatMap((piece) =>
+      Array.from({ length: piece.count }, (_, i) => {
+        const at = new THREE.Vector3()
+          .fromArray(cut.corner, (piece.start + i) * 3)
+          .add(piece.home);
+        const known = places.findIndex((p) => p.distanceToSquared(at) < 1e-12);
+        return known < 0 ? places.push(at) - 1 : known;
+      }),
+    );
+    const sides = new Map<string, number>();
+    for (let i = 0; i < cut.wholeIndex; i += 3) {
+      if (cut.cant[cut.index[i]! * 3 + 2] !== 0) continue;
+      const ends = [0, 1, 2].map((n) => place[cut.index[i + n]!]!);
+      ends.forEach((a, n) => {
+        const b = ends[(n + 1) % 3]!;
+        const key = a < b ? `${a} ${b}` : `${b} ${a}`;
+        sides.set(key, (sides.get(key) ?? 0) + 1);
+      });
+    }
+    expect([...sides.values()].filter((n) => n !== 2)).toEqual([]);
+  });
+
   it("breaks smallest round the blow", () => {
-    const { pieces } = cutBall(SEA_GLOBE_RADIUS, blow, seeded(29));
+    const { pieces, whole } = cutBall(SEA_GLOBE_RADIUS, blow, seeded(29));
     const size = (near: boolean) => {
-      const some = pieces.filter((p) => p.home.angleTo(blow) < 0.8 === near);
+      const some = pieces
+        .slice(0, whole)
+        .filter((p) => p.home.angleTo(blow) < 0.8 === near);
       return some.reduce((sum, p) => sum + p.size, 0) / some.length;
     };
     expect(size(true)).toBeLessThan(size(false) * 0.8);
   });
+});
+
+it("leaves no two sizes alike, from slivers to slabs", () => {
+  const { pieces, whole } = cutBall(SEA_GLOBE_RADIUS, blow, seeded(29));
+  const sizes = pieces
+    .slice(0, whole)
+    .map((p) => p.size)
+    .sort((a, b) => a - b);
+  expect(whole).toBeLessThan(320);
+  expect(sizes[Math.floor(whole * 0.95)]).toBeGreaterThan(
+    3 * sizes[Math.floor(whole * 0.1)]!,
+  );
 });
 
 describe("the spill", () => {
@@ -75,6 +116,19 @@ describe("the spill", () => {
     }
     expect(gone / count).toBeGreaterThan(0.2);
     expect(wide / count).toBeGreaterThan(0.1);
+  });
+
+  it("holds each piece still until it lets go, even over a slow frame", () => {
+    const start = pour();
+    const homes = start.glass.map(({ at }) => at.clone());
+    const waits = start.glass.map(({ wait }) => wait);
+    const at = Math.max(...waits) / 2;
+    start.runTo(at);
+    start.glass.forEach((piece, i) => {
+      expect(piece.wait).toBeCloseTo(waits[i]! - at, 6);
+      const moved = piece.at.distanceTo(homes[i]!) > 0;
+      expect(moved).toBe(piece.wait < 0);
+    });
   });
 
   it("drops glass on the board, where it stops", () => {

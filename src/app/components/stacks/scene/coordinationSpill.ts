@@ -77,6 +77,8 @@ export class Spill {
     speed: THREE.Vector3;
     axis: THREE.Vector3;
     spin: number;
+    /** Seconds before it lets go, and below zero, how long ago it did. */
+    wait: number;
   }[];
   private time = 0;
 
@@ -112,29 +114,37 @@ export class Spill {
     );
     const random = seeded(29);
     this.shards = cutBall(SEA_GLOBE_RADIUS, blow, random);
-    this.glass = this.shards.pieces.map(({ home, size }) => {
-      const near = Math.max(0, home.clone().normalize().dot(blow));
-      const push = 0.28 + 1.15 * near ** 2 * (0.6 + 0.7 * random());
+    const { pieces, whole } = this.shards;
+    this.glass = pieces.map(({ home, size }, i) => {
+      const splinter = i >= whole;
+      const out = home.clone().normalize();
+      const near = Math.max(0, out.dot(blow));
+      // Hit hardest at the blow, and small pieces fly furthest.
+      const light = THREE.MathUtils.clamp(0.022 / size, 0.6, 2);
+      const push =
+        (0.3 + 1.25 * near ** 3) * light * (0.55 + 0.9 * random()) +
+        (splinter ? 0.5 * random() : 0);
+      const stray = splinter ? 0.9 : 0.3;
       return {
         at: home.clone(),
         turn: new THREE.Quaternion(),
-        speed: home
+        speed: out
           .clone()
-          .setLength(push)
+          .multiplyScalar(push)
           .add(
             new THREE.Vector3(
-              (random() - 0.5) * 0.35,
-              0.25 + 0.5 * random() * (home.y > 0 ? 1 : 0.3),
-              (random() - 0.5) * 0.35,
+              (random() - 0.5) * stray,
+              0.1 + 0.6 * random() * (home.y > 0 ? 1 : 0.3),
+              (random() - 0.5) * stray,
             ),
           ),
-        axis: new THREE.Vector3(
-          random() - 0.5,
-          random() - 0.5,
-          random() - 0.5,
-        ).normalize(),
-        // Little pieces tumble faster.
-        spin: Math.min(26, (0.25 + random() * 0.6) / Math.max(size, 0.015)),
+        // A piece kicked outward tips over an edge, not round its own middle.
+        axis: new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5)
+          .cross(out)
+          .normalize(),
+        spin: Math.min(30, (0.12 + 0.42 * random()) / Math.max(size, 0.012)),
+        // The break runs round the ball from the blow.
+        wait: splinter ? 0 : out.angleTo(blow) * 0.022 + 0.012 * random(),
       };
     });
     // The mark goes out through the glass and takes some of the water with it.
@@ -166,8 +176,12 @@ export class Spill {
     }
   }
 
-  private moveGlass(dt: number) {
+  private moveGlass(step: number) {
     for (const piece of this.glass) {
+      piece.wait -= step;
+      if (piece.wait >= 0) continue;
+      // It moves only for the part of the step after it lets go.
+      const dt = Math.min(step, -piece.wait);
       const { at, speed } = piece;
       speed.y -= GRAVITY * dt;
       at.addScaledVector(speed, dt);
