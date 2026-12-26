@@ -19,7 +19,7 @@ import {
   TIDE_MS_PER_SECOND,
   tideHour,
 } from "./coordinationHandoff";
-import { globePose, makeShelf, waterline } from "./coordinationTide";
+import { type Plunge, globePose, makeShelf, waterline } from "./coordinationTide";
 
 describe("the shelf's last floating object", () => {
   it.each([
@@ -294,6 +294,18 @@ it("measures the globe before spinning its boxes into world space", () => {
   }
 });
 
+it("knows CR's sea is fully in after a stall it slept through", () => {
+  const clock = new SeaPlayback();
+  clock.step(0);
+  expect(clock.live).toBe(0);
+  clock.seaReady(false, 100);
+  clock.step(450);
+  expect(clock.live).toBe(0.5);
+  clock.seaReady(false, 460);
+  clock.step(1450);
+  expect(clock.live).toBe(1);
+});
+
 it("keeps the local rebound when the map arrives after the sea", () => {
   const clock = new SeaPlayback();
   clock.seaReady(false);
@@ -303,4 +315,40 @@ it("keeps the local rebound when the map arrives after the sea", () => {
   clock.contact(2.3);
   expect(clock.diveAt).toBeNull();
   expect(clock.surfacing).toBe(0);
+});
+
+it.each([
+  ["smoothly", 1 / 60],
+  ["in slow frames while the water still rises", 0.13],
+  ["in one long frame", 1.4],
+])("says when a thing goes into the water and closes over, %s", (_, step) => {
+  const room = new Scene();
+  const camera = new PerspectiveCamera(90, 1, 0.1, 100);
+  camera.position.z = 5;
+  camera.updateMatrixWorld();
+  const book = new Group();
+  book.name = "stacks-about-landmark:book";
+  book.add(new Mesh(new BoxGeometry(1, 0.6, 0.2)));
+  room.add(book);
+  room.updateMatrixWorld(true);
+  for (const start of [1.3, 1.33, 1.36, 1.39, 1.42, 1.45, 1.48, 1.5]) {
+    const events: Plunge[] = [];
+    const props = makeShelf(room, camera, new Texture(), undefined, (event) =>
+      events.push({ ...event }),
+    );
+    try {
+      for (let t = start; t < 3; t += step) props.update(t, 1000, 1000, 0.5);
+      expect(events.filter((e) => e.touch === "in")).toHaveLength(1);
+      expect(events.filter((e) => e.touch === "under")).toHaveLength(1);
+      expect(events[0]!.touch).toBe("in");
+      expect(events.at(-1)!.touch).toBe("under");
+      expect(events[0]!.moved).toBeGreaterThan(0);
+      for (const e of events) {
+        expect(e.half).toBeCloseTo(0.05, 2);
+        expect(e.line).toBeGreaterThan(0.69);
+      }
+    } finally {
+      props.dispose();
+    }
+  }
 });

@@ -102,7 +102,7 @@ function ActiveOverlay({ run }: { run: CrossingRun }) {
           node?.style.setProperty("--cr-at", -clock.timeAt(now) + "ms");
         if (!underlay?.dataset.drawing)
           underlay?.style.setProperty("--cr-at", -clock.elapsedMs + "ms");
-        if (sea?.dataset.ready) clock.seaReady(!!sea.dataset.dive);
+        if (sea?.dataset.ready) clock.seaReady(!!sea.dataset.dive, now);
         if (
           sea?.dataset.ready &&
           (sent !== clock.surfacing || sentGlobe !== clock.globe)
