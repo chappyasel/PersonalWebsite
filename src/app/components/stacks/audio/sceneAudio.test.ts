@@ -516,6 +516,45 @@ describe("scene audio policy", () => {
     runtime.teardown();
   });
 
+  it("plays an effect on demand, then from memory, and prefetches quietly", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    const options = { position: { x: 1, y: 0, z: 0 }, gain: 0.3 };
+    expect(runtime.playEffect("/fx/a.ogg", options)).toBe(false);
+    runtime.prefetchEffects(["/fx/b.ogg"]);
+    runtime.unlock();
+    const requests = (file: string) =>
+      vi.mocked(fetch).mock.calls.filter(([url]) => url === file).length;
+    await vi.waitFor(() => expect(requests("/fx/b.ogg")).toBe(1));
+    expect(requests("/fx/a.ogg")).toBe(0);
+
+    expect(runtime.playEffect("/fx/a.ogg", options)).toBe(true);
+    await vi.waitFor(() => expect(runtime.snapshot().voices).toBe(1));
+    expect(runtime.playEffect("/fx/a.ogg", { position: null, gain: 0.3 })).toBe(
+      true,
+    );
+    expect(runtime.snapshot().voices).toBe(2);
+    expect(requests("/fx/a.ogg")).toBe(1);
+
+    runtime.setMuted(true);
+    expect(runtime.playEffect("/fx/a.ogg", options)).toBe(false);
+    runtime.teardown();
+  });
+
+  it("never lets effects take the voices a strike or the boom needs", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    const effect = { position: null, gain: 0.3 };
+    runtime.playEffect("/fx/a.ogg", effect);
+    await vi.waitFor(() => expect(runtime.snapshot().voices).toBe(1));
+    for (let index = 0; index < 20; index += 1)
+      runtime.playEffect("/fx/a.ogg", effect);
+    expect(runtime.snapshot().voices).toBe(8);
+    expect(runtime.playEffect("/fx/a.ogg", effect)).toBe(false);
+    runtime.teardown();
+  });
+
   it("keeps the Coordination boom ready for its first spatial trigger", async () => {
     installAudioBrowser();
     const runtime = new SceneAudioRuntime();

@@ -26,12 +26,26 @@ removed. The spring-bird recording replaces the former city bed and randomized
 bird one-shots; it is normalized as a continuous 42-second loop with a circular
 three-second crossfade, while the two wind loops remain tied to only the
 strongest grass gusts. The woo
-is peak-limited in the asset and played quietly through the scene limiter. No
-generic object pickup/collision recordings are used. One-shots are trimmed,
+is peak-limited in the asset and played quietly through the scene limiter.
+One-shots are trimmed,
 normalized, high-pass filtered, and encoded at 48–56 kbps mono. The Coordination
 boom is a mono Opus adaptation of Freesound's high-quality MP3 preview. The four
 6-iron strikes are separate edits of the supplied Freesound recording. Both CC-BY
-sources are credited above and in `/audio/LICENSES.json`. No synthetic placeholder
-audio remains. The complete compressed payload is about 390 KB and must stay
-below the homepage's 1.5 MB audio budget. The browser downloads none of it until
-the first pointer or keyboard gesture unlocks Web Audio.
+sources are credited above and in `/audio/LICENSES.json`. This base pack is about
+390 KB.
+
+## Object and interface sounds (`fx/`)
+
+The files in `fx/` were generated with ElevenLabs Sound Effects on 2026-12-26,
+then trimmed, high-pass filtered, loudness-matched and encoded to mono Ogg/Opus.
+Because they are loudness-matched, the mix lives in one place:
+`src/app/components/stacks/audio/roomSounds.ts` holds each sound's level, the
+material of each prop, and which files are fetched ahead. A `-b` file is a second
+take of the same sound. `roomSounds.test.ts` fails when a file and the catalogue
+disagree. To replace a sound, keep its name and match the loudness of its
+neighbors.
+
+`fx/` is about 940 KB, and with the base pack must stay below the homepage's
+1.5 MB audio budget. The browser downloads no audio until the first pointer or
+keyboard gesture unlocks Web Audio. The base pack comes first, then the common
+effects, and the rest when they first play.

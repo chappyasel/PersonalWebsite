@@ -1,5 +1,6 @@
 "use client";
 
+import { emitSoundCue } from "../audio/soundCue";
 import { recordFieldNoteEvent } from "../fieldNotes/progress";
 import type * as CANNON from "cannon-es";
 import * as THREE from "three";
@@ -182,6 +183,8 @@ export type ShelfHandle = {
   onReset?: (reveal: boolean) => void;
   settledFor?: number;
   meadowImpactListener?: (event: { contact?: CANNON.ContactEquation }) => void;
+  /** Reports every new contact to the room's sounds, for the body's life. */
+  soundImpactListener?: (event: { contact?: CANNON.ContactEquation }) => void;
   meadowFootprint?: number;
   meadowTrailX?: number;
   meadowTrailZ?: number;
@@ -846,7 +849,36 @@ export class ScenePhysicsWorld {
     this.world.addBody(body);
     updateBodyBounds(body);
     handle.meadowFootprint = horizontalFootprint(body);
+    this.listenForImpacts(handle, body);
     this.park(handle);
+  }
+
+  /** cannon reports a pair's contact once, on the step it begins, so a prop
+   * at rest stays silent and each bounce is one event. The closing speed is
+   * read before the solver answers it. A held prop is the visitor's hand
+   * moving, so the thing it bumps makes the sound, not the prop itself. */
+  private listenForImpacts(handle: ShelfHandle, body: CANNON.Body) {
+    const onImpact = (event: { contact?: CANNON.ContactEquation }) => {
+      const contact = event.contact;
+      if (!contact || handle.phase.current === "held") return;
+      const mine = contact.bi === body;
+      const other = (mine ? contact.bj : contact.bi) as TaggedBody;
+      const offset = mine ? contact.ri : contact.rj;
+      emitSoundCue({
+        type: "impact",
+        id: handle.key,
+        at: {
+          x: body.position.x + offset.x,
+          y: body.position.y + offset.y,
+          z: body.position.z + offset.z,
+        },
+        speed: Math.abs(contact.getImpactVelocityAlongNormal()),
+        massKg: handle.massKg ?? body.mass / SCENE_MASS_PER_KG,
+        ground: other.rootId === "scene:ground",
+      });
+    };
+    handle.soundImpactListener = onImpact;
+    body.addEventListener("collide", onImpact);
   }
 
   drop(handle: ShelfHandle) {
@@ -858,6 +890,9 @@ export class ScenePhysicsWorld {
       if (handle.meadowImpactListener)
         handle.body.removeEventListener("collide", handle.meadowImpactListener);
       handle.meadowImpactListener = undefined;
+      if (handle.soundImpactListener)
+        handle.body.removeEventListener("collide", handle.soundImpactListener);
+      handle.soundImpactListener = undefined;
       this.world.removeBody(handle.body);
       this.balls.delete(handle.body.id);
       this.bodyRestitution.delete(handle.body.id);

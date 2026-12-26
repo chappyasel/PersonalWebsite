@@ -36,6 +36,7 @@ import { openSheetRoute } from "~/components/modal-sheet/sheetRoute";
 import { useOverlayState } from "~/components/overlays/OverlayPresence";
 import { useOverlayBackgroundMotion } from "~/components/overlays/useOverlayBackgroundMotion";
 
+import { SceneSoundscape } from "./audio/SceneSoundscape";
 import { sceneAudio } from "./audio/sceneAudio";
 import { requestBookPrefetch } from "./bookPrefetch";
 import { useWorldBootScope } from "./boot/useWorldBoot";
@@ -2791,6 +2792,7 @@ export default function StacksCanvas({
           recordEvidence={qualityEvidenceRequested}
         />
         <SceneAudioBridge />
+        <SceneSoundscape dark={dark} />
         <PhysicsPrewarm />
         <MovementProbe onChange={onMovementChange} />
         <SceneLightShapePadding />

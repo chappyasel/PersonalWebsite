@@ -3,6 +3,7 @@
 // One compact Field Notes album. Desktop shows two-page spreads; mobile shows
 // one page at a time. Both use 3x4 stamp pages, with stamps easing down together
 // on unusually narrow mobile screens.
+import { playCue } from "../audio/soundCue";
 import { isEditableShortcutTarget } from "../input/editableShortcutTarget";
 import {
   BookIcon,
@@ -1232,6 +1233,7 @@ export function PostageStamp({
           placementScope,
         );
         recordFieldNoteEvent({ type: "stamp-placed", noteId: note.id });
+        playCue("stamp-place");
         return;
       }
       if (event.pointerType !== "touch") return;
@@ -2034,6 +2036,7 @@ export function CompactAlbum({
       if (desktopTurn) return;
       const to = desktopSpread + (direction === "next" ? 1 : -1);
       if (to < 0 || to >= DESKTOP_SPREAD_COUNT) return;
+      playCue("page-turn");
       setDesktopTurn({ direction, from: desktopSpread, to });
     },
     [desktopSpread, desktopTurn],
@@ -2044,6 +2047,7 @@ export function CompactAlbum({
       if (mobileTurn) return;
       const to = mobilePage + (direction === "next" ? 1 : -1);
       if (to < 0 || to >= MOBILE_PAGE_COUNT) return;
+      playCue("page-turn");
       setMobileTurn({ direction, from: mobilePage, to });
     },
     [mobilePage, mobileTurn],
@@ -2441,6 +2445,12 @@ export default function FieldNotesChrome() {
   }, []);
 
   useEffect(() => startFieldNotes(), []);
+  const albumWasOpen = useRef(open);
+  useEffect(() => {
+    if (albumWasOpen.current === open) return;
+    albumWasOpen.current = open;
+    playCue(open ? "album-open" : "album-close");
+  }, [open]);
   useEffect(
     () => connectFieldNotesShortcut(() => setOpenWithUrl((value) => !value)),
     [setOpenWithUrl],

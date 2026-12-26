@@ -1,6 +1,7 @@
 "use client";
 
 import { devSubdomainUrl } from "../../../../lib/util";
+import { emitSoundCue } from "../audio/soundCue";
 import { recordFieldNoteEvent } from "../fieldNotes/progress";
 import type * as THREE from "three";
 
@@ -309,6 +310,7 @@ export function runSceneInteractionActivation(id: string) {
   } else {
     activation.run();
   }
+  emitSoundCue({ type: "activated", id, motionSkipped });
   if (!motionSkipped) {
     recordFieldNoteEvent({
       type: "interaction-activated",

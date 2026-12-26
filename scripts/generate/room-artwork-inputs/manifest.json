@@ -4449,7 +4449,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/Grabbable.tsx",
-      "sha256": "bd77dc3b5a249d8656527ce6d29a2a6c7ca517fac480326e3d42523814891239",
+      "sha256": "ffb9fa4991f94e9e2e8788685ad1d53893a1960b87f94ca4ef04bf6c94101bc2",
       "archivedSha256": "996da516bc24c117abe952a895f529a668288f32b8886b326784b53c1c015c79"
     },
     {
@@ -4629,7 +4629,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/eggs.tsx",
-      "sha256": "a93ed0f1a8c46667cc149e69ed70d9caf8f179375ecadd5f042573f1ae4490a0",
+      "sha256": "78b477450b04e28a1477e954b8a7ab9c98e7aa27b943038ef3c6d5a2f676f2a6",
       "archivedSha256": "7ba63597cb9f63034db991c2f6c97b0c384ca66ffeaf4437cb7f729a7a6a9125"
     },
     {
@@ -4654,7 +4654,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/golf/GolfExperience.tsx",
-      "sha256": "7e5934bb61c884e4d9275e85e3d1fec2a1cf4c55de244ae93772bb0ef3c4c3a3",
+      "sha256": "c0cdc1d8bae4c372eb1db7fbeeebe0d85fccaf7c2eef9317d9ae95364b7d8748",
       "archivedSha256": "dfd55d1398ccf3f0289cfc31f2ab1b910b64cc5c5d37c72acb86c58f8b585665"
     },
     {
@@ -4779,7 +4779,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/interactionRegistry.ts",
-      "sha256": "98253b01541ae40e55b4c6dac0ee8befa15f7e0abd4ffc55f4e353299f880bef",
+      "sha256": "c3eacd86fc7727142079ef1f8618a222c08e3c5b0e89b99bda2e6a265b2263cc",
       "archivedSha256": "07cc279c15b37b44133dee7ea8b40d69120c868274b663982efb319c3e037fda"
     },
     {
@@ -4894,7 +4894,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/physics.ts",
-      "sha256": "26df30f20a803ba2ea1c02fc6d9f12c3271419d9a9d6dd23595692c5073d8ce2",
+      "sha256": "1f9fd83197ccc07705847b3baf0510f29fd942798683066d265636d2d2f2a2d5",
       "archivedSha256": "b29022fa7cf7cc4c96f730d3b2ef826297ad5d79880c3e6eddeb6d3efde34089"
     },
     {
@@ -5228,7 +5228,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "732cc123885eb8a13cdfd2dd521364026ca2a42a2736188b185e8b55e99b950d",
+  "sourceFingerprint": "1268199241452c3a0be5759ce040dced4fc619fff10b7b10b06d47ceda97e1fa",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6492,6 +6492,38 @@
           "path": "src/app/components/stacks/scene/aboutBootSilhouettes.ts",
           "previousSha256": "0e13f323efd188f25385ff815d8bebc04064f6a2bb5100d7b1490bf8d6314177",
           "sha256": "0d0fbf1c12c5ff32be583a056ada42410312bf46032ee16c575115c9e32ed05c"
+        }
+      ]
+    },
+    {
+      "reason": "Reviewed sound-cue edits only: imports, cue calls and a collision listener. No geometry, placement or material change",
+      "previousFingerprint": "732cc123885eb8a13cdfd2dd521364026ca2a42a2736188b185e8b55e99b950d",
+      "sourceFingerprint": "1268199241452c3a0be5759ce040dced4fc619fff10b7b10b06d47ceda97e1fa",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/Grabbable.tsx",
+          "previousSha256": "bd77dc3b5a249d8656527ce6d29a2a6c7ca517fac480326e3d42523814891239",
+          "sha256": "ffb9fa4991f94e9e2e8788685ad1d53893a1960b87f94ca4ef04bf6c94101bc2"
+        },
+        {
+          "path": "src/app/components/stacks/scene/eggs.tsx",
+          "previousSha256": "a93ed0f1a8c46667cc149e69ed70d9caf8f179375ecadd5f042573f1ae4490a0",
+          "sha256": "78b477450b04e28a1477e954b8a7ab9c98e7aa27b943038ef3c6d5a2f676f2a6"
+        },
+        {
+          "path": "src/app/components/stacks/scene/golf/GolfExperience.tsx",
+          "previousSha256": "7e5934bb61c884e4d9275e85e3d1fec2a1cf4c55de244ae93772bb0ef3c4c3a3",
+          "sha256": "c0cdc1d8bae4c372eb1db7fbeeebe0d85fccaf7c2eef9317d9ae95364b7d8748"
+        },
+        {
+          "path": "src/app/components/stacks/scene/interactionRegistry.ts",
+          "previousSha256": "98253b01541ae40e55b4c6dac0ee8befa15f7e0abd4ffc55f4e353299f880bef",
+          "sha256": "c3eacd86fc7727142079ef1f8618a222c08e3c5b0e89b99bda2e6a265b2263cc"
+        },
+        {
+          "path": "src/app/components/stacks/scene/physics.ts",
+          "previousSha256": "26df30f20a803ba2ea1c02fc6d9f12c3271419d9a9d6dd23595692c5073d8ce2",
+          "sha256": "1f9fd83197ccc07705847b3baf0510f29fd942798683066d265636d2d2f2a2d5"
         }
       ]
     }

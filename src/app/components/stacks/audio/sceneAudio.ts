@@ -21,6 +21,12 @@ export type SceneAudioState = {
 };
 
 const VOICE_CAP = 12;
+/** Room effects (props, pages, landings) never take the last voices, so a
+ * shelf thrown over by the shockwave cannot cut off the boom that threw it. */
+const EFFECT_VOICE_CAP = 8;
+/** An effect whose file is still on its way plays if it lands within this. */
+const MAX_PENDING_EFFECT_MS = 450;
+const EFFECT_PREFETCH_LANES = 3;
 // The ambient bed is scenery, not feedback. It was halved on 2026-09-11 after
 // the owner heard the beds compete with the room, and the wind takes a further
 // quarter off on top so a full gust stays under the birds rather than over
@@ -64,7 +70,19 @@ const FILES = {
 } as const;
 
 type SoundName = keyof typeof FILES;
-type ActiveVoice = { source: AudioBufferSourceNode; started: number };
+type ActiveVoice = {
+  source: AudioBufferSourceNode;
+  started: number;
+  effect: boolean;
+};
+export type EffectOptions = {
+  /** Where in the room it happens. Null plays it centred. */
+  position: GolfVec3 | null;
+  gain: number;
+  /** Base playback rate; each play still varies a little around it. */
+  rate?: number;
+  maxPendingMs?: number;
+};
 type PendingPlay = {
   soundName: SoundName;
   position: GolfVec3;
@@ -144,6 +162,9 @@ export class SceneAudioRuntime {
   private loadAbort: AbortController | null = null;
   private loadComplete = false;
   private pendingPlays: PendingPlay[] = [];
+  private effectBuffers = new Map<string, AudioBuffer>();
+  private effectLoads = new Map<string, Promise<AudioBuffer | null>>();
+  private effectPrefetch: readonly string[] = [];
   private ambience: AudioBufferSourceNode[] = [];
   private ambienceGains: GainNode[] = [];
   private crossfadeTimer = 0;
@@ -216,6 +237,7 @@ export class SceneAudioRuntime {
       if (this.context !== context) return;
       this.loadComplete = true;
       this.pendingPlays = [];
+      void this.runEffectPrefetch(context, loadAbort.signal);
     });
   };
 
@@ -253,6 +275,7 @@ export class SceneAudioRuntime {
       void this.context.resume();
     this.fadeMaster(muted ? 0 : 1, muted ? 0.08 : 0.25);
     if (!muted && this.state.rideRequested) this.ensureVisionRideAudio();
+    if (!muted) this.resumeEffectPrefetch();
     this.publish();
   };
 
@@ -400,7 +423,110 @@ export class SceneAudioRuntime {
     return true;
   };
 
-  private startVoice(buffer: AudioBuffer, position: GolfVec3, gain: number) {
+  /** Effect files to fetch quietly once the core pack is in. Anything not
+   * listed is fetched the first time it plays. */
+  prefetchEffects = (files: readonly string[]) => {
+    this.effectPrefetch = files;
+    this.resumeEffectPrefetch();
+  };
+
+  /** Play one of the room's effect files. Returns false when nothing will be
+   * heard: locked, muted, hidden, or too many effects already sounding. */
+  playEffect = (file: string, options: EffectOptions) => {
+    const context = this.context;
+    if (context?.state !== "running" || this.state.muted) return false;
+    if (this.effectVoices() >= EFFECT_VOICE_CAP) return false;
+    const buffer = this.effectBuffers.get(file);
+    if (buffer) {
+      this.startEffect(buffer, options);
+      return true;
+    }
+    const signal = this.loadAbort?.signal;
+    if (signal?.aborted !== false) return false;
+    const requestedAt = performance.now();
+    // The caller may reuse its vector before the file arrives.
+    const { position: at } = options;
+    const queued = {
+      ...options,
+      position: at && { x: at.x, y: at.y, z: at.z },
+    };
+    void this.loadEffect(file, context, signal).then((loaded) => {
+      if (!loaded || this.context !== context || this.state.muted) return;
+      const waited = performance.now() - requestedAt;
+      if (waited > (options.maxPendingMs ?? MAX_PENDING_EFFECT_MS)) return;
+      if (this.effectVoices() >= EFFECT_VOICE_CAP) return;
+      this.startEffect(loaded, queued);
+    });
+    return true;
+  };
+
+  private effectVoices() {
+    return this.voices.filter((voice) => voice.effect).length;
+  }
+
+  private startEffect(buffer: AudioBuffer, options: EffectOptions) {
+    this.startVoice(buffer, options.position, options.gain, {
+      effect: true,
+      rate: (options.rate ?? 1) * (0.97 + Math.random() * 0.06),
+    });
+  }
+
+  private loadEffect(
+    file: string,
+    context: AudioContext,
+    signal: AbortSignal,
+  ): Promise<AudioBuffer | null> {
+    const pending = this.effectLoads.get(file);
+    if (pending) return pending;
+    const load = (async () => {
+      try {
+        const response = await fetch(file, { signal });
+        if (!response.ok || signal.aborted) return null;
+        const data = await response.arrayBuffer();
+        if (signal.aborted) return null;
+        const buffer = await context.decodeAudioData(data);
+        if (this.context !== context) return null;
+        this.effectBuffers.set(file, buffer);
+        return buffer;
+      } catch {
+        // Same rule as loadBuffer: a missing sound never affects the room.
+        return null;
+      }
+    })();
+    this.effectLoads.set(file, load);
+    void load.then((buffer) => {
+      // A failed fetch may be retried by the next play.
+      if (!buffer && this.effectLoads.get(file) === load)
+        this.effectLoads.delete(file);
+    });
+    return load;
+  }
+
+  private resumeEffectPrefetch() {
+    if (this.context && this.loadComplete && this.loadAbort)
+      void this.runEffectPrefetch(this.context, this.loadAbort.signal);
+  }
+
+  private async runEffectPrefetch(context: AudioContext, signal: AbortSignal) {
+    const queue = this.effectPrefetch.filter(
+      (file) => !this.effectLoads.has(file),
+    );
+    const lane = async () => {
+      while (!signal.aborted && !this.state.muted) {
+        const file = queue.shift();
+        if (!file) return;
+        await this.loadEffect(file, context, signal);
+      }
+    };
+    await Promise.all(Array.from({ length: EFFECT_PREFETCH_LANES }, lane));
+  }
+
+  private startVoice(
+    buffer: AudioBuffer,
+    position: GolfVec3 | null,
+    gain: number,
+    { effect = false, rate = 0.94 + Math.random() * 0.12 } = {},
+  ) {
     const context = this.context;
     const master = this.master;
     if (!context || !master || context.state !== "running") return;
@@ -410,10 +536,28 @@ export class SceneAudioRuntime {
       this.voices.shift()?.source.stop();
     }
     const source = context.createBufferSource();
-    const panner = context.createPanner();
     const voiceGain = context.createGain();
     source.buffer = buffer;
-    source.playbackRate.value = 0.94 + Math.random() * 0.12;
+    source.playbackRate.value = rate;
+    voiceGain.gain.value = Math.min(1, Math.max(0, gain));
+    if (position)
+      source.connect(this.voicePanner(context, position)).connect(voiceGain);
+    else source.connect(voiceGain);
+    voiceGain.connect(master);
+    const voice = { source, started: context.currentTime, effect };
+    this.voices.push(voice);
+    source.onended = () => {
+      this.voices = this.voices.filter((candidate) => candidate !== voice);
+      this.state.voices = this.voices.length;
+      this.publish();
+    };
+    source.start();
+    this.state.voices = this.voices.length;
+    this.publish();
+  }
+
+  private voicePanner(context: AudioContext, position: GolfVec3) {
+    const panner = context.createPanner();
     panner.panningModel = "HRTF";
     panner.distanceModel = "inverse";
     // The cup is roughly 23 scene metres from the standing camera. A normal
@@ -426,18 +570,7 @@ export class SceneAudioRuntime {
     panner.positionX.value = position.x;
     panner.positionY.value = position.y;
     panner.positionZ.value = position.z;
-    voiceGain.gain.value = Math.min(1, Math.max(0, gain));
-    source.connect(panner).connect(voiceGain).connect(master);
-    const voice = { source, started: context.currentTime };
-    this.voices.push(voice);
-    source.onended = () => {
-      this.voices = this.voices.filter((candidate) => candidate !== voice);
-      this.state.voices = this.voices.length;
-      this.publish();
-    };
-    source.start();
-    this.state.voices = this.voices.length;
-    this.publish();
+    return panner;
   }
 
   visibility = (hidden: boolean) => {
@@ -483,6 +616,8 @@ export class SceneAudioRuntime {
     this.rideExitSoundPlayed = false;
     this.rideEntryEffectsAllowed = false;
     this.buffers.clear();
+    this.effectBuffers.clear();
+    this.effectLoads.clear();
     this.loading = null;
     this.loadComplete = false;
     this.pendingPlays = [];

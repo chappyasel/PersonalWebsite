@@ -6,7 +6,9 @@
 // swipes are not taps (delta gate); all animation runs through refs +
 // useFrame + damp — zero React re-renders per frame; prefers-reduced-motion
 // skips the motion eggs (the lamp toggle stays — it's a state change, not
-// motion). This is a museum at dawn, not an arcade: no confetti, no sound.
+// motion). This is a museum at dawn, not an arcade: no confetti. Props have had
+// sounds since 2026-12-26 (audio/roomSounds.ts), kept quiet and physical.
+import { playCue } from "../audio/soundCue";
 import { isWorldRevealed } from "../boot/worldBootSession";
 import { arrivalBeatRef, useStacks } from "../store";
 import { type Palette } from "../theme";
@@ -306,6 +308,8 @@ export function LampSwitch({
         hoverKey={hoverKey}
         onTrigger={() => {
           target.current = target.current ? 0 : 1;
+          dimmed.current?.getWorldPosition(shockWorld);
+          playCue(target.current ? "lamp-on" : "lamp-off", shockWorld);
         }}
         reducedMotionBehavior="state-only"
       >
