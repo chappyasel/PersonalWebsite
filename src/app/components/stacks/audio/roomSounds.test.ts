@@ -6,6 +6,8 @@ import {
   IMPACT_MIN_SPEED,
   PREFETCHED_FILES,
   ROOM_SOUND_NAMES,
+  createGlobeSpinVoice,
+  impactForce,
   impactGain,
   impactSound,
   massRate,
@@ -15,6 +17,7 @@ import {
   soundMaterial,
   soundsEndedBy,
   takeSound,
+  voicing,
 } from "./roomSounds";
 
 const publicDirectory = path.resolve(process.cwd(), "public");
@@ -60,14 +63,11 @@ describe("room sound files", () => {
   });
 
   it("fetches one take of everything before any second take", () => {
-    const firstAlternate = PREFETCHED_FILES.findIndex((file) =>
-      file.endsWith("-b.ogg"),
+    const takes = PREFETCHED_FILES.map((file) =>
+      "bcd".indexOf(/-([bcd])\.ogg$/.exec(file)?.[1] ?? " "),
     );
-    expect(
-      PREFETCHED_FILES.slice(firstAlternate).every((file) =>
-        file.endsWith("-b.ogg"),
-      ),
-    ).toBe(true);
+    expect(takes).toEqual([...takes].sort((a, b) => a - b));
+    expect(new Set(takes).size).toBe(4);
   });
 
   it("keeps constant sounds under one-off ones", () => {
@@ -160,6 +160,70 @@ describe("sounds that end each other", () => {
   });
 });
 
+describe("how one play differs from the next", () => {
+  const low = () => 0;
+  const high = () => 1;
+
+  it("moves pitch, tone and length without a word about force", () => {
+    const [a, b] = [
+      voicing("take-book", undefined, low),
+      voicing("take-book", undefined, high),
+    ];
+    expect(b.rate / a.rate).toBeGreaterThan(1.1);
+    expect(b.cutoffHz).toBeGreaterThan(a.cutoffHz! * 2);
+    expect(b.length).toBeGreaterThan(a.length!);
+  });
+
+  it("keeps a note in tune and a show whole", () => {
+    for (const random of [low, high]) {
+      const note = voicing("harmonica", undefined, random);
+      expect(Math.abs(note.rate - 1)).toBeLessThan(0.02);
+      expect(note.cutoffHz).toBeUndefined();
+      expect(note.length).toBeUndefined();
+      expect(voicing("glass-break", undefined, random).length).toBeUndefined();
+    }
+  });
+
+  it("never asks for more than the whole recording", () => {
+    for (const force of [0, 0.5, 1])
+      expect(voicing("drop-book", force).length).toBeLessThanOrEqual(1);
+  });
+
+  const spin = (velocity: number, pending = 0, held = false) => ({
+    held,
+    pending,
+    velocity,
+  });
+
+  it("ties the globe's clatter to its speed and ignores its idle drift", () => {
+    const voice = createGlobeSpinVoice();
+    expect(voice(spin(0.11), 0.016)).toBeNull();
+    expect(voice(spin(Number.NaN), 0.016)).toBeNull();
+    expect(voice(spin(-2), 0)).toEqual(voice(spin(2), 0));
+    expect(voice(spin(2), 0)!.rate).toBeGreaterThan(voice(spin(1), 0)!.rate);
+  });
+
+  it("tells a flick from a slow drag when the ball tops out on both", () => {
+    const swipe = (handSpeed: number) => {
+      const voice = createGlobeSpinVoice(() => 0.5);
+      return voice(spin(2.5, handSpeed * 0.016, true), 0.016)!;
+    };
+    expect(swipe(14).gain).toBeGreaterThan(swipe(2).gain * 2);
+    expect(swipe(14).rate).toBeGreaterThan(swipe(2).rate * 1.2);
+    expect(swipe(500).gain).toBeLessThanOrEqual(1);
+  });
+
+  it("runs down after the hand lets go, and gives each swipe its own pitch", () => {
+    const picks = [0, 1];
+    const voice = createGlobeSpinVoice(() => picks.shift()!);
+    const first = voice(spin(2.5, 0.25, true), 0.016)!;
+    const coasting = voice(spin(1.5), 0.3)!;
+    expect(coasting.gain).toBeLessThan(first.gain);
+    const second = voice(spin(2.5, 0.25, true), 0.016)!;
+    expect(second.rate).toBeGreaterThan(first.rate * 1.1);
+  });
+});
+
 describe("landing loudness", () => {
   it("is silent while a prop settles and grows with speed", () => {
     expect(impactGain(0)).toBe(0);
@@ -167,6 +231,8 @@ describe("landing loudness", () => {
     expect(impactGain(Number.NaN)).toBe(0);
     expect(impactGain(1)).toBeGreaterThan(impactGain(0.5));
     expect(impactGain(50)).toBe(1);
+    // A full throw with no fall behind it still has room above it.
+    expect(impactForce(4)).toBeLessThan(0.7);
   });
 
   it("pitches heavy props down and light ones up, within a tone or so", () => {

@@ -1,5 +1,5 @@
 {
-  "modifications": "Cut from Freesound's high-quality previews, faded, high-pass filtered at 40 Hz, loudness-matched and encoded to mono 48 kHz Ogg/Opus.",
+  "modifications": "Cut from Freesound's high-quality previews, faded, high-pass filtered at 40 Hz, loudness-matched and encoded to mono 48 kHz Ogg/Opus. The globe loop joins four stretches of one recording.",
   "recordings": [
     {
       "files": ["/audio/stacks/fx/alarm-clock.ogg"],
@@ -52,7 +52,8 @@
     {
       "files": [
         "/audio/stacks/fx/drop-ball.ogg",
-        "/audio/stacks/fx/drop-ball-b.ogg"
+        "/audio/stacks/fx/drop-ball-b.ogg",
+        "/audio/stacks/fx/drop-ball-c.ogg"
       ],
       "title": "bola de tenis caindo.wav",
       "author": "Negraovictor",
@@ -62,7 +63,9 @@
     {
       "files": [
         "/audio/stacks/fx/drop-basketball.ogg",
-        "/audio/stacks/fx/drop-basketball-b.ogg"
+        "/audio/stacks/fx/drop-basketball-b.ogg",
+        "/audio/stacks/fx/drop-basketball-c.ogg",
+        "/audio/stacks/fx/drop-basketball-d.ogg"
       ],
       "title": "Basketball bounce.WAV",
       "author": "cribbler",
@@ -72,7 +75,9 @@
     {
       "files": [
         "/audio/stacks/fx/drop-book.ogg",
-        "/audio/stacks/fx/drop-book-b.ogg"
+        "/audio/stacks/fx/drop-book-b.ogg",
+        "/audio/stacks/fx/drop-book-c.ogg",
+        "/audio/stacks/fx/drop-book-d.ogg"
       ],
       "title": "Hardcover book hitting table",
       "author": "nyxlitten",
@@ -82,19 +87,13 @@
     {
       "files": [
         "/audio/stacks/fx/drop-dice.ogg",
-        "/audio/stacks/fx/drop-dice-b.ogg"
+        "/audio/stacks/fx/drop-dice-b.ogg",
+        "/audio/stacks/fx/drop-dice-c.ogg"
       ],
       "title": "6-Sided Die Rolled on Wood Table",
       "author": "aunrea",
       "license": "CC0 1.0",
       "source": "https://freesound.org/people/aunrea/sounds/485950/"
-    },
-    {
-      "files": ["/audio/stacks/fx/drop-grass.ogg"],
-      "title": "Foot_grass_4.wav",
-      "author": "mitchanary",
-      "license": "CC0 1.0",
-      "source": "https://freesound.org/people/mitchanary/sounds/505139/"
     },
     {
       "files": ["/audio/stacks/fx/drop-iron.ogg"],
@@ -120,7 +119,9 @@
     {
       "files": [
         "/audio/stacks/fx/drop-wood.ogg",
-        "/audio/stacks/fx/drop-wood-b.ogg"
+        "/audio/stacks/fx/drop-wood-b.ogg",
+        "/audio/stacks/fx/drop-wood-c.ogg",
+        "/audio/stacks/fx/drop-wood-d.ogg"
       ],
       "title": "putting some solid objects on the table.wav",
       "author": "jpjurilla",
@@ -194,7 +195,11 @@
       "source": "https://freesound.org/people/nobarknoonan/sounds/695875/"
     },
     {
-      "files": ["/audio/stacks/fx/shaker.ogg"],
+      "files": [
+        "/audio/stacks/fx/shaker.ogg",
+        "/audio/stacks/fx/shaker-b.ogg",
+        "/audio/stacks/fx/shaker-c.ogg"
+      ],
       "title": "ShakerBottle; Shaken.wav",
       "author": "bodallasfan888",
       "license": "CC0 1.0",
@@ -203,7 +208,9 @@
     {
       "files": [
         "/audio/stacks/fx/stamp-place.ogg",
-        "/audio/stacks/fx/stamp-place-b.ogg"
+        "/audio/stacks/fx/stamp-place-b.ogg",
+        "/audio/stacks/fx/stamp-place-c.ogg",
+        "/audio/stacks/fx/stamp-place-d.ogg"
       ],
       "title": "es-stamp.wav",
       "author": "eddies2000",
@@ -214,8 +221,12 @@
       "files": [
         "/audio/stacks/fx/take-bag.ogg",
         "/audio/stacks/fx/take-bag-b.ogg",
+        "/audio/stacks/fx/take-bag-c.ogg",
+        "/audio/stacks/fx/take-bag-d.ogg",
         "/audio/stacks/fx/drop-bag.ogg",
-        "/audio/stacks/fx/drop-bag-b.ogg"
+        "/audio/stacks/fx/drop-bag-b.ogg",
+        "/audio/stacks/fx/drop-bag-c.ogg",
+        "/audio/stacks/fx/drop-bag-d.ogg"
       ],
       "title": "bag of chips handling crinkling plastic.flac",
       "author": "kyles",
@@ -225,7 +236,8 @@
     {
       "files": [
         "/audio/stacks/fx/take-book.ogg",
-        "/audio/stacks/fx/take-book-b.ogg"
+        "/audio/stacks/fx/take-book-b.ogg",
+        "/audio/stacks/fx/take-book-c.ogg"
       ],
       "title": "book handling",
       "author": "launemax",
@@ -235,6 +247,7 @@
     {
       "files": [
         "/audio/stacks/fx/take-can.ogg",
+        "/audio/stacks/fx/take-can-b.ogg",
         "/audio/stacks/fx/drop-can.ogg",
         "/audio/stacks/fx/drop-can-b.ogg"
       ],
@@ -246,8 +259,11 @@
     {
       "files": [
         "/audio/stacks/fx/take-ceramic.ogg",
+        "/audio/stacks/fx/take-ceramic-b.ogg",
         "/audio/stacks/fx/drop-ceramic.ogg",
-        "/audio/stacks/fx/drop-ceramic-b.ogg"
+        "/audio/stacks/fx/drop-ceramic-b.ogg",
+        "/audio/stacks/fx/drop-ceramic-c.ogg",
+        "/audio/stacks/fx/drop-ceramic-d.ogg"
       ],
       "title": "Mug On Table: Setting Down and Picking Up",
       "author": "haus.the.child",
@@ -258,8 +274,12 @@
       "files": [
         "/audio/stacks/fx/take-glass.ogg",
         "/audio/stacks/fx/take-glass-b.ogg",
+        "/audio/stacks/fx/take-glass-c.ogg",
+        "/audio/stacks/fx/take-glass-d.ogg",
         "/audio/stacks/fx/drop-glass.ogg",
-        "/audio/stacks/fx/drop-glass-b.ogg"
+        "/audio/stacks/fx/drop-glass-b.ogg",
+        "/audio/stacks/fx/drop-glass-c.ogg",
+        "/audio/stacks/fx/drop-glass-d.ogg"
       ],
       "title": "Glass Cup Set Down.wav",
       "author": "bbrocer",
@@ -272,7 +292,10 @@
         "/audio/stacks/fx/take-iron-b.ogg",
         "/audio/stacks/fx/take-metal.ogg",
         "/audio/stacks/fx/take-metal-b.ogg",
-        "/audio/stacks/fx/drop-iron-b.ogg"
+        "/audio/stacks/fx/take-metal-c.ogg",
+        "/audio/stacks/fx/take-metal-d.ogg",
+        "/audio/stacks/fx/drop-iron-b.ogg",
+        "/audio/stacks/fx/drop-iron-c.ogg"
       ],
       "title": "dumbell",
       "author": "j1987",
@@ -283,8 +306,12 @@
       "files": [
         "/audio/stacks/fx/take-paper.ogg",
         "/audio/stacks/fx/take-paper-b.ogg",
+        "/audio/stacks/fx/take-paper-c.ogg",
+        "/audio/stacks/fx/take-paper-d.ogg",
         "/audio/stacks/fx/drop-paper.ogg",
-        "/audio/stacks/fx/drop-paper-b.ogg"
+        "/audio/stacks/fx/drop-paper-b.ogg",
+        "/audio/stacks/fx/drop-paper-c.ogg",
+        "/audio/stacks/fx/drop-paper-d.ogg"
       ],
       "title": "paper sheets handling flapping grab pick up.wav",
       "author": "kyles",
@@ -305,8 +332,11 @@
       "files": [
         "/audio/stacks/fx/take-plant.ogg",
         "/audio/stacks/fx/take-plant-b.ogg",
+        "/audio/stacks/fx/take-plant-c.ogg",
         "/audio/stacks/fx/drop-plant.ogg",
-        "/audio/stacks/fx/drop-plant-b.ogg"
+        "/audio/stacks/fx/drop-plant-b.ogg",
+        "/audio/stacks/fx/drop-plant-c.ogg",
+        "/audio/stacks/fx/drop-plant-d.ogg"
       ],
       "title": "Plants or ferns - Manipulation & Hit",
       "author": "Vrymaa",
@@ -325,7 +355,8 @@
         "/audio/stacks/fx/take-soft.ogg",
         "/audio/stacks/fx/take-soft-b.ogg",
         "/audio/stacks/fx/drop-soft.ogg",
-        "/audio/stacks/fx/drop-soft-b.ogg"
+        "/audio/stacks/fx/drop-soft-b.ogg",
+        "/audio/stacks/fx/drop-soft-c.ogg"
       ],
       "title": "Leather bag being dropped and picked up",
       "author": "vintage2005",
@@ -335,7 +366,8 @@
     {
       "files": [
         "/audio/stacks/fx/take-wood.ogg",
-        "/audio/stacks/fx/take-wood-b.ogg"
+        "/audio/stacks/fx/take-wood-b.ogg",
+        "/audio/stacks/fx/take-wood-c.ogg"
       ],
       "title": "handling picture frame.wav",
       "author": "DrDufus",
@@ -348,6 +380,18 @@
       "author": "aunrea",
       "license": "CC0 1.0",
       "source": "https://freesound.org/people/aunrea/sounds/495667/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/drop-grass.ogg",
+        "/audio/stacks/fx/drop-grass-b.ogg",
+        "/audio/stacks/fx/drop-grass-c.ogg",
+        "/audio/stacks/fx/drop-grass-d.ogg"
+      ],
+      "title": "Impact on Grass or Leaves",
+      "author": "sillygrizzlies",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/sillygrizzlies/sounds/635060/"
     }
   ]
 }
