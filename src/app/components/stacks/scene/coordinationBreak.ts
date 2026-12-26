@@ -8,7 +8,6 @@ import {
   BREAK_AT,
   CRACK_AT,
   FLOOR,
-  LET_GO,
   Spill,
   measureBoard,
 } from "./coordinationSpill";
@@ -89,7 +88,7 @@ const glassVertex = /* glsl */ `
 // it, and alpha is how much light it keeps back.
 const glassFragment = /* glsl */ `
   ${HIDDEN}
-  uniform float uCrack,uSince,uFade;
+  uniform float uCrack,uLoose,uFade;
   varying float vRim,vReach;
   varying vec3 vNormal,vEye,vCant,vAt;
   void main(){
@@ -104,7 +103,7 @@ const glassFragment = /* glsl */ `
     float key=pow(max(0.,dot(r,normalize(vec3(-.55,.6,.58)))),26.);
     float fill=pow(max(0.,dot(r,normalize(vec3(.7,.35,.62)))),14.);
     float rim=pow(1.-facing,3.);
-    if(uSince<0.){
+    if(uLoose<.5){
       // Still in one ball. A crack is a hair, lit only where it turns to the
       // light, and each piece sits a little out of true.
       if(vCant.z>.5)discard;
@@ -120,7 +119,7 @@ const glassFragment = /* glsl */ `
     if(vCant.z>.5){
       // The cut face. It's either bright or dark, hardly ever between, and
       // can't be seen at all until its piece has let go and moved off.
-      float open=smoothstep(0.,.05,uSince-vReach*${LET_GO.round}-${LET_GO.stray});
+      float open=vCant.z-1.;
       float flash=.05+.9*key+.5*fill+.22*smoothstep(.6,.95,r.y);
       gl_FragColor=vec4(n.xy*1.1,flash,.34)*open*uFade;
       return;
@@ -371,11 +370,14 @@ export function createBreak(
   glassShape.setAttribute("normal", glassNormal);
   glassShape.setAttribute("rim", new THREE.BufferAttribute(shards.rim, 1));
   glassShape.setAttribute("reach", new THREE.BufferAttribute(shards.reach, 1));
-  glassShape.setAttribute("cant", new THREE.BufferAttribute(shards.cant, 3));
+  const glassCant = new THREE.BufferAttribute(shards.cant, 3);
+  glassShape.setAttribute("cant", glassCant);
   glassShape.setIndex(shards.index);
   const lay = () => {
     spill.glass.forEach((piece, i) => {
       const { start, count } = shards.pieces[i]!;
+      // A cut face counts up from 1 to 2 once its piece has let go.
+      const open = 1 + THREE.MathUtils.clamp(-piece.wait / 0.05, 0, 1);
       for (let p = start * 3; p < (start + count) * 3; p += 3) {
         point
           .fromArray(shards.corner, p)
@@ -386,9 +388,11 @@ export function createBreak(
           .fromArray(shards.normal, p)
           .applyQuaternion(piece.turn)
           .toArray(glassNormal.array, p);
+        if (shards.cant[p + 2]! > 0) shards.cant[p + 2] = open;
       }
     });
     glassAt.needsUpdate = glassNormal.needsUpdate = true;
+    glassCant.needsUpdate = true;
   };
   lay();
 
@@ -428,7 +432,7 @@ export function createBreak(
       uDepth: { value: depth },
       uGrid: { value: new THREE.Vector2(width, height) },
       uCrack: { value: 0 },
-      uSince: { value: -1 },
+      uLoose: { value: 0 },
       uFade: { value: 1 },
     },
     vertexShader: glassVertex,
@@ -513,7 +517,7 @@ export function createBreak(
       const gone = 1 - smoothstep(t, 1.2, 1.7);
       glassMaterial.uniforms.uCrack!.value =
         3.5 * smoothstep(t, CRACK_AT, BREAK_AT - 0.01) ** 0.8;
-      glassMaterial.uniforms.uSince!.value = loose ? t - BREAK_AT : -1;
+      glassMaterial.uniforms.uLoose!.value = loose ? 1 : 0;
       glassMaterial.uniforms.uFade!.value = gone;
       dropMaterial.uniforms.uSea!.value = smoothstep(t, 0.35, 0.6);
       uniforms.uAspect.value = aspect;

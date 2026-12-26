@@ -67,10 +67,6 @@ export function rest(board: Board) {
   };
 }
 
-/** The break runs round the ball: seconds it takes per radian from the blow,
- * and how much later still a piece may let go. */
-export const LET_GO = { round: 0.022, stray: 0.012 };
-
 export class Spill {
   readonly fluid: Fluid;
   readonly shards: Shards;
@@ -81,7 +77,7 @@ export class Spill {
     speed: THREE.Vector3;
     axis: THREE.Vector3;
     spin: number;
-    /** Seconds before it lets go. */
+    /** Seconds before it lets go, and below zero, how long ago it did. */
     wait: number;
   }[];
   private time = 0;
@@ -148,9 +144,7 @@ export class Spill {
           .normalize(),
         spin: Math.min(30, (0.12 + 0.42 * random()) / Math.max(size, 0.012)),
         // The break runs round the ball from the blow.
-        wait: splinter
-          ? 0
-          : out.angleTo(blow) * LET_GO.round + LET_GO.stray * random(),
+        wait: splinter ? 0 : out.angleTo(blow) * 0.022 + 0.012 * random(),
       };
     });
     // The mark goes out through the glass and takes some of the water with it.
@@ -182,12 +176,12 @@ export class Spill {
     }
   }
 
-  private moveGlass(dt: number) {
+  private moveGlass(step: number) {
     for (const piece of this.glass) {
-      if (piece.wait > 0) {
-        piece.wait -= dt;
-        continue;
-      }
+      piece.wait -= step;
+      if (piece.wait >= 0) continue;
+      // It moves only for the part of the step after it lets go.
+      const dt = Math.min(step, -piece.wait);
       const { at, speed } = piece;
       speed.y -= GRAVITY * dt;
       at.addScaledVector(speed, dt);

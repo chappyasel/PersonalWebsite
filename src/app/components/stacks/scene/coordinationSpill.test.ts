@@ -118,6 +118,19 @@ describe("the spill", () => {
     expect(wide / count).toBeGreaterThan(0.1);
   });
 
+  it("holds each piece still until it lets go, even over a slow frame", () => {
+    const start = pour();
+    const homes = start.glass.map(({ at }) => at.clone());
+    const waits = start.glass.map(({ wait }) => wait);
+    const at = Math.max(...waits) / 2;
+    start.runTo(at);
+    start.glass.forEach((piece, i) => {
+      expect(piece.wait).toBeCloseTo(waits[i]! - at, 6);
+      const moved = piece.at.distanceTo(homes[i]!) > 0;
+      expect(moved).toBe(piece.wait < 0);
+    });
+  });
+
   it("drops glass on the board, where it stops", () => {
     const spill = pour();
     for (let t = 0; t < 1.4; t += 1 / 120) spill.runTo(t);
