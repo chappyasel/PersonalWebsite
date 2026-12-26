@@ -17,6 +17,7 @@ import {
   type SeaPlayback,
   TIDE_MS_PER_SECOND,
 } from "./coordinationHandoff";
+import { matchLight } from "./coordinationRelight";
 import { BREAK_AT } from "./coordinationSpill";
 import { Swell } from "./coordinationSwell";
 import {
@@ -139,13 +140,15 @@ void main(){
 }`;
 const pieceFragment = `
 uniform sampler2D plate, owners, paint;
-uniform bool mapping, textured, plank;
+uniform int mapping;
+uniform bool textured, plank;
 uniform float piece, visibility, brim;
-uniform vec3 tint;
+uniform vec3 tint, gain, lift;
 varying vec4 source;
 varying vec2 paintUv;
+bool off(vec2 p){ return any(notEqual(clamp(p,0.,1.),p)); }
 bool mine(vec2 p){
-  if(abs(texture2D(owners,p).r-piece)>.5/255.||any(notEqual(clamp(p,0.,1.),p))) return false;
+  if(off(p)||abs(texture2D(owners,p).r-piece)>.5/255.) return false;
   // The grass in front of the shelf's feet stays behind.
   vec3 c=texture2D(plate,p).rgb;
   return !plank||c.g<c.r*1.08;
@@ -184,9 +187,18 @@ vec4 nearby(vec2 p){
   }
   return vec4(0.);
 }
+vec3 bare(){
+  vec3 color=tint;
+  if(textured) color*=texture2D(paint,paintUv).rgb;
+  return .65*sqrt(max(color,vec3(0.)));
+}
 void main(){
-  if(mapping){
-    gl_FragColor=vec4(piece,0.,0.,1.);
+  // Read outside any branch. At a branch's edge the GPU can't tell how fine a
+  // copy of the paint to read, and leaves a grey dashed line.
+  vec3 own=bare();
+  if(mapping>0){
+    gl_FragColor=vec4(mapping==1?vec3(piece,0.,0.):mapping==2?own
+      :texture2D(plate,.5+.5*source.xy/source.w).rgb,1.);
     return;
   }
   if(visibility<=0.||1.-gl_FragCoord.y/float(textureSize(owners,0).y)>brim) discard;
@@ -200,9 +212,9 @@ void main(){
   }else if((near=nearby(p)).a>0.){
     ink=near.rgb;
   }else{
-    vec3 color=tint;
-    if(textured) color*=texture2D(paint,paintUv).rgb;
-    ink=.65*sqrt(max(color,vec3(0.)));
+    ink=own;
+    // What was off the screen was lit like the part that showed.
+    if(off(p)) ink=clamp(ink*gain+lift,0.,1.);
   }
   gl_FragColor=vec4(ink*(gl_FrontFacing?1.:.63),1.)*visibility;
 }`;
@@ -221,6 +233,9 @@ export type Plunge = {
   /** It has just touched the water, or just gone under. */
   touch: "in" | "under" | null;
 };
+
+/** How finely the room's light on each piece is measured. */
+const LIGHT_SIZE = 96;
 
 export function makeShelf(
   scene: THREE.Scene,
@@ -289,7 +304,14 @@ export function makeShelf(
     (t: number, w: number, h: number, horizon: number) => void
   > = [];
   const materials: THREE.ShaderMaterial[] = [];
-  const mapping = { value: true };
+  /** 1 marks whose pixel each one is, 2 draws the paint alone and 3 the room's
+   * light on it. 0 draws the shelf. */
+  const mapping = { value: 1 };
+  const lights: Array<{
+    round: boolean;
+    gain: THREE.Vector3;
+    lift: THREE.Vector3;
+  }> = [];
   const owners = { value: null as THREE.Texture | null };
   // Keep the globe's screen trajectory fixed for the CR handoff. All
   // pieces use its depth once the loop has collected the whole shelf.
@@ -355,12 +377,19 @@ export function makeShelf(
       visibility: { value: 1 },
       brim: { value: 2 },
       piece: { value: (updates.length + 1) / 255 },
+      gain: { value: new THREE.Vector3(1, 1, 1) },
+      lift: { value: new THREE.Vector3() },
       pivot: { value: pivot },
       size: { value: 1 },
       widthScale: { value: 1 },
       drift: { value: new THREE.Vector2() },
       spin: { value: new THREE.Matrix3() },
     };
+    lights.push({
+      round: ball,
+      gain: uniforms.gain.value,
+      lift: uniforms.lift.value,
+    });
     const materialFor = (source: THREE.Material) => {
       const paint =
         "map" in source && source.map instanceof THREE.Texture
@@ -484,7 +513,24 @@ export function makeShelf(
       gl.setRenderTarget(target);
       gl.clear();
       gl.render(shelf, eye);
-      mapping.value = false;
+      const small = new THREE.WebGLRenderTarget(LIGHT_SIZE, LIGHT_SIZE);
+      const [owner, bare, lit] = [1, 2, 3].map((stage) => {
+        mapping.value = stage;
+        gl.setRenderTarget(small);
+        gl.clear();
+        gl.render(shelf, eye);
+        const pixels = new Uint8Array(LIGHT_SIZE * LIGHT_SIZE * 4);
+        gl.readRenderTargetPixels(small, 0, 0, LIGHT_SIZE, LIGHT_SIZE, pixels);
+        return pixels;
+      }) as [Uint8Array, Uint8Array, Uint8Array];
+      small.dispose();
+      matchLight(bare, lit, owner, lights.length).forEach((light, i) => {
+        // The rim of a ball is darker than the rest, so it says too little.
+        if (lights[i]!.round) return;
+        lights[i]!.gain.fromArray(light.gain);
+        lights[i]!.lift.fromArray(light.lift);
+      });
+      mapping.value = 0;
       owners.value = target.texture;
     },
     update(t: number, w: number, h: number, horizon: number) {
