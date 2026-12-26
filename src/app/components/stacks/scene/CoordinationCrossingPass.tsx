@@ -356,6 +356,12 @@ function ActiveCrossingPass({ run }: { run: CrossingRun }) {
   return null;
 }
 
+/** Shows the globe the tide hid. */
+function giveBack(globe: { current: THREE.Object3D | null }) {
+  if (globe.current) globe.current.visible = true;
+  globe.current = null;
+}
+
 function ActiveTide({ run }: { run: CrossingRun }) {
   const pass = useRef<ReturnType<typeof createTide> | null>(null);
   const globe = useRef<THREE.Object3D | null>(null);
@@ -369,20 +375,21 @@ function ActiveTide({ run }: { run: CrossingRun }) {
   useLayoutEffect(() => {
     host.current = document.getElementById("cr-underlay");
     return () => {
-      if (globe.current) globe.current.visible = true;
+      giveBack(globe);
       if (host.current) {
         delete host.current.dataset.drawing;
         delete host.current.dataset.captured;
       }
       if (pass.current) pass.current.dispose();
       else whole.current?.dispose();
-      pass.current = whole.current = globe.current = null;
+      pass.current = whole.current = null;
     };
   }, [run]);
   // The glass breaks in front of the room that was behind it, so the tide needs
   // two pictures: one with the globe, and one a frame later without it.
   useFrame(({ scene }) => {
-    if (globe.current || !whole.current || motion.matches) return;
+    if (globe.current || !whole.current) return;
+    if (motion.matches || clock?.fallback) return;
     const object = scene.getObjectByName(GLOBE_NAME);
     if (object?.visible) {
       object.visible = false;
@@ -400,6 +407,7 @@ function ActiveTide({ run }: { run: CrossingRun }) {
     if (motion.matches || lost) {
       delete host.current.dataset.drawing;
       clock.fallback = true;
+      giveBack(globe);
       return;
     }
     try {
@@ -427,6 +435,7 @@ function ActiveTide({ run }: { run: CrossingRun }) {
       // The poster continues from this frame on the same clock.
       delete host.current.dataset.drawing;
       clock.fallback = true;
+      giveBack(globe);
       if (drawRoom && !gl.getContext().isContextLost())
         gl.render(scene, camera);
     }

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { ABOUT_LANDMARK_NODE_PREFIX as landmark } from "./aboutBootComposition";
-import { createBreak } from "./coordinationBreak";
+import { breakSamples, createBreak } from "./coordinationBreak";
 import { liftGlass } from "./coordinationGlassFlight";
 import {
   DIP_END,
@@ -448,6 +448,9 @@ export function createTide(
   clock?: SeaPlayback,
   whole?: THREE.Texture,
 ) {
+  const samples = breakSamples(gl);
+  // Without it the globe would just vanish. The poster is better than that.
+  if (samples === null) throw new Error("This device can't draw the break");
   const buffer = gl.getDrawingBufferSize(new THREE.Vector2());
   const room = copyScreen(gl);
   const eye = camera.clone();
@@ -470,6 +473,7 @@ export function createTide(
         layer.depthTexture,
         layer.width,
         layer.height,
+        samples,
       )
     : null;
   // One depth-tested ID pass at rest separates overlapping props before

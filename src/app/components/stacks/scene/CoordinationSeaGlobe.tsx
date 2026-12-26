@@ -533,24 +533,28 @@ export function CoordinationSeaGlobe({
   }, [globe, live]);
 
   // A pointer brushing the globe drags the water under it along.
-  const last = useMemo(() => ({ at: new THREE.Vector3(), time: 0 }), []);
+  const last = useMemo(
+    () => ({ at: new THREE.Vector3(), now: new THREE.Vector3(), time: 0 }),
+    [],
+  );
   const stir = (event: ThreeEvent<PointerEvent>) => {
     if (!level.current || !live) return;
+    const time = event.nativeEvent.timeStamp;
+    const gap = (time - last.time) / 1000;
+    if (gap <= 0) return;
+    level.current.worldToLocal(last.now.copy(event.point));
     const { at, way } = touch.current;
-    level.current.worldToLocal(at.copy(event.point));
-    const now = event.nativeEvent.timeStamp;
-    const gap = (now - last.time) / 1000;
-    way.subVectors(at, last.at);
-    last.at.copy(at);
-    last.time = now;
     // Coming back after a while is a touch, not a sweep.
-    if (gap <= 0 || gap > 0.12) return;
-    way
-      .divideScalar(Math.max(gap, 0.008))
-      .multiplyScalar(0.35)
-      .clampLength(0, 0.5);
-    at.multiplyScalar(0.82);
-    touch.current.fresh = at.y < SEA_LEVEL + 0.03 && way.lengthSq() > 0.0004;
+    if (gap < 0.12 && last.now.y < SEA_LEVEL + 0.04) {
+      way
+        .subVectors(last.now, last.at)
+        .multiplyScalar(0.35 / Math.max(gap, 0.008))
+        .clampLength(0, 0.5);
+      at.copy(last.now).multiplyScalar(0.82);
+      touch.current.fresh = true;
+    }
+    last.at.copy(last.now);
+    last.time = time;
   };
 
   return (

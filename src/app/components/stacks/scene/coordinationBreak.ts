@@ -185,6 +185,23 @@ const additive = {
   depthWrite: false,
 } as const;
 
+/** How many samples a pixel the glass can have, or null if this device can't
+ * draw to the kind of texture the break needs. */
+export function breakSamples(gl: THREE.WebGLRenderer) {
+  const context = gl.getContext() as WebGL2RenderingContext;
+  if (
+    !context.getExtension("EXT_color_buffer_float") &&
+    !context.getExtension("EXT_color_buffer_half_float")
+  )
+    return null;
+  const counts = context.getInternalformatParameter(
+    context.RENDERBUFFER,
+    context.RGBA16F,
+    context.SAMPLES,
+  ) as Int32Array | null;
+  return Math.min(4, Math.max(0, ...(counts ?? [])));
+}
+
 /** Returns null when the globe isn't on the shelf, and the crossing plays
  * without it. `whole` is the room with the globe still in it, and `depth` that
  * of the crossing's own shelf. */
@@ -195,6 +212,7 @@ export function createBreak(
   depth: THREE.Texture,
   width: number,
   height: number,
+  samples: number,
 ) {
   const globe = scene.getObjectByName(GLOBE_NAME);
   const water = scene.getObjectByName(WATER_NAME);
@@ -311,7 +329,7 @@ export function createBreak(
       ...options,
     });
   const dropMap = target(dropGrid.x, dropGrid.y);
-  const glassMap = target(width, height, { samples: 4 });
+  const glassMap = target(width, height, { samples });
   const composed = new THREE.WebGLRenderTarget(
     whole.width || width,
     whole.height || height,

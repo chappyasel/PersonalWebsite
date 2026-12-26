@@ -64,6 +64,7 @@ function hold(at: Float32Array, speed: Float32Array, p: number) {
 const LOW = -SEA_RADIUS - CELL;
 
 export class GlobeSea {
+  private readonly rest = stillWater();
   readonly fluid = new Fluid(
     {
       size: [GRID, GRID, GRID],
@@ -73,7 +74,7 @@ export class GlobeSea {
       solid: (x, y, z, depth) => Math.hypot(x, y, z) > WALL + depth,
       collide: hold,
     },
-    stillWater(),
+    this.rest.slice(),
   );
   /** Two bytes a cell for the shader: how full it is, and how churned. */
   readonly field = new Uint8Array(SEA_FIELD ** 3 * 2);
@@ -107,8 +108,7 @@ export class GlobeSea {
     if (still) {
       const changed = !this.asleep;
       if (changed) {
-        this.fluid.at.set(stillWater());
-        this.fluid.speed.fill(0);
+        this.lieStill();
         this.calm = this.quiet = 1;
         this.draw();
       }
@@ -144,9 +144,15 @@ export class GlobeSea {
       this.quiet > 0
         ? Math.max(this.calm, this.quiet)
         : Math.max(0, this.calm - dt * 7);
-    if (this.asleep) this.fluid.speed.fill(0);
+    // It looks flat now, so make it so. The crossing pours these same drops.
+    if (this.asleep) this.lieStill();
     this.draw();
     return true;
+  }
+
+  private lieStill() {
+    this.fluid.at.set(this.rest);
+    this.fluid.speed.fill(0);
   }
 
   /** The water's typical speed. */
@@ -257,9 +263,13 @@ export class GlobeSea {
     const { spare } = this;
     for (const stride of [1, N, N * N]) {
       spare.set(values);
-      for (let c = stride; c < values.length - stride; c++)
-        values[c] =
-          0.5 * spare[c]! + 0.25 * (spare[c - stride]! + spare[c + stride]!);
+      for (let c = 0; c < values.length; c++) {
+        // Off the end of a row is nothing, not the start of the next one.
+        const along = Math.floor(c / stride) % N;
+        const before = along > 0 ? spare[c - stride]! : 0;
+        const after = along < N - 1 ? spare[c + stride]! : 0;
+        values[c] = 0.5 * spare[c]! + 0.25 * (before + after);
+      }
     }
   }
 }

@@ -89,3 +89,21 @@ it("keeps drawing the room under the poster if the second tide frame fails", () 
   cleanup();
   expect(host.dataset.captured).toBeUndefined();
 });
+
+it("puts the globe back on the shelf when the tide can't be drawn", () => {
+  const { frame, renderRoom } = mountTide();
+  const globe = { visible: true };
+  const hide = () => ticks.get(0)!({ scene: { getObjectByName: () => globe } });
+  hide();
+  expect(globe.visible).toBe(false);
+  draw.mockImplementationOnce(() => {
+    throw new Error("failed to render the tide");
+  });
+  const shown: boolean[] = [];
+  renderRoom.mockImplementation(() => shown.push(globe.visible));
+  frame(16, 1);
+  // The clean picture first, then the room as it was.
+  expect(shown).toEqual([false, true]);
+  hide();
+  expect(globe.visible).toBe(true);
+});

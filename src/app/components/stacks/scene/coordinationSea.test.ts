@@ -50,13 +50,19 @@ describe("the water in the globe", () => {
       expect(middle(sea).x).toBeLessThan(-0.012);
       expect(sea.heightAt(-0.06, 0)).toBeGreaterThan(sea.heightAt(0.05, 0));
       run(sea, 0.12, fps, () => back);
-      run(sea, 8, fps, () => NONE);
+      let end = middle(sea);
+      for (let f = 0; f < 8 * fps && !sea.asleep; f++) {
+        end = middle(sea);
+        sea.update(1 / fps, NONE);
+      }
       expect(sea.asleep).toBe(true);
-      const end = middle(sea);
       expect(Math.abs(end.x)).toBeLessThan(0.006);
-      // It keeps its volume, so it comes to rest where it started.
+      // It keeps its volume, so it settles where it started by itself.
       expect(Math.abs(end.y - start.y)).toBeLessThan(0.006);
+      end = middle(sea);
       expect(sea.heightAt(0, 0)).toBeCloseTo(SEA_LEVEL, 5);
+      // What pours out of a sleeping globe is what it shows.
+      expect(end.distanceTo(start)).toBeLessThan(1e-9);
     },
     20000,
   );
