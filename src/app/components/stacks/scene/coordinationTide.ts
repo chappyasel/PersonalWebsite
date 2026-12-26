@@ -403,7 +403,7 @@ export function makeShelf(
       shelf.add(mesh);
     }
     const half =
-      ((box.max.x - box.min.x) * eye.projectionMatrix.elements[5]!) /
+      ((box.max.x - box.min.x) * eye.projectionMatrix.elements[5]) /
       (-4 * pivot.z);
     // The boards go in one after the other, and everything else at once.
     const parts = (board ? [radius, -radius] : [0]).map((lift) => ({
