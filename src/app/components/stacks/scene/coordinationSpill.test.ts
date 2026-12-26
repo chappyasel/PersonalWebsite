@@ -16,7 +16,6 @@ const blow = new THREE.Vector3(0, 0.4, 1).normalize();
 describe("the globe's glass", () => {
   it("cuts the whole ball into pieces that leave no gap", () => {
     const cut = cutBall(SEA_GLOBE_RADIUS, blow, seeded(29));
-    expect(cut.pieces).toHaveLength(62);
     const corners = cut.pieces.flatMap((piece) =>
       Array.from({ length: piece.count }, (_, i) =>
         new THREE.Vector3()
@@ -24,11 +23,14 @@ describe("the globe's glass", () => {
           .add(piece.home),
       ),
     );
-    for (const corner of corners)
-      expect(corner.length()).toBeCloseTo(SEA_GLOBE_RADIUS, 5);
+    const isFace = (i: number) => cut.cant[i * 3 + 2] === 0;
+    corners.forEach((corner, i) => {
+      if (isFace(i)) expect(corner.length()).toBeCloseTo(SEA_GLOBE_RADIUS, 5);
+    });
     // The angle each face fills, seen from the middle, adds up to all round.
     let seen = 0;
-    for (let i = 0; i < cut.index.length; i += 3) {
+    for (let i = 0; i < cut.wholeIndex; i += 3) {
+      if (!isFace(cut.index[i]!)) continue;
       const [a, b, c] = [0, 1, 2].map((n) =>
         corners[cut.index[i + n]!]!.clone().normalize(),
       ) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
@@ -39,13 +41,27 @@ describe("the globe's glass", () => {
   });
 
   it("breaks smallest round the blow", () => {
-    const { pieces } = cutBall(SEA_GLOBE_RADIUS, blow, seeded(29));
+    const { pieces, whole } = cutBall(SEA_GLOBE_RADIUS, blow, seeded(29));
     const size = (near: boolean) => {
-      const some = pieces.filter((p) => p.home.angleTo(blow) < 0.8 === near);
+      const some = pieces
+        .slice(0, whole)
+        .filter((p) => p.home.angleTo(blow) < 0.8 === near);
       return some.reduce((sum, p) => sum + p.size, 0) / some.length;
     };
     expect(size(true)).toBeLessThan(size(false) * 0.8);
   });
+});
+
+it("leaves no two sizes alike, from slivers to slabs", () => {
+  const { pieces, whole } = cutBall(SEA_GLOBE_RADIUS, blow, seeded(29));
+  const sizes = pieces
+    .slice(0, whole)
+    .map((p) => p.size)
+    .sort((a, b) => a - b);
+  expect(whole).toBeLessThan(320);
+  expect(sizes[Math.floor(whole * 0.95)]).toBeGreaterThan(
+    3 * sizes[Math.floor(whole * 0.1)]!,
+  );
 });
 
 describe("the spill", () => {

@@ -1,3 +1,4 @@
+import { seaPreview } from "../dom/coordinationSeaPreview";
 import * as THREE from "three";
 
 import type { GlobeSea } from "./coordinationSea";
@@ -24,6 +25,8 @@ export const WATER_NAME = "cr-water";
 const OVER_AT = 1.75;
 
 const DROP_RADIUS = 0.0135;
+/** The shape of the sea's pictures, which cover the window. */
+const SEA_ASPECT = 1.6;
 
 const dropVertex = /* glsl */ `
   uniform float uSize,uTall,uSea;
@@ -71,62 +74,82 @@ const dropFragment = /* glsl */ `
 
 const glassVertex = /* glsl */ `
   attribute float rim,reach;
+  attribute vec3 cant;
   varying float vRim,vReach;
-  varying vec3 vNormal,vEye;
+  varying vec3 vNormal,vEye,vCant,vAt;
   void main(){
     vec4 eye=modelViewMatrix*vec4(position,1.);
-    vRim=rim; vReach=reach;
+    vRim=rim; vReach=reach; vCant=cant; vAt=position;
     vNormal=normalMatrix*normal; vEye=eye.xyz;
     gl_Position=projectionMatrix*eye;
   }
 `;
 // Red and green say which way the glass bends the view, blue is the light on
-// it, and alpha is how much of it there is.
+// it, and alpha is how much light it keeps back.
 const glassFragment = /* glsl */ `
   ${HIDDEN}
   uniform float uCrack,uLoose,uFade;
   varying float vRim,vReach;
-  varying vec3 vNormal,vEye;
+  varying vec3 vNormal,vEye,vCant,vAt;
   void main(){
     if(hidden())discard;
     vec3 n=normalize(vNormal),e=normalize(-vEye);
-    if(dot(n,e)<0.)n=-n;
+    float front=step(0.,dot(n,e));
+    n*=2.*front-1.;
     float facing=dot(n,e);
-    vec2 inward=vec2(dFdx(vRim),dFdy(vRim));
-    float wide=max(length(inward),.0001);
-    float seam=1.-smoothstep(wide*.35,wide*1.35,vRim);
-    float lip=1.-smoothstep(0.,.0045,vRim);
-    // A cut edge flares only where it faces a light.
-    float caught=pow(.5+.5*dot(inward/wide,normalize(vec2(.6,-.8))),3.);
-    float cracked=1.-smoothstep(uCrack-.12,uCrack,vReach);
-    // The newest end of a crack is brightest.
-    float fresh=smoothstep(uCrack-.7,uCrack-.1,vReach);
+    float wide=max(length(vec2(dFdx(vRim),dFdy(vRim))),.00001);
     vec3 r=reflect(-e,n);
-    float key=pow(max(0.,dot(r,normalize(vec3(-.55,.62,.56)))),22.);
-    float sky=smoothstep(.1,.95,r.y*.7+r.z*.3);
+    // The lamp on one side and the sky on the other.
+    float key=pow(max(0.,dot(r,normalize(vec3(-.55,.6,.58)))),26.);
+    float fill=pow(max(0.,dot(r,normalize(vec3(.7,.35,.62)))),14.);
     float rim=pow(1.-facing,3.);
-    float crack=seam*cracked*(.3+.45*caught+.35*fresh);
-    float loose=seam*(.1+.75*caught)+lip*(.04+.16*caught)+key*1.1+sky*.1+rim*.32;
-    float light=mix(crack,loose,uLoose);
-    gl_FragColor=vec4(n.xy*uLoose*(.6+.8*lip),light,uLoose)*uFade;
+    if(uLoose<.5){
+      // Still in one ball. A crack is a hair, lit only where it turns to the
+      // light, and each piece sits a little out of true.
+      if(vCant.z>.5)discard;
+      float cracked=1.-smoothstep(uCrack-.1,uCrack,vReach);
+      float seam=1.-smoothstep(wide*.15,wide*.95,vRim);
+      float lit=.5+.5*sin(vAt.x*173.+3.*sin(vAt.y*131.)+vAt.z*90.);
+      float crush=exp(-vReach*vReach*30.);
+      float near=mix(.22,1.,front);
+      float light=seam*(.08+.7*lit*lit+.5*crush)+front*(key*.35+crush*.1);
+      gl_FragColor=vec4(vCant.xy*front*.8,light*near,front*(seam*.3+.04))*cracked;
+      return;
+    }
+    if(vCant.z>.5){
+      // The cut face. It's either bright or dark, hardly ever between.
+      float flash=(.05+.9*key+.5*fill+.22*smoothstep(.6,.95,r.y))*min(1.,uLoose-.5);
+      gl_FragColor=vec4(n.xy*1.1,flash,.34)*uFade;
+      return;
+    }
+    float lip=1.-smoothstep(wide*.4,wide*1.3,vRim);
+    float glance=smoothstep(.2,.9,r.y*.8+r.x*.25);
+    float light=key*1.2+fill*.6+rim*.32+glance*.12+lip*(.12+.4*key+.3*fill)+.03;
+    gl_FragColor=vec4(n.xy*(.6+.9*rim)+vCant.xy*.8,light,.07+.4*rim+.12*lip)*uFade;
   }
 `;
 
 const viewFragment = /* glsl */ `
   varying vec2 v;
-  uniform sampler2D uFrame,uWhole,uDrops,uGlass;
+  uniform sampler2D uFrame,uWhole,uDrops,uGlass,uSea;
   uniform vec4 uBall;
-  uniform vec2 uTexel;
-  uniform float uAspect,uNight,uGlow,uKeep,uFade,uFlash;
+  uniform vec2 uTexel,uCover;
+  uniform vec3 uGlint;
+  uniform float uSky;
+  uniform float uAspect,uNight,uGlow,uKeep,uFade,uFlash,uPour;
   float drops(vec2 p){
     // Rounded off, so a deep pool is as flat as a shallow one.
     float a=texture2D(uDrops,p).r;
     return a/(1.+.22*a);
   }
+  // The picture of the sea, laid over the window as the page lays it.
+  vec3 sea(vec2 p,float blur){
+    return textureLod(uSea,.5+(p-.5)*uCover,blur).rgb;
+  }
   void main(){
     vec2 metric=vec2(uAspect,1.);
     vec4 glass=texture2D(uGlass,v);
-    vec2 bend=clamp(glass.rg,-1.5,1.5)*.016;
+    vec2 bend=clamp(glass.rg,-1.5,1.5)*.02;
 
     float thick=drops(v);
     float body=smoothstep(.2,.42,thick)*uFade;
@@ -134,41 +157,61 @@ const viewFragment = /* glsl */ `
     vec2 slope=vec2(drops(v+vec2(e.x,0.))-drops(v-vec2(e.x,0.)),
       drops(v+vec2(0.,e.y))-drops(v-vec2(0.,e.y)));
     vec3 n=normalize(vec3(-slope*1.5,1.));
-    bend-=n.xy*.034*body;
+    vec2 through=-n.xy*.034*body;
 
-    vec4 color=texture2D(uFrame,v+bend/metric);
+    // Glass splits what it bends into colours, a little.
+    vec4 color=texture2D(uFrame,v+(through+bend)/metric);
+    if(glass.a>.001){
+      color.r=min(color.a,texture2D(uFrame,v+(through+bend*.84)/metric).r);
+      color.b=min(color.a,texture2D(uFrame,v+(through+bend*1.18)/metric).b);
+    }
     if(body>.001){
-      vec3 deep=mix(vec3(.05,.33,.72),vec3(.02,.15,.42),uNight);
-      vec3 shallow=mix(vec3(.4,.72,.93),vec3(.09,.34,.66),uNight);
       float depth=1.-exp(-thick*.42);
-      vec3 blue=mix(shallow,deep,smoothstep(.1,.85,depth));
-      float hide=body*mix(.18,.64,depth);
+      // It leaves the globe the globe's own blue, and is the sea's colour by
+      // the time it falls. The sea's middle distance stands for its water.
+      vec3 own=mix(mix(vec3(.15,.5,.88),vec3(.09,.34,.66),uNight),
+        mix(vec3(.03,.26,.68),vec3(.02,.15,.42),uNight),smoothstep(.1,.85,depth));
+      vec3 far=sea(vec2(v.x,.36),4.5),near=sea(vec2(v.x,.14),4.5);
+      vec3 deep=mix(far,near,smoothstep(.1,.9,depth))+uSky*sea(vec2(v.x,.85),5.);
+      // Blurred, its white crests have greyed it.
+      deep=max(vec3(0.),mix(vec3(dot(deep,vec3(.3,.59,.11))),deep,1.75));
+      vec3 blue=mix(own,deep,uPour);
+      // Where the page's sea shows through, that is the colour already.
+      float hide=body*mix(.42,.88,depth)*mix(1.,mix(.3,1.,color.a),uPour);
       color=color*(1.-hide)+vec4(blue,1.)*hide;
-      // White where it's thrown about.
+      // Every fold carries the sky of that same sea.
+      vec3 r=reflect(vec3(0.,0.,-1.),n);
+      vec3 sky=sea(vec2(.5+r.x*.45,.78+r.y*.2),3.);
+      float f=body*(.05+.8*pow(1.-n.z,1.2));
+      sky=mix(mix(vec3(.8,.92,1.),vec3(.3,.5,.85),uNight),sky*(.7+uSky),uPour);
+      color=color*(1.-f)+vec4(sky,1.)*f;
+      // White where it's thrown about, as bright as that sea's own crests.
       float foam=texture2D(uDrops,v).g/max(texture2D(uDrops,v).r,.05);
-      float white=body*foam*mix(.3,.2,uNight);
-      color=color*(1.-white)+vec4(mix(vec3(.95,.98,1.),vec3(.62,.8,1.),uNight),1.)*white;
+      // Over the sea only the tops of it catch the light.
+      float white=body*foam*mix(.26,mix(.02,.06,color.a)+.5*smoothstep(.25,.75,n.y-.3*n.x),uPour);
+      color=color*(1.-white)+vec4(uGlint*.9,1.)*white;
       float edge=body*(1.-smoothstep(.42,.95,thick));
       float shine=pow(max(0.,dot(n,normalize(vec3(-.45,.62,.64)))),60.);
-      // The top of every fold mirrors the sky.
-      float sheen=smoothstep(.15,.8,n.y)*.16;
-      float lit=body*(shine*.7+sheen+edge*.1);
-      color+=vec4(vec3(.86,.95,1.)*lit,lit);
+      float lit=body*(shine*.9+edge*.06*(1.-uPour));
+      color+=vec4(uGlint*lit,lit);
     }
+    // Clear glass, faintly green where there is more of it to look through.
+    float keep=min(glass.a,.8);
+    color=color*(1.-keep)+vec4(mix(vec3(.3,.42,.44),vec3(.035,.07,.09),uNight),1.)*keep;
     // A cool side and a warm one, as on the whole globe.
     float side=clamp(.5+.5*glass.r,0.,1.);
-    vec3 tint=mix(vec3(1.,.86,.7),vec3(.72,.88,1.),side);
-    float veil=clamp(glass.a,0.,2.)*.05;
-    color=color*(1.-veil)+vec4(mix(vec3(.8,.92,1.),vec3(.4,.6,1.),uNight),1.)*veil;
-    float light=min(glass.b,1.2)*mix(.8,.92,uNight);
+    vec3 tint=mix(vec3(1.,.88,.74),vec3(.8,.93,1.),side);
+    float light=min(glass.b,1.3)*mix(.85,.95,uNight);
     color+=vec4(tint*light,min(light,1.));
 
-    // Until it breaks, the picture of the whole globe stands in front.
+    // Until it breaks, the picture of the whole globe stands in front, and the
+    // cracked pieces each show it from where they now sit.
     vec2 q=(v-uBall.xy)/uBall.zw;
     float k=length(q);
     float in1=1.-smoothstep(.985,1.03,k);
     float whole=max(in1*uKeep,(1.-in1)*uGlow*(1.-smoothstep(1.6,2.5,k)));
-    vec4 before=vec4(texture2D(uWhole,v).rgb+tint*light*in1,1.);
+    vec3 ball=texture2D(uWhole,v+bend*in1/metric).rgb;
+    vec4 before=vec4(ball*(1.-keep*in1)+tint*light*in1,1.);
     color=mix(color,before,whole);
     float flash=uFlash*exp(-k*k*1.5);
     color+=vec4(vec3(.75,.9,1.)*flash,flash);
@@ -239,6 +282,8 @@ export function createBreak(
   width: number,
   height: number,
   samples: number,
+  /** The picture the page's sea opens with. */
+  sky: string,
 ) {
   const globe = scene.getObjectByName(GLOBE_NAME);
   const water = scene.getObjectByName(WATER_NAME);
@@ -323,6 +368,7 @@ export function createBreak(
   glassShape.setAttribute("normal", glassNormal);
   glassShape.setAttribute("rim", new THREE.BufferAttribute(shards.rim, 1));
   glassShape.setAttribute("reach", new THREE.BufferAttribute(shards.reach, 1));
+  glassShape.setAttribute("cant", new THREE.BufferAttribute(shards.cant, 3));
   glassShape.setIndex(shards.index);
   const lay = () => {
     spill.glass.forEach((piece, i) => {
@@ -390,7 +436,24 @@ export function createBreak(
   const night = (water.userData.night as { value: number } | undefined) ?? {
     value: 0,
   };
+  // A small copy that is already here, since the water only needs its colours.
+  const day = sky.endsWith("/sun.webp");
+  const picture = new THREE.TextureLoader().load(
+    day ? seaPreview.sun : seaPreview.moon,
+  );
+  picture.minFilter = THREE.LinearMipmapLinearFilter;
   const uniforms = {
+    uSea: { value: picture },
+    uCover: { value: new THREE.Vector2(1, 1) },
+    // Sunlight on the crests, or moonlight.
+    uGlint: {
+      value: day
+        ? new THREE.Vector3(0.96, 0.98, 1)
+        : new THREE.Vector3(0.66, 0.66, 0.64),
+    },
+    // How much of its sky the water shows. A bright one would wash it out.
+    uSky: { value: day ? 0.06 : 0.55 },
+    uPour: { value: 0 },
     uFrame: { value: composed.texture },
     uWhole: { value: whole.picture },
     uDrops: { value: dropMap.texture },
@@ -444,15 +507,25 @@ export function createBreak(
       const gone = 1 - smoothstep(t, 1.2, 1.7);
       glassMaterial.uniforms.uCrack!.value =
         3.5 * smoothstep(t, CRACK_AT, BREAK_AT - 0.01) ** 0.8;
-      glassMaterial.uniforms.uLoose!.value = loose ? 1 : 0;
+      // The cut faces light up as they come apart, not all at once.
+      glassMaterial.uniforms.uLoose!.value = loose
+        ? 0.5 + smoothstep(t, BREAK_AT, BREAK_AT + 0.09)
+        : 0;
       glassMaterial.uniforms.uFade!.value = gone;
       dropMaterial.uniforms.uSea!.value = smoothstep(t, 0.35, 0.6);
       uniforms.uAspect.value = aspect;
+      uniforms.uCover.value.set(
+        Math.min(1, aspect / SEA_ASPECT),
+        Math.min(1, SEA_ASPECT / aspect),
+      );
+      uniforms.uPour.value = smoothstep(t, BREAK_AT, BREAK_AT + 0.2);
       uniforms.uFade.value = loose ? gone : 0;
       uniforms.uKeep.value = loose ? 0 : 1;
-      uniforms.uGlow.value = 1 - smoothstep(t, BREAK_AT, BREAK_AT + 0.16);
-      uniforms.uFlash.value = loose ? 0.5 * Math.exp((BREAK_AT - t) * 34) : 0;
+      uniforms.uGlow.value = 1 - smoothstep(t, BREAK_AT, BREAK_AT + 0.07);
+      uniforms.uFlash.value = loose ? 0.3 * Math.exp((BREAK_AT - t) * 34) : 0;
 
+      // The splinters are only there once it breaks.
+      glassShape.setDrawRange(0, loose ? Infinity : shards.wholeIndex);
       waterMesh.visible = loose;
       glassMesh.visible = false;
       gl.setRenderTarget(dropMap);
@@ -468,7 +541,7 @@ export function createBreak(
       gl.render(view, flat);
     },
     dispose() {
-      for (const map of [dropMap, glassMap, composed]) map.dispose();
+      for (const map of [dropMap, glassMap, composed, picture]) map.dispose();
       for (const shape of [dropShape, glassShape, quad.geometry])
         shape.dispose();
       for (const material of [dropMaterial, glassMaterial, viewMaterial])

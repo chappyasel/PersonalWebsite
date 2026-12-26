@@ -80,7 +80,7 @@ export function GlassCrossing({
       .cr-water,.cr-water iframe{
         position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border:0;
       }
-      .cr-water iframe { opacity:0 }
+      .cr-water iframe { opacity:0;transition:opacity 700ms linear }
       .cr-water iframe[data-ready] { opacity:1 }
       .cr-water {
         background:var(--sea) center / cover no-repeat,var(--preview) center / cover no-repeat,#152747;
