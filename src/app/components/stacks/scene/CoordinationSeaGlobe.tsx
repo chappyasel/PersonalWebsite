@@ -5,9 +5,17 @@ import { type ThreeEvent, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
+import { GLOBE_NAME, WATER_NAME } from "./coordinationBreak";
 import { glassGeometry } from "./coordinationGlassGeometry";
 import { GlassHover } from "./coordinationGlassMotion";
+import { GLASS_DIAMETER, glassProjection } from "./coordinationHandoff";
 import {
+  type CoordinationBurst,
+  stepCoordinationBurst,
+} from "./coordinationNetwork";
+import { GlobeSea, levelWith } from "./coordinationSea";
+import {
+  SEA_FIELD,
   SEA_GLOBE_BASE_BOTTOM_RADIUS,
   SEA_GLOBE_BASE_HEIGHT,
   SEA_GLOBE_BASE_TOP_RADIUS,
@@ -18,12 +26,6 @@ import {
   SEA_MARK_Y,
   SEA_RADIUS,
 } from "./coordinationSeaGeometry";
-import { GLASS_DIAMETER, glassProjection } from "./coordinationHandoff";
-import {
-  type CoordinationBurst,
-  stepCoordinationBurst,
-} from "./coordinationNetwork";
-import { GlobeSea, SEA_GRID, levelWith, seaSwell } from "./coordinationSea";
 import {
   BALL_FRAGMENT,
   BALL_VERTEX,
@@ -39,6 +41,7 @@ import { useRoomReflection } from "./roomReflections";
 import { useUnitFrame } from "./unitActivity";
 
 const noHit = () => null;
+const STILL = new THREE.Vector3();
 const IGNORED = { physicsIgnore: true };
 /** The drawn ball reaches a hair past the glass, so its edge can be smoothed. */
 const BALL_REACH = 1.012;
@@ -67,37 +70,36 @@ function placeClouds(clouds: THREE.Vector4[], drift: number) {
 }
 
 function makeGlobe() {
-  const waves = new THREE.DataTexture(
-    new Uint16Array(SEA_GRID * SEA_GRID),
-    SEA_GRID,
-    SEA_GRID,
-    THREE.RedFormat,
-    THREE.HalfFloatType,
+  const sea = new GlobeSea();
+  const water = new THREE.Data3DTexture(
+    sea.field,
+    SEA_FIELD,
+    SEA_FIELD,
+    SEA_FIELD,
   );
-  waves.minFilter = waves.magFilter = THREE.LinearFilter;
-  waves.needsUpdate = true;
-  const clouds = Array.from(
-    { length: SEA_CLOUDS },
-    () => new THREE.Vector4(),
-  );
+  water.format = THREE.RGFormat;
+  water.minFilter = water.magFilter = THREE.LinearFilter;
+  water.unpackAlignment = 1;
+  water.needsUpdate = true;
+  const clouds = Array.from({ length: SEA_CLOUDS }, () => new THREE.Vector4());
   placeClouds(clouds, 0);
   const night = { value: 0 };
   const hot = { value: 0 };
   const center = { value: new THREE.Vector3() };
   const radius = { value: SEA_GLOBE_RADIUS };
-  const sea = {
+  const seaUniforms = {
     uTime: { value: 0 },
     uSwell: { value: 1 },
-    uWaves: { value: waves },
+    uWater: { value: water },
     uMark: {
       value: new THREE.Vector4(Math.sin(MARK_YAW), 0, Math.cos(MARK_YAW), 0),
     },
     uClouds: { value: clouds },
     uNight: night,
   };
-  const water = (front: boolean) =>
+  const half = (front: boolean) =>
     new THREE.ShaderMaterial({
-      uniforms: { ...sea, uFront: { value: front ? 1 : 0 } },
+      uniforms: { ...seaUniforms, uFront: { value: front ? 1 : 0 } },
       vertexShader: SEA_VERTEX,
       fragmentShader: SEA_FRAGMENT,
       transparent: true,
@@ -122,8 +124,8 @@ function makeGlobe() {
     uHot: hot,
   };
   const materials = {
-    behind: water(false),
-    before: water(true),
+    behind: half(false),
+    before: half(true),
     // In the transparent queue so it lands between the two halves of the sea.
     mark: new THREE.ShaderMaterial({
       uniforms: markUniforms,
@@ -168,9 +170,10 @@ function makeGlobe() {
   mark.scale.setScalar(GLASS_DIAMETER / 536);
   return {
     mark,
-    waves,
-    clouds,
     sea,
+    water,
+    clouds,
+    seaUniforms,
     night,
     hot,
     center,
@@ -180,7 +183,7 @@ function makeGlobe() {
     materials,
     dispose() {
       markGeometry.dispose();
-      waves.dispose();
+      water.dispose();
       for (const material of Object.values(materials)) material.dispose();
       ballUniforms.uRoom.value?.dispose();
       ballUniforms.uRoom.value = null;
@@ -293,8 +296,9 @@ type Parts = Readonly<{
   buoy: RefObject<THREE.Group | null>;
 }>;
 
-/** Where the pointer last touched the water, on its own x and z. */
-type Touch = { x: number; z: number; strength: number };
+/** Where the pointer last brushed the water and which way it went, in the
+ * water's own frame. */
+type Touch = { at: THREE.Vector3; way: THREE.Vector3; fresh: boolean };
 
 /** Back to how it is drawn with no motion, so switching off never freezes a
  * wave or a glint, and switching on again starts from what was showing. */
@@ -303,12 +307,16 @@ function settle(
   level: THREE.Group | null,
   buoy: THREE.Group | null,
 ) {
-  (globe.waves.image.data as Uint16Array).fill(0);
-  globe.waves.needsUpdate = true;
+  if (globe.sea.update(0, STILL, true)) globe.water.needsUpdate = true;
   placeClouds(globe.clouds, 0);
-  globe.sea.uTime.value = 0;
-  globe.sea.uSwell.value = 1;
-  globe.sea.uMark.value.set(Math.sin(MARK_YAW), 0, Math.cos(MARK_YAW), 0);
+  globe.seaUniforms.uTime.value = 0;
+  globe.seaUniforms.uSwell.value = 1;
+  globe.seaUniforms.uMark.value.set(
+    Math.sin(MARK_YAW),
+    0,
+    Math.cos(MARK_YAW),
+    0,
+  );
   globe.hot.value = 0;
   globe.markUniforms.uHot.value = 0;
   globe.markUniforms.uSweep.value = 0;
@@ -336,7 +344,7 @@ function SeaMotion({
   still,
   burstSignal,
 }: MotionProps) {
-  const sim = useMemo(() => new GlobeSea(), []);
+  const { sea } = globe;
   const hover = useMemo(() => new GlassHover(), []);
   const state = useMemo(
     () => ({
@@ -352,9 +360,7 @@ function SeaMotion({
       acceleration: new THREE.Vector3(),
       local: new THREE.Vector3(),
       up: new THREE.Vector3(),
-      push: new THREE.Vector2(),
       turn: new THREE.Quaternion(),
-      unlevel: new THREE.Quaternion(),
       // The mark rides the surface on its own springs, a little behind it.
       y: SEA_MARK_Y,
       vy: 0,
@@ -396,63 +402,60 @@ function SeaMotion({
       .subVectors(state.velocity, state.before)
       .divideScalar(dt)
       .clampLength(0, 26);
+    // The water's frame stays upright whichever way the globe turns.
     body.getWorldQuaternion(state.turn).invert();
+    state.up.set(0, 1, 0).applyQuaternion(state.turn);
+    levelWith(level.quaternion, state.up, dt);
+    level.updateWorldMatrix(false, false);
+    level.getWorldQuaternion(state.turn).invert();
     state.local
       .copy(state.acceleration)
       .applyQuaternion(state.turn)
-      .applyQuaternion(state.unlevel.copy(level.quaternion).invert());
-    state.push.set(state.local.x, state.local.z);
+      .divideScalar(level.matrixWorld.getMaxScaleOnAxis());
 
     const pulse = still ? 0 : stepCoordinationBurst(burstSignal.current, dt);
     if (burstSignal.current.revision !== state.revision) {
       state.revision = burstSignal.current.revision;
       if (burstSignal.current.age !== null && !still) {
-        sim.press(0, 0, 0.026, 0.42);
+        sea.push(0, SEA_LEVEL, 0, 0.03, 0, -0.9, 0);
         state.vy += 0.09;
       }
     }
     const finger = touch.current;
-    if (finger.strength > 0 && !still)
-      sim.press(finger.x, finger.z, 0.013, finger.strength);
-    finger.strength = 0;
+    if (finger.fresh && !still)
+      sea.push(...finger.at.toArray(), 0.022, ...finger.way.toArray());
+    finger.fresh = false;
 
-    sim.update(dt, state.acceleration, state.push, still);
-    state.up.copy(sim.up).applyQuaternion(state.turn);
-    levelWith(level.quaternion, state.up, dt);
+    if (sea.update(dt, state.local, still)) globe.water.needsUpdate = true;
 
     const wind = 1 + 0.75 * hover.amount;
     if (!still) {
-      // Sampled either side of the mark, the surface gives its height and lean.
+      // Sampled either side of the mark, the water gives its height and lean.
       const on = (x: number, z: number) =>
-        seaSwell(x, z, t) * wind + sim.sample(x, z);
+        THREE.MathUtils.clamp(sea.heightAt(x, z) - SEA_LEVEL, -0.05, 0.05);
       const [left, right] = [on(-0.034, 0), on(0.034, 0)];
-      const [far, near] = [on(0, -0.022), on(0, 0.022)];
-      const surface = (left + right + far + near) / 4;
-      const fall = state.vy;
+      const [far, near] = [on(0, -0.026), on(0, 0.026)];
+      const surface = (left + right + far + near + on(0, 0)) / 5;
+      const bob = 0.0016 * Math.sin(t * 1.5) + 0.001 * Math.sin(t * 2.3 + 1);
       state.vy +=
-        ((SEA_MARK_Y + surface * 1.5 - state.y) * 95 - state.vy * 4.2) * dt;
-      state.y = THREE.MathUtils.clamp(state.y + state.vy * dt, -0.004, 0.024);
-      // It pushes water aside when it drops.
-      if (Math.abs(state.vy - fall) > 0.004)
-        sim.press(0, 0, 0.03, (fall - state.vy) * 0.6);
-      const roll = (right - left) * 9 - state.push.x * 0.016;
-      const pitch = (far - near) * 9 + state.push.y * 0.016;
-      state.vRoll += ((roll - state.roll) * 60 - state.vRoll * 3.2) * dt;
-      state.vPitch += ((pitch - state.pitch) * 60 - state.vPitch * 3.2) * dt;
+        ((SEA_MARK_Y + surface * 0.8 + bob * wind - state.y) * 150 -
+          state.vy * 7) *
+        dt;
+      state.y = THREE.MathUtils.clamp(state.y + state.vy * dt, -0.018, 0.034);
+      const roll = Math.atan2(right - left, 0.068) + 0.03 * Math.sin(t * 1.1);
+      const pitch = Math.atan2(far - near, 0.052) + 0.02 * Math.sin(t * 1.7);
+      state.vRoll += ((roll - state.roll) * 90 - state.vRoll * 6) * dt;
+      state.vPitch += ((pitch - state.pitch) * 90 - state.vPitch * 6) * dt;
       state.roll = THREE.MathUtils.clamp(
         state.roll + state.vRoll * dt,
-        -0.38,
-        0.38,
+        -0.6,
+        0.6,
       );
       state.pitch = THREE.MathUtils.clamp(
         state.pitch + state.vPitch * dt,
-        -0.38,
-        0.38,
+        -0.5,
+        0.5,
       );
-      const data = globe.waves.image.data as Uint16Array;
-      for (let i = 0; i < data.length; i++)
-        data[i] = THREE.DataUtils.toHalfFloat(sim.height[i]!);
-      globe.waves.needsUpdate = true;
       // About a minute to cross, and a few seconds under a hovering pointer.
       state.drift += dt * (0.016 + 0.05 * hover.amount);
       placeClouds(globe.clouds, state.drift);
@@ -460,17 +463,12 @@ function SeaMotion({
     buoy.position.y = state.y;
     buoy.rotation.set(state.pitch, MARK_YAW + hover.yaw, state.roll);
     buoy.updateMatrix();
-    const plane = globe.sea.uMark.value;
+    const plane = globe.seaUniforms.uMark.value;
     const e = buoy.matrix.elements;
     state.up.set(e[8], e[9], e[10]).normalize();
-    plane.set(
-      state.up.x,
-      state.up.y,
-      state.up.z,
-      state.up.dot(buoy.position),
-    );
-    globe.sea.uTime.value = t;
-    globe.sea.uSwell.value = wind;
+    plane.set(state.up.x, state.up.y, state.up.z, state.up.dot(buoy.position));
+    globe.seaUniforms.uTime.value = t;
+    globe.seaUniforms.uSwell.value = wind;
     globe.hot.value = Math.min(1.6, hover.amount * 0.7 + pulse);
     globe.markUniforms.uHot.value = hover.amount;
     globe.markUniforms.uSweep.value = hover.sweep;
@@ -500,11 +498,20 @@ export function CoordinationSeaGlobe({
   useEffect(() => {
     globe.night.value = dark ? 1 : 0;
   }, [dark, globe]);
+  // What the crossing needs to pour the water out (coordinationBreak.ts).
+  const cargo = useMemo(
+    () => ({ ...IGNORED, sea: globe.sea, night: globe.night }),
+    [globe],
+  );
   const reflection = useRoomReflection(dark);
   const body = useRef<THREE.Group>(null);
   const level = useRef<THREE.Group>(null);
   const buoy = useRef<THREE.Group>(null);
-  const touch = useRef<Touch>({ x: 0, z: 0, strength: 0 });
+  const touch = useRef<Touch>({
+    at: new THREE.Vector3(),
+    way: new THREE.Vector3(),
+    fresh: false,
+  });
   const parts = useMemo(() => ({ body, level, buoy }), []);
   useMarkOrigin(buoy);
 
@@ -525,28 +532,29 @@ export function CoordinationSeaGlobe({
     return { drawSpill: follow, drawBall };
   }, [globe, live]);
 
-  // A pointer brushing the globe draws ripples where it points at the water.
-  const ray = useMemo(
-    () => ({ from: new THREE.Vector3(), way: new THREE.Vector3() }),
+  // A pointer brushing the globe drags the water under it along.
+  const last = useMemo(
+    () => ({ at: new THREE.Vector3(), now: new THREE.Vector3(), time: 0 }),
     [],
   );
   const stir = (event: ThreeEvent<PointerEvent>) => {
     if (!level.current || !live) return;
-    const { from, way } = ray;
-    level.current.worldToLocal(from.copy(event.ray.origin));
-    level.current.worldToLocal(
-      way.copy(event.ray.origin).add(event.ray.direction),
-    );
-    way.sub(from);
-    const reach = (SEA_LEVEL - from.y) / way.y;
-    const x = from.x + way.x * reach;
-    const z = from.z + way.z * reach;
-    if (!(reach > 0) || x * x + z * z > SEA_RADIUS ** 2 - SEA_LEVEL ** 2)
-      return;
-    const moved = Math.hypot(event.nativeEvent.movementX, event.nativeEvent.movementY);
-    touch.current.x = x;
-    touch.current.z = z;
-    touch.current.strength = Math.min(0.09, 0.012 * moved);
+    const time = event.nativeEvent.timeStamp;
+    const gap = (time - last.time) / 1000;
+    if (gap <= 0) return;
+    level.current.worldToLocal(last.now.copy(event.point));
+    const { at, way } = touch.current;
+    // Coming back after a while is a touch, not a sweep.
+    if (gap < 0.12 && last.now.y < SEA_LEVEL + 0.04) {
+      way
+        .subVectors(last.now, last.at)
+        .multiplyScalar(0.35 / Math.max(gap, 0.008))
+        .clampLength(0, 0.5);
+      at.copy(last.now).multiplyScalar(0.82);
+      touch.current.fresh = true;
+    }
+    last.at.copy(last.now);
+    last.time = time;
   };
 
   return (
@@ -571,7 +579,7 @@ export function CoordinationSeaGlobe({
           envMap={reflection}
         />
       </mesh>
-      <group ref={body} position={[0, SEA_GLOBE_CENTER_Y, 0]}>
+      <group ref={body} name={GLOBE_NAME} position={[0, SEA_GLOBE_CENTER_Y, 0]}>
         <mesh
           material={globe.materials.spill}
           onBeforeRender={drawSpill}
@@ -581,7 +589,7 @@ export function CoordinationSeaGlobe({
         >
           <planeGeometry args={[2, 2]} />
         </mesh>
-        <group ref={level}>
+        <group ref={level} name={WATER_NAME} userData={cargo}>
           <mesh
             material={globe.materials.behind}
             renderOrder={11}

@@ -3,17 +3,16 @@ import {
   FrontSide,
   Group,
   Mesh,
-  MeshBasicMaterial,
   PerspectiveCamera,
   Scene,
+  type ShaderMaterial,
   SphereGeometry,
   Texture,
   Vector2,
-  type Vector4,
-  type ShaderMaterial,
 } from "three";
 import { describe, expect, it } from "vitest";
 
+import { GLOBE_NAME } from "./coordinationBreak";
 import {
   SEA_CROSSING_MS,
   SeaPlayback,
@@ -207,7 +206,7 @@ it("drops both rows, the portrait, and both globes with their support", () => {
   }
 });
 
-it("lets the sea through the glass globe without turning its picture", () => {
+it("leaves the broken globe out of the falling shelf and keeps its stand", () => {
   const room = new Scene();
   const camera = new PerspectiveCamera(90, 2, 0.1, 100);
   camera.position.z = 5;
@@ -215,42 +214,20 @@ it("lets the sea through the glass globe without turning its picture", () => {
   const group = new Group();
   group.name = "stacks-about-landmark:coordination-globe";
   const stand = new Mesh(new BoxGeometry(0.4, 0.2, 0.4));
-  stand.position.y = -0.3;
-  const ball = new Mesh(
-    new SphereGeometry(0.25),
-    new MeshBasicMaterial({ transparent: true }),
-  );
-  group.add(stand, ball);
+  const glass = new Group();
+  glass.name = GLOBE_NAME;
+  const ball = new Mesh(new SphereGeometry(0.25));
+  glass.add(ball);
+  // The crossing has hidden it by now (CoordinationCrossingPass).
+  glass.visible = false;
+  group.add(stand, glass);
   room.add(group);
   room.updateMatrixWorld();
   const props = makeShelf(room, camera, new Texture());
-  const uniformsOf = (geometry: unknown) =>
-    (
-      props.shelf.children.find(
-        (child) => child instanceof Mesh && child.geometry === geometry,
-      ) as Mesh<BoxGeometry, ShaderMaterial>
-    ).material.uniforms;
   try {
-    const glass = uniformsOf(ball.geometry);
-    const wood = uniformsOf(stand.geometry);
-    expect(glass.glass!.value).toBe(true);
-    expect(wood.glass!.value).toBe(false);
-    const core = glass.core!.value as Vector4;
-    expect(core.z).toBeCloseTo(-5);
-    expect(core.w).toBeCloseTo(0.25);
-    // The water front passes round the ball instead of tearing its glow.
-    expect(props.calm.x).toBeCloseTo(0.5);
-    expect(props.calm.y).toBeCloseTo(0.5);
-    // On a wide screen its radius is a smaller share of the width.
-    expect(props.calm.z).toBeCloseTo(0.0125);
-    expect(props.calm.w).toBeCloseTo(0.025);
-    // Both ride one body, so the ball stays on its stand as it tips.
-    expect(glass.pivot!.value).toBe(wood.pivot!.value);
-    expect(glass.spin!.value).toBe(wood.spin!.value);
-    props.update(0, 1000, 1000, 0.5);
-    expect(glass.seaBehind!.value).toBe(0);
-    props.update(1.2, 1000, 1000, 0.5);
-    expect(glass.seaBehind!.value).toBe(1);
+    const shapes = props.shelf.children.map((o) => (o as Mesh).geometry);
+    expect(shapes).toContain(stand.geometry);
+    expect(shapes).not.toContain(ball.geometry);
   } finally {
     props.dispose();
   }

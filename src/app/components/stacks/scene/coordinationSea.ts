@@ -1,161 +1,286 @@
 import * as THREE from "three";
 
-import { SEA_LEVEL, SEA_RADIUS } from "./coordinationSeaGeometry";
+import { Fluid } from "./coordinationFluid";
+import { SEA_FIELD, SEA_LEVEL, SEA_RADIUS } from "./coordinationSeaGeometry";
 
-// The water in the Coordination globe. Two motions add up to a slosh. The whole
-// surface swings level like a pendulum, so it leans when the globe is carried
-// and stays level when the globe tips. Waves run over it on a small grid,
-// pushed by the glass wall and by the floating mark. Every plane at one distance
-// from the middle of a ball cuts off the same volume, so tipping loses no water.
-export const SEA_GRID = 32;
+// The water in the Coordination globe: a real fluid in a ball
+// (coordinationFluid.ts). A ball looks the same however it turns, so the water
+// lives in a frame that stays upright, and carrying the globe only changes which
+// way things fall in it. Once it has settled it goes to sleep and costs nothing.
+
+const GRID = 22;
+const CELL = (2 * SEA_RADIUS) / (GRID - 2);
+const CROWD = 6;
 const GRAVITY = 9.81;
-/** Radians a second: about 1.3 swings, slower than water this small, to give
- * it the weight of a sea. */
-const SWING = 8.4;
-const DAMPING = 0.085;
-const MAX_LEAN = 0.85;
-const STEP = 1 / 120;
-const WAVE_SPEED = 0.26;
-const WAVE_LIMIT = 0.014;
-const SURFACE_RADIUS = Math.sqrt(SEA_RADIUS ** 2 - SEA_LEVEL ** 2);
-const CELL = (2 * SURFACE_RADIUS) / SEA_GRID;
-const UP = new THREE.Vector3(0, 1, 0);
+/** A little under real time. Water this small is quick, and the eye wants to
+ * follow it. */
+const PACE = 0.8;
+/** Particles stop here, so the water drawn round them meets the glass. */
+const WALL = SEA_RADIUS * 0.985;
+/** The drawn surface passes through half-full cells this thick. */
+const SKIN = (2 * SEA_RADIUS) / SEA_FIELD;
 
-/** The resting swell. The shader draws the same sum (coordinationSeaShaders). */
-export function seaSwell(x: number, z: number, t: number) {
-  return (
-    0.0016 * Math.sin(x * 58 + t * 1.5) +
-    0.0012 * Math.sin(z * 74 - t * 1.9 + x * 31) +
-    0.0006 * Math.sin((x + z) * 150 + t * 2.7)
-  );
+/** Water lying still in the globe, the same drops every time. */
+export function stillWater() {
+  const drops: number[] = [];
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const step = CELL / Math.cbrt(CROWD);
+  for (let z = -WALL; z < WALL; z += step)
+    for (let y = -WALL; y < SEA_LEVEL; y += step)
+      for (let x = -WALL; x < WALL; x += step) {
+        const px = x + (0.2 + 0.6 * random()) * step;
+        const py = y + (0.2 + 0.6 * random()) * step;
+        const pz = z + (0.2 + 0.6 * random()) * step;
+        if (py < SEA_LEVEL && Math.hypot(px, py, pz) < WALL)
+          drops.push(px, py, pz);
+      }
+  return new Float32Array(drops);
 }
+
+/** The ball holds the drops in. They slide along it. */
+function hold(at: Float32Array, speed: Float32Array, p: number) {
+  const x = at[p]!;
+  const y = at[p + 1]!;
+  const z = at[p + 2]!;
+  const r = Math.sqrt(x * x + y * y + z * z);
+  if (r <= WALL) return;
+  const nx = x / r;
+  const ny = y / r;
+  const nz = z / r;
+  at[p] = nx * WALL;
+  at[p + 1] = ny * WALL;
+  at[p + 2] = nz * WALL;
+  const into = speed[p]! * nx + speed[p + 1]! * ny + speed[p + 2]! * nz;
+  if (into <= 0) return;
+  speed[p]! -= into * nx;
+  speed[p + 1]! -= into * ny;
+  speed[p + 2]! -= into * nz;
+}
+
+const LOW = -SEA_RADIUS - CELL;
 
 export class GlobeSea {
-  /** Which way the water's surface faces, in the room. */
-  readonly up = new THREE.Vector3(0, 1, 0);
-  /** Wave height over the level surface, x across and z down the rows. */
-  readonly height = new Float32Array(SEA_GRID * SEA_GRID);
-  private readonly speed = new Float32Array(SEA_GRID * SEA_GRID);
-  private readonly swing = new THREE.Vector3();
-  private readonly cells: number[] = [];
-  private readonly inside = new Uint8Array(SEA_GRID * SEA_GRID);
-  private readonly target = new THREE.Vector3();
-  private readonly lastPush = new THREE.Vector2();
-  private rest = 0;
+  private readonly rest = stillWater();
+  readonly fluid = new Fluid(
+    {
+      size: [GRID, GRID, GRID],
+      from: [LOW, LOW, LOW],
+      cell: CELL,
+      crowd: CROWD,
+      solid: (x, y, z, depth) => Math.hypot(x, y, z) > WALL + depth,
+      collide: hold,
+    },
+    this.rest.slice(),
+  );
+  /** Two bytes a cell for the shader: how full it is, and how churned. */
+  readonly field = new Uint8Array(SEA_FIELD ** 3 * 2);
+  /** 1 when the water lies flat, and nothing needs working out. */
+  calm = 1;
+  private quiet = 1;
+  private readonly full = new Float32Array(SEA_FIELD ** 3);
+  private readonly churn = new Float32Array(SEA_FIELD ** 3);
+  private readonly spare = new Float32Array(SEA_FIELD ** 3);
+  /** What a full cell would hold after the same smoothing. */
+  private readonly brim = new Float32Array(SEA_FIELD ** 3);
 
   constructor() {
-    for (let j = 0; j < SEA_GRID; j++)
-      for (let i = 0; i < SEA_GRID; i++) {
-        if (Math.hypot(this.at(i), this.at(j)) > SURFACE_RADIUS + CELL / 2)
-          continue;
-        this.cells.push(j * SEA_GRID + i);
-        this.inside[j * SEA_GRID + i] = 1;
-      }
+    for (let k = 0, c = 0; k < SEA_FIELD; k++)
+      for (let j = 0; j < SEA_FIELD; j++)
+        for (let i = 0; i < SEA_FIELD; i++, c++)
+          this.brim[c] =
+            Math.hypot(middle(i), middle(j), middle(k)) < WALL ? 1 : 0;
+    this.smooth(this.brim);
+    this.draw();
   }
 
-  private at(i: number) {
-    return (i + 0.5) * CELL - SURFACE_RADIUS;
+  get asleep() {
+    return this.calm >= 1;
   }
 
-  /** `acceleration` is the globe's in the room; `push` the same, on the water's
-   * own x and z. `still` keeps the surface level and draws no waves. */
-  update(
-    dt: number,
-    acceleration: THREE.Vector3,
-    push: THREE.Vector2,
-    still = false,
-  ) {
-    // What feels like up inside a moving globe.
-    this.target.copy(acceleration).addScaledVector(UP, GRAVITY);
-    if (this.target.lengthSq() < 0.01) this.target.copy(this.up);
-    this.target.normalize();
-    const lean = this.target.angleTo(UP);
-    if (lean > MAX_LEAN)
-      this.target.lerpVectors(UP, this.target, MAX_LEAN / lean).normalize();
+  /** `acceleration` is the globe's, in the water's own frame and size.
+   * `still` keeps the water flat, for reduced motion. Returns whether the
+   * picture changed. */
+  update(dt: number, acceleration: THREE.Vector3, still = false) {
     if (still) {
-      this.up.copy(UP);
-      this.swing.setScalar(0);
-      this.height.fill(0);
-      this.speed.fill(0);
-      return;
-    }
-    // A wave starts where the push on the wall changes, not while it holds.
-    const kickX = (push.x - this.lastPush.x) * 0.012;
-    const kickZ = (push.y - this.lastPush.y) * 0.012;
-    this.lastPush.copy(push);
-    if (Math.abs(kickX) + Math.abs(kickZ) > 0.0004)
-      for (const cell of this.cells) {
-        const x = this.at(cell % SEA_GRID) / SURFACE_RADIUS;
-        const z = this.at(Math.floor(cell / SEA_GRID)) / SURFACE_RADIUS;
-        const wall = (x * x + z * z) ** 2;
-        this.speed[cell]! -= THREE.MathUtils.clamp(
-          (x * kickX + z * kickZ) * wall,
-          -0.12,
-          0.12,
-        );
+      const changed = !this.asleep;
+      if (changed) {
+        this.lieStill();
+        this.calm = this.quiet = 1;
+        this.draw();
       }
-    this.rest = Math.min(this.rest + dt, 0.1);
-    for (; this.rest >= STEP; this.rest -= STEP) {
-      this.swing.addScaledVector(this.target, SWING * SWING * STEP);
-      this.swing.addScaledVector(this.up, -SWING * SWING * STEP);
-      this.swing.multiplyScalar(1 - 2 * DAMPING * SWING * STEP);
-      this.up.addScaledVector(this.swing, STEP).normalize();
-      this.swing.addScaledVector(this.up, -this.swing.dot(this.up));
-      this.stepWaves();
+      return changed;
     }
+    const pushed = acceleration.lengthSq() > 0.36;
+    if (this.asleep && !pushed) return false;
+    if (pushed) this.quiet = 0;
+    let time = Math.min(dt, 0.05) * PACE;
+    const steps = Math.min(
+      2,
+      Math.max(
+        Math.ceil(time / 0.0145),
+        Math.ceil((this.fluid.fastest * time) / (1.6 * CELL)),
+      ),
+    );
+    time /= steps;
+    // Big swings keep their energy. Small ones die away, as they do in water.
+    const motion = this.motion();
+    this.fluid.lively =
+      0.82 + 0.165 * THREE.MathUtils.smoothstep(motion, 0.04, 0.3);
+    for (let i = 0; i < steps; i++)
+      this.fluid.step(
+        time,
+        -acceleration.x,
+        -GRAVITY - acceleration.y,
+        -acceleration.z,
+      );
+    // The last of the motion is smaller than the drops. Let it lie flat.
+    this.quiet =
+      !pushed && motion < 0.06 ? Math.min(1, this.quiet + dt / 1.1) : 0;
+    this.calm =
+      this.quiet > 0
+        ? Math.max(this.calm, this.quiet)
+        : Math.max(0, this.calm - dt * 7);
+    // It looks flat now, so make it so. The crossing pours these same drops.
+    if (this.asleep) this.lieStill();
+    this.draw();
+    return true;
   }
 
-  private stepWaves() {
-    const { height, speed, inside } = this;
-    const pull = (WAVE_SPEED / CELL) ** 2 * STEP;
+  private lieStill() {
+    this.fluid.at.set(this.rest);
+    this.fluid.speed.fill(0);
+  }
+
+  /** The water's typical speed. */
+  private motion() {
+    const { speed } = this.fluid;
     let sum = 0;
-    for (const cell of this.cells) {
-      const here = height[cell]!;
-      let bend = 0;
-      // A neighbour in the glass counts as level with this cell, so waves
-      // bounce off the wall.
-      const column = cell % SEA_GRID;
-      if (column > 0 && inside[cell - 1]) bend += height[cell - 1]! - here;
-      if (column < SEA_GRID - 1 && inside[cell + 1])
-        bend += height[cell + 1]! - here;
-      if (inside[cell - SEA_GRID]) bend += height[cell - SEA_GRID]! - here;
-      if (inside[cell + SEA_GRID]) bend += height[cell + SEA_GRID]! - here;
-      speed[cell] = (speed[cell]! + bend * pull) * (1 - 1.7 * STEP);
-    }
-    for (const cell of this.cells) {
-      height[cell] = THREE.MathUtils.clamp(
-        height[cell]! + speed[cell]! * STEP,
-        -WAVE_LIMIT,
-        WAVE_LIMIT,
-      );
-      sum += height[cell];
-    }
-    const mean = sum / this.cells.length;
-    for (const cell of this.cells) height[cell]! -= mean;
+    for (const v of speed) sum += v * v;
+    return Math.sqrt(sum / this.fluid.count);
   }
 
-  /** Press the surface down (or, negative, up) round a point. */
-  press(x: number, z: number, radius: number, speed: number) {
-    for (const cell of this.cells) {
-      const dx = this.at(cell % SEA_GRID) - x;
-      const dz = this.at(Math.floor(cell / SEA_GRID)) - z;
-      this.speed[cell]! -=
-        speed * Math.exp(-(dx * dx + dz * dz) / (radius * radius));
+  /** Shoves the water near a point. */
+  push(
+    x: number,
+    y: number,
+    z: number,
+    reach: number,
+    vx: number,
+    vy: number,
+    vz: number,
+  ) {
+    const { at, speed } = this.fluid;
+    for (let p = 0; p < at.length; p += 3) {
+      const d =
+        (at[p]! - x) ** 2 + (at[p + 1]! - y) ** 2 + (at[p + 2]! - z) ** 2;
+      if (d > reach * reach * 4) continue;
+      const share = Math.exp(-d / (reach * reach));
+      speed[p]! += vx * share;
+      speed[p + 1]! += vy * share;
+      speed[p + 2]! += vz * share;
     }
+    this.quiet = 0;
+    this.calm = Math.min(this.calm, 0.999);
   }
 
-  sample(x: number, z: number) {
-    const clamp = (v: number) =>
+  /** The height of the water over a point, or the floor's when it is dry. */
+  heightAt(x: number, z: number) {
+    if (this.asleep) return SEA_LEVEL;
+    const cell = (v: number) =>
       THREE.MathUtils.clamp(
-        Math.floor((v + SURFACE_RADIUS) / CELL),
+        Math.floor(((v + SEA_RADIUS) / (2 * SEA_RADIUS)) * SEA_FIELD),
         0,
-        SEA_GRID - 1,
+        SEA_FIELD - 1,
       );
-    return this.height[clamp(z) * SEA_GRID + clamp(x)]!;
+    const column = cell(z) * SEA_FIELD * SEA_FIELD + cell(x);
+    // Up from the floor, so a drop in the air doesn't count.
+    let below = 0;
+    for (let j = 0; j < SEA_FIELD; j++) {
+      const here = this.field[(column + j * SEA_FIELD) * 2]! / 255;
+      if (below >= 0.5 && here < 0.5)
+        return middle(j - 1) + SKIN * ((below - 0.5) / (below - here));
+      below = here;
+    }
+    return below >= 0.5 ? SEA_RADIUS : -SEA_RADIUS;
+  }
+
+  private draw() {
+    const { full, churn, field, brim } = this;
+    const { at, speed } = this.fluid;
+    const N = SEA_FIELD;
+    full.fill(0);
+    churn.fill(0);
+    for (let p = 0; p < at.length; p += 3) {
+      const gx = (at[p]! + SEA_RADIUS) / SKIN - 0.5;
+      const gy = (at[p + 1]! + SEA_RADIUS) / SKIN - 0.5;
+      const gz = (at[p + 2]! + SEA_RADIUS) / SKIN - 0.5;
+      const i = Math.min(N - 2, Math.max(0, Math.floor(gx)));
+      const j = Math.min(N - 2, Math.max(0, Math.floor(gy)));
+      const k = Math.min(N - 2, Math.max(0, Math.floor(gz)));
+      const x = Math.min(1, Math.max(0, gx - i));
+      const y = Math.min(1, Math.max(0, gy - j));
+      const z = Math.min(1, Math.max(0, gz - k));
+      const c = (k * N + j) * N + i;
+      const fast = Math.min(
+        1.5,
+        Math.abs(speed[p]!) + Math.abs(speed[p + 1]!) + Math.abs(speed[p + 2]!),
+      );
+      for (let n = 0; n < 8; n++) {
+        const w =
+          (n & 1 ? x : 1 - x) * (n & 2 ? y : 1 - y) * (n & 4 ? z : 1 - z);
+        const at8 = c + (n & 1) + (n & 2 ? N : 0) + (n & 4 ? N * N : 0);
+        full[at8]! += w;
+        churn[at8]! += w * fast;
+      }
+    }
+    this.smooth(full);
+    this.smooth(churn);
+    const each = CROWD * (SKIN / CELL) ** 3;
+    const { calm } = this;
+    for (let k = 0, c = 0; k < N; k++)
+      for (let j = 0; j < N; j++) {
+        const flat = 0.5 + (SEA_LEVEL - middle(j)) / (2.4 * SKIN);
+        for (let i = 0; i < N; i++, c++) {
+          const wet = full[c]! / (each * Math.max(brim[c]!, 0.12));
+          const value = wet + (Math.min(1, Math.max(0, flat)) - wet) * calm;
+          field[c * 2] = 255 * Math.min(1, Math.max(0, value));
+          field[c * 2 + 1] =
+            255 *
+            Math.min(1, (churn[c]! / Math.max(full[c]!, 0.05)) * 0.7) *
+            (1 - calm);
+        }
+      }
+  }
+
+  /** Each cell takes a quarter of either neighbour's share, one axis after
+   * another. */
+  private smooth(values: Float32Array) {
+    const N = SEA_FIELD;
+    const { spare } = this;
+    for (const stride of [1, N, N * N]) {
+      spare.set(values);
+      for (let c = 0; c < values.length; c++) {
+        // Off the end of a row is nothing, not the start of the next one.
+        const along = Math.floor(c / stride) % N;
+        const before = along > 0 ? spare[c - stride]! : 0;
+        const after = along < N - 1 ? spare[c + stride]! : 0;
+        values[c] = 0.5 * spare[c]! + 0.25 * (before + after);
+      }
+    }
   }
 }
 
-/** Turns a floating thing's own frame until its up matches the water's. It
+/** The middle of field cell `i`, from the ball's middle. */
+const middle = (i: number) =>
+  ((i + 0.5) / SEA_FIELD) * 2 * SEA_RADIUS - SEA_RADIUS;
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Turns a floating thing's own frame until its up matches the room's. It
  * takes the shortest turn from where it is, so a globe rolled right over never
  * snaps round. */
 export function levelWith(

@@ -15,6 +15,7 @@ vi.mock("@react-three/fiber", () => ({
     ticks.set(priority, tick),
 }));
 vi.mock("./coordinationTide", () => ({
+  keepWhole: () => ({ picture: { dispose: vi.fn() } }),
   createTide: () => ({ draw, dispose: vi.fn() }),
 }));
 
@@ -53,6 +54,10 @@ function mountTide() {
         },
       });
     });
+  // The first frame only keeps a picture of the globe before it breaks.
+  frame(0);
+  expect(draw).not.toHaveBeenCalled();
+  expect(coordinationCrossing.getSnapshot().captured).toBeFalsy();
   return { host, frame, renderRoom };
 }
 
@@ -83,4 +88,22 @@ it("keeps drawing the room under the poster if the second tide frame fails", () 
   expect(draw).toHaveBeenCalledTimes(2);
   cleanup();
   expect(host.dataset.captured).toBeUndefined();
+});
+
+it("puts the globe back on the shelf when the tide can't be drawn", () => {
+  const { frame, renderRoom } = mountTide();
+  const globe = { visible: true };
+  const hide = () => ticks.get(0)!({ scene: { getObjectByName: () => globe } });
+  hide();
+  expect(globe.visible).toBe(false);
+  draw.mockImplementationOnce(() => {
+    throw new Error("failed to render the tide");
+  });
+  const shown: boolean[] = [];
+  renderRoom.mockImplementation(() => shown.push(globe.visible));
+  frame(16, 1);
+  // The clean picture first, then the room as it was.
+  expect(shown).toEqual([false, true]);
+  hide();
+  expect(globe.visible).toBe(true);
 });

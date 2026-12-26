@@ -11,3 +11,5 @@ export const SEA_LEVEL = -0.2 * SEA_GLOBE_RADIUS;
 /** The mark keeps clear of the rim, where the glass bends the view back in. */
 export const SEA_MARK_SCALE = 0.54;
 export const SEA_MARK_Y = 0.012;
+/** Cells along each side of the picture of the water the shader reads. */
+export const SEA_FIELD = 32;
