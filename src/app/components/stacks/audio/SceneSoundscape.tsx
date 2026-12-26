@@ -76,7 +76,7 @@ function pickTake(files: readonly string[], last: string | undefined) {
     oneOf(others.filter(sceneAudio.effectReady)) ??
     files.find(sceneAudio.effectReady);
   if (!ready) return files[0]!;
-  sceneAudio.fetchEffect(wanted);
+  sceneAudio.prefetchEffects([wanted]);
   return ready;
 }
 

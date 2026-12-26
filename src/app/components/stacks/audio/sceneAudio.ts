@@ -27,6 +27,8 @@ const EFFECT_VOICE_CAP = 8;
 /** An effect whose file is still on its way plays if it lands within this. */
 const MAX_PENDING_EFFECT_MS = 450;
 const EFFECT_PREFETCH_LANES = 3;
+/** How long a sound cut short takes to go: quick, but not a click. */
+const FADE_OUT_SECONDS = 0.25;
 /** A loop not reshaped for this long fades out by itself, then stops, so a
  * room that stops drawing frames cannot leave one running. */
 const LOOP_HOLD_SECONDS = 0.25;
@@ -82,8 +84,8 @@ type ActiveVoice = {
   /** The effect's cue; core sounds have none. */
   cue?: string;
   started: number;
-  /** When it starts to fade by itself. */
-  fadesAt: number;
+  /** From here it is left to finish by itself. */
+  settlesAt: number;
   effect: boolean;
 };
 export type EffectOptions = {
@@ -529,16 +531,9 @@ export class SceneAudioRuntime {
 
   private startEffect(buffer: AudioBuffer, options: EffectOptions) {
     if (!this.effectsAudible(options)) return;
-    // One already fading is left alone: cancelling its fade would lift it.
     if (options.restarts)
       for (const voice of this.voices)
-        if (
-          voice.cue === options.cue &&
-          (this.context?.currentTime ?? 0) < voice.fadesAt
-        ) {
-          this.fadeOut(voice);
-          voice.fadesAt = 0;
-        }
+        if (voice.cue === options.cue) this.release(voice);
     const { rate = 1, cutoffHz, length, cue } = options;
     const started = this.startVoice(buffer, options.position, options.gain, {
       effect: true,
@@ -550,12 +545,18 @@ export class SceneAudioRuntime {
     if (started) options.onStart?.();
   }
 
-  /** Quick, but not a click. */
+  /** Out of the pool at once, so its tail takes nobody's place. One already
+   * settling is left alone: a new fade would lift it or outlast its end. */
+  private release(voice: ActiveVoice) {
+    this.voices = this.voices.filter((other) => other !== voice);
+    if ((this.context?.currentTime ?? 0) < voice.settlesAt) this.fadeOut(voice);
+  }
+
   private fadeOut({ source, level }: Pick<ActiveVoice, "source" | "level">) {
     const now = this.context?.currentTime ?? 0;
     level.gain.cancelScheduledValues(now);
     level.gain.setTargetAtTime(0, now, 0.04);
-    source.stop(now + 0.25);
+    source.stop(now + FADE_OUT_SECONDS);
   }
 
   /** Keep an effect file running and give it this frame's shape, or null to
@@ -704,8 +705,7 @@ export class SceneAudioRuntime {
         this.voices.find((voice) => voice.effect) ??
         (effect ? undefined : this.voices[0]);
       if (!oldest) return false;
-      this.voices = this.voices.filter((voice) => voice !== oldest);
-      oldest.source.stop();
+      this.release(oldest);
     }
     const source = context.createBufferSource();
     const voiceGain = context.createGain();
@@ -729,7 +729,7 @@ export class SceneAudioRuntime {
       source,
       level: voiceGain,
       started: now,
-      fadesAt,
+      settlesAt: Math.min(fadesAt, end - FADE_OUT_SECONDS),
       effect,
       cue,
     };

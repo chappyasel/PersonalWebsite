@@ -29,7 +29,7 @@ const {
   frames: new Set<(at: number) => void>(),
   playEffect: vi.fn((_file: string, options: Heard) => options.onStart?.()),
   shapeLoop: vi.fn((_file: string, _shape: Voicing | null) => undefined),
-  prefetchEffects: vi.fn(),
+  prefetchEffects: vi.fn((_files: readonly string[]) => undefined),
 }));
 vi.mock("./sceneAudio", () => ({
   sceneAudio: {
@@ -48,6 +48,14 @@ vi.mock("@react-three/fiber", async (original) => ({
     return () => roomFrames.delete(run);
   },
 }));
+
+/** Random enough to reach every take, and the same on every run. */
+const seedDraws = () => {
+  let draw = 0;
+  vi.spyOn(Math, "random").mockImplementation(
+    () => (draw = (draw + 0.618) % 1),
+  );
+};
 
 let root: Root;
 let now = 10_000;
@@ -87,6 +95,7 @@ describe("SceneSoundscape", () => {
   });
 
   it("drops an instant repeat and never plays one take twice running", () => {
+    seedDraws();
     playCue("take-book");
     playCue("take-book");
     expect(played()).toEqual(["take-book"]);
@@ -101,6 +110,8 @@ describe("SceneSoundscape", () => {
   });
 
   it("plays a take that is in rather than wait for another", () => {
+    seedDraws();
+    prefetchEffects.mockClear();
     const base = "/audio/stacks/fx/take-book.ogg";
     effectReady.mockImplementation((file) => file === base);
     for (let turn = 0; turn < 20; turn += 1) {
@@ -110,13 +121,15 @@ describe("SceneSoundscape", () => {
     expect(new Set(playEffect.mock.calls.map(([file]) => file))).toEqual(
       new Set([base]),
     );
-    const fetched = new Set(fetchEffect.mock.calls.map(([file]) => file));
-    expect(fetched).toEqual(
+    // Queued behind the lanes, not started on top of them.
+    const queued = prefetchEffects.mock.calls.flatMap(([files]) => files);
+    expect(new Set(queued)).toEqual(
       new Set([
         "/audio/stacks/fx/take-book-b.ogg",
         "/audio/stacks/fx/take-book-c.ogg",
       ]),
     );
+    expect(fetchEffect).not.toHaveBeenCalled();
   });
 
   it("starts a prop's voice over when it is pressed again", () => {

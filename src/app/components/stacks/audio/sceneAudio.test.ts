@@ -613,6 +613,53 @@ describe("scene audio policy", () => {
     runtime.teardown();
   });
 
+  it("restarts in a full pool without cutting off anything else", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    // Prefetched only once the core pack, strikes included, is in.
+    runtime.prefetchEffects(["/fx/a.ogg"]);
+    await vi.waitFor(() => expect(runtime.effectReady("/fx/a.ogg")).toBe(true));
+    const context = FakeAudioContext.latest!;
+    const busy = { cue: "busy", position: null, gain: 0.3 };
+    const chime = { ...busy, cue: "chime", restarts: true };
+    const before = context.sources.length;
+    for (let index = 0; index < 7; index += 1)
+      runtime.playEffect("/fx/a.ogg", busy);
+    runtime.playEffect("/fx/a.ogg", chime);
+    for (let index = 0; index < 4; index += 1)
+      runtime.play("golf-strike", { x: 0, y: 0, z: 0 });
+    expect(runtime.snapshot().voices).toBe(12);
+
+    runtime.playEffect("/fx/a.ogg", chime);
+    expect(runtime.snapshot().voices).toBe(12);
+    const played = context.sources.slice(before);
+    expect(played).toHaveLength(13);
+    played.forEach((source, index) =>
+      expect(source.stop.mock.calls).toEqual(index === 7 ? [[0.25]] : []),
+    );
+    runtime.teardown();
+  });
+
+  it("never plays a restarted effect past its own end", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    const onStart = vi.fn();
+    const shaker = { cue: "a", position: null, gain: 0.3, restarts: true };
+    // Fades by itself from 0.3 s and ends at 0.5 s.
+    const short = { ...shaker, rate: 2, length: 0.5, onStart };
+    runtime.playEffect("/fx/a.ogg", short);
+    await vi.waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
+    const context = FakeAudioContext.latest!;
+    const first = context.sources.at(-1)!;
+    context.currentTime = 0.28;
+    runtime.playEffect("/fx/a.ogg", short);
+    expect(onStart).toHaveBeenCalledTimes(2);
+    expect(first.stop.mock.calls).toEqual([[0.5]]);
+    runtime.teardown();
+  });
+
   it("fetches a file about to be needed ahead of the core pack", async () => {
     installAudioBrowser();
     const load = vi.mocked(fetch).getMockImplementation()!;
@@ -910,6 +957,9 @@ describe("scene audio policy", () => {
     runtime.play("golf-strike", at);
     expect(runtime.snapshot().voices).toBe(12);
     expect(stopped()).toEqual([1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]);
+    // Faded, so making room is never a click.
+    for (const index of [0, 7])
+      expect(oneShots[index]!.stop).toHaveBeenCalledWith(0.25);
     runtime.teardown();
   });
 
