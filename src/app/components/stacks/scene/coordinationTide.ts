@@ -458,15 +458,13 @@ export function makeShelf(
         const low = y + part.tall;
         const top = y - part.tall;
         if (low < line || was - part.tall > line) continue;
-        plunge({
-          x: origin.x + dx,
-          half,
-          line,
-          depth,
-          moved: y - was,
-          touch:
-            was + part.tall < line ? "in" : y > was && top > line ? "under" : null,
-        });
+        const enters = was + part.tall < line;
+        const closes = y > was && top > line;
+        const event = { x: origin.x + dx, half, line, depth, moved: y - was };
+        if (enters || !closes) plunge({ ...event, touch: enters ? "in" : null });
+        // A thin board can do both between two frames.
+        if (closes)
+          plunge({ ...event, moved: enters ? 0 : event.moved, touch: "under" });
       }
       uniforms.drift.value.set(dx, dy);
       angles.set(lean * (board ? 0.44 : 0.34), lean * direction * 0.52, turn);

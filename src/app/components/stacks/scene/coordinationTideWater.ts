@@ -69,7 +69,7 @@ void main(){
   float front=(time-${FLOOD_AT})*6.4-.5;
   float depth=front-log(max(far,.2))+.55*noise(normalize(away+.001)*2.3+7.)
     +.42*noise(at*.32)+.16*noise(at*1.3);
-  depth*=step(${FLOOD_AT},time);
+  if(time<${FLOOD_AT})depth=-1.;
   // Seen through it, the ground bends with the surface.
   vec2 bent=v+vec2(slope.x,slope.y*.6)*.02*step(0.,depth)*vec2(1./aspect,1.);
   vec3 ground=texture2D(plate,objectAt(vec2(bent.x,1.-bent.y)).a>.001?v:bent).rgb;

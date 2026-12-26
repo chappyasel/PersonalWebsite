@@ -305,7 +305,10 @@ it("keeps the local rebound when the map arrives after the sea", () => {
   expect(clock.surfacing).toBe(0);
 });
 
-it("says when each thing goes into the water and when it closes over", () => {
+it.each([
+  ["smoothly", 1 / 60],
+  ["in one long frame", 1.4],
+])("says when a thing goes into the water and closes over, %s", (_, step) => {
   const room = new Scene();
   const camera = new PerspectiveCamera(90, 1, 0.1, 100);
   camera.position.z = 5;
@@ -320,13 +323,13 @@ it("says when each thing goes into the water and when it closes over", () => {
     events.push({ ...event }),
   );
   try {
-    for (let t = 1.5; t < 3; t += 1 / 60) props.update(t, 1000, 1000, 0.5);
+    for (let t = 1.5; t < 3; t += step) props.update(t, 1000, 1000, 0.5);
     expect(events.filter((e) => e.touch === "in")).toHaveLength(1);
     expect(events.filter((e) => e.touch === "under")).toHaveLength(1);
     expect(events[0]!.touch).toBe("in");
     expect(events.at(-1)!.touch).toBe("under");
+    expect(events[0]!.moved).toBeGreaterThan(0);
     for (const e of events) {
-      expect(e.moved).toBeGreaterThan(0);
       expect(e.half).toBeCloseTo(0.05, 2);
       expect(e.line).toBeGreaterThan(0.69);
     }

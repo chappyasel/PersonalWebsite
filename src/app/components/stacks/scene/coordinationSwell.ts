@@ -37,9 +37,12 @@ export class Swell {
     readonly horizon: number,
   ) {
     this.near = EYE / (SPREAD * (1.08 - horizon));
-    // Wide enough where the shelf goes in, two fifths of the way down.
-    const wide = (aspect * EYE) / (0.4 * (1 - horizon));
-    this.cell = THREE.MathUtils.clamp((1.25 * wide) / COLUMNS, 0.13, 0.4);
+    // Wide and deep enough for where the shelf goes in, two fifths of the way
+    // down. On a short window that is far off, so the cells get large.
+    const drop = 0.4 * (1 - horizon);
+    const wide = (aspect * EYE) / drop;
+    const deep = EYE / (SPREAD * drop) - this.near;
+    this.cell = Math.max(0.13, (1.25 * wide) / COLUMNS, (1.25 * deep) / ROWS);
     for (let j = 0; j < ROWS; j++)
       for (let i = 0; i < COLUMNS; i++) {
         const edge = Math.min(i, COLUMNS - 1 - i, j, ROWS - 1 - j);

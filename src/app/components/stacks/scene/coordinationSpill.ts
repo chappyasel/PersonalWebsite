@@ -241,6 +241,8 @@ export class Spray {
   readonly girth = new Float32Array(MOST_SPRAY);
   private readonly from = new Float32Array(MOST_SPRAY);
   count = 0;
+  /** How many were already in the air at `time`. The rest were thrown since. */
+  private flying = 0;
   private time = 0;
 
   constructor(private readonly gravity: number) {}
@@ -258,7 +260,7 @@ export class Spray {
     const dt = Math.min(0.1, Math.max(0, time - this.time));
     this.time = time;
     const { at, speed, girth, from } = this;
-    for (let n = this.count - 1; n >= 0; n--) {
+    for (let n = this.flying - 1; n >= 0; n--) {
       const p = n * 3;
       speed[p + 1]! -= this.gravity * dt;
       for (let i = p; i < p + 3; i++) at[i]! += speed[i]! * dt;
@@ -271,6 +273,7 @@ export class Spray {
       girth[n] = girth[end]!;
       from[n] = from[end]!;
     }
+    this.flying = this.count;
   }
 }
 

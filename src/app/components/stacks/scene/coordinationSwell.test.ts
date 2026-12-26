@@ -71,4 +71,21 @@ describe("the sea's surface", () => {
     }
     expect(sea.place(0.5, 1, 1.6).row).toBeGreaterThan(0);
   });
+
+  it.each([
+    [390, 752, 0.5],
+    [320, 568, 0.6],
+    [720, 375, 0.84],
+    [1440, 813, 0.53],
+    [2560, 1080, 0.5],
+  ])("reaches both ends of the waterline at %i by %i", (w, h, horizon) => {
+    const sea = new Swell(w / h, horizon);
+    const line = horizon + 0.4 * (1 - horizon);
+    for (const x of [0, 1]) {
+      const { column, row } = sea.place(x, line, w / h);
+      expect(column).toBeGreaterThan(14);
+      expect(column).toBeLessThan(sea.columns - 14);
+      expect(row).toBeLessThan(sea.rows - 14);
+    }
+  });
 });

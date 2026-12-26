@@ -227,4 +227,15 @@ describe("the spill reaching the water", () => {
     expect(landed.map(([, girth]) => girth)).toEqual([0.5, 1]);
     expect(landed[1]![0]).toBeCloseTo(1.3, 1);
   });
+
+  it("shows spray where it left before it moves, after a slow frame too", () => {
+    const spray = new Spray(4);
+    spray.runTo(1, () => undefined);
+    spray.throw(new THREE.Vector3(0.3, 0.5, 0), 1, 0.1, 0, 1);
+    spray.runTo(1.2, () => undefined);
+    expect(spray.count).toBe(1);
+    expect(spray.at[1]).toBeCloseTo(0.5);
+    spray.runTo(1.3, () => undefined);
+    expect(spray.count).toBe(0);
+  });
 });
