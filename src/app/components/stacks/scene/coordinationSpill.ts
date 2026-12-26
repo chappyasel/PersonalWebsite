@@ -176,6 +176,30 @@ export class Spill {
     }
   }
 
+  /** Hands over whatever has fallen past `surface`, and takes it away. A piece
+   * of glass weighs more than a drop, which is under 1. */
+  land(
+    surface: number,
+    hit: (at: ArrayLike<number>, p: number, weight: number) => void,
+  ) {
+    const { at, speed } = this.fluid;
+    for (let p = 0; p < at.length; p += 3) {
+      const y = at[p + 1]!;
+      if (y > surface || y < SUNK) continue;
+      const fall = Math.abs(speed[p + 1]!);
+      if (fall > 0.4) hit(at, p, Math.min(0.9, 0.25 + 0.2 * fall));
+      at[p + 1] = 2 * SUNK;
+      speed[p] = speed[p + 1] = speed[p + 2] = 0;
+    }
+    this.glass.forEach((piece, i) => {
+      if (piece.wait >= 0 || piece.at.y > surface || piece.at.y < SUNK) return;
+      if (piece.speed.y < -0.4)
+        hit(piece.at.toArray(), 0, 1 + 20 * this.shards.pieces[i]!.size);
+      piece.at.y = 2 * SUNK;
+      piece.speed.set(0, 0, 0);
+    });
+  }
+
   private moveGlass(step: number) {
     for (const piece of this.glass) {
       piece.wait -= step;
@@ -204,6 +228,51 @@ export class Spill {
   }
 }
 const turned = new THREE.Quaternion();
+/** Far below anything in view. */
+const SUNK = -50;
+
+const MOST_SPRAY = 2400;
+
+/** Water thrown up by whatever falls in. Each drop flies on its own and is gone
+ * when it comes back down to where it left. */
+export class Spray {
+  readonly at = new Float32Array(MOST_SPRAY * 3);
+  readonly speed = new Float32Array(MOST_SPRAY * 3);
+  readonly girth = new Float32Array(MOST_SPRAY);
+  private readonly from = new Float32Array(MOST_SPRAY);
+  count = 0;
+  private time = 0;
+
+  constructor(private readonly gravity: number) {}
+
+  throw(from: THREE.Vector3, x: number, y: number, z: number, girth: number) {
+    if (this.count >= MOST_SPRAY) return;
+    const n = this.count++;
+    from.toArray(this.at, n * 3);
+    this.speed.set([x, y, z], n * 3);
+    this.girth[n] = girth;
+    this.from[n] = from.y;
+  }
+
+  runTo(time: number, land: (p: number, girth: number) => void) {
+    const dt = Math.min(0.1, Math.max(0, time - this.time));
+    this.time = time;
+    const { at, speed, girth, from } = this;
+    for (let n = this.count - 1; n >= 0; n--) {
+      const p = n * 3;
+      speed[p + 1]! -= this.gravity * dt;
+      for (let i = p; i < p + 3; i++) at[i]! += speed[i]! * dt;
+      if (at[p + 1]! > from[n]! || speed[p + 1]! > 0) continue;
+      land(p, girth[n]!);
+      // The last one takes its place.
+      const end = --this.count;
+      at.copyWithin(p, end * 3, end * 3 + 3);
+      speed.copyWithin(p, end * 3, end * 3 + 3);
+      girth[n] = girth[end]!;
+      from[n] = from[end]!;
+    }
+  }
+}
 
 /** How far a board runs each way from under a point, found by looking down. */
 export function measureBoard(

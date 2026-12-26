@@ -2,6 +2,7 @@
 // clearance, measured from the *curved* end of each arc to its neighbour.
 export const GLASS_DIAMETER = 0.197;
 export const SEA_CROSSING_MS = 8400;
+export const SEA_FADE_MS = 700;
 // Play the water and every impact at half speed, in the same time units
 // as the original shader. The last second lets the mark settle over CR.
 export const TIDE_MS_PER_SECOND = 2000;
@@ -85,6 +86,12 @@ export class SeaPlayback {
     if (dive) this.diveReadyAt ??= this.elapsedMs;
   }
 
+  /** How far CR's sea has faded in under the room (GlassCrossing.tsx). */
+  get live() {
+    if (this.readyAt === null) return 0;
+    return Math.min(1, (this.elapsedMs - this.readyAt) / SEA_FADE_MS);
+  }
+
   // A late frame must never restart the impact. In that case keep the
   // local bounce and the original late dissolve.
   contact(t: number) {
@@ -109,7 +116,7 @@ export class SeaPlayback {
     );
   }
 
-  // Only the dissolve waits for CR. Ripples, impacts and the logo keep
+  // Only the dissolve waits for CR. The waves, impacts and the logo keep
   // running. A late first frame gets the remaining time for the fade.
   get afloat() {
     if (this.readyAt === null) return 0;

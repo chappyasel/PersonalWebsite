@@ -9,7 +9,7 @@ import {
   SEA_GLOBE_RADIUS,
 } from "./coordinationSeaGeometry";
 import { cutBall, seeded } from "./coordinationShards";
-import { FLOOR, Spill, measureBoard } from "./coordinationSpill";
+import { FLOOR, Spill, Spray, measureBoard } from "./coordinationSpill";
 
 const blow = new THREE.Vector3(0, 0.4, 1).normalize();
 
@@ -189,4 +189,42 @@ it("finds the ball in the picture it was taken from", () => {
   expect(ball.y).toBeCloseTo(0.5);
   expect(ball.z).toBeCloseTo((2 * SEA_GLOBE_RADIUS) / 20);
   expect(ball.w).toBeCloseTo((2 * SEA_GLOBE_RADIUS) / 10);
+});
+
+describe("the spill reaching the water", () => {
+  it("hands over each drop and piece of glass once, and takes it away", () => {
+    const spill = new Spill(
+      new Float32Array([0, 0.1, 0, 0.1, 2, 0]),
+      new Float32Array(6),
+      { left: 1, right: 1, back: 0.5, front: 0.5 },
+      blow,
+    );
+    const { at, speed } = spill.fluid;
+    at.set([0.2, -1, 0.7], 0);
+    speed.set([0, -2, 0], 0);
+    const hits: number[] = [];
+    const land = () =>
+      spill.land(-0.9, (from, p, weight) => hits.push(from[p]!, weight));
+    land();
+    expect(hits[0]).toBeCloseTo(0.2);
+    expect(hits[1]).toBeGreaterThan(0.25);
+    expect(hits[1]).toBeLessThan(1);
+    expect(hits).toHaveLength(2);
+    land();
+    expect(hits).toHaveLength(2);
+  });
+
+  it("throws spray that comes back down to where it left", () => {
+    const spray = new Spray(4);
+    const from = new THREE.Vector3(0.3, 0.5, 0);
+    spray.throw(from, 1, 2, 0, 1);
+    spray.throw(from, 0, 0.5, 0, 0.5);
+    const landed: [number, number][] = [];
+    for (let t = 0; t < 1.5; t += 0.01)
+      spray.runTo(t, (p, girth) => landed.push([spray.at[p]!, girth]));
+    expect(spray.count).toBe(0);
+    // The low one first, and the far one a second out.
+    expect(landed.map(([, girth]) => girth)).toEqual([0.5, 1]);
+    expect(landed[1]![0]).toBeCloseTo(1.3, 1);
+  });
 });

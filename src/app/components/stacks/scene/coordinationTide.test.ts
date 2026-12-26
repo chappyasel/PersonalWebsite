@@ -19,7 +19,7 @@ import {
   TIDE_MS_PER_SECOND,
   tideHour,
 } from "./coordinationHandoff";
-import { globePose, makeShelf, waterline } from "./coordinationTide";
+import { type Plunge, globePose, makeShelf, waterline } from "./coordinationTide";
 
 describe("the shelf's last floating object", () => {
   it.each([
@@ -303,4 +303,34 @@ it("keeps the local rebound when the map arrives after the sea", () => {
   clock.contact(2.3);
   expect(clock.diveAt).toBeNull();
   expect(clock.surfacing).toBe(0);
+});
+
+it("says when each thing goes into the water and when it closes over", () => {
+  const room = new Scene();
+  const camera = new PerspectiveCamera(90, 1, 0.1, 100);
+  camera.position.z = 5;
+  camera.updateMatrixWorld();
+  const book = new Group();
+  book.name = "stacks-about-landmark:book";
+  book.add(new Mesh(new BoxGeometry(1, 0.6, 0.2)));
+  room.add(book);
+  room.updateMatrixWorld(true);
+  const events: Plunge[] = [];
+  const props = makeShelf(room, camera, new Texture(), undefined, (event) =>
+    events.push({ ...event }),
+  );
+  try {
+    for (let t = 1.5; t < 3; t += 1 / 60) props.update(t, 1000, 1000, 0.5);
+    expect(events.filter((e) => e.touch === "in")).toHaveLength(1);
+    expect(events.filter((e) => e.touch === "under")).toHaveLength(1);
+    expect(events[0]!.touch).toBe("in");
+    expect(events.at(-1)!.touch).toBe("under");
+    for (const e of events) {
+      expect(e.moved).toBeGreaterThan(0);
+      expect(e.half).toBeCloseTo(0.05, 2);
+      expect(e.line).toBeGreaterThan(0.69);
+    }
+  } finally {
+    props.dispose();
+  }
 });

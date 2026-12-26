@@ -1,5 +1,9 @@
 import { COORDINATION_HREF } from "../scene/coordinationCrossing";
-import { type GlassFrame, SEA_CROSSING_MS } from "../scene/coordinationHandoff";
+import {
+  type GlassFrame,
+  SEA_CROSSING_MS,
+  SEA_FADE_MS,
+} from "../scene/coordinationHandoff";
 import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
@@ -83,7 +87,7 @@ export function GlassCrossing({
       .cr-water iframe { opacity:0 }
       /* Only behind the room. On its own this sea hands over the mark too,
          and a slow fade would leave a moment with neither. */
-      #cr-underlay[data-drawing] iframe{transition:opacity 700ms linear}
+      #cr-underlay[data-drawing] iframe{transition:opacity ${SEA_FADE_MS}ms linear}
       .cr-water iframe[data-ready] { opacity:1 }
       .cr-water {
         background:var(--sea) center / cover no-repeat,var(--preview) center / cover no-repeat,#152747;
