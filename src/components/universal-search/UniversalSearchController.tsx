@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 
+import { scheduleIdlePreload } from "~/lib/idlePreload";
 import { UNIVERSAL_SEARCH_OPEN_ATTRIBUTE } from "~/lib/universal-search/overlay";
 
 export const OPEN_UNIVERSAL_SEARCH_EVENT = "chappy:universal-search:open";
@@ -49,64 +50,6 @@ function loadDefaultPalette() {
     },
   );
   return defaultPalettePromise;
-}
-
-type IdleHost = {
-  readyState: DocumentReadyState;
-  addLoadListener: (listener: () => void) => void;
-  removeLoadListener: (listener: () => void) => void;
-  requestIdleCallback?: (
-    callback: IdleRequestCallback,
-    options?: IdleRequestOptions,
-  ) => number;
-  cancelIdleCallback?: (id: number) => void;
-  setTimeout: (callback: () => void, delay: number) => number;
-  clearTimeout: (id: number) => void;
-};
-
-function browserIdleHost(): IdleHost {
-  return {
-    readyState: document.readyState,
-    addLoadListener: (listener) =>
-      window.addEventListener("load", listener, { once: true }),
-    removeLoadListener: (listener) =>
-      window.removeEventListener("load", listener),
-    requestIdleCallback:
-      "requestIdleCallback" in window
-        ? window.requestIdleCallback.bind(window)
-        : undefined,
-    cancelIdleCallback:
-      "cancelIdleCallback" in window
-        ? window.cancelIdleCallback.bind(window)
-        : undefined,
-    setTimeout: (callback, delay) => window.setTimeout(callback, delay),
-    clearTimeout: (id) => window.clearTimeout(id),
-  };
-}
-
-export function scheduleIdlePalettePreload(
-  preload: () => void,
-  host = browserIdleHost(),
-) {
-  let idleId: number | undefined;
-  let timeoutId: number | undefined;
-
-  const schedule = () => {
-    if (host.requestIdleCallback) {
-      idleId = host.requestIdleCallback(() => preload(), { timeout: 3_000 });
-    } else {
-      timeoutId = host.setTimeout(preload, 2_000);
-    }
-  };
-
-  if (host.readyState === "complete") schedule();
-  else host.addLoadListener(schedule);
-
-  return () => {
-    host.removeLoadListener(schedule);
-    if (idleId !== undefined) host.cancelIdleCallback?.(idleId);
-    if (timeoutId !== undefined) host.clearTimeout(timeoutId);
-  };
 }
 
 export function isUniversalSearchShortcut(event: KeyboardEvent) {
@@ -162,7 +105,7 @@ function SearchUrlTrigger({
 export function UniversalSearchController({
   enabled = true,
   loadPalette = loadDefaultPalette,
-  schedulePreload = scheduleIdlePalettePreload,
+  schedulePreload = scheduleIdlePreload,
 }: {
   enabled?: boolean;
   loadPalette?: PaletteLoader;

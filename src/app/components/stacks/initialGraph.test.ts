@@ -23,7 +23,12 @@ const SRC_DIR = path.resolve(STACKS_DIR, "../../..");
 const HOME = path.join(SRC_DIR, "app/page.tsx");
 const MEET = path.join(SRC_DIR, "app/meet/page.tsx");
 const LAYOUT = path.join(SRC_DIR, "app/layout.tsx");
+const SHEET_SLOT = path.join(SRC_DIR, "app/@sheet/layout.tsx");
 const HEAVY = /^(three|three\/.*|@react-three\/.*|zod|zod\/.*)$/;
+/** Libraries only an opened document sheet needs. The root layout and its
+ * `@sheet` slot are on every page, plain text included. */
+const SHEET_ONLY =
+  /^(framer-motion|react-photo-view|@radix-ui\/.*|tailwind-merge)$/;
 const USE_CLIENT = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/;
 const EXTENSIONS = [".ts", ".tsx", "/index.ts", "/index.tsx"];
 const IMPORT =
@@ -58,7 +63,7 @@ function typeOnlyClause(clause: string) {
 }
 
 /** Static value-import chains from `roots` to any heavy client module. */
-export function heavyImportChains(roots: string[]) {
+export function heavyImportChains(roots: string[], heavy = HEAVY) {
   // The server and client graphs are walked apart, since a server page and a
   // client component can both import the same file.
   const parent = new Map<string, string | null>();
@@ -83,7 +88,7 @@ export function heavyImportChains(roots: string[]) {
       specifiers.push(specifier!);
     }
     for (const specifier of specifiers) {
-      if (HEAVY.test(specifier)) {
+      if (heavy.test(specifier)) {
         if (!client) continue;
         const chain: string[] = [];
         let cursor: string | null = key;
@@ -111,6 +116,15 @@ describe("initial client graph", () => {
   ])("keeps three.js and zod out of $page", ({ root, atLeast }) => {
     const { chains, clientModules } = heavyImportChains([root]);
     expect(clientModules).toBeGreaterThan(atLeast);
+    expect(chains, chains.join("\n")).toEqual([]);
+  });
+
+  it("keeps the document sheet's libraries off every page", () => {
+    const { chains, clientModules } = heavyImportChains(
+      [LAYOUT, SHEET_SLOT],
+      SHEET_ONLY,
+    );
+    expect(clientModules).toBeGreaterThan(15);
     expect(chains, chains.join("\n")).toEqual([]);
   });
 });

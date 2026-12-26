@@ -14,7 +14,15 @@ import {
   startTransition,
   use,
 } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import SiteLink from "~/components/site/SiteLink";
 
@@ -84,6 +92,17 @@ vi.mock("~/components/site/SitePageHoverCard", () => ({
 vi.mock("~/app/components/stacks/store", () => ({
   useStacks: { getState: () => ({ setModalOpen: scenePresence }) },
 }));
+// The sheet arrives through a lazy import. Resolve it once so each render below
+// shows it on the first commit, as it does after the idle preload.
+beforeAll(async () => {
+  await import("./DocumentSheet");
+  navigation.segment = "(.)systems";
+  await act(async () => {
+    render(<SheetLayout>{null}</SheetLayout>);
+  });
+  cleanup();
+  vi.clearAllMocks();
+});
 vi.mock("~/lib/originFlight", () => ({
   peekModalOrigin: () => ({ l: 10, t: 20, w: 100, h: 100 }),
   takeModalOrigin: takeOrigin,
