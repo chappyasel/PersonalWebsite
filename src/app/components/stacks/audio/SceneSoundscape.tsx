@@ -86,7 +86,13 @@ function createPlayer() {
 /** Listens to the room and gives what happens in it a sound. Renders nothing,
  * and every source it reads already existed for another reason; only the cues
  * in soundCue.ts were added for it. */
-export function SceneSoundscape({ dark }: { dark: boolean }) {
+export function SceneSoundscape({
+  dark,
+  themeChoice,
+}: {
+  dark: boolean;
+  themeChoice: string | undefined;
+}) {
   const player = useRef<ReturnType<typeof createPlayer>>(undefined);
   player.current ??= createPlayer();
   const play = player.current;
@@ -258,15 +264,15 @@ export function SceneSoundscape({ dark }: { dark: boolean }) {
     };
   }, [play]);
 
-  const wasDark = useRef(dark);
+  // A visitor's switch changes the choice and the color together. The system
+  // flipping at sunset, under a choice of "system", changes only the color.
+  const lastTheme = useRef({ dark, themeChoice });
   useEffect(() => {
-    if (wasDark.current === dark) return;
-    wasDark.current = dark;
-    // The system can flip the theme at sunset with nobody there. Only a
-    // visitor's own switch makes a sound.
-    if (navigator.userActivation && !navigator.userActivation.isActive) return;
-    play(dark ? "dusk" : "dawn", {});
-  }, [dark, play]);
+    const before = lastTheme.current;
+    lastTheme.current = { dark, themeChoice };
+    if (before.dark !== dark && before.themeChoice !== themeChoice)
+      play(dark ? "dusk" : "dawn", {});
+  }, [dark, play, themeChoice]);
 
   return null;
 }

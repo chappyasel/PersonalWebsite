@@ -555,6 +555,48 @@ describe("scene audio policy", () => {
     runtime.teardown();
   });
 
+  it("gives a full pool's place to the core sounds, never to an effect", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    const at = { x: 0, y: 0, z: 0 };
+    const context = FakeAudioContext.latest!;
+    const effect = { position: null, gain: 0.3 };
+    runtime.playEffect("/fx/a.ogg", effect);
+    await vi.waitFor(() => expect(runtime.snapshot().voices).toBe(1));
+    await vi.waitFor(() => {
+      runtime.play("golf-strike", at);
+      expect(runtime.snapshot().voices).toBeGreaterThan(1);
+    });
+    while (runtime.snapshot().voices < 7) runtime.play("golf-strike", at);
+    for (let index = 0; index < 5; index += 1)
+      runtime.playEffect("/fx/a.ogg", effect);
+    expect(runtime.snapshot().voices).toBe(12);
+
+    // The first source is the first effect; the strikes follow it.
+    const oneShots = context.sources.filter((source) => !source.loop);
+    const stopped = () =>
+      oneShots.map((source) => source.stop.mock.calls.length);
+    runtime.playEffect("/fx/a.ogg", effect);
+    runtime.play("golf-strike", at);
+    expect(runtime.snapshot().voices).toBe(12);
+    expect(stopped()).toEqual([1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]);
+    runtime.teardown();
+  });
+
+  it("adds to the prefetch list when asked again before the pack is in", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.prefetchEffects(["/fx/common.ogg"]);
+    runtime.unlock();
+    runtime.prefetchEffects(["/fx/sea.ogg"]);
+    const fetched = () =>
+      vi.mocked(fetch).mock.calls.map(([url]) => url as string);
+    await vi.waitFor(() => expect(fetched()).toContain("/fx/common.ogg"));
+    expect(fetched()).toContain("/fx/sea.ogg");
+    runtime.teardown();
+  });
+
   it("keeps the Coordination boom ready for its first spatial trigger", async () => {
     installAudioBrowser();
     const runtime = new SceneAudioRuntime();

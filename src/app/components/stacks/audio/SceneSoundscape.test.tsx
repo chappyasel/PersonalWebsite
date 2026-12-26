@@ -27,8 +27,10 @@ const played = () =>
   );
 const set = (state: Partial<ReturnType<typeof useStacks.getState>>) =>
   act(() => useStacks.setState(state));
-const render = (dark: boolean) =>
-  act(() => root.render(<SceneSoundscape dark={dark} />));
+const render = (dark: boolean, themeChoice = "system") =>
+  act(() =>
+    root.render(<SceneSoundscape dark={dark} themeChoice={themeChoice} />),
+  );
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -140,14 +142,12 @@ describe("SceneSoundscape", () => {
   });
 
   it("sounds a theme switch only when a visitor made it", () => {
-    const activation = { isActive: false };
-    vi.stubGlobal("navigator", { userActivation: activation });
     render(true);
-    expect(played()).toEqual([]);
-    activation.isActive = true;
     render(false);
-    render(true);
-    expect(played()).toEqual(["dawn", "dusk"]);
+    expect(played()).toEqual([]);
+    render(true, "dark");
+    render(false, "light");
+    expect(played()).toEqual(["dusk", "dawn"]);
   });
 
   it("breaks the globe on the crossing's own clock", () => {

@@ -4894,7 +4894,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/physics.ts",
-      "sha256": "1f9fd83197ccc07705847b3baf0510f29fd942798683066d265636d2d2f2a2d5",
+      "sha256": "8d022a43c312a2578001d4b222aabac0d2802f8b51a97888df894d44edb9c7d4",
       "archivedSha256": "b29022fa7cf7cc4c96f730d3b2ef826297ad5d79880c3e6eddeb6d3efde34089"
     },
     {
@@ -5228,7 +5228,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "1268199241452c3a0be5759ce040dced4fc619fff10b7b10b06d47ceda97e1fa",
+  "sourceFingerprint": "794050ff1cec2da959adee4c640b38eef3b157059fdaf10d5290ac668423471b",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6524,6 +6524,18 @@
           "path": "src/app/components/stacks/scene/physics.ts",
           "previousSha256": "26df30f20a803ba2ea1c02fc6d9f12c3271419d9a9d6dd23595692c5073d8ce2",
           "sha256": "1f9fd83197ccc07705847b3baf0510f29fd942798683066d265636d2d2f2a2d5"
+        }
+      ]
+    },
+    {
+      "reason": "Reviewed sound-cue edit only: the collision listener reports signed closing speed. No geometry change",
+      "previousFingerprint": "1268199241452c3a0be5759ce040dced4fc619fff10b7b10b06d47ceda97e1fa",
+      "sourceFingerprint": "794050ff1cec2da959adee4c640b38eef3b157059fdaf10d5290ac668423471b",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/physics.ts",
+          "previousSha256": "1f9fd83197ccc07705847b3baf0510f29fd942798683066d265636d2d2f2a2d5",
+          "sha256": "8d022a43c312a2578001d4b222aabac0d2802f8b51a97888df894d44edb9c7d4"
         }
       ]
     }

@@ -426,7 +426,9 @@ export class SceneAudioRuntime {
   /** Effect files to fetch quietly once the core pack is in. Anything not
    * listed is fetched the first time it plays. */
   prefetchEffects = (files: readonly string[]) => {
-    this.effectPrefetch = files;
+    // Added to the list, not swapped for it: the core pack may still be
+    // loading, with the first list yet to start. The newest request goes first.
+    this.effectPrefetch = [...new Set([...files, ...this.effectPrefetch])];
     this.resumeEffectPrefetch();
   };
 
@@ -532,8 +534,15 @@ export class SceneAudioRuntime {
     if (!context || !master || context.state !== "running") return;
     this.pruneVoices();
     if (this.voices.length >= VOICE_CAP) {
+      // An effect gives way first, so a landing never cuts off a golf strike
+      // or the boom.
       this.voices.sort((a, b) => a.started - b.started);
-      this.voices.shift()?.source.stop();
+      const oldest =
+        this.voices.find((voice) => voice.effect) ??
+        (effect ? undefined : this.voices[0]);
+      if (!oldest) return;
+      this.voices = this.voices.filter((voice) => voice !== oldest);
+      oldest.source.stop();
     }
     const source = context.createBufferSource();
     const voiceGain = context.createGain();

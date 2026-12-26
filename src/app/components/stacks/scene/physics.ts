@@ -872,7 +872,8 @@ export class ScenePhysicsWorld {
           y: body.position.y + offset.y,
           z: body.position.z + offset.z,
         },
-        speed: Math.abs(contact.getImpactVelocityAlongNormal()),
+        // Negative while they part, which no listener should hear.
+        speed: contact.getImpactVelocityAlongNormal(),
         massKg: handle.massKg ?? body.mass / SCENE_MASS_PER_KG,
         ground: other.rootId === "scene:ground",
       });

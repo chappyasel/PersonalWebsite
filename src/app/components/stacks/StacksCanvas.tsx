@@ -1720,7 +1720,7 @@ export default function StacksCanvas({
   onLost?: () => void;
 }) {
   const roomActive = useRoomActive();
-  const { resolvedTheme } = useTheme();
+  const { resolvedTheme, theme: themeChoice } = useTheme();
   const dark = resolvedTheme === "dark";
   const palette = PALETTES[dark ? "dark" : "light"];
   const performanceSettings = useScenePerformanceSettings();
@@ -2792,7 +2792,7 @@ export default function StacksCanvas({
           recordEvidence={qualityEvidenceRequested}
         />
         <SceneAudioBridge />
-        <SceneSoundscape dark={dark} />
+        <SceneSoundscape dark={dark} themeChoice={themeChoice} />
         <PhysicsPrewarm />
         <MovementProbe onChange={onMovementChange} />
         <SceneLightShapePadding />

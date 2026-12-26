@@ -24,7 +24,8 @@ export type SoundCue =
       type: "impact";
       id: string;
       at: SoundPoint;
-      /** Closing speed along the contact, scene units per second. */
+      /** Closing speed along the contact, scene units per second. Negative
+       * when the two are moving apart. */
       speed: number;
       massKg: number;
       ground: boolean;

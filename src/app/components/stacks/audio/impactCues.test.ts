@@ -82,6 +82,13 @@ describe("landing sounds from the real solver", () => {
     expect(landing.speed).toBeLessThan(3);
   });
 
+  it("hears nothing when an overlapping prop leaves the shelf", async () => {
+    const { impacts } = await run(-0.02, [0, 1.5, 0]);
+    const first = impacts[0]!;
+    expect(first.speed).toBeLessThan(0);
+    expect(impactGain(first.speed)).toBe(0);
+  });
+
   it("goes quiet once the prop has settled", async () => {
     const { impacts } = await run(0.3, [0, 0, 0]);
     expect(heard(impacts).every((impact) => impact.frame < 180)).toBe(true);
