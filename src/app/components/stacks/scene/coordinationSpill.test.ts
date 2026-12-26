@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
+import { GLOBE_NAME, findBall } from "./coordinationBreak";
 import { stillWater } from "./coordinationSea";
 import {
   SEA_GLOBE_BASE_HEIGHT,
@@ -86,6 +87,27 @@ describe("the spill", () => {
     expect(lying.length).toBeGreaterThan(10);
   });
 
+  it("lands just as much water on a device that drops most frames", () => {
+    const fallen = (gap: number) => {
+      const spill = pour();
+      for (let t = gap; t < 1.01; t += gap) spill.runTo(t);
+      const { at, count } = spill.fluid;
+      let gone = 0;
+      for (let p = 1; p < at.length; p += 3) if (at[p]! < FLOOR - 0.05) gone++;
+      return gone / count;
+    };
+    expect(Math.abs(fallen(0.25) - fallen(1 / 120))).toBeLessThan(0.12);
+  });
+
+  it("finds no board where the globe hangs over the edge", () => {
+    const wood = new THREE.Mesh(new THREE.BoxGeometry(2, 0.05, 0.6));
+    wood.position.set(0, FLOOR - 0.025, -0.25);
+    wood.updateMatrixWorld();
+    const found = measureBoard(wood, new THREE.Matrix4());
+    expect(found.front).toBeLessThan(0.051);
+    expect(found.back).toBeGreaterThan(0.5);
+  });
+
   it("finds where a board ends, whatever size the shelf is drawn", () => {
     const wood = new THREE.Mesh(new THREE.BoxGeometry(2, 0.1, 0.6));
     wood.position.y = -0.306;
@@ -95,4 +117,22 @@ describe("the spill", () => {
     expect(found.front).toBeCloseTo(0.15, 1);
     expect(found.right).toBeCloseTo(0.5, 1);
   });
+});
+
+it("finds the ball in the picture it was taken from", () => {
+  const scene = new THREE.Scene();
+  const globe = new THREE.Group();
+  globe.name = GLOBE_NAME;
+  globe.position.set(1, 0, 0);
+  globe.scale.setScalar(2);
+  scene.add(globe);
+  scene.updateMatrixWorld();
+  const eye = new THREE.PerspectiveCamera(90, 2, 0.1, 100);
+  eye.position.z = 5;
+  eye.updateMatrixWorld();
+  const ball = findBall(scene, eye);
+  expect(ball.x).toBeCloseTo(0.55);
+  expect(ball.y).toBeCloseTo(0.5);
+  expect(ball.z).toBeCloseTo((2 * SEA_GLOBE_RADIUS) / 20);
+  expect(ball.w).toBeCloseTo((2 * SEA_GLOBE_RADIUS) / 10);
 });

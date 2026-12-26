@@ -202,13 +202,39 @@ export function breakSamples(gl: THREE.WebGLRenderer) {
   return Math.min(4, Math.max(0, ...(counts ?? [])));
 }
 
+/** The room with the globe still in it. */
+export type WholeGlobe = {
+  picture: THREE.Texture;
+  /** Where the ball is in that picture: its middle, and its radius each way.
+   * The camera can have moved by the next frame. */
+  ball: THREE.Vector4;
+};
+
+export function findBall(scene: THREE.Scene, eye: THREE.Camera) {
+  const ball = new THREE.Vector4(0, 0, 0, 0);
+  const globe = scene.getObjectByName(GLOBE_NAME);
+  if (!globe) return ball;
+  const middle = new THREE.Vector3().setFromMatrixPosition(globe.matrixWorld);
+  const depth = -middle.clone().applyMatrix4(eye.matrixWorldInverse).z;
+  const across =
+    (SEA_GLOBE_RADIUS * globe.matrixWorld.getMaxScaleOnAxis()) / (2 * depth);
+  const lens = eye.projectionMatrix.elements;
+  middle.project(eye);
+  return ball.set(
+    0.5 + middle.x / 2,
+    0.5 + middle.y / 2,
+    across * lens[0],
+    across * lens[5],
+  );
+}
+
 /** Returns null when the globe isn't on the shelf, and the crossing plays
  * without it. `whole` is the room with the globe still in it, and `depth` that
  * of the crossing's own shelf. */
 export function createBreak(
   scene: THREE.Scene,
   eye: THREE.Camera,
-  whole: THREE.Texture,
+  whole: WholeGlobe,
   depth: THREE.Texture,
   width: number,
   height: number,
@@ -331,8 +357,8 @@ export function createBreak(
   const dropMap = target(dropGrid.x, dropGrid.y);
   const glassMap = target(width, height, { samples });
   const composed = new THREE.WebGLRenderTarget(
-    whole.width || width,
-    whole.height || height,
+    whole.picture.width || width,
+    whole.picture.height || height,
     { depthBuffer: false },
   );
 
@@ -361,26 +387,15 @@ export function createBreak(
     side: THREE.DoubleSide,
     ...additive,
   });
-  const at = middle.clone().project(eye);
-  const eyeDepth = -middle.clone().applyMatrix4(eye.matrixWorldInverse).z;
-  const lens = eye.projectionMatrix.elements;
-  const across = (SEA_GLOBE_RADIUS * scale) / (2 * eyeDepth);
   const night = (water.userData.night as { value: number } | undefined) ?? {
     value: 0,
   };
   const uniforms = {
     uFrame: { value: composed.texture },
-    uWhole: { value: whole },
+    uWhole: { value: whole.picture },
     uDrops: { value: dropMap.texture },
     uGlass: { value: glassMap.texture },
-    uBall: {
-      value: new THREE.Vector4(
-        0.5 + at.x / 2,
-        0.5 + at.y / 2,
-        across * lens[0],
-        across * lens[5],
-      ),
-    },
+    uBall: { value: whole.ball },
     uTexel: { value: new THREE.Vector2(1 / dropGrid.x, 1 / dropGrid.y) },
     uAspect: { value: 1 },
     uNight: night,

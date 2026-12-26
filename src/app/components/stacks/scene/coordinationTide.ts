@@ -1,7 +1,12 @@
 import * as THREE from "three";
 
 import { ABOUT_LANDMARK_NODE_PREFIX as landmark } from "./aboutBootComposition";
-import { breakSamples, createBreak } from "./coordinationBreak";
+import {
+  type WholeGlobe,
+  breakSamples,
+  createBreak,
+  findBall,
+} from "./coordinationBreak";
 import { liftGlass } from "./coordinationGlassFlight";
 import {
   DIP_END,
@@ -430,7 +435,7 @@ export function makeShelf(
 }
 
 /** A copy of what is on screen now. */
-export function copyScreen(gl: THREE.WebGLRenderer) {
+function copyScreen(gl: THREE.WebGLRenderer) {
   const buffer = gl.getDrawingBufferSize(new THREE.Vector2());
   const copy = new THREE.FramebufferTexture(buffer.x, buffer.y);
   copy.minFilter = copy.magFilter = THREE.LinearFilter;
@@ -438,15 +443,23 @@ export function copyScreen(gl: THREE.WebGLRenderer) {
   return copy;
 }
 
-/** `whole` is the room a frame earlier, with the glass globe still in it. The
- * tide takes it over and disposes of it. */
+/** The room with the glass globe still in it, from the frame on screen now. */
+export function keepWhole(
+  gl: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+): WholeGlobe {
+  return { picture: copyScreen(gl), ball: findBall(scene, camera) };
+}
+
+/** `whole` is from a frame earlier. The tide takes it over and disposes of it. */
 export function createTide(
   gl: THREE.WebGLRenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,
   frame: GlassFrame,
   clock?: SeaPlayback,
-  whole?: THREE.Texture,
+  whole?: WholeGlobe,
 ) {
   const samples = breakSamples(gl);
   // Without it the globe would just vanish. The poster is better than that.
@@ -565,7 +578,7 @@ export function createTide(
     },
     dispose() {
       globe?.dispose();
-      whole?.dispose();
+      whole?.picture.dispose();
       owners.dispose();
       layer.depthTexture?.dispose();
       layer.dispose();

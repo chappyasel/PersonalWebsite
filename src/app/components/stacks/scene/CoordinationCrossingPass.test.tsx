@@ -15,7 +15,7 @@ vi.mock("@react-three/fiber", () => ({
     ticks.set(priority, tick),
 }));
 vi.mock("./coordinationTide", () => ({
-  copyScreen: () => ({ dispose: vi.fn() }),
+  keepWhole: () => ({ picture: { dispose: vi.fn() } }),
   createTide: () => ({ draw, dispose: vi.fn() }),
 }));
 

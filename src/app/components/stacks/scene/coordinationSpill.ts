@@ -152,13 +152,13 @@ export class Spill {
     }
   }
 
-  /** Runs on to `time` seconds after the break. Slow frames lose detail, never
-   * the end of the motion. */
+  /** Runs on to `time` seconds after the break. A slow frame takes longer
+   * steps, so the water still lands before the crossing fades it. */
   runTo(time: number) {
-    const gap = Math.min(0.1, time - this.time);
+    const gap = time - this.time;
     if (gap <= 0) return;
     this.time = time;
-    const steps = Math.min(4, Math.ceil(gap / LONGEST_STEP));
+    const steps = Math.min(10, Math.ceil(gap / LONGEST_STEP));
     const dt = gap / steps;
     for (let i = 0; i < steps; i++) {
       this.fluid.step(dt, 0, -GRAVITY, 0);
@@ -202,8 +202,8 @@ export function measureBoard(
   ray.far = 0.2 * scale;
   const from = new THREE.Vector3();
   const reaches = (x: number, z: number) => {
-    let last = 0.09;
-    for (let d = last; d < 0.7; d += 0.0125) {
+    let last = 0;
+    for (let d = 0.0125; d < 0.7; d += 0.0125) {
       ray.set(from.set(x * d, 0, z * d).applyMatrix4(frame), down);
       if (ray.intersectObject(wood, true).length === 0) break;
       last = d;

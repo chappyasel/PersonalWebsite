@@ -12,7 +12,7 @@ import * as THREE from "three";
 
 import { blinkerPlate } from "./coordinationBlinkerPlate";
 import { blinkerSpot, isShown } from "./coordinationBlinkerSpot";
-import { GLOBE_NAME } from "./coordinationBreak";
+import { GLOBE_NAME, type WholeGlobe } from "./coordinationBreak";
 import {
   COORDINATION_BLINKER_NAME,
   COORDINATION_DUST_NAME,
@@ -32,7 +32,7 @@ import {
 } from "./coordinationCrossingShader";
 import { CROSSING_WIRE_IGNORE } from "./coordinationCrossingWire";
 import { BLINKER_EM } from "./coordinationDust";
-import { copyScreen, createTide } from "./coordinationTide";
+import { createTide, keepWhole } from "./coordinationTide";
 
 /** With the dust orb switched off there is no blinker to pick up, so a small
  * one sets out from the click. */
@@ -365,7 +365,7 @@ function giveBack(globe: { current: THREE.Object3D | null }) {
 function ActiveTide({ run }: { run: CrossingRun }) {
   const pass = useRef<ReturnType<typeof createTide> | null>(null);
   const globe = useRef<THREE.Object3D | null>(null);
-  const whole = useRef<THREE.Texture | null>(null);
+  const whole = useRef<WholeGlobe | null>(null);
   const host = useRef<HTMLElement | null>(null);
   const clock = run.playback;
   const motion = useMemo(
@@ -381,7 +381,7 @@ function ActiveTide({ run }: { run: CrossingRun }) {
         delete host.current.dataset.captured;
       }
       if (pass.current) pass.current.dispose();
-      else whole.current?.dispose();
+      else whole.current?.picture.dispose();
       pass.current = whole.current = null;
     };
   }, [run]);
@@ -412,7 +412,7 @@ function ActiveTide({ run }: { run: CrossingRun }) {
     }
     try {
       if (!whole.current) {
-        whole.current = copyScreen(gl);
+        whole.current = keepWhole(gl, scene, camera);
         return;
       }
       pass.current ??= createTide(
