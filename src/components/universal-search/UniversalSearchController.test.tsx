@@ -10,10 +10,11 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { scheduleIdlePreload } from "~/lib/idlePreload";
+
 import {
   isUniversalSearchShortcut,
   OPEN_UNIVERSAL_SEARCH_EVENT,
-  scheduleIdlePalettePreload,
   UniversalSearchController,
   type UniversalSearchPaletteProps,
 } from "./UniversalSearchController";
@@ -606,7 +607,7 @@ describe("isUniversalSearchShortcut", () => {
   });
 });
 
-describe("scheduleIdlePalettePreload", () => {
+describe("scheduleIdlePreload", () => {
   it("waits for browser idle time and cancels on cleanup", () => {
     const preload = vi.fn();
     const requestIdleCallback = vi.fn((callback: IdleRequestCallback) => {
@@ -615,7 +616,7 @@ describe("scheduleIdlePalettePreload", () => {
     });
     const cancelIdleCallback = vi.fn();
 
-    const cleanup = scheduleIdlePalettePreload(preload, {
+    const cleanup = scheduleIdlePreload(preload, {
       readyState: "complete",
       addLoadListener: vi.fn(),
       removeLoadListener: vi.fn(),

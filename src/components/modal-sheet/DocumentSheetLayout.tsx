@@ -1,14 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname, useSelectedLayoutSegment } from "next/navigation";
-import { type ReactNode, Suspense } from "react";
+import { type ReactNode, useEffect } from "react";
 
-import DaylightSheet from "~/components/daylight/DaylightSheet";
-import DocumentSheetContent from "~/components/modal-sheet/DocumentSheetContent";
-import DocumentSheetLoading, {
-  type DocumentSheetHeaders,
-} from "~/components/modal-sheet/DocumentSheetLoading";
-import DocumentSheetNavigation from "~/components/modal-sheet/DocumentSheetNavigation";
+import type { DocumentSheetHeaders } from "~/components/modal-sheet/DocumentSheetLoading";
+import { prefersFullPage } from "~/components/modal-sheet/sheetRoute";
+import { scheduleIdlePreload } from "~/lib/idlePreload";
 
 import "~/styles/daylight.css";
 
@@ -17,6 +15,23 @@ const DOCUMENTS: Record<string, { label: string; href: string }> = {
   "(.)routine": { label: "Core Daily Routine", href: "/routine" },
   "(.)systems": { label: "Personal Systems", href: "/systems" },
 };
+
+// The root layout puts this file on every page, and the sheet's own graph
+// (Framer Motion, Radix, the heroes, the photo viewer) was more than half of
+// /privacy's JavaScript. It opens only over a page already on screen, so it
+// loads after that page is idle. No `loading` here: a click that beats the
+// preload keeps the current page until the sheet is ready.
+const loadSheet = () => import("~/components/modal-sheet/DocumentSheet");
+const DocumentSheet = dynamic(() =>
+  loadSheet().catch(() => ({ default: FullPageDocument })),
+);
+
+/** The sheet's code didn't arrive, so open the document as its own page. The
+ * address already names it, query and anchor included. */
+function FullPageDocument() {
+  useEffect(() => window.location.reload(), []);
+  return null;
+}
 
 // Keep one shell, its original launch rect, and the scene suspension alive
 // while links replace the document inside this slot.
@@ -29,6 +44,11 @@ export default function DocumentSheetLayout({
 }) {
   const segment = useSelectedLayoutSegment();
   const pathname = usePathname();
+  useEffect(() => {
+    // Small viewports load these documents as full pages, never as a sheet.
+    if (prefersFullPage()) return;
+    return scheduleIdlePreload(() => void loadSheet().catch(() => undefined));
+  }, []);
   const document =
     segment === "(.)musings"
       ? { label: "Musings", href: pathname }
@@ -37,25 +57,8 @@ export default function DocumentSheetLayout({
         : undefined;
   if (!document) return children;
   return (
-    <DaylightSheet label={document.label} expandHref={document.href}>
-      {/* Keep this boundary unkeyed so later transitions retain the current
-          document until its replacement is ready. The shell can mount while
-          the first document loads, and navigation waits for actual content. */}
-      <Suspense
-        fallback={
-          <DocumentSheetLoading
-            label={document.label}
-            href={document.href}
-            headers={headers}
-          />
-        }
-      >
-        <DocumentSheetNavigation documentPath={document.href}>
-          <DocumentSheetContent key={document.href}>
-            {children}
-          </DocumentSheetContent>
-        </DocumentSheetNavigation>
-      </Suspense>
-    </DaylightSheet>
+    <DocumentSheet document={document} headers={headers}>
+      {children}
+    </DocumentSheet>
   );
 }
