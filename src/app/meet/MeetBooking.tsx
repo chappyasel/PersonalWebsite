@@ -713,7 +713,12 @@ export function MeetBooking({
     if (settled && attempt.current?.requestId === requestId)
       attempt.current = null;
     if (settled) setUnconfirmed(others);
-    else if (answer.code === "pending" && selected && !askingAgain)
+    else if (
+      !answer.ok &&
+      answer.code === "pending" &&
+      selected &&
+      !askingAgain
+    )
       setUnconfirmed([...others, { request, day: selected.day }]);
     if (answer.ok) {
       // The confirmation's dust bursts from the Book button, where it is
