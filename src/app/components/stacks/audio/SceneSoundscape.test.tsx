@@ -3,6 +3,7 @@ import { coordinationCrossing } from "../scene/coordinationCrossing";
 import { SEA_CROSSING_MS } from "../scene/coordinationHandoff";
 import { globeApproach, globeSpin } from "../scene/globeCloseUpState";
 import { useStacks } from "../store";
+import type * as Fiber from "@react-three/fiber";
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,7 +42,7 @@ vi.mock("./sceneAudio", () => ({
   },
 }));
 vi.mock("@react-three/fiber", async (original) => ({
-  ...(await original<typeof import("@react-three/fiber")>()),
+  ...(await original<typeof Fiber>()),
   addEffect: (run: (at: number) => void) => {
     roomFrames.add(run);
     return () => roomFrames.delete(run);
