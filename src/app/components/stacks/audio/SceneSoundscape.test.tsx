@@ -30,10 +30,6 @@ const played = () =>
   );
 const set = (state: Partial<ReturnType<typeof useStacks.getState>>) =>
   act(() => useStacks.setState(state));
-const render = (dark: boolean, themeChoice = "system") =>
-  act(() =>
-    root.render(<SceneSoundscape dark={dark} themeChoice={themeChoice} />),
-  );
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -43,7 +39,7 @@ beforeEach(() => {
   prefetchEffects.mockClear();
   useStacks.setState(useStacks.getInitialState(), true);
   root = createRoot(document.createElement("div"));
-  render(false);
+  act(() => root.render(<SceneSoundscape />));
 });
 
 afterEach(() => {
@@ -78,18 +74,18 @@ describe("SceneSoundscape", () => {
   });
 
   it("drops a waiting opposite even when the new cue is too soon to be heard", () => {
-    playCue("chair-sit");
-    playCue("chair-stand");
+    playCue("lamp-on");
+    playCue("lamp-off");
     dropWaitingEffects.mockClear();
-    playCue("chair-sit");
-    expect(played()).toEqual(["chair-sit", "chair-stand"]);
-    expect(dropWaitingEffects).toHaveBeenCalledWith(["chair-stand"]);
+    playCue("lamp-on");
+    expect(played()).toEqual(["lamp-on", "lamp-off"]);
+    expect(dropWaitingEffects).toHaveBeenCalledWith(["lamp-off"]);
   });
 
   it("drops a pickup still waiting when the prop lands", () => {
     playCue("drop-book");
     expect(dropWaitingEffects.mock.calls[0]![0]).toEqual(
-      expect.arrayContaining(["take-book", "club-lift"]),
+      expect.arrayContaining(["take-book", "take-glass"]),
     );
   });
 
@@ -117,28 +113,35 @@ describe("SceneSoundscape", () => {
 
   it("follows the room's state", () => {
     set({ seated: true });
+    dropWaitingEffects.mockClear();
     set({ seated: false });
-    set({ pixelLook: "palette" });
-    set({ pixelLook: "off" });
+    expect(dropWaitingEffects).toHaveBeenCalledWith(["chair-sit"]);
     set({ pendingBookId: "abc" });
     set({ bookModalReturning: true });
+    expect(played()).toEqual(["chair-sit", "book-open", "book-close"]);
+  });
+
+  it("stays silent for what makes no noise in life", () => {
+    set({ pixelLook: "palette" });
     set({ activeUnit: useStacks.getState().activeUnit + 1 });
-    expect(played()).toEqual([
-      "chair-sit",
-      "chair-stand",
-      "pixel-8",
-      "pixel-off",
-      "book-open",
-      "book-close",
-      "travel",
-    ]);
+    set({ dragging: "golf-ball:about-1" });
+    emitSoundCue({ type: "activated", id: "sky:jasper", motionSkipped: false });
+    expect(played()).toEqual([]);
   });
 
   it("keeps quiet for an activation under reduced motion", () => {
-    emitSoundCue({ type: "activated", id: "sky:jasper", motionSkipped: true });
+    emitSoundCue({
+      type: "activated",
+      id: "sky:goldengate",
+      motionSkipped: true,
+    });
     expect(played()).toEqual([]);
-    emitSoundCue({ type: "activated", id: "sky:jasper", motionSkipped: false });
-    expect(played()).toEqual(["jasper"]);
+    emitSoundCue({
+      type: "activated",
+      id: "sky:goldengate",
+      motionSkipped: false,
+    });
+    expect(played()).toEqual(["fireworks"]);
   });
 
   it("thins a pile of landings and skips the ones too soft to hear", () => {
@@ -159,15 +162,6 @@ describe("SceneSoundscape", () => {
     land("grab:mug", 3);
     land("grab:barbell", 3);
     expect(played()).toEqual(["drop-ceramic", "drop-iron"]);
-  });
-
-  it("sounds a theme switch only when a visitor made it", () => {
-    render(true);
-    render(false);
-    expect(played()).toEqual([]);
-    render(true, "dark");
-    render(false, "light");
-    expect(played()).toEqual(["dusk", "dawn"]);
   });
 
   it("breaks the globe on the crossing's own clock", () => {

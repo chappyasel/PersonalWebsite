@@ -1,7 +1,5 @@
 "use client";
 
-import { FIELD_NOTE_BY_ID } from "../fieldNotes/catalog";
-import { subscribeFieldNoteAwards } from "../fieldNotes/progress";
 import {
   type CrossingRun,
   coordinationCrossing,
@@ -13,7 +11,6 @@ import {
   nearPropApproach,
   subscribePropApproaches,
 } from "../scene/propApproachState";
-import { sceneArtifactById } from "../sceneArtifacts";
 import { useStacks } from "../store";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
@@ -43,6 +40,12 @@ const PROP_IMPACT_GAP_MS = 110;
 /** The crossing's clock when the water starts to rise over the view. */
 const SEA_AT = 0.26;
 
+/** Sounds of a prop held up to the camera, over once it goes back. */
+const CLOSE_UP_SOUNDS: readonly RoomSoundName[] = [
+  "camera-shutter",
+  "globe-spin",
+];
+
 /** A show or a chime may start this late on a slow connection. A landing may
  * not, which is why landings are fetched ahead. */
 const ON_DEMAND_LATENESS_MS = 900;
@@ -60,9 +63,10 @@ function createPlayer() {
   const playedAt = new Map<RoomSoundName, number>();
   const nextTake = new Map<RoomSoundName, number>();
   return (
-    name: RoomSoundName,
+    name: RoomSoundName | null,
     { at, gain = 1, rate }: { at?: SoundPoint; gain?: number; rate?: number },
   ) => {
+    if (!name) return;
     // Before the cooldown: the state has changed even when this change is too
     // soon after the last to be heard.
     sceneAudio.dropWaitingEffects(soundsEndedBy(name));
@@ -94,13 +98,7 @@ function createPlayer() {
 /** Listens to the room and gives what happens in it a sound. Renders nothing,
  * and every source it reads already existed for another reason; only the cues
  * in soundCue.ts were added for it. */
-export function SceneSoundscape({
-  dark,
-  themeChoice,
-}: {
-  dark: boolean;
-  themeChoice: string | undefined;
-}) {
+export function SceneSoundscape() {
   const player = useRef<ReturnType<typeof createPlayer>>(undefined);
   player.current ??= createPlayer();
   const play = player.current;
@@ -138,7 +136,7 @@ export function SceneSoundscape({
         return;
       lastImpact = now;
       propImpacts.set(cue.id, now);
-      play(impactSound(cue.id, cue.ground, cue.massKg), {
+      play(impactSound(cue.id, cue.ground), {
         at: cue.at,
         gain,
         rate: massRate(cue.massKg),
@@ -168,20 +166,11 @@ export function SceneSoundscape({
           });
         }
 
-        if (state.seated !== before.seated)
-          play(state.seated ? "chair-sit" : "chair-stand", {
-            at: placeOf("egg:chair"),
-          });
-
-        if (state.pixelLook !== before.pixelLook)
-          play(
-            state.pixelLook === "off"
-              ? "pixel-off"
-              : state.pixelLook === "palette"
-                ? "pixel-8"
-                : "pixel-16",
-            {},
-          );
+        // Standing up is silent, but it ends a sit still waiting for its file.
+        if (state.seated && !before.seated)
+          play("chair-sit", { at: placeOf("egg:chair") });
+        else if (!state.seated && before.seated)
+          sceneAudio.dropWaitingEffects(["chair-sit"]);
 
         if (
           (state.pendingBook && !before.pendingBook) ||
@@ -190,26 +179,6 @@ export function SceneSoundscape({
           play("book-open", {});
         if (state.bookModalReturning && !before.bookModalReturning)
           play("book-close", {});
-
-        const opened = state.inspectedArtifact;
-        if (opened && opened !== before.inspectedArtifact)
-          play(
-            sceneArtifactById(opened)?.kind === "image"
-              ? "photo-open"
-              : "chart-open",
-            {},
-          );
-        const leaving = (phase?: string) =>
-          phase === "crossfading-out" || phase === "returning";
-        if (
-          (before.inspectedArtifact && !opened) ||
-          (leaving(state.modelArtifactHandoff?.phase) &&
-            !leaving(before.modelArtifactHandoff?.phase))
-        )
-          play("photo-close", {});
-
-        if (state.activeUnit !== before.activeUnit && !state.modalOpen)
-          play("travel", {});
       }),
     [play],
   );
@@ -220,20 +189,11 @@ export function SceneSoundscape({
       const next = nearPropApproach()?.id ?? null;
       if (next === near) return;
       near = next;
-      play(next ? "near-in" : "near-out", {});
+      sceneAudio.dropWaitingEffects(CLOSE_UP_SOUNDS);
       const voice = next ? approachVoice(next) : null;
       if (voice) play(voice, {});
     });
   }, [play]);
-
-  useEffect(
-    () =>
-      subscribeFieldNoteAwards((ids) => {
-        if (ids.some((id) => FIELD_NOTE_BY_ID.has(id)))
-          play("stamp-earned", {});
-      }),
-    [play],
-  );
 
   // The globe breaks on the crossing's own clock, which waits for a stalled
   // frame, so the sounds follow that clock and not a timer.
@@ -271,16 +231,6 @@ export function SceneSoundscape({
       cancelAnimationFrame(frame);
     };
   }, [play]);
-
-  // A visitor's switch changes the choice and the color together. The system
-  // flipping at sunset, under a choice of "system", changes only the color.
-  const lastTheme = useRef({ dark, themeChoice });
-  useEffect(() => {
-    const before = lastTheme.current;
-    lastTheme.current = { dark, themeChoice };
-    if (before.dark !== dark && before.themeChoice !== themeChoice)
-      play(dark ? "dusk" : "dawn", {});
-  }, [dark, play, themeChoice]);
 
   return null;
 }
