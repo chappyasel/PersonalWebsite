@@ -530,8 +530,11 @@ export function makeShelf(
     const [owner, bare, lit] = [0, 1, 2].map((n) =>
       pixels.subarray(n * each, (n + 1) * each),
     ) as [Uint8Array, Uint8Array, Uint8Array];
+    // The rim of a ball is darker than the rest, so it says too little about
+    // itself and nothing about the other props.
+    for (let at = 0; at < owner.length; at += 4)
+      if (lights[owner[at]! - 1]?.round) owner[at] = 0;
     matchLight(bare, lit, owner, lights.length).forEach((light, i) => {
-      // The rim of a ball is darker than the rest, so it says too little.
       if (lights[i]!.round) return;
       lights[i]!.gain.fromArray(light.gain);
       lights[i]!.lift.fromArray(light.lift);
