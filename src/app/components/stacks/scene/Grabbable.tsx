@@ -35,6 +35,7 @@
 // and its contact stays behind on the wood, which instantly reads as broken.
 // Grabbable therefore owns its own shade and drives it: it tracks the prop's
 // x/z, stays on the wood, and spreads and fades as the object rises.
+import { emitSoundCue } from "../audio/soundCue";
 import {
   LONG_HAUL_CARRY_UNITS,
   recordFieldNoteEvent,
@@ -109,6 +110,7 @@ import {
   MASS_HANDLING,
   type ProjectedLocalBounds,
   destinationFor,
+  getSceneInteraction,
   massClassFor,
   projectSceneInteractionRect,
   registerSceneInteraction,
@@ -1553,6 +1555,9 @@ export default function Grabbable({
   const runStationaryActivation = useCallback(() => {
     if (sceneLayoutEditorController.owns(hoverKey)) return;
     if (hittableRadius !== undefined && tapHittableBall(hoverKey)) return;
+    // A registered activation reports itself; a bare prop is only touched.
+    if (!getSceneInteraction(hoverKey)?.activation)
+      emitSoundCue({ type: "tapped", id: hoverKey });
     if (artifact) {
       // A flat print can be substantially lifted by its hover spring when the
       // click origin is captured. Closing should land on the shelf, not return
@@ -2468,6 +2473,14 @@ export default function Grabbable({
           : base[1]);
       if (g.position.y <= surfaceY) {
         g.position.y = surfaceY;
+        emitSoundCue({
+          type: "impact",
+          id: hoverKey,
+          at: g.getWorldPosition(impulseWorld),
+          speed: -velocity.y,
+          massKg: massKg ?? 1,
+          ground: false,
+        });
         velocity.set(0, 0, 0);
         if (authoredStrikeFloorY.current !== null) {
           authoredStrikeFloorY.current = null;

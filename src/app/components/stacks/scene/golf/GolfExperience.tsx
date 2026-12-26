@@ -1,6 +1,7 @@
 "use client";
 
 import { sceneAudio } from "../../audio/sceneAudio";
+import { playCue } from "../../audio/soundCue";
 import { recordFieldNoteEvent } from "../../fieldNotes/progress";
 import { useStacks } from "../../store";
 import ModelProp from "../ModelProp";
@@ -385,6 +386,7 @@ export default function GolfExperience({
   const golfAttempts = useRef(new Map<string, number>());
   const firstShotByGhost = useRef(new Map<GolfBallId, boolean>());
   const looseWorld = useMemo(() => new THREE.Vector3(), []);
+  const swingAt = useMemo(() => new THREE.Vector3(), []);
   const bag = useRef(
     new GolfShotBag(
       process.env.NODE_ENV === "development" ? "development" : "production",
@@ -872,6 +874,12 @@ export default function GolfExperience({
     if (shouldAdvanceGolfStrike(active, pendingStrike)) {
       const impact = queue.current.advance(Math.min(delta, 0.1));
       const strike = queue.current.snapshot();
+      if (
+        strike.stage === "downswing" &&
+        pendingStrike.stage !== "downswing" &&
+        motion.clubSwing
+      )
+        playCue("club-swing", club.current?.getWorldPosition(swingAt));
       const struckLoose = impact ? looseBalls.current.get(impact) : undefined;
       if (struckLoose) strikeLooseBall(struckLoose);
       animateClub(

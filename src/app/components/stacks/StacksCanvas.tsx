@@ -36,6 +36,7 @@ import { openSheetRoute } from "~/components/modal-sheet/sheetRoute";
 import { useOverlayState } from "~/components/overlays/OverlayPresence";
 import { useOverlayBackgroundMotion } from "~/components/overlays/useOverlayBackgroundMotion";
 
+import { SceneSoundscape } from "./audio/SceneSoundscape";
 import { sceneAudio } from "./audio/sceneAudio";
 import { requestBookPrefetch } from "./bookPrefetch";
 import { useWorldBootScope } from "./boot/useWorldBoot";
@@ -1719,7 +1720,7 @@ export default function StacksCanvas({
   onLost?: () => void;
 }) {
   const roomActive = useRoomActive();
-  const { resolvedTheme } = useTheme();
+  const { resolvedTheme, theme: themeChoice } = useTheme();
   const dark = resolvedTheme === "dark";
   const palette = PALETTES[dark ? "dark" : "light"];
   const performanceSettings = useScenePerformanceSettings();
@@ -2791,6 +2792,7 @@ export default function StacksCanvas({
           recordEvidence={qualityEvidenceRequested}
         />
         <SceneAudioBridge />
+        <SceneSoundscape dark={dark} themeChoice={themeChoice} />
         <PhysicsPrewarm />
         <MovementProbe onChange={onMovementChange} />
         <SceneLightShapePadding />
