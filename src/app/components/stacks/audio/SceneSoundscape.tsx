@@ -65,7 +65,19 @@ function createPlayer() {
   const nextTake = new Map<RoomSoundName, number>();
   return (
     name: RoomSoundName | null,
-    { at, gain = 1, rate }: { at?: SoundPoint; gain?: number; rate?: number },
+    {
+      at,
+      gain = 1,
+      rate,
+      landing = false,
+    }: {
+      at?: SoundPoint;
+      gain?: number;
+      rate?: number;
+      /** Already spaced by the landing gaps, so it neither waits for the
+       * cooldown nor spends it: a mug must not silence a barbell. */
+      landing?: boolean;
+    },
   ) => {
     if (!name) return;
     // Before the cooldown: the state has changed even when this change is too
@@ -74,8 +86,9 @@ function createPlayer() {
     const sound = roomSound(name);
     const now = performance.now();
     if (
+      !landing &&
       now - (playedAt.get(name) ?? -Infinity) <
-      (sound.cooldownMs ?? DEFAULT_COOLDOWN_MS)
+        (sound.cooldownMs ?? DEFAULT_COOLDOWN_MS)
     )
       return;
     const files = roomSoundFiles(name);
@@ -89,7 +102,7 @@ function createPlayer() {
       cue: name,
       // A sound nobody heard spends neither the cooldown nor the take.
       onStart: () => {
-        playedAt.set(name, performance.now());
+        if (!landing) playedAt.set(name, performance.now());
         nextTake.set(name, take + 1);
       },
     });
@@ -142,6 +155,7 @@ export function SceneSoundscape() {
         at: cue.at,
         gain,
         rate: massRate(cue.massKg),
+        landing: true,
       });
     });
   }, [play]);

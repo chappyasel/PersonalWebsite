@@ -175,6 +175,28 @@ describe("SceneSoundscape", () => {
     expect(played()).toEqual(["drop-ceramic", "drop-iron"]);
   });
 
+  it("lets two props land in the grass, or beside a tap, close together", () => {
+    const land = (id: string, ground: boolean) =>
+      emitSoundCue({
+        type: "impact",
+        id,
+        speed: 3,
+        at: { x: 0, y: 0, z: 0 },
+        massKg: 1,
+        ground,
+      });
+    land("grab:mug", true);
+    now += 50;
+    land("grab:barbell", true);
+    expect(played()).toEqual(["drop-grass", "drop-grass"]);
+    now += 50;
+    emitSoundCue({ type: "tapped", id: "grab:kettle:about" });
+    land("grab:trophy", false);
+    now += 20;
+    emitSoundCue({ type: "tapped", id: "grab:kettle:about" });
+    expect(played().slice(2)).toEqual(["drop-metal", "drop-metal"]);
+  });
+
   it("breaks the globe on the crossing's own clock", () => {
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) =>
