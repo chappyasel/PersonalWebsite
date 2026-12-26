@@ -1,4 +1,4 @@
-import { SEA_LEVEL, SEA_RADIUS } from "./coordinationSeaGeometry";
+import { SEA_FIELD, SEA_LEVEL, SEA_RADIUS } from "./coordinationSeaGeometry";
 
 const float = (n: number) => n.toFixed(5);
 
@@ -19,13 +19,13 @@ export const SEA_VERTEX = /* glsl */ `
 // surface, then the water. Drawn twice, once behind the floating mark and once
 // in front of it, so the sea covers the part of the mark that is under it.
 export const SEA_FRAGMENT = /* glsl */ `
+  precision highp sampler3D;
   uniform float uTime,uNight,uFront,uSwell;
-  uniform sampler2D uWaves;
+  uniform sampler3D uWater;
   uniform vec4 uMark;
   uniform vec4 uClouds[${SEA_CLOUDS}];
   varying vec3 vAt,vFrom;
   const float R=${float(SEA_RADIUS)},LEVEL=${float(SEA_LEVEL)};
-  const float WIDE=${float(Math.sqrt(SEA_RADIUS ** 2 - SEA_LEVEL ** 2))};
 
   float hash(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
   float noise(vec3 x){
@@ -33,10 +33,12 @@ export const SEA_FRAGMENT = /* glsl */ `
     return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
       mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
   }
-  // seaSwell in coordinationSea.ts is the same sum.
-  float surface(vec2 p){
-    float swell=.0016*sin(p.x*58.+uTime*1.5)+.0012*sin(p.y*74.-uTime*1.9+p.x*31.)+.0006*sin((p.x+p.y)*150.+uTime*2.7);
-    return LEVEL+swell*uSwell+texture2D(uWaves,p/(2.*WIDE)+.5).r;
+  vec2 water(vec3 p){ return texture(uWater,p/(2.*R)+.5).rg; }
+  // How far a point is above the water, about. The fluid is drawn on a coarse
+  // grid (coordinationSea.ts), so the finest ripples are added here.
+  float above(vec3 p){
+    float swell=.0016*sin(p.x*58.+uTime*1.5)+.0012*sin(p.z*74.-uTime*1.9+p.x*31.)+.0006*sin((p.x+p.z)*150.+uTime*2.7);
+    return (.5-water(p).r)*${float((2.4 * 2 * SEA_RADIUS) / SEA_FIELD)}-swell*uSwell;
   }
   float cloud(vec3 p){
     float near=-1.;
@@ -65,15 +67,15 @@ export const SEA_FRAGMENT = /* glsl */ `
     vec3 shallow=mix(vec3(.014,.19,.5),vec3(.012,.12,.26),uNight);
     vec3 sky=mix(vec3(.42,.68,.93),vec3(.07,.1,.24),uNight);
     vec3 lamp=vec3(1.,.55,.22);
-    vec3 cloudLit=mix(vec3(.7,.8,.93),vec3(.17,.22,.4),uNight);
+    vec3 cloudLit=mix(vec3(.4,.56,.8),vec3(.17,.22,.4),uNight);
     vec3 cloudDark=mix(vec3(.25,.38,.58),vec3(.04,.06,.14),uNight);
 
     vec3 sum=vec3(0.); float clear=1.;
-    const int STEPS=26;
+    const int STEPS=34;
     float dt=(t1-t0)/float(STEPS);
     float t=t0+dt*hash(vec3(gl_FragCoord.xy,uFront));
     vec3 p=vFrom+d*t0;
-    float over=p.y-surface(p.xz);
+    float over=above(p);
     bool wet=over<0.;
     float before=t0,enter=t0;
     // The lit line where the water meets the glass.
@@ -84,12 +86,12 @@ export const SEA_FRAGMENT = /* glsl */ `
     for(int i=0;i<=STEPS;i++){
       float at=min(t,t1);
       p=vFrom+d*at;
-      float now=p.y-surface(p.xz);
+      float now=above(p);
       if((now<0.)!=wet){
         float hit=mix(before,at,clamp(over/(over-now+1e-7),0.,1.));
         vec3 q=vFrom+d*hit;
-        const float e=.0016;
-        vec3 n=normalize(vec3(surface(q.xz-vec2(e,0.))-surface(q.xz+vec2(e,0.)),2.*e,surface(q.xz-vec2(0.,e))-surface(q.xz+vec2(0.,e))));
+        const float e=.0042;
+        vec3 n=normalize(vec3(above(q+vec3(e,0.,0.))-above(q-vec3(e,0.,0.)),above(q+vec3(0.,e,0.))-above(q-vec3(0.,e,0.)),above(q+vec3(0.,0.,e))-above(q-vec3(0.,0.,e)))+vec3(0.,1e-6,0.));
         if(wet){
           // Seen from below: what the water hid so far, then its bright ceiling.
           float fade=exp(-(hit-enter)*17.);
@@ -104,6 +106,9 @@ export const SEA_FRAGMENT = /* glsl */ `
           float glitter=pow(max(0.,dot(r,normalize(vec3(-.62,.5,-.42)))),48.);
           vec3 shine=mirror*f+glitter*mix(vec3(1.,.93,.8),lamp,.35+.5*uNight)*.8;
           sum+=clear*shine; clear*=1.-min(.9,f);
+          // Where it breaks, it's full of air and goes white.
+          float torn=smoothstep(.34,.85,water(q).g)*(.35+.65*noise(q*150.+vec3(0.,uTime*2.,0.)));
+          sum+=clear*torn*.7*mix(vec3(.78,.9,1.),vec3(.36,.5,.78),uNight); clear*=1.-.7*torn;
           enter=hit;
         }
         wet=!wet;

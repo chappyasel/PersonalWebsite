@@ -7,7 +7,6 @@ export const waterFragment = /* glsl */ `
 varying vec2 v;
 uniform sampler2D plate, objects;
 uniform vec2 origin;
-uniform vec4 calm;
 uniform float time, aspect, water, afloat;
 uniform vec3 hits[10];
 float hash(vec2 p) {
@@ -36,26 +35,17 @@ void main(){
   vec2 delta=(p-origin)*metric;
   delta.y-=.068;
   float reach=length(delta*vec2(.79,delta.y>0.?1.66:2.28));
-  float travel=(time-.14)*max(.8,.58*aspect);
+  float travel=(time-.27)*1.1*max(.8,.58*aspect);
   float d=reach-travel+.12*wind+.065*ripple;
-  float ridge=crest(d,.16)*smoothstep(.14,.36,time);
+  float ridge=crest(d,.16)*smoothstep(.27,.49,time);
   float curl=ridge*(.015*sin(59.*d+3.*ripple)+.022*ripple);
   vec2 shift=vec2(sign(delta.x)*curl+.014*wind*ridge,-abs(curl)-.017*ridge);
-  // The glass globe's glow is in the plate too, and refracting it tears it
-  // into rags. Pass round the globe and let the glow dissolve with the room.
-  // Its size is a share of the plate, which stretches when a phone rotates.
-  // Judge the whole way from this pixel to the one it would borrow, so a
-  // pixel outside the glow can't reach into it. The plate's y points up.
-  vec2 away=(p-calm.xy)/max(calm.zw,.0001);
-  vec2 pull=vec2(shift.x,-shift.y)/metric/max(calm.zw,.0001);
-  float nearest=clamp(-dot(away,pull)/max(dot(pull,pull),1e-8),0.,1.);
-  shift*=smoothstep(1.2,2.3,length(away+nearest*pull));
   // The room plate still contains the shelf. Refracting that copy
   // outside the solid pieces draws a second, wobbling outline. Let
   // only the background cross the advancing front.
   vec2 bent=v+shift/metric;
   vec3 meadow=texture2D(plate,texture2D(objects,bent).a>.001?v:bent).rgb;
-  float pool=(1.-smoothstep(-.19,.14,d))*smoothstep(.17,.43,time);
+  float pool=(1.-smoothstep(-.19,.14,d))*smoothstep(.3,.56,time);
   // Move a soft, irregular edge up through the room, so a chair or
   // plant spends only a fraction of the crossing over the clouds.
   float sky=smoothstep(1.27,1.64,time+.19*wind+.08*ripple+.99*p.y);
@@ -69,7 +59,7 @@ void main(){
   float h=p.y-line;
   vec2 offset=vec2((.035*fine+.016*ripple)/aspect,.008*ripple+.005*fine);
   float edge=smoothstep(-.003,.004,h);
-  float appear=smoothstep(.18,.45,time);
+  float appear=smoothstep(.3,.56,time);
   float fade=1.-afloat;
   float amount=appear*fade;
   vec4 prop=objectAt(p);

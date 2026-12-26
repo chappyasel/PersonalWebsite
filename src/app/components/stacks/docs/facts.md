@@ -156,7 +156,8 @@ Peculiarities of three.js, react-three-fiber, the room's shaders, input, boot, a
 - The section rails sit directly under `.stacks-og-ui`. The name and scene controls sit one level deeper inside `RoomChrome` wrappers with `display: contents`. Fade their children because the wrappers have no box for opacity.
 - The optical pass reads the depth behind transparent materials with depth writes off. The sea globe's glass needs its own depth or the camera blurs it with the grass. The water, clouds and rim light stay out of the depth buffer.
 - The sea globe draws back to front in the transparent queue: rim light, the far half of the sea, the mark, the near half, then the glass, which bends a copy of all of it. The two halves split at the mark's plane (`CoordinationSeaGlobe.tsx`).
-- The crossing hides only the mesh named `cr-lens`. The globe stays in the room plate and falls with the shelf, and `liftGlass` flies a visible clone of the mark.
+- The sea globe's water is a FLIP fluid (`coordinationFluid.ts`): about 8,000 drops, with a grid that keeps their volume. It runs only while the water moves, then blends to a flat surface and sleeps. Gravity goes on the grid, not the drops. On the drops alone, the thin cells along the glass act as bubbles and the water sinks past them.
+- The crossing takes two pictures of the room, one with the globe and one a frame later with `cr-globe` hidden, so there is a clean room behind the breaking glass. `coordinationBreak.ts` draws the break from the globe's own drops, the stand falls with the shelf, and `liftGlass` flies a visible clone of the mark.
 - Playwright's `deviceScaleFactor` doesn't reach the embedded sea, which then fills only part of the screen. Film the crossing at 1.
 - Measure the eight map slices together in the spin frame. The world bounds of their rotated boxes overstate the diameter and change it as the globe turns.
 

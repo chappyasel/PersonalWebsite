@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { ABOUT_LANDMARK_NODE_PREFIX as landmark } from "./aboutBootComposition";
+import { createBreak } from "./coordinationBreak";
 import { liftGlass } from "./coordinationGlassFlight";
 import {
   DIP_END,
@@ -8,6 +9,7 @@ import {
   type GlassFrame,
   type SeaPlayback,
 } from "./coordinationHandoff";
+import { BREAK_AT } from "./coordinationSpill";
 import {
   SHELF_RELEASE as release,
   waterFragment,
@@ -17,7 +19,6 @@ const ease = THREE.MathUtils.smoothstep;
 // Half the acceleration, in viewport heights per squared shader second
 // at the globe's depth. The shader clock already applies slow motion.
 const halfGravity = 1.55;
-const GLASS_TINT = new THREE.Color(0.2, 0.36, 0.62);
 // The framed CR renderer starts showing its globe at 2.95 seconds.
 // Settle on its waterline before either silhouette can show through.
 const afloat = 2.95;
@@ -114,20 +115,14 @@ uniform vec3 pivot;
 uniform vec2 drift;
 uniform mat3 spin;
 uniform float size, widthScale;
-uniform bool glass;
-uniform vec4 core;
 varying vec4 source;
 varying vec2 paintUv;
-varying vec2 across;
 uniform mat3 paintTransform;
 void main(){
   paintUv=(paintTransform*vec3(uv,1.)).xy;
   vec4 local=modelViewMatrix*vec4(position,1.);
   source=projectionMatrix*local;
-  // A glass ball looks the same whichever way it rolls, and its water stays
-  // level. Carry its middle round with its stand, but never turn its picture.
-  across=(local.xy-core.xy)/core.w;
-  vec3 arm=glass?spin*(core.xyz-pivot)+local.xyz-core.xyz:spin*(local.xyz-pivot);
+  vec3 arm=spin*(local.xyz-pivot);
   vec3 pos=pivot+arm*size;
   pos.x=pivot.x+(pos.x-pivot.x)*widthScale;
   pos.xy+=vec2(2.,-2.)*drift*(-pivot.z)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
@@ -135,12 +130,11 @@ void main(){
 }`;
 const pieceFragment = `
 uniform sampler2D plate, owners, paint;
-uniform bool mapping, textured, glass, plank;
-uniform float piece, visibility, seaBehind;
+uniform bool mapping, textured, plank;
+uniform float piece, visibility;
 uniform vec3 tint;
 varying vec4 source;
 varying vec2 paintUv;
-varying vec2 across;
 bool mine(vec2 p){
   return abs(texture2D(owners,p).r-piece)<.5/255.&&all(equal(clamp(p,0.,1.),p));
 }
@@ -198,11 +192,7 @@ void main(){
     if(textured) color*=texture2D(paint,paintUv).rgb;
     ink=.65*sqrt(max(color,vec3(0.)));
   }
-  float solid=visibility;
-  // Through the air in the glass, show what is behind it now, not the room
-  // that was there. Its water and rim stay as they were lit.
-  if(glass) solid*=1.-.62*seaBehind*(1.-smoothstep(.72,.93,length(across)))*smoothstep(-.2,-.08,across.y);
-  gl_FragColor=vec4(ink*(gl_FrontFacing?1.:.63),1.)*solid;
+  gl_FragColor=vec4(ink*(gl_FrontFacing?1.:.63),1.)*visibility;
 }`;
 
 export function makeShelf(
@@ -272,9 +262,6 @@ export function makeShelf(
   // Keep the globe's screen trajectory fixed for the CR handoff. All
   // pieces use its depth once the loop has collected the whole shelf.
   // Fall back to the boards when the globe hasn't loaded.
-  // The glass globe on screen: its middle, and its radius across and
-  // down as shares of the captured picture.
-  const calm = new THREE.Vector4(0, 0, 0, 0);
   let globe: string | undefined;
   let referenceDepth: number | undefined;
   let drops = 0;
@@ -334,31 +321,8 @@ export function makeShelf(
       widthScale: { value: 1 },
       drift: { value: new THREE.Vector2() },
       spin: { value: new THREE.Matrix3() },
-      seaBehind: { value: 0 },
     };
-    const materialFor = (source: THREE.Material, original: THREE.Mesh) => {
-      const glass = name === "coordination-globe" && source.transparent;
-      const core = new THREE.Vector4(0, 0, 0, 1);
-      if (glass) {
-        const middle = new THREE.Vector3()
-          .setFromMatrixPosition(original.matrixWorld)
-          .applyMatrix4(eye.matrixWorldInverse);
-        original.geometry.computeBoundingSphere();
-        const reach =
-          original.geometry.boundingSphere!.radius *
-          original.matrixWorld.getMaxScaleOnAxis();
-        core.set(middle.x, middle.y, middle.z, reach);
-        const scale = eye.projectionMatrix.elements;
-        const size = reach / (-2 * middle.z);
-        middle.applyMatrix4(eye.projectionMatrix);
-        calm.set(
-          0.5 + middle.x * 0.5,
-          0.5 - middle.y * 0.5,
-          size * scale[0],
-          size * scale[5],
-        );
-      }
-      const clear = ball || glass;
+    const materialFor = (source: THREE.Material) => {
       const paint =
         "map" in source && source.map instanceof THREE.Texture
           ? source.map
@@ -370,10 +334,8 @@ export function makeShelf(
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           ...uniforms,
-          glass: { value: glass },
           plank: { value: board },
-          core: { value: core },
-          tint: { value: glass ? GLASS_TINT : tint },
+          tint: { value: tint },
           textured: { value: !!paint },
           paint: { value: paint },
           paintTransform: { value: paint?.matrix ?? new THREE.Matrix3() },
@@ -383,18 +345,18 @@ export function makeShelf(
         // The closed sphere needs only its front surface. Draw it last
         // over the opaque props, so its underwater fade reveals the
         // pieces behind it without blending in the back hemisphere.
-        side: clear ? THREE.FrontSide : THREE.DoubleSide,
-        transparent: clear,
-        depthWrite: !clear,
-        premultipliedAlpha: clear,
+        side: ball ? THREE.FrontSide : THREE.DoubleSide,
+        transparent: ball,
+        depthWrite: !ball,
+        premultipliedAlpha: ball,
       });
       materials.push(mat);
       return mat;
     };
     for (const original of meshes) {
       const material = Array.isArray(original.material)
-        ? original.material.map((source) => materialFor(source, original))
-        : materialFor(original.material, original);
+        ? original.material.map(materialFor)
+        : materialFor(original.material);
       const mesh = new THREE.Mesh(original.geometry, material);
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(original.matrixWorld);
@@ -406,7 +368,6 @@ export function makeShelf(
       angles = new THREE.Euler();
     updates.push((t, w, h, horizon) => {
       const dt = Math.max(0, t - release);
-      uniforms.seaBehind.value = ease(t, 0.2, 1.1);
       const lean = ease(dt, 0, board ? 0.98 : 1.09);
       // Carry the portrait sideways with its neighbours so it cannot
       // overtake the smaller frames while they fall together.
@@ -450,7 +411,6 @@ export function makeShelf(
   return {
     shelf,
     globe,
-    calm,
     impacts,
     captureOwners(gl: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget) {
       if (!mapping.value) return;
@@ -469,17 +429,27 @@ export function makeShelf(
   };
 }
 
+/** A copy of what is on screen now. */
+export function copyScreen(gl: THREE.WebGLRenderer) {
+  const buffer = gl.getDrawingBufferSize(new THREE.Vector2());
+  const copy = new THREE.FramebufferTexture(buffer.x, buffer.y);
+  copy.minFilter = copy.magFilter = THREE.LinearFilter;
+  gl.copyFramebufferToTexture(copy);
+  return copy;
+}
+
+/** `whole` is the room a frame earlier, with the glass globe still in it. The
+ * tide takes it over and disposes of it. */
 export function createTide(
   gl: THREE.WebGLRenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,
   frame: GlassFrame,
   clock?: SeaPlayback,
+  whole?: THREE.Texture,
 ) {
   const buffer = gl.getDrawingBufferSize(new THREE.Vector2());
-  const room = new THREE.FramebufferTexture(buffer.x, buffer.y);
-  room.minFilter = room.magFilter = THREE.LinearFilter;
-  gl.copyFramebufferToTexture(room);
+  const room = copyScreen(gl);
   const eye = camera.clone();
   eye.matrix.copy(camera.matrixWorld);
   eye.matrixAutoUpdate = false;
@@ -491,6 +461,17 @@ export function createTide(
     Math.round(buffer.x * k),
     Math.round(buffer.y * k),
   );
+  layer.depthTexture = new THREE.DepthTexture(layer.width, layer.height);
+  const globe = whole
+    ? createBreak(
+        scene,
+        eye,
+        whole,
+        layer.depthTexture,
+        layer.width,
+        layer.height,
+      )
+    : null;
   // One depth-tested ID pass at rest separates overlapping props before
   // they move. Keep it on the GPU and sample without interpolating IDs.
   const owners = new THREE.WebGLRenderTarget(layer.width, layer.height, {
@@ -511,7 +492,6 @@ export function createTide(
       ),
     },
     aspect: { value: 1 },
-    calm: { value: props.calm },
     hits: { value: props.impacts },
   };
   const material = new THREE.ShaderMaterial({
@@ -566,10 +546,13 @@ export function createTide(
           gl.clear();
           gl.render(props.shelf, eye);
         }
-        gl.setRenderTarget(null);
+        const breaking = globe?.playing(t) ? globe : null;
+        gl.setRenderTarget(breaking?.frame ?? null);
         gl.clear();
         if (handoff < 1) gl.render(screen, lens);
-        glass?.(gl, t);
+        breaking?.draw(gl, t, w / h);
+        // The picture of the whole globe has the mark in it.
+        if (!breaking || t >= BREAK_AT) glass?.(gl, t);
       } finally {
         gl.setClearColor(clear, oldAlpha);
         gl.autoClear = oldAuto;
@@ -577,7 +560,10 @@ export function createTide(
       }
     },
     dispose() {
+      globe?.dispose();
+      whole?.dispose();
       owners.dispose();
+      layer.depthTexture?.dispose();
       layer.dispose();
       room.dispose();
       props.dispose();

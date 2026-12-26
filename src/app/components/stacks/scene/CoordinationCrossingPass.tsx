@@ -12,6 +12,7 @@ import * as THREE from "three";
 
 import { blinkerPlate } from "./coordinationBlinkerPlate";
 import { blinkerSpot, isShown } from "./coordinationBlinkerSpot";
+import { GLOBE_NAME } from "./coordinationBreak";
 import {
   COORDINATION_BLINKER_NAME,
   COORDINATION_DUST_NAME,
@@ -31,7 +32,7 @@ import {
 } from "./coordinationCrossingShader";
 import { CROSSING_WIRE_IGNORE } from "./coordinationCrossingWire";
 import { BLINKER_EM } from "./coordinationDust";
-import { createTide } from "./coordinationTide";
+import { copyScreen, createTide } from "./coordinationTide";
 
 /** With the dust orb switched off there is no blinker to pick up, so a small
  * one sets out from the click. */
@@ -357,7 +358,8 @@ function ActiveCrossingPass({ run }: { run: CrossingRun }) {
 
 function ActiveTide({ run }: { run: CrossingRun }) {
   const pass = useRef<ReturnType<typeof createTide> | null>(null);
-  const mark = useRef<THREE.Object3D | null>(null);
+  const globe = useRef<THREE.Object3D | null>(null);
+  const whole = useRef<THREE.Texture | null>(null);
   const host = useRef<HTMLElement | null>(null);
   const clock = run.playback;
   const motion = useMemo(
@@ -367,25 +369,24 @@ function ActiveTide({ run }: { run: CrossingRun }) {
   useLayoutEffect(() => {
     host.current = document.getElementById("cr-underlay");
     return () => {
-      if (mark.current) mark.current.visible = true;
+      if (globe.current) globe.current.visible = true;
       if (host.current) {
         delete host.current.dataset.drawing;
         delete host.current.dataset.captured;
       }
-      pass.current?.dispose();
-      pass.current = null;
-      mark.current = null;
+      if (pass.current) pass.current.dispose();
+      else whole.current?.dispose();
+      pass.current = whole.current = globe.current = null;
     };
   }, [run]);
-  // The flight renders the mark separately above the tide. Keep it out of the
-  // room plate so no second one stays behind in its globe, which falls with the
-  // rest of the shelf.
+  // The glass breaks in front of the room that was behind it, so the tide needs
+  // two pictures: one with the globe, and one a frame later without it.
   useFrame(({ scene }) => {
-    if (mark.current || motion.matches) return;
-    const object = scene.getObjectByName("cr-lens");
+    if (globe.current || !whole.current || motion.matches) return;
+    const object = scene.getObjectByName(GLOBE_NAME);
     if (object?.visible) {
       object.visible = false;
-      mark.current = object;
+      globe.current = object;
     }
   }, 0);
   useFrame(({ gl, scene, camera, internal }) => {
@@ -402,7 +403,18 @@ function ActiveTide({ run }: { run: CrossingRun }) {
       return;
     }
     try {
-      pass.current ??= createTide(gl, scene, camera, run.glass, clock);
+      if (!whole.current) {
+        whole.current = copyScreen(gl);
+        return;
+      }
+      pass.current ??= createTide(
+        gl,
+        scene,
+        camera,
+        run.glass,
+        clock,
+        whole.current,
+      );
       clock.globe = pass.current.globe;
       const time = clock.step(performance.now());
       pass.current.draw(time, clock.afloat);

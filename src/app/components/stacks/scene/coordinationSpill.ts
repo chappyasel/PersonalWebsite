@@ -1,0 +1,219 @@
+import * as THREE from "three";
+
+import { Fluid } from "./coordinationFluid";
+import {
+  SEA_GLOBE_BASE_HEIGHT,
+  SEA_GLOBE_BASE_TOP_RADIUS,
+  SEA_GLOBE_CENTER_Y,
+  SEA_GLOBE_RADIUS,
+  SEA_RADIUS,
+} from "./coordinationSeaGeometry";
+import { type Shards, cutBall, seeded } from "./coordinationShards";
+
+// The globe breaking: the glass cracks and bursts, and the water that was in it
+// pours over the board and off its edge. Everything here is measured in the
+// globe's own size, from the middle of the ball, with the board level.
+
+/** The crossing's clock (coordinationHandoff.ts) when the first crack shows,
+ * and when the glass lets go. */
+export const CRACK_AT = 0.03;
+export const BREAK_AT = 0.2;
+
+const CELL = 0.0125;
+const SIZE = [58, 24, 46] as const;
+export const FLOOR = -SEA_GLOBE_CENTER_Y;
+const STAND_TOP = FLOOR + SEA_GLOBE_BASE_HEIGHT;
+const GRAVITY = 9.81;
+const LONGEST_STEP = 0.0125;
+/** Drops in a full cell, from how the globe was filled (coordinationSea.ts). */
+const CROWD = 6 * (CELL / ((2 * SEA_RADIUS) / 20)) ** 3;
+
+/** How far the board runs from the middle of the globe. */
+export type Board = {
+  left: number;
+  right: number;
+  back: number;
+  front: number;
+};
+
+const onBoard = (board: Board, x: number, z: number) =>
+  x > -board.left && x < board.right && z > -board.back && z < board.front;
+
+/** Keeps drops above the board and out of the walnut stand. */
+export function rest(board: Board) {
+  return (at: Float32Array, speed: Float32Array, p: number) => {
+    const x = at[p]!;
+    const z = at[p + 2]!;
+    const y = at[p + 1]!;
+    if (y > STAND_TOP || y < FLOOR - 0.05) return;
+    const out = Math.hypot(x, z);
+    if (y > FLOOR && out < SEA_GLOBE_BASE_TOP_RADIUS) {
+      if (y > STAND_TOP - 0.014 || out < 0.001) {
+        at[p + 1] = STAND_TOP;
+        speed[p + 1] = Math.max(0, speed[p + 1]!);
+      } else {
+        const nx = x / out;
+        const nz = z / out;
+        at[p] = nx * SEA_GLOBE_BASE_TOP_RADIUS;
+        at[p + 2] = nz * SEA_GLOBE_BASE_TOP_RADIUS;
+        const into = Math.min(0, speed[p]! * nx + speed[p + 2]! * nz);
+        speed[p]! -= into * nx;
+        speed[p + 2]! -= into * nz;
+      }
+    } else if (y < FLOOR && onBoard(board, x, z)) {
+      at[p + 1] = FLOOR;
+      speed[p + 1] = Math.max(0, speed[p + 1]!);
+    }
+  };
+}
+
+export class Spill {
+  readonly fluid: Fluid;
+  readonly shards: Shards;
+  /** Where each piece of glass is, how it lies and how it moves. */
+  readonly glass: {
+    at: THREE.Vector3;
+    turn: THREE.Quaternion;
+    speed: THREE.Vector3;
+    axis: THREE.Vector3;
+    spin: number;
+  }[];
+  private time = 0;
+
+  /** `drops` are the globe's own. `blow` is where the mark comes through. */
+  constructor(
+    drops: Float32Array,
+    speed: Float32Array,
+    readonly board: Board,
+    blow: THREE.Vector3,
+  ) {
+    const collide = rest(board);
+    this.fluid = new Fluid(
+      {
+        size: SIZE,
+        from: [
+          (-SIZE[0] / 2) * CELL,
+          FLOOR - 2 * CELL,
+          // More room in front, where most of it goes.
+          (5 - SIZE[2] / 2) * CELL,
+        ],
+        cell: CELL,
+        crowd: CROWD,
+        open: true,
+        solid: (x, y, z, depth) =>
+          (y < FLOOR - depth && onBoard(board, x, z)) ||
+          (y < STAND_TOP - depth &&
+            y > FLOOR &&
+            Math.hypot(x, z) < SEA_GLOBE_BASE_TOP_RADIUS - depth),
+        collide,
+      },
+      drops,
+      speed,
+    );
+    const random = seeded(29);
+    this.shards = cutBall(SEA_GLOBE_RADIUS, blow, random);
+    this.glass = this.shards.pieces.map(({ home, size }) => {
+      const near = Math.max(0, home.clone().normalize().dot(blow));
+      const push = 0.28 + 1.15 * near ** 2 * (0.6 + 0.7 * random());
+      return {
+        at: home.clone(),
+        turn: new THREE.Quaternion(),
+        speed: home
+          .clone()
+          .setLength(push)
+          .add(
+            new THREE.Vector3(
+              (random() - 0.5) * 0.35,
+              0.25 + 0.5 * random() * (home.y > 0 ? 1 : 0.3),
+              (random() - 0.5) * 0.35,
+            ),
+          ),
+        axis: new THREE.Vector3(
+          random() - 0.5,
+          random() - 0.5,
+          random() - 0.5,
+        ).normalize(),
+        // Little pieces tumble faster.
+        spin: Math.min(26, (0.25 + random() * 0.6) / Math.max(size, 0.015)),
+      };
+    });
+    // The mark goes out through the glass and takes some of the water with it.
+    const { at } = this.fluid;
+    for (let p = 0; p < at.length; p += 3) {
+      const x = at[p]!;
+      const y = at[p + 1]!;
+      const z = at[p + 2]!;
+      const r = Math.max(0.02, Math.hypot(x, y, z));
+      const top = THREE.MathUtils.smoothstep(y, -0.075, -0.015);
+      const kick = 0.25 + 0.5 * top;
+      speed[p]! += (x / r) * kick + blow.x * 0.3 * top;
+      speed[p + 1]! += 0.75 * top * (0.4 + random());
+      speed[p + 2]! += (z / r) * kick + blow.z * 0.45 * top;
+    }
+  }
+
+  /** Runs on to `time` seconds after the break. Slow frames lose detail, never
+   * the end of the motion. */
+  runTo(time: number) {
+    const gap = Math.min(0.1, time - this.time);
+    if (gap <= 0) return;
+    this.time = time;
+    const steps = Math.min(4, Math.ceil(gap / LONGEST_STEP));
+    const dt = gap / steps;
+    for (let i = 0; i < steps; i++) {
+      this.fluid.step(dt, 0, -GRAVITY, 0);
+      this.moveGlass(dt);
+    }
+  }
+
+  private moveGlass(dt: number) {
+    for (const piece of this.glass) {
+      const { at, speed } = piece;
+      speed.y -= GRAVITY * dt;
+      at.addScaledVector(speed, dt);
+      turned.setFromAxisAngle(piece.axis, piece.spin * dt);
+      piece.turn.premultiply(turned).normalize();
+      if (at.y > FLOOR + 0.004 || at.y < FLOOR - 0.03) continue;
+      if (!onBoard(this.board, at.x, at.z)) continue;
+      at.y = FLOOR + 0.004;
+      if (speed.y < -0.25) {
+        speed.y *= -0.28;
+        piece.spin *= 0.55;
+      } else {
+        speed.y = 0;
+        piece.spin *= Math.exp(-14 * dt);
+      }
+      const drag = Math.exp(-5 * dt);
+      speed.x *= drag;
+      speed.z *= drag;
+    }
+  }
+}
+const turned = new THREE.Quaternion();
+
+/** How far a board runs each way from under a point, found by looking down. */
+export function measureBoard(
+  wood: THREE.Object3D,
+  frame: THREE.Matrix4,
+): Board {
+  const ray = new THREE.Raycaster();
+  const down = new THREE.Vector3(0, -1, 0).transformDirection(frame);
+  const scale = frame.getMaxScaleOnAxis();
+  ray.far = 0.2 * scale;
+  const from = new THREE.Vector3();
+  const reaches = (x: number, z: number) => {
+    let last = 0.09;
+    for (let d = last; d < 0.7; d += 0.0125) {
+      ray.set(from.set(x * d, 0, z * d).applyMatrix4(frame), down);
+      if (ray.intersectObject(wood, true).length === 0) break;
+      last = d;
+    }
+    return last;
+  };
+  return {
+    left: reaches(-1, 0),
+    right: reaches(1, 0),
+    back: reaches(0, -1),
+    front: reaches(0, 1),
+  };
+}

@@ -15,6 +15,7 @@ vi.mock("@react-three/fiber", () => ({
     ticks.set(priority, tick),
 }));
 vi.mock("./coordinationTide", () => ({
+  copyScreen: () => ({ dispose: vi.fn() }),
   createTide: () => ({ draw, dispose: vi.fn() }),
 }));
 
@@ -53,6 +54,10 @@ function mountTide() {
         },
       });
     });
+  // The first frame only keeps a picture of the globe before it breaks.
+  frame(0);
+  expect(draw).not.toHaveBeenCalled();
+  expect(coordinationCrossing.getSnapshot().captured).toBeFalsy();
   return { host, frame, renderRoom };
 }
 
