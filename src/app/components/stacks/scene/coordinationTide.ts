@@ -1,7 +1,9 @@
 import * as THREE from "three";
 
 import { ABOUT_LANDMARK_NODE_PREFIX as landmark } from "./aboutBootComposition";
+import { seaPreview } from "../dom/coordinationSeaPreview";
 import {
+  SEA_ASPECT,
   type WholeGlobe,
   breakSamples,
   createBreak,
@@ -13,8 +15,10 @@ import {
   DIP_SECONDS,
   type GlassFrame,
   type SeaPlayback,
+  TIDE_MS_PER_SECOND,
 } from "./coordinationHandoff";
 import { BREAK_AT } from "./coordinationSpill";
+import { Swell } from "./coordinationSwell";
 import {
   SHELF_RELEASE as release,
   waterFragment,
@@ -136,12 +140,15 @@ void main(){
 const pieceFragment = `
 uniform sampler2D plate, owners, paint;
 uniform bool mapping, textured, plank;
-uniform float piece, visibility;
+uniform float piece, visibility, brim;
 uniform vec3 tint;
 varying vec4 source;
 varying vec2 paintUv;
 bool mine(vec2 p){
-  return abs(texture2D(owners,p).r-piece)<.5/255.&&all(equal(clamp(p,0.,1.),p));
+  if(abs(texture2D(owners,p).r-piece)>.5/255.||any(notEqual(clamp(p,0.,1.),p))) return false;
+  // The grass in front of the shelf's feet stays behind.
+  vec3 c=texture2D(plate,p).rgb;
+  return !plank||c.g<c.r*1.08;
 }
 // The nearest lit part of this same piece, or alpha 0.
 vec4 nearby(vec2 p){
@@ -182,7 +189,7 @@ void main(){
     gl_FragColor=vec4(piece,0.,0.,1.);
     return;
   }
-  if (visibility <= 0.) discard;
+  if(visibility<=0.||1.-gl_FragCoord.y/float(textureSize(owners,0).y)>brim) discard;
   vec2 p=.5+.5*source.xy/source.w;
   // Use the lit room only where this piece was visible. Newly exposed
   // faces get their own material, never the cover of the book in front.
@@ -200,15 +207,30 @@ void main(){
   gl_FragColor=vec4(ink*(gl_FrontFacing?1.:.63),1.)*visibility;
 }`;
 
+/** Something going through the surface. All in shares of the window's height,
+ * except `x`, a share of its width. */
+export type Plunge = {
+  x: number;
+  /** Half its width. */
+  half: number;
+  /** Where the water stands there. */
+  line: number;
+  depth: number;
+  /** How far it went down in this frame. Less than zero on the way up. */
+  moved: number;
+  /** It has just touched the water, or just gone under. */
+  touch: "in" | "under" | null;
+};
+
 export function makeShelf(
   scene: THREE.Scene,
   eye: THREE.Camera,
   plate: THREE.Texture,
   clock?: SeaPlayback,
+  plunge?: (event: Plunge) => void,
 ) {
   const mark = scene.getObjectByName(landmark + "coordination-globe");
   const shelf = new THREE.Scene();
-  const impacts = Array.from({ length: 10 }, () => new THREE.Vector3(0, 99, 0));
   const bodies = new Map<string, THREE.Mesh[]>();
   // Isolate the wood belonging to this shelf, even with adjacent units in view.
   let base = mark?.parent;
@@ -251,6 +273,11 @@ export function makeShelf(
         return;
       }
       if (n.name === "stacks-spin") ball = true;
+      // The big plant stands behind the shelf, and goes down with it.
+      if (n.name === "stacks-monstera-anchor") {
+        add("monstera", mesh);
+        return;
+      }
       if (!n.name.startsWith(landmark)) continue;
       const key = n.name.slice(landmark.length);
       if (key !== "large-plant")
@@ -269,7 +296,9 @@ export function makeShelf(
   // Fall back to the boards when the globe hasn't loaded.
   let globe: string | undefined;
   let referenceDepth: number | undefined;
-  let drops = 0;
+  // Right of the shelf the water meets the plant, further off: from where
+  // across the window, and how far down.
+  const brim = new THREE.Vector2(0, 2);
   for (const [name, meshes] of bodies) {
     const box = new THREE.Box3(),
       local = new THREE.Box3();
@@ -304,6 +333,10 @@ export function makeShelf(
     );
     const ball = name === "globe",
       board = name === "wood";
+    const edge = new THREE.Vector3();
+    if (board)
+      brim.x =
+        0.53 + 0.5 * edge.set(box.max.x, center.y, box.max.z).project(eye).x;
     // The mark is waiting just left of centre. Let the frame fall on its
     // other side, even if the camera started a little to the right.
     const direction = name === "portrait" || origin.x >= 0.5 ? 1 : -1;
@@ -320,6 +353,7 @@ export function makeShelf(
       mapping,
       owners,
       visibility: { value: 1 },
+      brim: { value: 2 },
       piece: { value: (updates.length + 1) / 255 },
       pivot: { value: pivot },
       size: { value: 1 },
@@ -368,7 +402,20 @@ export function makeShelf(
       mesh.frustumCulled = false;
       shelf.add(mesh);
     }
-    const hit = ball ? impacts[0] : !board ? impacts[++drops] : undefined;
+    const half =
+      ((box.max.x - box.min.x) * eye.projectionMatrix.elements[5]) /
+      (-4 * pivot.z);
+    // The boards go in one after the other, and everything else at once.
+    const parts = (board ? [radius, -radius] : [0]).map((lift) => ({
+      lift,
+      tall: board ? 0.01 : radius,
+      was: null as { y: number; line: number } | null,
+    }));
+    const foot =
+      name === "monstera"
+        ? 0.472 - 0.5 * edge.set(center.x, box.min.y, center.z).project(eye).y
+        : null;
+    if (foot !== null) brim.y = foot;
     const rotation = new THREE.Matrix4(),
       angles = new THREE.Euler();
     updates.push((t, w, h, horizon) => {
@@ -399,12 +446,27 @@ export function makeShelf(
         );
         turn = pose.turn;
       }
-      if (
-        hit?.y === 99 &&
-        dt > 0 &&
-        origin.y + dy + radius >= waterline(t, horizon)
-      ) {
-        hit.set(origin.x + dx, t, Math.min(0.115, radius));
+      // The plant stands further off, so the water meets it higher up, above
+      // the grass it stood in.
+      if (foot !== null) uniforms.brim.value = foot + 0.012;
+      const line = foot ?? waterline(t, horizon);
+      for (const part of parts) {
+        const y = origin.y + part.lift + dy;
+        // The water rises too, so each place goes with the line of its frame.
+        const was = part.was ?? { y, line };
+        part.was = { y, line };
+        if (dt <= 0 || !plunge) continue;
+        const low = y + part.tall;
+        const top = y - part.tall;
+        if (low < line || was.y - part.tall > was.line) continue;
+        const enters = was.y + part.tall < was.line;
+        const closes = top > line;
+        const moved = y - was.y;
+        const event = { x: origin.x + dx, half, line, depth, moved };
+        if (enters || !closes) plunge({ ...event, touch: enters ? "in" : null });
+        // A thin board can do both between two frames.
+        if (closes)
+          plunge({ ...event, moved: enters ? 0 : moved, touch: "under" });
       }
       uniforms.drift.value.set(dx, dy);
       angles.set(lean * (board ? 0.44 : 0.34), lean * direction * 0.52, turn);
@@ -416,7 +478,7 @@ export function makeShelf(
   return {
     shelf,
     globe,
-    impacts,
+    brim,
     captureOwners(gl: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget) {
       if (!mapping.value) return;
       gl.setRenderTarget(target);
@@ -432,6 +494,31 @@ export function makeShelf(
       for (const m of materials) m.dispose();
     },
   };
+}
+
+/** Pushes the sea aside under something going into it, all along its width. */
+function dent(sea: Swell, event: Plunge, aspect: number) {
+  const { half, line, moved, touch } = event;
+  const middle = sea.place(event.x, line, aspect);
+  const wide = half * middle.tall;
+  // Never one clean ring: a scatter of dents, each its own size.
+  const usual = Math.min(Math.max(1.6, wide), 0.95 / sea.cell);
+  const count = Math.max(2, Math.round((1.6 * wide) / usual));
+  // Water closing over it jumps back up.
+  const depth = moved * 20 + (touch === "under" ? -0.5 : 0);
+  for (let n = 0; n < count; n++) {
+    const radius = usual * (0.5 + 0.8 * Math.random());
+    const along = 2 * ((n + Math.random()) / count) - 1;
+    sea.push(
+      middle.column + along * Math.max(0, wide - 0.5 * radius),
+      middle.row + (Math.random() - 0.5) * 2.6 * usual,
+      radius,
+      depth * radius * sea.cell * (0.5 + Math.random()),
+      (touch ? 0.5 : Math.min(0.035, Math.abs(moved) * 2)) *
+        Math.random() *
+        (half > 0.3 ? 0.5 : 1.4),
+    );
+  }
 }
 
 /** A copy of what is on screen now. */
@@ -470,7 +557,10 @@ export function createTide(
   eye.matrix.copy(camera.matrixWorld);
   eye.matrixAutoUpdate = false;
   eye.updateMatrixWorld(true);
-  const props = makeShelf(scene, eye, room, clock);
+  const falling: Plunge[] = [];
+  const props = makeShelf(scene, eye, room, clock, (event) =>
+    falling.push(event),
+  );
   const glass = liftGlass(scene, eye);
   const k = Math.min(1, 1600 / Math.max(buffer.x, buffer.y));
   const layer = new THREE.WebGLRenderTarget(
@@ -497,21 +587,51 @@ export function createTide(
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
   });
+  const day = frame.image.endsWith("/sun.webp");
+  // The small copy is here already. The page has asked for the full one.
+  const pictures: THREE.Texture[] = [];
+  const show = (url: string) => {
+    const picture = new THREE.TextureLoader().load(url, () => {
+      if (pictures.indexOf(picture) >= pictures.indexOf(uniforms.uSea.value!))
+        uniforms.uSea.value = picture;
+    });
+    picture.minFilter = THREE.LinearMipmapLinearFilter;
+    pictures.push(picture);
+  };
+  let swell: Swell | null = null;
+  let sheet: ReturnType<Swell["picture"]> | null = null;
+  let last = 0;
   const uniforms = {
     plate: { value: room },
     objects: { value: layer.texture },
     time: { value: 0 },
     afloat: { value: 0 },
     water: { value: 0.76 },
-    origin: {
+    brim: { value: props.brim },
+    horizon: { value: 0.5 },
+    uLive: { value: 0 },
+    uSea: { value: null as THREE.Texture | null },
+    uCover: { value: new THREE.Vector2(1, 1) },
+    uSwell: { value: null as THREE.Texture | null },
+    uSheet: { value: new THREE.Vector4() },
+    // Sunlit foam, or moonlit.
+    uGlint: {
+      value: day
+        ? new THREE.Vector3(0.93, 0.97, 1)
+        : new THREE.Vector3(0.42, 0.48, 0.58),
+    },
+    // Where the spill comes down, and the flood starts.
+    uSource: {
       value: new THREE.Vector2(
         frame.x / window.innerWidth,
-        frame.y / window.innerHeight,
+        frame.y / window.innerHeight + 0.12,
       ),
     },
     aspect: { value: 1 },
-    hits: { value: props.impacts },
   };
+  if (globe) uniforms.uSource.value.copy(globe.source);
+  show(day ? seaPreview.sun : seaPreview.moon);
+  show(frame.image);
   const material = new THREE.ShaderMaterial({
     uniforms,
     vertexShader:
@@ -549,7 +669,29 @@ export function createTide(
       uniforms.time.value = t;
       uniforms.afloat.value = handoff;
       uniforms.aspect.value = w / h;
-      uniforms.water.value = waterline(t, horizon);
+      const line = waterline(t, horizon);
+      const aspect = w / h;
+      uniforms.water.value = line;
+      uniforms.horizon.value = horizon;
+      uniforms.uLive.value = clock?.live ?? 0;
+      uniforms.uCover.value.set(
+        Math.min(1, aspect / SEA_ASPECT),
+        Math.min(1, SEA_ASPECT / aspect),
+      );
+      if (swell?.horizon !== horizon || swell.aspect !== aspect) {
+        // A turned phone starts again with a flat sea.
+        sheet?.texture.dispose();
+        swell = new Swell(aspect, horizon);
+        sheet = swell.picture();
+        uniforms.uSwell.value = sheet.texture;
+        uniforms.uSheet.value.set(
+          swell.columns,
+          swell.rows,
+          swell.cell,
+          swell.near,
+        );
+      }
+      const sea = swell;
       const oldAlpha = gl.getClearAlpha(),
         oldAuto = gl.autoClear,
         oldTarget = gl.getRenderTarget();
@@ -560,6 +702,14 @@ export function createTide(
         if (handoff < 1) {
           props.captureOwners(gl, owners);
           props.update(t, w, h, horizon);
+          for (const event of falling.splice(0)) {
+            dent(sea, event, aspect);
+            if (event.touch || event.moved > 0)
+              globe?.splash(event, aspect);
+          }
+          sea.run(((t - last) * TIDE_MS_PER_SECOND) / 1000);
+          sheet?.update();
+          last = t;
           gl.setRenderTarget(layer);
           gl.clear();
           gl.render(props.shelf, eye);
@@ -568,7 +718,19 @@ export function createTide(
         gl.setRenderTarget(breaking?.frame ?? null);
         gl.clear();
         if (handoff < 1) gl.render(screen, lens);
-        breaking?.draw(gl, t, w / h);
+        breaking?.draw(gl, t, aspect, line, (x, y, weight) => {
+          const { column, row } = sea.place(x, y, aspect);
+          // Some push down and some splash up. All one way, a pour would dig a
+          // dish that mirrors the sky as a white disc.
+          const way = Math.random() < 0.5 ? -1 : 1;
+          sea.push(
+            column,
+            row,
+            (1.1 + weight) * (0.7 + 0.6 * Math.random()),
+            0.05 * weight * way,
+            0.018 * weight,
+          );
+        });
         // The picture of the whole globe has the mark in it.
         if (!breaking || t >= BREAK_AT) glass?.(gl, t);
       } finally {
@@ -581,6 +743,8 @@ export function createTide(
       globe?.dispose();
       whole?.picture.dispose();
       owners.dispose();
+      sheet?.texture.dispose();
+      for (const picture of pictures) picture.dispose();
       layer.depthTexture?.dispose();
       layer.dispose();
       room.dispose();

@@ -9,8 +9,12 @@ import {
   CRACK_AT,
   FLOOR,
   Spill,
+  Spray,
   measureBoard,
 } from "./coordinationSpill";
+import type { Plunge } from "./coordinationTide";
+import { FLOOD_AT } from "./coordinationTideWater";
+import { SHELF_GEOMETRY } from "./shelfGeometry";
 
 // Draws the globe breaking over the crossing's frame (coordinationTide.ts).
 // The water and the glass bend what is behind them, so each is first drawn as
@@ -26,10 +30,11 @@ const OVER_AT = 1.75;
 
 const DROP_RADIUS = 0.0135;
 /** The shape of the sea's pictures, which cover the window. */
-const SEA_ASPECT = 1.6;
+export const SEA_ASPECT = 1.6;
 
 const dropVertex = /* glsl */ `
-  uniform float uSize,uTall,uSea;
+  uniform float uSize,uTall,uStay,uLoose;
+  varying float vFine;
   attribute vec3 speed;
   attribute float girth;
   varying float vFast,vLong,vShare;
@@ -41,13 +46,16 @@ const dropVertex = /* glsl */ `
     vec2 way=(modelViewMatrix*vec4(speed,0.)).xy;
     float fast=length(way);
     vWay=fast>1e-4?way/fast:vec2(0.,1.);
-    vLong=1.+1.7*smoothstep(.5,2.6,length(speed));
-    // It breaks up as it falls, and the rising sea takes it.
-    float fallen=clamp((${(FLOOR - 0.03).toFixed(4)}-position.y)/.42,0.,1.);
-    vShare=1.-smoothstep(.55,1.,fallen)*uSea;
+    vLong=1.+mix(1.7*smoothstep(.5,2.6,length(speed)),
+      1.3*smoothstep(.05,.6,fast*projectionMatrix[1][1]/(2.*gl_Position.w)),uLoose);
+    // The spill breaks up as it falls. Spray is broken up already.
+    float fallen=(1.-uLoose)*clamp((${(FLOOR - 0.03).toFixed(4)}-position.y)/.42,0.,1.);
+    vShare=uStay;
+    // Fine spray is only white. The few big drops of it are water.
+    vFine=uLoose*(1.-smoothstep(1.3,1.7,girth));
     float size=uSize*girth*mix(1.,.62,fallen)*step(.01,vShare);
     gl_PointSize=max(1.5,size*vLong*projectionMatrix[1][1]*uTall/gl_Position.w);
-    vFast=smoothstep(.9,2.8,length(speed));
+    vFast=mix(smoothstep(.9,2.8,length(speed)),1.,.8*uLoose);
   }
 `;
 // Behind something on the shelf, or past the edge of the picture.
@@ -60,7 +68,7 @@ const HIDDEN = /* glsl */ `
 `;
 const dropFragment = /* glsl */ `
   ${HIDDEN}
-  varying float vFast,vLong,vShare;
+  varying float vFast,vLong,vShare,vFine;
   varying vec2 vWay;
   void main(){
     vec2 p=(gl_PointCoord*2.-1.)*vec2(1.,-1.);
@@ -68,7 +76,7 @@ const dropFragment = /* glsl */ `
     float w=max(0.,1.-dot(p,p));
     if(w<=0.||hidden())discard;
     w*=w*vShare;
-    gl_FragColor=vec4(w,w*vFast,0.,0.);
+    gl_FragColor=vec4(vec2(w,w*vFast)*(1.-vFine),w*vFine,0.);
   }
 `;
 
@@ -138,7 +146,7 @@ const viewFragment = /* glsl */ `
   uniform vec2 uTexel,uCover;
   uniform vec3 uGlint;
   uniform float uSky;
-  uniform float uAspect,uNight,uGlow,uKeep,uFade,uFlash,uPour;
+  uniform float uAspect,uNight,uGlow,uKeep,uFlash,uPour;
   float drops(vec2 p){
     // Rounded off, so a deep pool is as flat as a shallow one.
     float a=texture2D(uDrops,p).r;
@@ -154,7 +162,7 @@ const viewFragment = /* glsl */ `
     vec2 bend=clamp(glass.rg,-1.5,1.5)*.02;
 
     float thick=drops(v);
-    float body=smoothstep(.2,.42,thick)*uFade;
+    float body=smoothstep(.2,.42,thick);
     vec2 e=uTexel*1.6;
     vec2 slope=vec2(drops(v+vec2(e.x,0.))-drops(v-vec2(e.x,0.)),
       drops(v+vec2(0.,e.y))-drops(v-vec2(0.,e.y)));
@@ -199,6 +207,8 @@ const viewFragment = /* glsl */ `
       float lit=body*(shine*.9+edge*.06*(1.-uPour));
       color+=vec4(uGlint*lit,lit);
     }
+    float mist=.7*(1.-exp(-1.5*texture2D(uDrops,v).b));
+    color=color*(1.-mist)+vec4(uGlint,1.)*mist;
     // Clear glass, faintly green where there is more of it to look through.
     float keep=min(glass.a,.8);
     color=color*(1.-keep)+vec4(mix(vec3(.3,.42,.44),vec3(.035,.07,.09),uNight),1.)*keep;
@@ -421,7 +431,8 @@ export function createBreak(
     uniforms: {
       uSize: { value: DROP_RADIUS * scale },
       uTall: { value: dropGrid.y },
-      uSea: { value: 0 },
+      uStay: { value: 1 },
+      uLoose: { value: 0 },
       uDepth: { value: depth },
       uGrid: { value: dropGrid },
     },
@@ -429,6 +440,10 @@ export function createBreak(
     fragmentShader: dropFragment,
     ...additive,
   });
+  const sprayMaterial = dropMaterial.clone();
+  sprayMaterial.uniforms.uDepth!.value = depth;
+  sprayMaterial.uniforms.uGrid!.value = dropGrid;
+  sprayMaterial.uniforms.uLoose!.value = 1;
   const glassMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uDepth: { value: depth },
@@ -476,7 +491,6 @@ export function createBreak(
     uNight: night,
     uGlow: { value: 1 },
     uKeep: { value: 1 },
-    uFade: { value: 1 },
     uFlash: { value: 0 },
   };
   const viewMaterial = new THREE.ShaderMaterial({
@@ -489,10 +503,59 @@ export function createBreak(
     blending: THREE.NoBlending,
   });
 
+  // From here on in the globe's own measure, as the spill is.
+  const seen = eye.projectionMatrix
+    .clone()
+    .multiply(eye.matrixWorldInverse)
+    .multiply(frame);
+  /** Where a place is in the window, from its top left. */
+  const window2d = (at: ArrayLike<number>, p: number) => {
+    point.fromArray(at, p).applyMatrix4(seen);
+    return { x: 0.5 + point.x / 2, y: 0.5 - point.y / 2 };
+  };
+  const lens = eye.projectionMatrix.elements;
+  const reach = -middle.clone().applyMatrix4(eye.matrixWorldInverse).z;
+  /** The height of the window at the globe. */
+  const tall = (2 * reach) / lens[5] / scale;
+  const spray = new Spray(3.1 * tall);
+  // The same few pixels in any window.
+  sprayMaterial.uniforms.uSize!.value = 0.0034 * tall * scale;
+  const sprayShape = new THREE.BufferGeometry();
+  const sprayAt = new THREE.BufferAttribute(spray.at, 3);
+  const spraySpeed = new THREE.BufferAttribute(spray.speed, 3);
+  const sprayGirth = new THREE.BufferAttribute(spray.girth, 1);
+  for (const [name, attribute] of Object.entries({
+    position: sprayAt,
+    speed: spraySpeed,
+    girth: sprayGirth,
+  })) {
+    attribute.setUsage(THREE.DynamicDrawUsage);
+    sprayShape.setAttribute(name, attribute);
+  }
+  const ground = (SHELF_GEOMETRY.groundY - SHELF_GEOMETRY.lower.centerY) / scale;
+  /** The height the water has come to: from the grass to `line`, a share of
+   * the window, by the time the shelf stands in it. */
+  const surfaceAt = (t: number, line: number) => {
+    let low = FLOOR + ground;
+    let high = SEA_GLOBE_RADIUS;
+    const bed = low;
+    for (let i = 0; i < 16; i++) {
+      const half = (low + high) / 2;
+      if (window2d([0, half, board.front], 0).y > line) low = half;
+      else high = half;
+    }
+    return THREE.MathUtils.lerp(
+      bed,
+      low,
+      THREE.MathUtils.smoothstep(t, 0.42, 1.15),
+    );
+  };
+
   const things = new THREE.Scene();
   const waterMesh = new THREE.Points(dropShape, dropMaterial);
   const glassMesh = new THREE.Mesh(glassShape, glassMaterial);
-  for (const mesh of [waterMesh, glassMesh]) {
+  const sprayMesh = new THREE.Points(sprayShape, sprayMaterial);
+  for (const mesh of [waterMesh, glassMesh, sprayMesh]) {
     mesh.frustumCulled = false;
     mesh.matrixAutoUpdate = false;
     mesh.matrix.copy(frame);
@@ -506,13 +569,65 @@ export function createBreak(
 
   return {
     /** Draw the crossing's frame here first while this is true. */
-    playing: (t: number) => t < OVER_AT,
+    playing: (t: number) => t < OVER_AT || spray.count > 0,
     frame: composed,
-    draw(gl: THREE.WebGLRenderer, t: number, aspect: number) {
+    /** Where in the window most of the water reaches the ground. */
+    source: (() => {
+      const { x, y } = window2d([0, FLOOR + ground, board.front + 0.05], 0);
+      return new THREE.Vector2(x, y);
+    })(),
+    /** Throws up water where something from the shelf goes in. */
+    splash(event: Plunge, aspect: number) {
+      const { x, half, line, depth: away, touch } = event;
+      const near = away * 0.985;
+      const many = Math.round(
+        THREE.MathUtils.clamp(half * 1300, 34, 200) *
+          (touch === "in" ? 1 : touch ? 0.5 : 0.05),
+      );
+      for (let n = 0; n < many; n++) {
+        const side = 2 * random() - 1;
+        const at = x + (side * half) / aspect;
+        point
+          .set(
+            // A phone's view is shifted up the lens.
+            ((2 * at - 1 + lens[8]) * near) / lens[0],
+            ((1 - 2 * line + lens[9]) * near) / lens[5],
+            -near,
+          )
+          .applyMatrix4(eye.matrixWorld)
+          .applyMatrix4(inverse);
+        const up = Math.sqrt(6.2 * (0.004 + 0.1 * random() ** 4));
+        spray.throw(
+          point,
+          (side * 0.16 + 0.14 * (random() - 0.5)) * tall,
+          up * tall,
+          (random() - 0.3) * 0.22 * tall,
+          (0.45 + 1.5 * random() ** 4) * (away / reach),
+        );
+      }
+    },
+    /** `line` is how high the sea stands. `land` hears where in the window each
+     * thing falls into it, and how heavily. */
+    draw(
+      gl: THREE.WebGLRenderer,
+      t: number,
+      aspect: number,
+      line: number,
+      land: (x: number, y: number, weight: number) => void,
+    ) {
       const { smoothstep } = THREE.MathUtils;
       const loose = t >= BREAK_AT;
-      if (loose) {
+      const pouring = loose && t < OVER_AT;
+      if (pouring) {
         spill.runTo(t - BREAK_AT);
+        let odd = 0;
+        spill.land(surfaceAt(t, line), (at, p, weight) => {
+          // On grass it only wets the ground.
+          if (t < FLOOD_AT + 0.05) return;
+          const { x, y } = window2d(at, p);
+          if (weight < 1 && ++odd % 2) return;
+          land(x, y, weight);
+        });
         lay();
         dropAt.needsUpdate = dropSpeed.needsUpdate = true;
       }
@@ -521,7 +636,7 @@ export function createBreak(
         3.5 * smoothstep(t, CRACK_AT, BREAK_AT - 0.01) ** 0.8;
       glassMaterial.uniforms.uLoose!.value = loose ? 1 : 0;
       glassMaterial.uniforms.uFade!.value = gone;
-      dropMaterial.uniforms.uSea!.value = smoothstep(t, 0.35, 0.6);
+      dropMaterial.uniforms.uStay!.value = gone;
       uniforms.uAspect.value = aspect;
       uniforms.uCover.value.set(
         Math.min(1, aspect / SEA_ASPECT),
@@ -530,32 +645,45 @@ export function createBreak(
       // It stays the globe's blue until there is a sea to take the colour of.
       if (pictured && loose) pourAt = Math.min(pourAt, t);
       uniforms.uPour.value = smoothstep(t, pourAt, pourAt + 0.2);
-      uniforms.uFade.value = loose ? gone : 0;
       uniforms.uKeep.value = loose ? 0 : 1;
       uniforms.uGlow.value = 1 - smoothstep(t, BREAK_AT, BREAK_AT + 0.07);
       uniforms.uFlash.value = loose ? 0.3 * Math.exp((BREAK_AT - t) * 34) : 0;
 
+      spray.runTo(t, (p, girth) => {
+        const { x, y } = window2d(spray.at, p);
+        if (girth > 1) land(x, y, 0.3 * girth);
+      });
+      sprayAt.needsUpdate = spraySpeed.needsUpdate = true;
+      sprayGirth.needsUpdate = true;
+      sprayShape.setDrawRange(0, spray.count);
+
       // The splinters are only there once it breaks.
       glassShape.setDrawRange(0, loose ? Infinity : shards.wholeIndex);
-      waterMesh.visible = loose;
+      waterMesh.visible = pouring;
+      sprayMesh.visible = spray.count > 0;
       glassMesh.visible = false;
       gl.setRenderTarget(dropMap);
       gl.clear();
       if (loose) gl.render(things, eye);
-      waterMesh.visible = false;
+      waterMesh.visible = sprayMesh.visible = false;
       glassMesh.visible = true;
       gl.setRenderTarget(glassMap);
       gl.clear();
-      gl.render(things, eye);
+      if (t < OVER_AT) gl.render(things, eye);
       gl.setRenderTarget(null);
       gl.clear();
       gl.render(view, flat);
     },
     dispose() {
       for (const map of [dropMap, glassMap, composed, picture]) map.dispose();
-      for (const shape of [dropShape, glassShape, quad.geometry])
+      for (const shape of [dropShape, sprayShape, glassShape, quad.geometry])
         shape.dispose();
-      for (const material of [dropMaterial, glassMaterial, viewMaterial])
+      for (const material of [
+        dropMaterial,
+        sprayMaterial,
+        glassMaterial,
+        viewMaterial,
+      ])
         material.dispose();
     },
   };
