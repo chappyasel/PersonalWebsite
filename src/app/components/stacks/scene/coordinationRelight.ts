@@ -13,8 +13,9 @@ export type Light = {
 const FEW = 24;
 
 /** `bare`, `lit` and `owner` are the same small picture as RGBA bytes: the
- * paint alone, the snapshot, and in red which piece is there, from 1. A piece
- * that hardly shows takes the light of all of them together. */
+ * paint alone, the snapshot, and in red which piece is there, from 1. Where
+ * something else covers the piece, `lit` has alpha 0. A piece that hardly shows
+ * takes the light of all of them together. */
 export function matchLight(
   bare: Uint8Array,
   lit: Uint8Array,
@@ -26,7 +27,7 @@ export function matchLight(
   const count = new Uint32Array(pieces + 1);
   for (let at = 0; at < owner.length; at += 4) {
     const piece = owner[at]!;
-    if (piece < 1 || piece > pieces) continue;
+    if (piece < 1 || piece > pieces || !lit[at + 3]) continue;
     for (const n of [0, piece]) {
       count[n]!++;
       for (let c = 0; c < 3; c++) {

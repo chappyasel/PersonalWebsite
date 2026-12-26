@@ -11,6 +11,7 @@ function picture(pixels: [number, number, number][]) {
     owner[i * 4] = piece;
     bare.fill(paint, i * 4, i * 4 + 3);
     lit.fill(shown, i * 4, i * 4 + 3);
+    lit[i * 4 + 3] = 255;
   });
   return [bare, lit, owner] as const;
 }
@@ -41,6 +42,15 @@ describe("lighting what was off the screen", () => {
       2,
     );
     expect(hidden!.gain[0]).toBeCloseTo(1.5, 0);
+  });
+
+  it("ignores what is covered, such as a board's feet in the grass", () => {
+    const [bare, lit, owner] = picture([
+      ...many(1, (paint) => 1.4 * paint),
+      ...many(1, () => 250),
+    ]);
+    for (let i = 60; i < 120; i++) lit[i * 4 + 3] = 0;
+    expect(matchLight(bare, lit, owner, 1)[0]!.gain[1]).toBeCloseTo(1.4, 1);
   });
 
   it("brightens one flat color without guessing at contrast", () => {

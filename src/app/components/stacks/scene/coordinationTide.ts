@@ -147,11 +147,11 @@ uniform vec3 tint, gain, lift;
 varying vec4 source;
 varying vec2 paintUv;
 bool off(vec2 p){ return any(notEqual(clamp(p,0.,1.),p)); }
+// The grass in front of the shelf's feet stays behind.
+bool grass(vec3 c){ return plank&&c.g>=c.r*1.08; }
 bool mine(vec2 p){
   if(off(p)||abs(texture2D(owners,p).r-piece)>.5/255.) return false;
-  // The grass in front of the shelf's feet stays behind.
-  vec3 c=texture2D(plate,p).rgb;
-  return !plank||c.g<c.r*1.08;
+  return !grass(texture2D(plate,p).rgb);
 }
 // The nearest lit part of this same piece, or alpha 0.
 vec4 nearby(vec2 p){
@@ -197,8 +197,9 @@ void main(){
   // copy of the paint to read, and leaves a grey dashed line.
   vec3 own=bare();
   if(mapping>0){
-    gl_FragColor=vec4(mapping==1?vec3(piece,0.,0.):mapping==2?own
-      :texture2D(plate,.5+.5*source.xy/source.w).rgb,1.);
+    vec3 seen=texture2D(plate,.5+.5*source.xy/source.w).rgb;
+    gl_FragColor=mapping==1?vec4(piece,0.,0.,1.):mapping==2?vec4(own,1.)
+      :vec4(seen,grass(seen)?0.:1.);
     return;
   }
   if(visibility<=0.||1.-gl_FragCoord.y/float(textureSize(owners,0).y)>brim) discard;
@@ -504,6 +505,38 @@ export function makeShelf(
       );
     });
   }
+  // Nothing waits for this. The first hidden part shows seconds later.
+  async function readLight(
+    gl: THREE.WebGLRenderer,
+    small: THREE.WebGLRenderTarget,
+  ) {
+    const each = LIGHT_SIZE * LIGHT_SIZE * 4;
+    const pixels = new Uint8Array(each * 3);
+    try {
+      await gl.readRenderTargetPixelsAsync(
+        small,
+        0,
+        0,
+        LIGHT_SIZE,
+        LIGHT_SIZE * 3,
+        pixels,
+      );
+    } catch {
+      // The context is gone. Hidden parts keep their bare paint.
+      return;
+    } finally {
+      small.dispose();
+    }
+    const [owner, bare, lit] = [0, 1, 2].map((n) =>
+      pixels.subarray(n * each, (n + 1) * each),
+    ) as [Uint8Array, Uint8Array, Uint8Array];
+    matchLight(bare, lit, owner, lights.length).forEach((light, i) => {
+      // The rim of a ball is darker than the rest, so it says too little.
+      if (lights[i]!.round) return;
+      lights[i]!.gain.fromArray(light.gain);
+      lights[i]!.lift.fromArray(light.lift);
+    });
+  }
   return {
     shelf,
     globe,
@@ -513,23 +546,20 @@ export function makeShelf(
       gl.setRenderTarget(target);
       gl.clear();
       gl.render(shelf, eye);
-      const small = new THREE.WebGLRenderTarget(LIGHT_SIZE, LIGHT_SIZE);
-      const [owner, bare, lit] = [1, 2, 3].map((stage) => {
+      // Three small pictures, one above the other: whose, bare paint, lit.
+      const small = new THREE.WebGLRenderTarget(LIGHT_SIZE, LIGHT_SIZE * 3);
+      small.scissorTest = true;
+      for (const stage of [1, 2, 3]) {
+        const from = (stage - 1) * LIGHT_SIZE;
         mapping.value = stage;
+        small.viewport.set(0, from, LIGHT_SIZE, LIGHT_SIZE);
+        small.scissor.copy(small.viewport);
         gl.setRenderTarget(small);
         gl.clear();
         gl.render(shelf, eye);
-        const pixels = new Uint8Array(LIGHT_SIZE * LIGHT_SIZE * 4);
-        gl.readRenderTargetPixels(small, 0, 0, LIGHT_SIZE, LIGHT_SIZE, pixels);
-        return pixels;
-      }) as [Uint8Array, Uint8Array, Uint8Array];
-      small.dispose();
-      matchLight(bare, lit, owner, lights.length).forEach((light, i) => {
-        // The rim of a ball is darker than the rest, so it says too little.
-        if (lights[i]!.round) return;
-        lights[i]!.gain.fromArray(light.gain);
-        lights[i]!.lift.fromArray(light.lift);
-      });
+      }
+      gl.setRenderTarget(null);
+      void readLight(gl, small);
       mapping.value = 0;
       owners.value = target.texture;
     },
