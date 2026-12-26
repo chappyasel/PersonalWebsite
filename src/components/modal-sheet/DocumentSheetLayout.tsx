@@ -17,8 +17,8 @@ const DOCUMENTS: Record<string, { label: string; href: string }> = {
 };
 
 // The root layout puts this file on every page, and the sheet's own graph
-// (Framer Motion, Radix, the heroes, the photo viewer) is about a third of a
-// plain page's JavaScript. It opens only over a page already on screen, so it
+// (Framer Motion, Radix, the heroes, the photo viewer) was more than half of
+// /privacy's JavaScript. It opens only over a page already on screen, so it
 // loads after that page is idle. No `loading` here: a click that beats the
 // preload keeps the current page until the sheet is ready.
 const loadSheet = () => import("~/components/modal-sheet/DocumentSheet");
