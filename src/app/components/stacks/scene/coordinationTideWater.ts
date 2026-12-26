@@ -91,9 +91,11 @@ void main(){
   vec3 haze=sea(vec2(p.x,min(p.y,horizon-.02)),5.);
   haze=mix(haze,sea(vec2(.5,.47),5.),.45*exp(-height*7.));
   wet=mix(wet,haze,roll*hang);
-  float land=under>0.?(1.-gone)*(1.-smoothstep(1.2,1.42,time)):1.;
-  land=min(land,1.-thin*step(0.,-under)*1.)*(1.-smoothstep(1.5,${SHELF_RELEASE},time));
+  float land=(1.-gone)*(1.-smoothstep(1.2,1.42,time));
   land=mix(land,min(land,1.-thin),hang);
+  // The ground right under the horizon goes with the haze above it.
+  land=mix(land,1.-thin,under>0.?exp(-under*60.):1.);
+  land*=1.-smoothstep(1.5,${SHELF_RELEASE},time);
   vec4 color=vec4(wet*land,land);
 
   float fade=1.-afloat;
@@ -150,6 +152,8 @@ void main(){
   // Water stands up a little where it meets something.
   float meet=exp(-h*h/.000012)*prop.a*flooded*(.06+min(.4,swell.a))*(.5+noise(at*3.));
   color=over(color,vec4(uGlint,1.)*meet*fade);
-  gl_FragColor=vec4(min(color.rgb,vec3(1.)),min(color.a,1.));
+  // Never more light than cover: browsers disagree on how to draw that.
+  color.rgb=min(color.rgb,vec3(1.));
+  gl_FragColor=vec4(color.rgb,clamp(color.a,max(color.r,max(color.g,color.b)),1.));
 }
 `;

@@ -58,6 +58,7 @@ export class SeaPlayback {
   fallback = false;
   globe: string | undefined;
   private readyAt: number | null = null;
+  private seenAt = 0;
   private diveReadyAt: number | null = null;
   private landed = false;
   diveAt: number | null = null;
@@ -81,15 +82,18 @@ export class SeaPlayback {
     return this.elapsedMs / TIDE_MS_PER_SECOND;
   }
 
-  seaReady(dive = false) {
+  seaReady(dive = false, now = performance.now()) {
+    if (this.readyAt === null) this.seenAt = now;
     this.readyAt ??= this.elapsedMs;
     if (dive) this.diveReadyAt ??= this.elapsedMs;
   }
 
-  /** How far CR's sea has faded in under the room (GlassCrossing.tsx). */
+  /** How far CR's sea has faded in under the room (GlassCrossing.tsx). That
+   * fade is the browser's, so a stall here doesn't hold it up. */
   get live() {
-    if (this.readyAt === null) return 0;
-    return Math.min(1, (this.elapsedMs - this.readyAt) / SEA_FADE_MS);
+    if (this.readyAt === null || this.lastFrameAt === null) return 0;
+    const shown = (this.lastFrameAt - this.seenAt) / SEA_FADE_MS;
+    return Math.min(1, Math.max(0, shown));
   }
 
   // A late frame must never restart the impact. In that case keep the

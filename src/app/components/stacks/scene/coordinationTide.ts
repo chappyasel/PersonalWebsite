@@ -409,7 +409,7 @@ export function makeShelf(
     const parts = (board ? [radius, -radius] : [0]).map((lift) => ({
       lift,
       tall: board ? 0.01 : radius,
-      was: null as number | null,
+      was: null as { y: number; line: number } | null,
     }));
     const foot =
       name === "monstera"
@@ -452,19 +452,21 @@ export function makeShelf(
       const line = foot ?? waterline(t, horizon);
       for (const part of parts) {
         const y = origin.y + part.lift + dy;
-        const was = part.was ?? y;
-        part.was = y;
+        // The water rises too, so each place goes with the line of its frame.
+        const was = part.was ?? { y, line };
+        part.was = { y, line };
         if (dt <= 0 || !plunge) continue;
         const low = y + part.tall;
         const top = y - part.tall;
-        if (low < line || was - part.tall > line) continue;
-        const enters = was + part.tall < line;
-        const closes = y > was && top > line;
-        const event = { x: origin.x + dx, half, line, depth, moved: y - was };
+        if (low < line || was.y - part.tall > was.line) continue;
+        const enters = was.y + part.tall < was.line;
+        const closes = top > line;
+        const moved = y - was.y;
+        const event = { x: origin.x + dx, half, line, depth, moved };
         if (enters || !closes) plunge({ ...event, touch: enters ? "in" : null });
         // A thin board can do both between two frames.
         if (closes)
-          plunge({ ...event, moved: enters ? 0 : event.moved, touch: "under" });
+          plunge({ ...event, moved: enters ? 0 : moved, touch: "under" });
       }
       uniforms.drift.value.set(dx, dy);
       angles.set(lean * (board ? 0.44 : 0.34), lean * direction * 0.52, turn);
