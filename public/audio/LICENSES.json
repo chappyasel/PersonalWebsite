@@ -24,12 +24,10 @@
       "modifications": "Trimmed into four mono Ogg/Opus strike variants."
     }
   ],
-  "stacksGenerated": {
+  "stacksEffects": {
     "files": "/audio/stacks/fx/*.ogg",
-    "tool": "ElevenLabs Sound Effects (eleven_text_to_sound_v3 and _v2)",
-    "license": "ElevenLabs paid-plan output",
-    "created": "2026-12-26",
-    "modifications": "Trimmed, high-pass filtered, loudness-matched and encoded to mono 48 kHz Ogg/Opus."
+    "license": "CC0 1.0",
+    "credits": "/audio/stacks/effects-credits.json"
   },
   "visionRide": [
     {

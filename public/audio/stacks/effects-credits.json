@@ -1,0 +1,353 @@
+{
+  "modifications": "Cut from Freesound's high-quality previews, faded, high-pass filtered at 40 Hz, loudness-matched and encoded to mono 48 kHz Ogg/Opus.",
+  "recordings": [
+    {
+      "files": ["/audio/stacks/fx/alarm-clock.ogg"],
+      "title": "Wind-up clock alarm bell",
+      "author": "jaythurber",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/jaythurber/sounds/535267/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/book-open.ogg",
+        "/audio/stacks/fx/book-open-b.ogg",
+        "/audio/stacks/fx/book-close.ogg",
+        "/audio/stacks/fx/album-open.ogg",
+        "/audio/stacks/fx/album-close.ogg"
+      ],
+      "title": "Book - Open':Close.wav",
+      "author": "The_Runner_01",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/The_Runner_01/sounds/554837/"
+    },
+    {
+      "files": ["/audio/stacks/fx/camera-shutter.ogg"],
+      "title": "35mm Film Camera #2 - Shutter",
+      "author": "artem_uanety",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/artem_uanety/sounds/745483/"
+    },
+    {
+      "files": ["/audio/stacks/fx/chair-sit.ogg"],
+      "title": "Cushion Impacts.wav",
+      "author": "mincedbeats",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/mincedbeats/sounds/593948/"
+    },
+    {
+      "files": ["/audio/stacks/fx/clock-chime.ogg"],
+      "title": "Regency chimes 1",
+      "author": "jmdh",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/jmdh/sounds/388314/"
+    },
+    {
+      "files": ["/audio/stacks/fx/club-swing.ogg"],
+      "title": "Golf club swinging,OWI.wav",
+      "author": "JaredPaulOW",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/JaredPaulOW/sounds/595067/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/drop-ball.ogg",
+        "/audio/stacks/fx/drop-ball-b.ogg"
+      ],
+      "title": "bola de tenis caindo.wav",
+      "author": "Negraovictor",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/Negraovictor/sounds/394355/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/drop-basketball.ogg",
+        "/audio/stacks/fx/drop-basketball-b.ogg"
+      ],
+      "title": "Basketball bounce.WAV",
+      "author": "cribbler",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/cribbler/sounds/396309/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/drop-book.ogg",
+        "/audio/stacks/fx/drop-book-b.ogg"
+      ],
+      "title": "Hardcover book hitting table",
+      "author": "nyxlitten",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/nyxlitten/sounds/824382/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/drop-dice.ogg",
+        "/audio/stacks/fx/drop-dice-b.ogg"
+      ],
+      "title": "6-Sided Die Rolled on Wood Table",
+      "author": "aunrea",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/aunrea/sounds/485950/"
+    },
+    {
+      "files": ["/audio/stacks/fx/drop-grass.ogg"],
+      "title": "Foot_grass_4.wav",
+      "author": "mitchanary",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/mitchanary/sounds/505139/"
+    },
+    {
+      "files": ["/audio/stacks/fx/drop-iron.ogg"],
+      "title": "Laying of weights.WAV",
+      "author": "14FPanskaBubik_Lukas",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/14FPanskaBubik_Lukas/sounds/418551/"
+    },
+    {
+      "files": ["/audio/stacks/fx/drop-metal.ogg"],
+      "title": "Topf 2.wav",
+      "author": "soundjoao",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/soundjoao/sounds/329962/"
+    },
+    {
+      "files": ["/audio/stacks/fx/drop-plastic.ogg"],
+      "title": "hollow plastic box, dropped",
+      "author": "Lemato",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/Lemato/sounds/697092/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/drop-wood.ogg",
+        "/audio/stacks/fx/drop-wood-b.ogg"
+      ],
+      "title": "putting some solid objects on the table.wav",
+      "author": "jpjurilla",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/jpjurilla/sounds/562713/"
+    },
+    {
+      "files": ["/audio/stacks/fx/fireworks.ogg"],
+      "title": "fireworks, distant.wav",
+      "author": "monotraum",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/monotraum/sounds/212671/"
+    },
+    {
+      "files": ["/audio/stacks/fx/glass-break.ogg"],
+      "title": "Glass Smash",
+      "author": "dwswords",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/dwswords/sounds/848312/"
+    },
+    {
+      "files": ["/audio/stacks/fx/glass-crack.ogg"],
+      "title": "Glass eat walk crack break, 10.flac",
+      "author": "TRP",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/TRP/sounds/576448/"
+    },
+    {
+      "files": ["/audio/stacks/fx/globe-spin.ogg"],
+      "title": "Small Globe Spinning",
+      "author": "Filmscore",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/Filmscore/sounds/830191/"
+    },
+    {
+      "files": ["/audio/stacks/fx/harmonica.ogg"],
+      "title": "Harmonica Short Note in G - WAV (Zoom H4N Recording)",
+      "author": "Soparnik",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/Soparnik/sounds/763245/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/lamp-on.ogg",
+        "/audio/stacks/fx/lamp-off.ogg"
+      ],
+      "title": "Floor Lamp Chain Pull Switch",
+      "author": "Filmscore",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/Filmscore/sounds/828772/"
+    },
+    {
+      "files": ["/audio/stacks/fx/lighthouse.ogg"],
+      "title": "Long Distant Foghorn.aiff",
+      "author": "Danjocross",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/Danjocross/sounds/507471/"
+    },
+    {
+      "files": ["/audio/stacks/fx/page-turn.ogg"],
+      "title": "Book_Page_Turn_08",
+      "author": "Valenspire",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/Valenspire/sounds/699337/"
+    },
+    {
+      "files": ["/audio/stacks/fx/sea-rise.ogg"],
+      "title": "Waves Crashing (Close Proximity).WAV",
+      "author": "nobarknoonan",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/nobarknoonan/sounds/695875/"
+    },
+    {
+      "files": ["/audio/stacks/fx/shaker.ogg"],
+      "title": "ShakerBottle; Shaken.wav",
+      "author": "bodallasfan888",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/bodallasfan888/sounds/681610/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/stamp-place.ogg",
+        "/audio/stacks/fx/stamp-place-b.ogg"
+      ],
+      "title": "es-stamp.wav",
+      "author": "eddies2000",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/eddies2000/sounds/448474/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/take-bag.ogg",
+        "/audio/stacks/fx/take-bag-b.ogg",
+        "/audio/stacks/fx/drop-bag.ogg",
+        "/audio/stacks/fx/drop-bag-b.ogg"
+      ],
+      "title": "bag of chips handling crinkling plastic.flac",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/kyles/sounds/453748/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/take-book.ogg",
+        "/audio/stacks/fx/take-book-b.ogg"
+      ],
+      "title": "book handling",
+      "author": "launemax",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/launemax/sounds/250017/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/take-can.ogg",
+        "/audio/stacks/fx/drop-can.ogg",
+        "/audio/stacks/fx/drop-can-b.ogg"
+      ],
+      "title": "soda can empty on table metal wood.wav",
+      "author": "rsellick",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/rsellick/sounds/545571/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/take-ceramic.ogg",
+        "/audio/stacks/fx/drop-ceramic.ogg",
+        "/audio/stacks/fx/drop-ceramic-b.ogg"
+      ],
+      "title": "Mug On Table: Setting Down and Picking Up",
+      "author": "haus.the.child",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/haus.the.child/sounds/839346/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/take-glass.ogg",
+        "/audio/stacks/fx/take-glass-b.ogg",
+        "/audio/stacks/fx/drop-glass.ogg",
+        "/audio/stacks/fx/drop-glass-b.ogg"
+      ],
+      "title": "Glass Cup Set Down.wav",
+      "author": "bbrocer",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/bbrocer/sounds/382668/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/take-iron.ogg",
+        "/audio/stacks/fx/take-iron-b.ogg",
+        "/audio/stacks/fx/take-metal.ogg",
+        "/audio/stacks/fx/take-metal-b.ogg",
+        "/audio/stacks/fx/drop-iron-b.ogg"
+      ],
+      "title": "dumbell",
+      "author": "j1987",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/j1987/sounds/829195/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/take-paper.ogg",
+        "/audio/stacks/fx/take-paper-b.ogg",
+        "/audio/stacks/fx/drop-paper.ogg",
+        "/audio/stacks/fx/drop-paper-b.ogg"
+      ],
+      "title": "paper sheets handling flapping grab pick up.wav",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/kyles/sounds/450043/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/take-pills.ogg",
+        "/audio/stacks/fx/drop-pills.ogg"
+      ],
+      "title": "Shaking Pill Bottle",
+      "author": "TurboFool",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/TurboFool/sounds/561015/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/take-plant.ogg",
+        "/audio/stacks/fx/take-plant-b.ogg",
+        "/audio/stacks/fx/drop-plant.ogg",
+        "/audio/stacks/fx/drop-plant-b.ogg"
+      ],
+      "title": "Plants or ferns - Manipulation & Hit",
+      "author": "Vrymaa",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/Vrymaa/sounds/770112/"
+    },
+    {
+      "files": ["/audio/stacks/fx/take-plastic.ogg"],
+      "title": "hollow plastic box, dropped (2)",
+      "author": "Lemato",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/Lemato/sounds/697091/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/take-soft.ogg",
+        "/audio/stacks/fx/take-soft-b.ogg",
+        "/audio/stacks/fx/drop-soft.ogg",
+        "/audio/stacks/fx/drop-soft-b.ogg"
+      ],
+      "title": "Leather bag being dropped and picked up",
+      "author": "vintage2005",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/vintage2005/sounds/435534/"
+    },
+    {
+      "files": [
+        "/audio/stacks/fx/take-wood.ogg",
+        "/audio/stacks/fx/take-wood-b.ogg"
+      ],
+      "title": "handling picture frame.wav",
+      "author": "DrDufus",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/DrDufus/sounds/553368/"
+    },
+    {
+      "files": ["/audio/stacks/fx/tea-stir.ogg"],
+      "title": "Stirring Tea",
+      "author": "aunrea",
+      "license": "CC0 1.0",
+      "source": "https://freesound.org/people/aunrea/sounds/495667/"
+    }
+  ]
+}

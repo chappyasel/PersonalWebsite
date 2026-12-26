@@ -34,18 +34,25 @@ boom is a mono Opus adaptation of Freesound's high-quality MP3 preview. The four
 sources are credited above and in `/audio/LICENSES.json`. This base pack is about
 390 KB.
 
-## Object and interface sounds (`fx/`)
+## Object sounds (`fx/`)
 
-The files in `fx/` were generated with ElevenLabs Sound Effects on 2026-12-26,
-then trimmed, high-pass filtered, loudness-matched and encoded to mono Ogg/Opus.
-Because they are loudness-matched, the mix lives in one place:
+The files in `fx/` are recordings of the real objects, all CC0 from Freesound.
+`effects-credits.json` names each file's recording and recordist. They were cut
+from Freesound's high-quality previews, faded, high-pass filtered at 40 Hz,
+loudness-matched and encoded to mono Ogg/Opus, with no other cleanup.
+
+A generated set shipped first and the owner heard it as fake (2026-12-26). Use a
+recording of the thing itself, and leave silent anything that makes no noise in
+life.
+
+Because the files are loudness-matched, the mix lives in one place:
 `src/app/components/stacks/audio/roomSounds.ts` holds each sound's level, the
 material of each prop, and which files are fetched ahead. A `-b` file is a second
-take of the same sound. `roomSounds.test.ts` fails when a file and the catalogue
-disagree. To replace a sound, keep its name and match the loudness of its
-neighbors.
+take of the same sound. `roomSounds.test.ts` fails when the files, the catalogue
+and the credits disagree. To replace a sound, keep its name, match the loudness
+of its neighbors and update its credit.
 
-`fx/` is about 940 KB, and with the base pack must stay below the homepage's
+`fx/` is about 700 KB, and with the base pack must stay below the homepage's
 1.5 MB audio budget. The browser downloads no audio until the first pointer or
 keyboard gesture unlocks Web Audio. The base pack comes first, then the common
 effects, and the rest when they first play.

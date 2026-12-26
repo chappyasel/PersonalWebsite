@@ -37,6 +37,19 @@ describe("room sound files", () => {
       ).toEqual(Buffer.from("OggS"));
   });
 
+  it("credits every file to a public-domain recording", () => {
+    const { recordings } = JSON.parse(
+      fs.readFileSync(
+        path.join(publicDirectory, "audio/stacks/effects-credits.json"),
+        "utf8",
+      ),
+    ) as { recordings: { files: string[]; license: string }[] };
+    expect(recordings.flatMap(({ files }) => files).sort()).toEqual(
+      ROOM_SOUND_NAMES.flatMap(roomSoundFiles).sort(),
+    );
+    for (const { license } of recordings) expect(license).toBe("CC0 1.0");
+  });
+
   it("keeps the quiet download after the first gesture under 600 KB", () => {
     const bytes = (files: string[]) =>
       files.reduce((sum, file) => sum + size(file), 0);
@@ -61,7 +74,6 @@ describe("room sound files", () => {
     const takes = ROOM_SOUND_NAMES.filter((name) => name.startsWith("take-"));
     for (const name of takes)
       expect(roomSound(name).level).toBeLessThanOrEqual(0.32);
-    expect(roomSound("travel").level).toBeLessThan(0.12);
   });
 });
 
@@ -111,14 +123,21 @@ describe("which sound a prop makes", () => {
       "unknown",
     ];
     for (const id of ids) {
-      expect(names).toContain(takeSound(id));
-      expect(names).toContain(impactSound(id, false, 1));
+      const take = takeSound(id);
+      if (take) expect(names).toContain(take);
+      expect(names).toContain(impactSound(id, false));
     }
   });
 
-  it("lets the meadow swallow the material but not the weight", () => {
-    expect(impactSound("grab:mug", true, 0.4)).toBe("drop-grass");
-    expect(impactSound("grab:barbell", true, 60)).toBe("drop-grass-heavy");
+  it("lets the meadow swallow the material", () => {
+    expect(impactSound("grab:mug", true)).toBe("drop-grass");
+    expect(impactSound("grab:barbell", true)).toBe("drop-grass");
+  });
+
+  it("picks up a die or a golf ball in silence", () => {
+    expect(takeSound("link:projects:dice:a")).toBeNull();
+    expect(takeSound("golf-ball:a")).toBeNull();
+    expect(takeSound("golf-club:a")).toBe("take-metal");
   });
 
   it("gives the talking props their own voice and the rest none", () => {
@@ -131,19 +150,11 @@ describe("which sound a prop makes", () => {
 
 describe("sounds that end each other", () => {
   it.each([
-    ["chair-sit", ["chair-stand"]],
     ["lamp-off", ["lamp-on"]],
-    ["pixel-8", ["pixel-16", "pixel-off"]],
     ["book-close", ["book-open"]],
-    ["photo-close", ["photo-open", "chart-open"]],
     ["album-close", ["album-open", "page-turn", "stamp-place"]],
-    ["dusk", ["dawn"]],
-    [
-      "near-out",
-      ["near-in", "mac-on", "phone-tap", "camera-shutter", "globe-spin"],
-    ],
-    ["mac-on", []],
-    ["travel", []],
+    ["page-turn", []],
+    ["chair-sit", []],
   ] as const)("%s", (name, ended) => {
     expect(soundsEndedBy(name).sort()).toEqual([...ended].sort());
   });
