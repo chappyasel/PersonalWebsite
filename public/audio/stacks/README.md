@@ -47,12 +47,18 @@ life.
 
 Because the files are loudness-matched, the mix lives in one place:
 `src/app/components/stacks/audio/roomSounds.ts` holds each sound's level, the
-material of each prop, and which files are fetched ahead. A `-b` file is a second
-take of the same sound. `roomSounds.test.ts` fails when the files, the catalogue
-and the credits disagree. To replace a sound, keep its name, match the loudness
-of its neighbors and update its credit.
+material of each prop, and which files are fetched ahead. `-b`, `-c` and `-d`
+files are more takes of the same sound, and the same take never plays twice
+running. `roomSounds.test.ts` fails when the files, the catalogue and the credits
+disagree. To replace a sound, keep its name, match the loudness of its neighbors
+and update its credit.
 
-`fx/` is about 700 KB, and with the base pack must stay below the homepage's
+No two plays are the same. `voicing` moves the pitch, tone, level and length of
+each one, and a landing takes them from how hard the prop hit. A note, such as
+the clock or the harmonica, stays in tune. `globe-spin` is a loop that follows
+the globe's own speed every frame, so it lasts as long as the spin does.
+
+`fx/` is just under 1 MB, and with the base pack must stay below the homepage's
 1.5 MB audio budget. The browser downloads no audio until the first pointer or
 keyboard gesture unlocks Web Audio. The base pack comes first, then the common
 effects, and the rest when they first play.

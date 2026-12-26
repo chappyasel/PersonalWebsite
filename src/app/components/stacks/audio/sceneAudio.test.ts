@@ -564,6 +564,162 @@ describe("scene audio policy", () => {
     runtime.teardown();
   });
 
+  it("softens, shortens and restarts an effect when asked", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    const onStart = vi.fn();
+    const effect = { cue: "a", position: null, gain: 0.3, onStart };
+    runtime.playEffect("/fx/a.ogg", effect);
+    await vi.waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
+    const context = FakeAudioContext.latest!;
+    const first = context.sources.at(-1)!;
+    expect(first.stop).not.toHaveBeenCalled();
+    const filters = context.filters.length;
+
+    // Two seconds long: half of it at double speed is half a second.
+    const shaped = { rate: 2, length: 0.5, cutoffHz: 2_000, restarts: true };
+    runtime.playEffect("/fx/a.ogg", { ...effect, ...shaped });
+    const second = context.sources.at(-1)!;
+    expect(first.stop).toHaveBeenCalledWith(0.25);
+    expect(second.playbackRate.value).toBe(2);
+    expect(second.stop).toHaveBeenCalledWith(0.5);
+    expect(context.filters).toHaveLength(filters + 1);
+    expect(context.filters.at(-1)!.frequency.value).toBe(2_000);
+
+    // The second is fading by now, so a third leaves it to finish.
+    context.currentTime = 0.4;
+    runtime.playEffect("/fx/a.ogg", { ...effect, ...shaped });
+    expect(onStart).toHaveBeenCalledTimes(3);
+    expect(first.stop).toHaveBeenCalledTimes(1);
+    expect(second.stop).toHaveBeenCalledTimes(1);
+    runtime.teardown();
+  });
+
+  it("restarts an effect even when the effects are full", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    const onStart = vi.fn();
+    const busy = { cue: "busy", position: null, gain: 0.3 };
+    const chime = { ...busy, cue: "chime", restarts: true, onStart };
+    runtime.playEffect("/fx/a.ogg", chime);
+    await vi.waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
+    for (let index = 0; index < 10; index += 1)
+      runtime.playEffect("/fx/a.ogg", busy);
+    expect(runtime.snapshot().voices).toBe(8);
+    runtime.playEffect("/fx/a.ogg", chime);
+    expect(onStart).toHaveBeenCalledTimes(2);
+    runtime.teardown();
+  });
+
+  it("restarts in a full pool without cutting off anything else", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    // Prefetched only once the core pack, strikes included, is in.
+    runtime.prefetchEffects(["/fx/a.ogg"]);
+    await vi.waitFor(() => expect(runtime.effectReady("/fx/a.ogg")).toBe(true));
+    const context = FakeAudioContext.latest!;
+    const busy = { cue: "busy", position: null, gain: 0.3 };
+    const chime = { ...busy, cue: "chime", restarts: true };
+    const before = context.sources.length;
+    for (let index = 0; index < 7; index += 1)
+      runtime.playEffect("/fx/a.ogg", busy);
+    runtime.playEffect("/fx/a.ogg", chime);
+    for (let index = 0; index < 4; index += 1)
+      runtime.play("golf-strike", { x: 0, y: 0, z: 0 });
+    expect(runtime.snapshot().voices).toBe(12);
+
+    runtime.playEffect("/fx/a.ogg", chime);
+    expect(runtime.snapshot().voices).toBe(12);
+    const played = context.sources.slice(before);
+    expect(played).toHaveLength(13);
+    played.forEach((source, index) =>
+      expect(source.stop.mock.calls).toEqual(index === 7 ? [[0.25]] : []),
+    );
+    runtime.teardown();
+  });
+
+  it("never plays a restarted effect past its own end", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    const onStart = vi.fn();
+    const shaker = { cue: "a", position: null, gain: 0.3, restarts: true };
+    // Fades by itself from 0.3 s and ends at 0.5 s.
+    const short = { ...shaker, rate: 2, length: 0.5, onStart };
+    runtime.playEffect("/fx/a.ogg", short);
+    await vi.waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
+    const context = FakeAudioContext.latest!;
+    const first = context.sources.at(-1)!;
+    context.currentTime = 0.28;
+    runtime.playEffect("/fx/a.ogg", short);
+    expect(onStart).toHaveBeenCalledTimes(2);
+    expect(first.stop.mock.calls).toEqual([[0.5]]);
+    runtime.teardown();
+  });
+
+  it("fetches a file about to be needed ahead of the core pack", async () => {
+    installAudioBrowser();
+    const load = vi.mocked(fetch).getMockImplementation()!;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((file: string) =>
+        file.startsWith("/fx/") ? load(file) : new Promise(() => undefined),
+      ),
+    );
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    runtime.fetchEffect("/fx/globe.ogg");
+    await vi.waitFor(() =>
+      expect(runtime.effectReady("/fx/globe.ogg")).toBe(true),
+    );
+    runtime.teardown();
+  });
+
+  it("runs a loop only while it is shaped, heard and loaded", async () => {
+    installAudioBrowser();
+    const runtime = new SceneAudioRuntime();
+    runtime.unlock();
+    const context = FakeAudioContext.latest!;
+    const shape = { gain: 0.2, rate: 0.8 };
+    const file = "/fx/loop.ogg";
+    runtime.prefetchEffects([file]);
+    const loops = () =>
+      context.sources.filter((source) => source.playbackRate.value === 0.8);
+    await vi.waitFor(() => {
+      runtime.shapeLoop(file, shape);
+      expect(loops()).toHaveLength(1);
+    });
+    const [loop] = loops();
+    runtime.shapeLoop(file, shape);
+    expect(loops()).toHaveLength(1);
+    expect(loop!.loop).toBe(true);
+    // Every frame also books its own fade, in case it is the last.
+    expect(context.gains.at(-1)!.gain.schedule.at(-1)).toMatchObject({
+      value: 0,
+      time: 0.25,
+    });
+    expect(loop!.stop).toHaveBeenLastCalledWith(0.6);
+    runtime.shapeLoop(file, null);
+    expect(loop!.stop).toHaveBeenLastCalledWith(0.25);
+
+    runtime.shapeLoop(file, shape);
+    expect(loops()).toHaveLength(2);
+    runtime.setMuted(true);
+    runtime.shapeLoop(file, shape);
+    expect(loops()[1]!.stop).toHaveBeenLastCalledWith(0.25);
+    runtime.setMuted(false);
+    runtime.shapeLoop(file, shape);
+    // Frames stopped, so it ran out; the next frame starts a new one.
+    loops()[2]!.onended?.();
+    runtime.shapeLoop(file, shape);
+    expect(loops()).toHaveLength(4);
+    runtime.teardown();
+    expect(loops()[3]!.stop).toHaveBeenLastCalledWith();
+  });
+
   describe("effects still waiting for their file", () => {
     /** Holds every /fx/ download until the test lets it finish. */
     function holdEffects() {
@@ -801,6 +957,9 @@ describe("scene audio policy", () => {
     runtime.play("golf-strike", at);
     expect(runtime.snapshot().voices).toBe(12);
     expect(stopped()).toEqual([1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]);
+    // Faded, so making room is never a click.
+    for (const index of [0, 7])
+      expect(oneShots[index]!.stop).toHaveBeenCalledWith(0.25);
     runtime.teardown();
   });
 
