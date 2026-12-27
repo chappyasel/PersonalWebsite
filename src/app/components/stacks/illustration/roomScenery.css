@@ -1,0 +1,49 @@
+/* The room's own view behind the 2D shelves. The gradient stays underneath, as
+   the color while the still loads and wherever AVIF is missing. */
+.room-scenery {
+  --scenery-image: var(--scenery-light-desktop);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--scenery-image) center / cover no-repeat,
+    var(--room-illustration-background);
+}
+html.dark .room-scenery {
+  --scenery-image: var(--scenery-dark-desktop);
+}
+/* Keep these in step with SCENERY_SHAPES. */
+@media (max-width: 1199.98px) {
+  .room-scenery {
+    --scenery-image: var(--scenery-light-landscape);
+  }
+  html.dark .room-scenery {
+    --scenery-image: var(--scenery-dark-landscape);
+  }
+}
+@media (max-width: 1199.98px) and (max-aspect-ratio: 3/4) {
+  .room-scenery {
+    --scenery-image: var(--scenery-light-portrait);
+  }
+  html.dark .room-scenery {
+    --scenery-image: var(--scenery-dark-portrait);
+  }
+}
+@media (max-width: 1199.98px) and (max-aspect-ratio: 3/5) {
+  .room-scenery {
+    --scenery-image: var(--scenery-light-phone);
+  }
+  html.dark .room-scenery {
+    --scenery-image: var(--scenery-dark-phone);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .room-scenery + .room-scenery {
+    animation: room-scenery-in 420ms ease-out;
+  }
+}
+@keyframes room-scenery-in {
+  from {
+    opacity: 0;
+  }
+}

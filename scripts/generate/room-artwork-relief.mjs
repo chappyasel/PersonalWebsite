@@ -1,3 +1,9 @@
+import {
+  GRASS_FALL,
+  GRASS_RISE,
+  GROUND_GRASS,
+  grassTuft,
+} from "../../src/app/components/stacks/illustration/artwork/groundGrass.mjs";
 import sharp from "sharp";
 
 /** @typedef {{left:number, top:number, right:number, bottom:number, footLeft:number, footRight:number}} Bounds */
@@ -216,13 +222,62 @@ function lampLight({ left, right, top, bottom }) {
 }
 
 /**
+ * Grow the scenery's grass over the bottom of a shelf's two feet.
+ * @param {string} body The shelf part, posts already painted.
+ * @param {string} unit
+ * @param {boolean} dark
+ */
+export function footGrass(body, unit, dark) {
+  const colors = GROUND_GRASS[unit]?.[dark ? "dark" : "light"];
+  if (!colors) throw new Error(`No grass colors for ${unit}`);
+  const paint = (dark ? POSTS.dark : POSTS.light).to;
+  const points = [...body.matchAll(/<polygon\s[^>]*>/g)]
+    .filter(([tag]) => attribute(tag, "fill") === paint)
+    .flatMap(([tag]) =>
+      attribute(tag, "points")
+        .trim()
+        .split(/\s+/)
+        .map((point) => point.split(",").map(Number)),
+    )
+    .map(([x = 0, y = 0]) => ({ x, y }));
+  const middle =
+    (Math.min(...points.map(({ x }) => x)) +
+      Math.max(...points.map(({ x }) => x))) /
+    2;
+  const tufts = [
+    points.filter(({ x }) => x < middle),
+    points.filter(({ x }) => x >= middle),
+  ].map((post, index) => {
+    if (!post.length) throw new Error(`${unit} is missing a foot`);
+    const ground = Math.max(...post.map(({ y }) => y));
+    const foot = post.filter(({ y }) => y > ground - 8).map(({ x }) => x);
+    const { shaded, lit } = grassTuft({
+      left: Math.min(...foot),
+      right: Math.max(...foot),
+      ground,
+      scale: 1,
+    });
+    return [shaded, lit]
+      .map((path, layer) => {
+        const id = `ground-grass-${index}-${layer}`;
+        return (
+          `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${round(ground - GRASS_RISE)}" y2="${round(ground + GRASS_FALL)}"><stop stop-color="${colors[layer]}"/><stop offset=".6" stop-color="${colors[0]}"/><stop offset="1" stop-color="${colors[0]}" stop-opacity="0"/></linearGradient>` +
+          `<path d="${path}" fill="url(#${id})"/>`
+        );
+      })
+      .join("");
+  });
+  return `<g>${tufts.join("")}</g>`;
+}
+
+/**
  * Give a finished shelf drawing the About shelf's 2.5D look: light on each
  * prop, a contact shadow under it, and lamplight at night. Every added shape is
  * cut to an outline that is already there, so no prop or plank changes shape.
  * @param {string} svg Self-contained approved drawing, pictures inlined.
- * @param {{dark: boolean}} options
+ * @param {{dark: boolean, unit?: string}} options A unit also gets its grass.
  */
-export async function addRelief(svg, { dark }) {
+export async function addRelief(svg, { dark, unit }) {
   const head = svg.match(/^<svg[^>]*>/)?.[0];
   if (!head) throw new Error("Relief requires an SVG root");
   const viewBox = attribute(head, "viewBox").split(/\s+/).map(Number);
@@ -274,6 +329,7 @@ export async function addRelief(svg, { dark }) {
     shelf.markup,
     () =>
       `${DEFS}<mask id="relief-wood" style="mask-type:alpha">${shelf.body}</mask>` +
-      `${shelf.markup}<g mask="url(#relief-wood)">${contacts.join("")}</g>`,
+      `${shelf.markup}<g mask="url(#relief-wood)">${contacts.join("")}</g>` +
+      (unit ? footGrass(shelf.body, unit, dark) : ""),
   );
 }

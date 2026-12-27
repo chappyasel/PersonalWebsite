@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import catalog from "../../src/app/components/stacks/illustration/artwork/catalog.json";
 import { PALETTES } from "../../src/app/components/stacks/theme";
-import { addRelief, paintPosts, reliefKind } from "./room-artwork-relief.mjs";
+import {
+  addRelief,
+  footGrass,
+  paintPosts,
+  reliefKind,
+} from "./room-artwork-relief.mjs";
 
 const root = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 20 100 80">';
 const shelf =
@@ -88,4 +93,22 @@ it("lights every prop in all 24 shipped drawings", async () => {
     const lit = svg.match(/<mask id="relief-\d+-mask"/g)?.length;
     expect(lit, asset.src).toBe(props);
   }
+});
+
+describe("footGrass", () => {
+  const post = (x: number) =>
+    `<polygon points="${x},50 ${x + 10},50 ${x + 10},90 ${x},90" fill="${PALETTES.light.strap}"/>`;
+
+  it("grows a tuft over both feet, up from the ground", () => {
+    const grass = footGrass(post(20) + post(120), "books", false);
+    expect(grass.match(/<path /g)).toHaveLength(4);
+    expect(grass).toContain('y1="66" y2="102"');
+    expect(footGrass(post(20) + post(120), "books", false)).toBe(grass);
+  });
+
+  it("refuses a shelf without its own grass colors", () => {
+    expect(() => footGrass(post(20), "about", false)).toThrow(
+      "No grass colors for about",
+    );
+  });
 });

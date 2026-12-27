@@ -1478,6 +1478,8 @@ html[data-world="ready"] .stacks-boot {
   --stacks-boot-dust: var(--stacks-boot-dust-light);
   --stacks-boot-dust-halo: var(--stacks-boot-dust-halo-light);
   --stacks-boot-strap: var(--stacks-boot-strap-light);
+  --stacks-boot-grass-root: #3d6f28;
+  --stacks-boot-grass-tip: #5a953d;
   --stacks-boot-frame: var(--stacks-boot-frame-light);
   --stacks-boot-page: var(--stacks-boot-page-light);
   --stacks-boot-metal: var(--stacks-boot-metal-light);
@@ -1525,6 +1527,8 @@ html[data-world="ready"] .stacks-boot {
   --stacks-boot-dust: var(--stacks-boot-dust-dark);
   --stacks-boot-dust-halo: var(--stacks-boot-dust-halo-dark);
   --stacks-boot-strap: var(--stacks-boot-strap-dark);
+  --stacks-boot-grass-root: #1b3026;
+  --stacks-boot-grass-tip: #36493a;
   --stacks-boot-frame: var(--stacks-boot-frame-dark);
   --stacks-boot-page: var(--stacks-boot-page-dark);
   --stacks-boot-metal: var(--stacks-boot-metal-dark);
@@ -1844,6 +1848,12 @@ html[data-world="ready"][data-boot-stage] .stacks-boot-threshold {
   overflow: visible;
 }
 
+.stacks-boot-grass-root {
+  stop-color: var(--stacks-boot-grass-root);
+}
+.stacks-boot-grass-tip {
+  stop-color: var(--stacks-boot-grass-tip);
+}
 .stacks-boot-supports {
   fill: var(--stacks-boot-strap);
   opacity: 0.78;

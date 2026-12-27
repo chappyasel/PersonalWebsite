@@ -9,6 +9,7 @@ import {
   type IllustrationStageProps,
 } from "./IllustrationStage";
 import { RoomFirstPaintSelection } from "./RoomFirstPaintSelection";
+import { SceneryLayer } from "./RoomScenery";
 import { RoomShelfArt } from "./RoomShelfArt";
 import { getRoomArtwork } from "./artwork/getRoomArtwork";
 import "./roomBootShell.css";
@@ -78,6 +79,7 @@ export default function RoomBootShell({
             data-first-paint-unit={unitIndex}
             key={unitIndex}
           >
+            <SceneryLayer position={unitIndex} />
             <FirstPaintArtwork {...props} unitIndex={unitIndex} />
           </div>
         ))}

@@ -125,7 +125,7 @@ export async function generate({ root = ROOT, check = false } = {}) {
       await inlineDetails(original.toString(), entry.details, read),
       { dark },
     );
-    const svg = await addRelief(flat, { dark });
+    const svg = await addRelief(flat, { dark, unit: entry.unit });
     const svgViewBox = svg
       .match(/viewBox="([^"]+)"/)?.[1]
       ?.split(/\s+/)

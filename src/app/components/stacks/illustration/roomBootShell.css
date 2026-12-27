@@ -56,12 +56,8 @@ html:not(.dark):is(
   --room-chrome-ink: rgb(255 255 255 / 0.94);
   --room-chrome-shadow: rgb(0 0 0 / 0.28);
 }
-/* A half ellipse reaches the viewport's left edge in both room modes.
-   2D adds an 80% gradient tint above the blur. Symmetric vertical insets
-   keep that gradient aligned with the room. 3D uses only the blur. */
-html[data-room-view]
-  .stacks-world-shell[data-illustrated-entry]
-  .stacks-unit-rail-desktop::before,
+/* A half ellipse of blur reaches the viewport's left edge in both room modes,
+   which now have the same view behind the menu. */
 html[data-room-view]
   .stacks-world-shell[data-illustrated-entry]
   .stacks-unit-rail-desktop::after {
@@ -69,7 +65,10 @@ html[data-room-view]
   position: absolute;
   /* Match the desktop rail's left-7 offset. */
   inset: -5rem -6rem -5rem -1.75rem;
+  z-index: -2;
   pointer-events: none;
+  opacity: var(--room-entry-nav-opacity, 1);
+  backdrop-filter: blur(12px);
   mask-image: radial-gradient(
     ellipse 100% 50% at left center,
     #000 0%,
@@ -77,46 +76,15 @@ html[data-room-view]
     transparent 100%
   );
 }
-html[data-room-view]
-  .stacks-world-shell[data-illustrated-entry]
-  .stacks-unit-rail-desktop::before {
-  z-index: -1;
-  opacity: 0;
-  background: var(--room-illustration-background) center / 100% 100dvh no-repeat;
-  transition: opacity var(--room-dissolve-duration, 160ms) linear;
-}
-html[data-room-view="illustrated"]
-  .stacks-world-shell[data-illustrated-entry]
-  .stacks-unit-rail-desktop::before {
-  opacity: calc(0.8 * var(--room-entry-nav-opacity, 1));
-}
-html[data-room-view]
-  .stacks-world-shell[data-illustrated-entry]
-  .stacks-unit-rail-desktop::after {
-  z-index: -2;
-  opacity: var(--room-entry-nav-opacity, 1);
-  backdrop-filter: blur(12px);
-}
 /* Fade the material itself, leaving its parent opaque so the blur keeps
-   sampling the room throughout arrival. Keep the gradient fixed in place. */
-html[data-room-view]
-  .stacks-world-shell[data-illustrated-entry][data-room-entrance="placing"]
-  .stacks-unit-rail-desktop::before,
+   sampling the room throughout arrival. */
 html[data-room-view]
   .stacks-world-shell[data-illustrated-entry][data-room-entrance="placing"]
   .stacks-unit-rail-desktop::after {
   transition: opacity var(--room-entry-nav-fade-ms, 500ms) ease-out
     var(--room-entry-nav-delay, 0ms);
 }
-html[data-room-view]
-  .stacks-world-shell[data-illustrated-entry][data-room-entrance="complete"][data-room-presentation="illustrated"]
-  .stacks-unit-rail-desktop::before {
-  transition: none;
-}
 @media (prefers-reduced-motion: reduce) {
-  html[data-room-view]
-    .stacks-world-shell[data-illustrated-entry]
-    .stacks-unit-rail-desktop::before,
   html[data-room-view]
     .stacks-world-shell[data-illustrated-entry]
     .stacks-unit-rail-desktop::after {
@@ -372,6 +340,7 @@ html.dark .room-first-paint-artwork {
   .room-illustration::before,
 .stacks-world-shell[data-room-presentation="dissolve"]
   .room-illustration::after,
+.stacks-world-shell[data-room-presentation="dissolve"] .room-scenery,
 .stacks-world-shell[data-room-presentation="dissolve"]
   .room-illustration-traverse,
 .stacks-world-shell[data-room-presentation="dissolve"]
@@ -402,6 +371,7 @@ html[data-og-capture] .room-first-paint {
   }
   .room-illustration::before,
   .room-illustration::after,
+  .room-scenery,
   .room-illustration-traverse,
   .room-illustration-stage {
     transition: none !important;

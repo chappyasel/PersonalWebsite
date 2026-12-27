@@ -131,7 +131,7 @@ it("fades desktop controls without making the blur's ancestor translucent", () =
     );
 });
 
-it("keeps the navigation tint mounted through the room dissolve", () => {
+it("keeps the navigation blur, with no tint, through the room dissolve", () => {
   const material = postcss.parse(
     readFileSync(
       "src/app/components/stacks/illustration/roomBootShell.css",
@@ -148,26 +148,24 @@ it("keeps the navigation tint mounted through the room dissolve", () => {
   try {
     for (const view of ["illustrated", "dissolve", "travel", "live"]) {
       html.setAttribute("data-room-view", view);
-      const tint: Record<string, string> = {};
+      const blur: Record<string, string> = {};
       material.walkRules((rule) => {
         if (rule.parent?.type === "atrule") return;
         const matches = rule.selectors.some(
           (selector) =>
-            selector.endsWith("::before") &&
-            rail.matches(selector.slice(0, -8).replace(/\s+/g, " ")),
+            selector.endsWith("::after") &&
+            rail.matches(selector.slice(0, -7).replace(/\s+/g, " ")),
         );
         if (matches)
           rule.walkDecls((declaration) => {
-            tint[declaration.prop] = declaration.value;
+            blur[declaration.prop] = declaration.value;
           });
       });
-      expect(tint.content).toBe('""');
-      expect(tint.transition).toContain("var(--room-entry-nav-delay, 0ms)");
-      expect(tint.opacity).toBe(
-        view === "illustrated"
-          ? "calc(0.8 * var(--room-entry-nav-opacity, 1))"
-          : "0",
-      );
+      expect(blur.content).toBe('""');
+      expect(blur.transition).toContain("var(--room-entry-nav-delay, 0ms)");
+      expect(blur.opacity).toBe("var(--room-entry-nav-opacity, 1)");
+      expect(blur["backdrop-filter"]).toBe("blur(12px)");
+      expect(blur.background).toBeUndefined();
     }
   } finally {
     if (previous === null) html.removeAttribute("data-room-view");
