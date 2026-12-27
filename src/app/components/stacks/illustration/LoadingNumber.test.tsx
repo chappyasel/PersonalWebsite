@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 import { worldBoot } from "../boot/worldBootSession";
+import { useStacks } from "../store";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { LoadingNumber } from "./LoadingNumber";
 
-vi.mock("./RoomScenery", () => ({ RoomScenery: () => <i /> }));
+vi.mock("./RoomScenery", () => ({
+  RoomScenery: ({ position }: { position: number }) => (
+    <i data-meadow={position} />
+  ),
+}));
 
 const number = () =>
   document.querySelector<HTMLElement>(".room-loading-number");
@@ -55,6 +60,21 @@ it("climbs with the gates, then sinks away as the room takes over", async () => 
   expect(number()?.dataset.phase).toBe("leaving");
   await pass(1000);
   expect(number()).toBeNull();
+});
+
+it("stands in Golf's meadow for a visitor who arrived at Golf", () => {
+  const meadow = () =>
+    number()!.querySelector<HTMLElement>("[data-meadow]")!.dataset.meadow;
+  useStacks.setState({ golfStop: true });
+  document.documentElement.dataset.roomFirstUnit = "2";
+  const view = render(<LoadingNumber {...props} position={2} loading />);
+  expect(meadow()).toBe("2");
+  view.unmount();
+  document.documentElement.dataset.roomFirstUnit = "1.52";
+  render(<LoadingNumber {...props} position={2} loading />);
+  expect(meadow()).toBe("1.52");
+  delete document.documentElement.dataset.roomFirstUnit;
+  useStacks.setState({ golfStop: false });
 });
 
 it("leaves on its own when a reader holds the 2D view", async () => {

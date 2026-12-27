@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { continueOpeningSettle } from "./openingSettle";
+import type { continueOpeningSettle as ContinueOpeningSettle } from "./openingSettle";
 
+let continueOpeningSettle: typeof ContinueOpeningSettle;
+beforeEach(async () => {
+  vi.resetModules();
+  ({ continueOpeningSettle } = await import("./openingSettle"));
+});
 afterEach(() => document.body.replaceChildren());
 
 function setup(playState: AnimationPlayState) {
@@ -42,6 +47,14 @@ it("carries the first paint's blur on from the same moment", () => {
 
 it("leaves the hydrated shelf alone once the blur has cleared", () => {
   const { animate } = setup("finished");
+  continueOpeningSettle(document);
+  expect(animate).not.toHaveBeenCalled();
+});
+
+it("doesn't replay the blur when a return to 2D restarts the shell's", () => {
+  setup("finished");
+  continueOpeningSettle(document);
+  const { animate } = setup("running");
   continueOpeningSettle(document);
   expect(animate).not.toHaveBeenCalled();
 });

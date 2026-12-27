@@ -3,6 +3,7 @@
 import { worldBoot } from "../boot/worldBootSession";
 import { GOLF_STOP_POSITION } from "../data";
 import { getLoadProgress } from "../loading";
+import { useStacks } from "../store";
 import {
   type CSSProperties,
   useEffect,
@@ -35,6 +36,11 @@ const LEAVE_MS = 900;
 /** Golf has no drawing of its own to measure, so it borrows its neighbor's. */
 const frameUnit = (position: number) =>
   position === GOLF_STOP_POSITION ? 1 : position;
+
+/** A visitor who arrives at Golf sees Golf's own drawing until they move on
+ * (`IllustratedRoom`), though the shelf that is active there is Training. */
+const enteredAtGolf = () =>
+  Number(document.documentElement.dataset.roomFirstUnit) === GOLF_STOP_POSITION;
 
 /** The number is decoration to a screen reader. This says what it means, once:
  * announcing every hundredth would talk over the page. */
@@ -80,7 +86,7 @@ type Phase = "off" | "climbing" | "leaving" | "dropped";
  * loads. It lies flat at 2.00 and stands up and thickens on the way. The boot
  * machine's gates move it, so 3.00 means the room is ready. */
 export function LoadingNumber({
-  position,
+  position: unit,
   theme,
   loading,
   entered,
@@ -92,6 +98,8 @@ export function LoadingNumber({
   /** The drawing has started to give way to the live room. */
   entered: boolean;
 }) {
+  const golfStop = useStacks((state) => state.golfStop);
+  const position = golfStop && enteredAtGolf() ? GOLF_STOP_POSITION : unit;
   const [phase, setPhase] = useState<Phase>(loading ? "climbing" : "off");
   const root = useRef<HTMLDivElement>(null);
   const [mask] = useState(bladeMask);
