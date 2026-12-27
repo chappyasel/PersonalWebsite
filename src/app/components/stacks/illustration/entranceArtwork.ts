@@ -1,12 +1,26 @@
+function decodeDetail(node: SVGImageElement) {
+  const image = new Image();
+  image.src =
+    node.getAttribute("href") ?? node.getAttribute("xlink:href") ?? "";
+  return image.decode();
+}
+
 async function decodeDetails(svg: Element) {
-  await Promise.all(
-    [...svg.querySelectorAll("image")].map((node) => {
-      const image = new Image();
-      image.src =
-        node.getAttribute("href") ?? node.getAttribute("xlink:href") ?? "";
-      return image.decode();
-    }),
-  );
+  await Promise.all([...svg.querySelectorAll("image")].map(decodeDetail));
+}
+
+/** Settle as soon as `signal` aborts. A decode cannot be cancelled, so without
+ * this a stalled picture holds its caller past the deadline. */
+function before<T>(work: Promise<T>, signal: AbortSignal) {
+  return new Promise<T>((resolve, reject) => {
+    const abort = () =>
+      reject(new DOMException("Entrance cancelled", "AbortError"));
+    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) abort();
+    work
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener("abort", abort));
+  });
 }
 
 /** Read the unanimated drawing once. Overlapping vertical bounds form a row,
@@ -32,25 +46,68 @@ function orderEntranceItems(items: SVGGElement[]) {
   );
 }
 
+function aboutItems(about: SVGSVGElement) {
+  return orderEntranceItems([
+    ...about.querySelectorAll<SVGGElement>(
+      ".stacks-boot-landmarks .stacks-boot-item-motion, .stacks-boot-floor-props .stacks-boot-item-motion",
+    ),
+  ]);
+}
+
+export type EntranceArtwork = {
+  items: SVGGElement[];
+  shadowsOf: (item: Element) => Element[];
+  /** The tufts over the posts' feet. The bare shelf is drawn without them. */
+  grass: Element[];
+  dispose: () => void;
+};
+
+/** What can still assemble when the drawing is late. About is already inline,
+ * so its props arrive on time and each picture fades in when it decodes. Every
+ * other shelf is one image, which fades in over the bare shelf by itself. */
+export function lateEntranceArtwork(
+  stage: HTMLElement,
+  fadeMs: number,
+): EntranceArtwork {
+  const about = stage.querySelector<SVGSVGElement>("svg.stacks-boot-scene");
+  const pictures = [...(about?.querySelectorAll("image") ?? [])];
+  for (const picture of pictures) {
+    picture.style.opacity = "0";
+    void decodeDetail(picture)
+      .catch(() => undefined)
+      .then(() => {
+        picture.style.removeProperty("opacity");
+        // Not one of the entrance's own animations: a picture can arrive after
+        // the entrance has finished and cancelled those.
+        picture.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: fadeMs,
+          easing: "ease-out",
+        });
+      });
+  }
+  return {
+    items: about ? aboutItems(about) : [],
+    shadowsOf: () => [],
+    grass: [],
+    dispose: () => undefined,
+  };
+}
+
 /** Borrow the approved drawing for assembly; its settled image stays the
  * registration target. No second set of prop positions or silhouettes. */
 export async function prepareEntranceArtwork(
   stage: HTMLElement,
   signal: AbortSignal,
-) {
+): Promise<EntranceArtwork> {
   const about = stage.querySelector<SVGSVGElement>("svg.stacks-boot-scene");
   if (about) {
-    await decodeDetails(about);
+    await before(decodeDetails(about), signal);
     signal.throwIfAborted();
-    const items = [
-      ...about.querySelectorAll<SVGGElement>(
-        ".stacks-boot-landmarks .stacks-boot-item-motion, .stacks-boot-floor-props .stacks-boot-item-motion",
-      ),
-    ];
     // About draws each contact shadow inside the prop it belongs to.
     return {
-      items: orderEntranceItems(items),
-      shadowsOf: (): Element[] => [],
+      items: aboutItems(about),
+      shadowsOf: () => [],
+      grass: [],
       dispose: () => undefined,
     };
   }
@@ -58,12 +115,12 @@ export async function prepareEntranceArtwork(
     "img[data-illustration-image]",
   );
   if (!image) throw new Error("No selected entrance artwork");
-  await image.decode();
+  await before(image.decode(), signal);
   signal.throwIfAborted();
-  const response = await fetch(image.currentSrc || image.src, {
+  const response = await before(
+    fetch(image.currentSrc || image.src, { signal, cache: "force-cache" }),
     signal,
-    cache: "force-cache",
-  });
+  );
   if (!response.ok) throw new Error("Entrance artwork did not load");
   const parsed = new DOMParser().parseFromString(
     await response.text(),
@@ -81,7 +138,7 @@ export async function prepareEntranceArtwork(
     throw new Error("Invalid entrance artwork");
   // An SVG image and inline SVG are different resource trees. Decode the
   // latter's embedded covers/photos before their reveal clocks start.
-  await decodeDetails(svg);
+  await before(decodeDetails(svg), signal);
   signal.throwIfAborted();
   const overlay = document.createElement("div");
   overlay.className = "room-entrance-artwork";
@@ -106,6 +163,7 @@ export async function prepareEntranceArtwork(
           shadow.getAttribute("data-contact") ===
           item.getAttribute("data-part"),
       ),
+    grass: [...overlay.querySelectorAll("[data-foot-grass]")],
     dispose: () => {
       overlay.remove();
       delete stage.dataset.entranceArtwork;

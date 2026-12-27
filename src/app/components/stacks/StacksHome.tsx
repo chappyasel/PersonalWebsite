@@ -42,6 +42,7 @@ import { RoomChrome } from "./illustration/RoomChrome";
 import RoomDocument from "./illustration/RoomDocument";
 import "./illustration/illustratedEntrance.css";
 import "./illustration/placardPaper.css";
+import { fadeLateImages } from "./illustration/lateImageFade";
 import { useIllustratedEntrance } from "./illustration/useIllustratedEntrance";
 import RoomNavigation, { navigateRoomLink } from "./input/RoomNavigation";
 import ScrollBridges from "./input/ScrollBridges";
@@ -338,6 +339,10 @@ export default function StacksHome({
   const settledUnit = useStacks((state) => state.settledUnit);
   const seated = useStacks((state) => state.seated);
   const worldShellRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (roomMounted && worldShellRef.current)
+      return fadeLateImages(worldShellRef.current);
+  }, [roomMounted]);
   const entranceUnit = useStacks((state) => state.activeUnit);
   // Every fact about the room is in; only the drawing is left to finish.
   const entranceHurry = boot.waitStage === "opening";

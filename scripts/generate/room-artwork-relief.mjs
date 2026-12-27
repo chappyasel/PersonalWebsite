@@ -267,7 +267,7 @@ export function footGrass(body, unit, dark) {
       })
       .join("");
   });
-  return `<g>${tufts.join("")}</g>`;
+  return `<g data-foot-grass="">${tufts.join("")}</g>`;
 }
 
 /**

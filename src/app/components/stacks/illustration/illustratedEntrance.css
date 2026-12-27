@@ -46,7 +46,7 @@
 }
 .stacks-world-shell[data-room-entrance]:not([data-room-entrance="complete"])
   [data-stacks-details-toggle-shell] {
-  opacity: var(--room-entry-nav-opacity) !important;
+  opacity: var(--room-entry-nav-opacity);
   transition: opacity 180ms ease-out;
 }
 .stacks-world-shell:is(
@@ -124,8 +124,8 @@
 }
 .stacks-world-shell[data-room-entrance="shelf"]
   [data-illustration-selected]
-  .room-illustration-picture {
-  background: var(--room-empty-image) center / contain no-repeat;
+  .room-illustration-picture::before {
+  visibility: inherit;
 }
 .stacks-world-shell[data-room-entrance="shelf"]
   [data-illustration-selected]
@@ -188,7 +188,7 @@
     .stacks-wordmark,
     .stacks-theme-toggle
   ) {
-  opacity: var(--room-entry-nav-opacity) !important;
+  opacity: var(--room-entry-nav-opacity);
   translate: 0 var(--room-entry-nav-offset);
   transition: none;
 }
@@ -247,10 +247,13 @@
       .placard-sections h1,
       [data-placard-surface] ~ :not([data-placard-surface])
     ) {
+    /* Not !important: Chrome runs a transition of an important property on the
+       main thread, where the 3D room's setup freezes the fade and then skips it
+       ahead. The entrance selector already outranks PlacardLayer's rule. */
     opacity: calc(
       var(--stacks-panel-opacity) * var(--room-entry-content-opacity)
-    ) !important;
-    translate: 0 var(--room-entry-content-offset) !important;
+    );
+    translate: 0 var(--room-entry-content-offset);
     transition:
       opacity 450ms ease-out,
       translate 650ms cubic-bezier(0.16, 1, 0.3, 1) !important;
@@ -269,6 +272,7 @@
       [data-stacks-sheet-material],
       [data-stacks-mobile-intro="sheet"][data-stacks-panel]
     ) {
+    /* Important here, unlike on desktop: the sheet sets its own inline opacity. */
     opacity: var(--room-entry-content-opacity) !important;
     translate: 0 var(--room-entry-content-offset) !important;
     transition:

@@ -2418,7 +2418,22 @@ function AwardNotice({
   );
 }
 
+const HAND_FONT_STYLESHEET = "https://use.typekit.net/uvz5cfn.css";
+
+/** Only this album is handwritten. In the page's head, the stylesheet held the
+ * whole site's first paint until two Adobe servers had answered. */
+function useHandFont() {
+  useEffect(() => {
+    if (document.querySelector(`link[href="${HAND_FONT_STYLESHEET}"]`)) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = HAND_FONT_STYLESHEET;
+    document.head.append(link);
+  }, []);
+}
+
 export default function FieldNotesChrome() {
+  useHandFont();
   const progress = useFieldNotesProgress();
   const foundCount = totalFound(progress);
   const showTrigger = foundCount > 0;

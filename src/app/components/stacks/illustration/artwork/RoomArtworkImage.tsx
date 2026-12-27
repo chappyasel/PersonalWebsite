@@ -1,10 +1,10 @@
-import type { ComponentPropsWithoutRef } from "react";
+import type { ComponentProps } from "react";
 
 import { getRoomArtwork } from "./getRoomArtwork";
 import type { RoomArtworkTheme, RoomArtworkViewport } from "./types";
 
 export type RoomArtworkImageProps = Omit<
-  ComponentPropsWithoutRef<"img">,
+  ComponentProps<"img">,
   "src" | "srcSet" | "width" | "height"
 > & {
   unitIndex: number;
@@ -14,6 +14,8 @@ export type RoomArtworkImageProps = Omit<
   /** The shelf being looked at. Offscreen shelves stay mounted so travel never
    * remounts the row, but they queue behind the active one. */
   active?: boolean;
+  "data-arriving"?: "";
+  "data-illustration-image"?: "";
 };
 
 /** No client hooks, artwork imports or WebGL dependency. The browser chooses one source. */

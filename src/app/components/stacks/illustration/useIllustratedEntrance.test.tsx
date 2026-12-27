@@ -42,6 +42,8 @@ class TestAnimation {
     readonly frames: Keyframe[],
     readonly options: KeyframeAnimationOptions,
   ) {
+    // The browser marks this promise handled, so a cancel nobody awaits is quiet.
+    this.finished.catch(() => undefined);
     animations.push(this);
   }
   finish() {
@@ -217,7 +219,7 @@ it.each(["pointerdown", "touchstart", "wheel", "keydown", "resize"])(
   },
 );
 
-it("releases the reader after stalled preparation and rejects its eventual stale result", async () => {
+it("places the bare shelf when its drawing stalls, and ignores the stale result", async () => {
   let resolve!: (value: Response) => void;
   vi.mocked(fetch).mockReturnValue(
     new Promise((done) => {
@@ -227,20 +229,70 @@ it("releases the reader after stalled preparation and rejects its eventual stale
   const view = renderHook(() => useIllustratedEntrance(true, root, "projects"));
   await prepare();
   await act(async () => vi.advanceTimersByTime(P.assetWaitMs));
-  expect(view.result.current).toBe("complete");
+  // Never straight to "complete": that swapped the shelf, card and menu in one frame.
+  expect(view.result.current).toBe("placing");
   await act(async () =>
     resolve({ ok: true, text: async () => SVG } as Response),
   );
-  expect(animations).toHaveLength(0);
   expect(root.current.querySelector(".room-entrance-artwork")).toBeNull();
+  await finishAll();
+  expect(view.result.current).toBe("complete");
 });
 
-it("skips a failed image without blocking the reader", async () => {
+it("gives up on a picture whose decode never settles", async () => {
+  decode.mockReturnValue(new Promise(() => undefined));
+  const view = renderHook(() => useIllustratedEntrance(true, root, "projects"));
+  await prepare();
+  expect(view.result.current).toBe("shelf");
+  await act(async () => vi.advanceTimersByTime(P.assetWaitMs));
+  expect(view.result.current).toBe("placing");
+});
+
+it("still places the shelf when its image fails", async () => {
   decode.mockRejectedValue(new Error("decode failed"));
   const view = renderHook(() => useIllustratedEntrance(true, root, "projects"));
   await prepare();
-  expect(view.result.current).toBe("complete");
+  expect(view.result.current).toBe("placing");
   expect(fetch).not.toHaveBeenCalled();
+  await finishAll();
+  expect(view.result.current).toBe("complete");
+});
+
+it("assembles About on time and fades each late picture in when it decodes", async () => {
+  root.current.querySelector(".room-illustration-stage")!.innerHTML =
+    '<svg class="stacks-boot-scene"><g class="stacks-boot-landmarks"><g class="stacks-boot-item-motion"><image href="/late.jpg"/></g></g></svg>';
+  let decoded!: () => void;
+  decode.mockImplementation(
+    () =>
+      new Promise<void>((resolve) => {
+        decoded = resolve;
+      }),
+  );
+  const view = renderHook(() => useIllustratedEntrance(true, root, "about"));
+  await prepare();
+  await act(async () => vi.advanceTimersByTime(P.assetWaitMs));
+  expect(view.result.current).toBe("items");
+  const picture = root.current.querySelector("image")!;
+  expect(picture.style.opacity).toBe("0");
+  await act(async () => decoded());
+  expect(picture.style.opacity).toBe("");
+  expect(
+    animations.find((animation) => animation.element === picture)?.frames,
+  ).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+});
+
+it("fades the grass at the posts' feet in, since the bare shelf has none", async () => {
+  vi.mocked(fetch).mockResolvedValue({
+    ok: true,
+    text: async () =>
+      SVG.replace("</g><g", '</g><g data-foot-grass=""><path d="M0 0"/></g><g'),
+  } as Response);
+  renderHook(() => useIllustratedEntrance(true, root, "projects"));
+  await prepare();
+  const grass = animations.find((animation) =>
+    animation.element.hasAttribute("data-foot-grass"),
+  );
+  expect(grass?.frames).toEqual([{ opacity: 0 }, { opacity: 1 }]);
 });
 
 it("waits for embedded photo decoding before starting the inline item timeline", async () => {

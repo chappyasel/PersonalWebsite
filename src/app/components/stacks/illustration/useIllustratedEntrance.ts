@@ -1,6 +1,8 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 import {
+  type EntranceArtwork,
+  lateEntranceArtwork,
   prepareEntranceArtwork,
   waitForEntranceStage,
 } from "./entranceArtwork";
@@ -75,6 +77,7 @@ export function useIllustratedEntrance(
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const controller = new AbortController();
     const { signal } = controller;
+    const preparation = new AbortController();
     const animations = new Set<Animation>();
     running.current = animations;
     let disposeArtwork: (() => void) | undefined;
@@ -94,7 +97,10 @@ export function useIllustratedEntrance(
     };
     const armPreparationTimeout = () => {
       waitStarted = performance.now();
-      preparationTimer = window.setTimeout(finish, Math.max(1, remainingWait));
+      preparationTimer = window.setTimeout(
+        () => preparation.abort(),
+        Math.max(1, remainingWait),
+      );
     };
     const onVisibility = () => {
       for (const animation of animations) {
@@ -111,6 +117,7 @@ export function useIllustratedEntrance(
     };
     const stop = () => {
       controller.abort();
+      preparation.abort();
       window.clearTimeout(preparationTimer);
       for (const animation of animations) animation.cancel();
       animations.clear();
@@ -149,8 +156,16 @@ export function useIllustratedEntrance(
     }
     if (!document.hidden) armPreparationTimeout();
     void (async () => {
-      const stage = await waitForEntranceStage(container, signal);
-      const artwork = await prepareEntranceArtwork(stage, signal);
+      const stage = await waitForEntranceStage(container, preparation.signal);
+      let artwork: EntranceArtwork;
+      try {
+        artwork = await prepareEntranceArtwork(stage, preparation.signal);
+      } catch {
+        // Late or broken. The shelf still travels to its place, so the card
+        // and the drawing fade in instead of replacing it in one frame.
+        signal.throwIfAborted();
+        artwork = lateEntranceArtwork(stage, ILLUSTRATED_ENTRANCE.itemMs);
+      }
       disposeArtwork = artwork.dispose;
       if (signal.aborted) disposeArtwork();
       signal.throwIfAborted();
@@ -184,6 +199,14 @@ export function useIllustratedEntrance(
             ),
         ];
       });
+      for (const grass of artwork.grass)
+        reveals.push(
+          animate(grass, [{ opacity: 0 }, { opacity: 1 }], {
+            duration: ILLUSTRATED_ENTRANCE.itemMs,
+            easing: "ease-out",
+            fill: "both",
+          }),
+        );
       if (hurryRef.current) hurryStage(reveals);
       setPhase("items");
       await Promise.all(reveals.map((animation) => animation.finished));

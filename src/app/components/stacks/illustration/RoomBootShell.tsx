@@ -10,6 +10,7 @@ import {
 } from "./IllustrationStage";
 import { RoomFirstPaintSelection } from "./RoomFirstPaintSelection";
 import { SceneryLayer } from "./RoomScenery";
+import { sceneryArrivalScript } from "./sceneryArrival";
 import { RoomShelfArt } from "./RoomShelfArt";
 import { getRoomArtwork } from "./artwork/getRoomArtwork";
 import "./roomBootShell.css";
@@ -84,6 +85,7 @@ export default function RoomBootShell({
           </div>
         ))}
       </div>
+      <script dangerouslySetInnerHTML={{ __html: sceneryArrivalScript }} />
       <div className="room-first-paint-status">
         <div className="room-loading-status">
           <BootLoadingStatus active={false} ariaLabel="Room view" />
