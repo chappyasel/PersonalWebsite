@@ -263,6 +263,12 @@ length. Room live: 4.2 s to 3.3 s at 1x and 7.6 to 7.9 s to 6.5 to 6.9 s at
 4x, without recording. Recording at 4x hides the gain. Videos are on the
 ParaDev page `drawing-entrance`, built from gitignored `.pages/room-entrance/`.
 
+**Follow-up (2026-12-27).** Speeding the waiting props up by one rate made
+them pop: at 4x a fade lasts 80 ms, and the new rate reached the screen after a
+long frame, when the fade was over. Waiting props now start within 120 ms of
+each other and fade for 240 ms each, still inside `hurryMs`. They are
+rescheduled on the next frame and start when that frame shows.
+
 ## Steps 3 and 4 dropped (2026-11-26)
 
 Measured on production at 7d7a6c60, 4x CPU, three runs: a CPU profile from

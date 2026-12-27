@@ -28,8 +28,11 @@ class TestAnimation {
       endTime:
         Number(this.options.delay ?? 0) + Number(this.options.duration ?? 0),
     }),
+    updateTiming: (timing: OptionalEffectTiming) => {
+      this.retimed = timing;
+    },
   };
-  startTime: number | null = null;
+  retimed?: OptionalEffectTiming;
   updatePlaybackRate(rate: number) {
     this.playbackRate = rate;
   }
@@ -540,54 +543,33 @@ it("assembles About's two golf balls and dumbbell in the last visible row", asyn
   ).toHaveLength(3);
 });
 
-it("plays the rest of each stage within hurryMs once the room is ready", async () => {
+it("brings the waiting items in together once the room is ready", async () => {
   const view = renderHook(
     ({ hurry }) =>
       useIllustratedEntrance(true, root, "projects:light", false, hurry),
     { initialProps: { hurry: false } },
   );
   await prepare();
-  expect(animations.map((animation) => animation.playbackRate)).toEqual([
-    1, 1, 1,
-  ]);
-  // 100 ms in, the room reports ready.
-  animations.forEach((animation) => (animation.currentTime = 100));
+  const delays = animations.map(({ options }) => Number(options.delay));
+  // The first is on screen, and the second is about to be.
+  const elapsed = delays[1]! - 60;
+  animations.forEach((animation) => (animation.currentTime = elapsed));
   view.rerender({ hurry: true });
-  const itemsEnd = P.emptyMs + 2 * P.itemStepMs + P.itemMs;
-  const itemsRate = (itemsEnd - 100) / P.hurryMs;
-  // One rate for the whole stage keeps the stagger.
-  expect(animations.map((animation) => animation.playbackRate)).toEqual([
-    itemsRate,
-    itemsRate,
-    itemsRate,
-  ]);
+  // Never in the commit itself: the clock may be stale there.
+  expect(animations.every(({ retimed }) => !retimed)).toBe(true);
+  await act(async () => vi.advanceTimersByTime(16));
+  expect(animations[0]!.retimed).toBeUndefined();
+  expect(animations[1]!.retimed).toBeUndefined();
+  const { delay, duration } = animations[2]!.retimed!;
+  expect(duration).toBe(240);
+  expect(Number(delay) + Number(duration)).toBeLessThanOrEqual(P.hurryMs);
+  expect(animations[2]!.currentTime).toBe(0);
+  expect(animations[2]!.playState).toBe("running");
   await finishAll();
   expect(view.result.current).toBe("placing");
   expect(animations.at(-1)!.playbackRate).toBe(P.placementMs / P.hurryMs);
   await finishAll();
   expect(view.result.current).toBe("complete");
-});
-
-it("never speeds up an item that is already on screen", async () => {
-  const view = renderHook(
-    ({ hurry }) =>
-      useIllustratedEntrance(true, root, "projects:light", false, hurry),
-    { initialProps: { hurry: false } },
-  );
-  await prepare();
-  // The main thread is 250 ms behind the compositor, inside a long frame.
-  const elapsed = P.emptyMs + P.itemStepMs - 60;
-  animations.forEach((animation) => {
-    animation.startTime = performance.now() - elapsed;
-    animation.currentTime = elapsed - 250;
-  });
-  view.rerender({ hurry: true });
-  // The first is in and the second is about to be. Only the third is waiting.
-  expect(animations.map((animation) => animation.playbackRate > 1)).toEqual([
-    false,
-    false,
-    true,
-  ]);
 });
 
 it("keeps the full-length entrance while the room is still loading", async () => {
