@@ -84,7 +84,7 @@ describe("About shelf throwable props", () => {
     expect(start).toBeGreaterThanOrEqual(0);
     expect(portrait).toContain("<LoosePhoto");
     expect(portrait).not.toContain("<PhotoMount");
-    expect(portrait).toContain("proxied(PORTRAIT_SRC, coverWidth)");
+    expect(portrait).toContain("proxied(PORTRAIT_SRC, 640)");
     expect(portrait).toContain("<DeskFrame");
   });
 

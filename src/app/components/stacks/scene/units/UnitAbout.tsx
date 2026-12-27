@@ -1027,7 +1027,8 @@ export default function UnitAbout({
         >
           <group name={aboutLandmarkNodeName("desk-portrait")}>
             <DeskFrame
-              src={proxied(PORTRAIT_SRC, coverWidth)}
+              // Sharp enough for a visitor to pick the frame up and look closely.
+              src={proxied(PORTRAIT_SRC, 640)}
               palette={palette}
               textured={textured}
               width={ABOUT_DESK_PORTRAIT_IMAGE.width}
