@@ -270,19 +270,21 @@
       [data-stacks-mobile-intro="sheet"][data-stacks-panel]
     ) {
     /* Important, because the sheet sets its own inline opacity. */
-    opacity: 0 !important;
+    opacity: var(--room-entry-content-opacity) !important;
   }
   /* An animation, because it outranks that inline opacity without being
      important, which would hold the fade on the main thread (see above). The
-     list itself is important only to beat the 2D entry's animation: none. */
+     list itself is important only to beat the 2D entry's animation: none.
+     320 ms fits inside a hurried placement (360 ms), so one length serves both:
+     changing it mid-fade would make the card skip ahead. */
   .stacks-world-shell[data-room-entrance="placing"]
     :is(
       [data-stacks-sheet-material],
       [data-stacks-mobile-intro="sheet"][data-stacks-panel]
     ) {
     animation:
-      room-sheet-fade 450ms ease-out backwards,
-      room-sheet-rise 650ms cubic-bezier(0.16, 1, 0.3, 1) backwards !important;
+      room-sheet-fade 320ms ease-out backwards,
+      room-sheet-rise 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards !important;
   }
 }
 @keyframes room-sheet-fade {
@@ -330,14 +332,4 @@
   --room-entry-nav-delay: 0ms;
   --room-entry-nav-slide-ms: 320ms;
   --room-entry-nav-fade-ms: 320ms;
-}
-/* Placement ends the sheet's animation, so it must have finished by then. */
-@media (max-width: 1199px) {
-  .stacks-world-shell[data-room-entrance="placing"][data-room-entrance-hurry]
-    :is(
-      [data-stacks-sheet-material],
-      [data-stacks-mobile-intro="sheet"][data-stacks-panel]
-    ) {
-    animation-duration: 320ms !important;
-  }
 }

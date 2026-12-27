@@ -37,7 +37,7 @@ function hurryItems(items: Iterable<Animation>) {
   const waiting = [...items].flatMap((animation) => {
     const delay = animation.effect?.getComputedTiming().delay ?? 0;
     const wait = delay - Number(animation.currentTime ?? 0);
-    return animation.playState === "running" && wait > HURRY_LEAD_MS
+    return animation.playState !== "finished" && wait > HURRY_LEAD_MS
       ? [{ animation, wait }]
       : [];
   });
@@ -51,9 +51,11 @@ function hurryItems(items: Iterable<Animation>) {
     });
     // Played from a pause, it starts on the frame that first shows it, however
     // long the room holds the main thread before that.
+    // A hidden tab has paused it already, and resumes it later.
+    const held = animation.playState === "paused";
     animation.pause();
     animation.currentTime = 0;
-    animation.play();
+    if (!held) animation.play();
   }
 }
 

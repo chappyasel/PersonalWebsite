@@ -572,6 +572,19 @@ it("brings the waiting items in together once the room is ready", async () => {
   expect(view.result.current).toBe("complete");
 });
 
+it("brings items in together after a tab hidden through their start returns", async () => {
+  hidden = true;
+  renderHook(() =>
+    useIllustratedEntrance(true, root, "projects:light", false, true),
+  );
+  await prepare();
+  expect(animations.at(-1)!.retimed?.duration).toBe(240);
+  expect(animations.at(-1)!.playState).toBe("paused");
+  hidden = false;
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(animations.at(-1)!.playState).toBe("running");
+});
+
 it("keeps the full-length entrance while the room is still loading", async () => {
   const view = renderHook(() =>
     useIllustratedEntrance(true, root, "projects:light", false, false),
