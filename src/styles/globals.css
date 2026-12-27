@@ -2036,7 +2036,7 @@ html[data-world="ready"][data-boot-stage] .stacks-boot-threshold {
 }
 
 .dark .stacks-boot-sea-globe {
-  --sea-air: rgb(70 92 170 / 0.3);
+  --sea-air: rgb(70 92 180 / 0.52);
   --sea-cloud: rgb(150 165 225 / 0.5);
   --sea-far: rgb(84 132 214 / 0.42);
   --sea-shallow: #2f6cd0;
@@ -2072,6 +2072,10 @@ html[data-world="ready"][data-boot-stage] .stacks-boot-threshold {
 .stacks-boot-sea-rim,
 .stacks-boot-sea-glint {
   fill: none;
+}
+
+.stacks-boot-sea-crest,
+.stacks-boot-sea-rim {
   stroke: #e8f6ff;
   stroke-width: 0.026;
 }
@@ -2082,9 +2086,7 @@ html[data-world="ready"][data-boot-stage] .stacks-boot-threshold {
 }
 
 .stacks-boot-sea-glint {
-  stroke: #ff9e47;
-  stroke-width: 0.06;
-  stroke-linecap: round;
+  stroke-width: 0.07;
 }
 
 .stacks-boot-coordination-link {
