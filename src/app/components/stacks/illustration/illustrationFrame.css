@@ -1,16 +1,19 @@
-.room-illustration-stage[data-rest-frame] {
+.room-illustration-stage[data-rest-frame],
+.room-loading-number {
   --frame-x: var(--frame-light-desktop-x);
   --frame-y: var(--frame-light-desktop-y);
   --frame-width: var(--frame-light-desktop-width);
   --frame-height: var(--frame-light-desktop-height);
   --frame-wood-center-y: var(--frame-light-desktop-wood-center-y);
+}
+.room-illustration-stage[data-rest-frame] {
   inset: auto;
   left: var(--frame-x, 0px);
   top: var(--frame-y, 0px);
   width: var(--frame-width, 100%);
   height: var(--frame-height, 100%);
 }
-html.dark .room-illustration-stage[data-rest-frame] {
+html.dark :is(.room-illustration-stage[data-rest-frame], .room-loading-number) {
   --frame-x: var(--frame-dark-desktop-x);
   --frame-y: var(--frame-dark-desktop-y);
   --frame-width: var(--frame-dark-desktop-width);
@@ -18,14 +21,16 @@ html.dark .room-illustration-stage[data-rest-frame] {
   --frame-wood-center-y: var(--frame-dark-desktop-wood-center-y);
 }
 @media (max-width: 1199.999px) and (max-aspect-ratio: 3/4) {
-  .room-illustration-stage[data-rest-frame] {
+  .room-illustration-stage[data-rest-frame],
+  .room-loading-number {
     --frame-x: var(--frame-light-phone-x);
     --frame-y: var(--frame-light-phone-y);
     --frame-width: var(--frame-light-phone-width);
     --frame-height: var(--frame-light-phone-height);
     --frame-wood-center-y: var(--frame-light-phone-wood-center-y);
   }
-  html.dark .room-illustration-stage[data-rest-frame] {
+  html.dark
+    :is(.room-illustration-stage[data-rest-frame], .room-loading-number) {
     --frame-x: var(--frame-dark-phone-x);
     --frame-y: var(--frame-dark-phone-y);
     --frame-width: var(--frame-dark-phone-width);

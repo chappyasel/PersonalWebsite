@@ -160,8 +160,7 @@ html.dark .stacks-world-shell {
 .room-illustration .stacks-boot-scene-stage::before {
   display: none !important;
 }
-.room-illustration-actions,
-.room-first-paint-status {
+.room-illustration-actions {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 6.5rem);
   left: 50%;
@@ -264,25 +263,7 @@ html.dark .stacks-world-shell {
   background-color: rgb(255 255 255 / 0.12);
   color: inherit;
 }
-.room-loading-status {
-  width: min(18rem, calc(100vw - 2rem));
-  min-height: 2.5rem;
-  color: hsl(var(--foreground) / 0.66);
-  text-align: center;
-  pointer-events: none;
-}
-html:not(.dark) .room-loading-status {
-  color: #fff;
-}
-html:not(.dark) .room-loading-status .stacks-boot-wait-notes {
-  color: rgb(255 255 255 / 0.7);
-}
 @media (width < 1200px) {
-  .room-first-paint-status,
-  .room-illustration-actions:has(.room-loading-status) {
-    /* Fit above the existing rail without moving it during the handoff. */
-    top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
-  }
   .room-illustration-actions:has(.room-illustration-error) {
     /* The mobile rail starts at 3.5rem and is about 3em tall, so the shared
        6.5rem put the notice's top edge against the rail's bottom edge. Drop
@@ -359,8 +340,7 @@ html:not(.dark) .room-loading-status .stacks-boot-wait-notes {
         1rem
     );
   }
-  .room-illustration-actions,
-  .room-first-paint-status {
+  .room-illustration-actions {
     top: max(1.5rem, env(safe-area-inset-top, 0px));
     left: 50%;
   }
@@ -480,12 +460,14 @@ html:has(.stacks-world-shell[data-boot-held]) .room-entry-wordmark {
   transition: none;
 }
 
-/* The paper sky needs more shade behind an expanded reading sheet. */
-.stacks-world-shell[data-room-presentation="illustrated"]
+/* Flat paper cards (placardPaper.css) need more shade behind an expanded
+   reading sheet than glass does. */
+html[data-room-cards="paper"]
+  .stacks-world-shell[data-room-presentation="illustrated"]
   .stacks-sheet-scene-dim {
   background-color: rgb(0 0 0 / 0.65);
 }
-html.dark
+html.dark[data-room-cards="paper"]
   .stacks-world-shell[data-room-presentation="illustrated"]
   .stacks-sheet-scene-dim {
   background-color: rgb(0 0 0 / 0.5);

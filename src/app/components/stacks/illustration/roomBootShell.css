@@ -21,17 +21,16 @@ html[data-room-view="illustrated"]:not(:has([data-illustration-positioned]))
 .room-first-paint-unit {
   display: none;
 }
-.room-first-paint-status {
+.room-first-paint-status,
+.room-first-paint .room-loading-number {
   display: none;
 }
 html[data-room-view="illustrated"]:is(
     [data-world="pending"],
     [data-world="warm"]
   )
-  .room-first-paint-status {
-  display: flex;
-  position: fixed;
-  z-index: 51;
+  :is(.room-first-paint-status, .room-first-paint .room-loading-number) {
+  display: block;
 }
 html[data-illustrated-ui="ready"] .room-first-paint-status {
   visibility: hidden;
@@ -44,10 +43,10 @@ html[data-illustrated-ui="ready"] .room-first-paint-status {
       opacity 320ms ease-out,
       visibility 0s linear 320ms;
   }
-  /* The sky and meadow paint at once. The shelf, name and status clear out of
-     a blur over them, as the words do on coordination.sh. */
-  .room-first-paint-unit > .room-illustration-stage,
-  .room-first-paint-status {
+  /* The sky and meadow paint at once. The shelf, name and number clear out of
+     a blur over them, as the words do on coordination.sh. The hydrated room
+     picks the same animation up where it stands (openingSettle.ts). */
+  .room-first-paint-unit > :is(.room-illustration-stage, .room-loading-number) {
     animation: room-first-paint-settle 720ms cubic-bezier(0.2, 0.7, 0.2, 1)
       backwards;
   }
@@ -391,6 +390,17 @@ html.dark .room-first-paint-artwork {
 }
 .stacks-world-shell[data-room-presentation="travel"] .room-illustration {
   opacity: 0;
+}
+/* The drawing leaves a touch out of focus, so its flat edges don't show
+   against the room's as the two cross. The room under it stays sharp. */
+@media (prefers-reduced-motion: no-preference) {
+  .stacks-world-shell[data-room-presentation="dissolve"]:not(
+      [data-room-manual-3d]
+    )
+    .room-illustration {
+    filter: blur(2.5px);
+    transition: filter var(--room-dissolve-duration, 160ms) linear;
+  }
 }
 html[data-og-capture] .room-first-paint {
   display: none !important;

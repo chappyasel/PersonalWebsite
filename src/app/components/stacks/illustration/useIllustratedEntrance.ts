@@ -24,8 +24,17 @@ export const ILLUSTRATED_ENTRANCE = {
   hurryMs: 360,
 } as const;
 
+/** An item this close to its start may already be on screen by the time a new
+ * rate reaches the compositor. */
+const HURRY_LEAD_MS = 120;
+
 /** Speed a stage's animations up together, so the slowest ends within
- * `hurryMs`. They share a start time, so one rate keeps the stagger's shape. */
+ * `hurryMs`. They share a start time, so one rate keeps the stagger's shape.
+ *
+ * A new rate restarts an animation from the main thread's clock, which stands
+ * still through a long frame while the compositor runs on. A prop that had
+ * already arrived went back to invisible for a few frames that way, so one that
+ * has started and ends in time keeps its own rate. */
 function hurryStage(animations: Iterable<Animation>) {
   const stage = [...animations].filter(
     (animation) =>
@@ -41,7 +50,20 @@ function hurryStage(animations: Iterable<Animation>) {
   }
   if (rate <= 1) return;
   for (const animation of stage)
-    if (animation.playbackRate < rate) animation.updatePlaybackRate(rate);
+    if (animation.playbackRate < rate && !endsInTime(animation))
+      animation.updatePlaybackRate(rate);
+}
+
+function endsInTime(animation: Animation) {
+  const timing = animation.effect?.getComputedTiming();
+  const { startTime } = animation;
+  if (!timing || typeof startTime !== "number") return false;
+  const elapsed = performance.now() - startTime;
+  return (
+    elapsed + HURRY_LEAD_MS >= (timing.delay ?? 0) &&
+    Number(timing.endTime) - elapsed <=
+      ILLUSTRATED_ENTRANCE.hurryMs + HURRY_LEAD_MS
+  );
 }
 
 /** One assembly per resident room. Input can settle it immediately without

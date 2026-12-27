@@ -22,6 +22,12 @@ import { artworkFrame } from "./artworkFrame";
 import { emptyAboutShelf } from "./emptyAboutShelf";
 import "./illustrationFrame.css";
 
+const FRAME_VARIANTS = [
+  "light-desktop",
+  "light-phone",
+  "dark-desktop",
+  "dark-phone",
+] as const;
 type FrameVariants = Record<string, ReturnType<typeof getRoomArtwork>>;
 
 /** Sets the frame variables before paint, for the server shell only. Nothing has
@@ -43,6 +49,16 @@ export function prepaintGeometryScript(
       ? `try{var e=document.currentScript.parentElement;for(var f of a.faces){e.querySelector('[data-boot-plank-top][data-shelf-id="'+f.id+'"]').setAttribute("points",f.top);e.querySelector('[data-boot-plank][data-shelf-id="'+f.id+'"]').setAttribute("points",f.front);for(var k of ["left","right"]){var n=e.querySelector('[data-boot-plank-side="'+k+'"][data-shelf-id="'+f.id+'"]');n.setAttribute("points",f[k].points);n.setAttribute("visibility",f[k].visible?"visible":"hidden");}}for(var b of a.supports)for(var k of ["upright","foot"]){var n=e.querySelector('[data-boot-support-'+k+'="'+b.side+'"]');for(var p in b[k].faces){var q=n.querySelector('[data-boot-box-face="'+p+'"]'),v=b[k].faces[p];q.setAttribute("points",v.points);q.setAttribute("visibility",v.visible?"visible":"hidden");}}}catch(e){}`
       : "")
   );
+}
+
+/** Points an element's `--frame-*` variants at one shelf's measured box. */
+export function frameVariables(unitIndex: number): Record<string, string> {
+  const variables: Record<string, string> = {};
+  for (const variant of FRAME_VARIANTS)
+    for (const key of ["x", "y", "width", "height", "wood-center-y"])
+      variables[`--frame-${variant}-${key}`] =
+        `var(--room-frame-${unitIndex}-${variant}-${key})`;
+  return variables;
 }
 
 /** The same camera math positions the first paint, the hydrated SVG and 3D. */
@@ -74,11 +90,6 @@ export function IllustrationFrame({
       ]),
     ),
   );
-  const variables: Record<string, string> = {};
-  for (const variant of Object.keys(variants))
-    for (const key of ["x", "y", "width", "height", "wood-center-y"])
-      variables[`--frame-${variant}-${key}`] =
-        `var(--room-frame-${unitIndex}-${variant}-${key})`;
   useLayoutEffect(() => {
     let disposed = false;
     const update = () => {
@@ -140,7 +151,7 @@ export function IllustrationFrame({
     <div
       className="room-illustration-stage"
       data-rest-frame
-      style={{ ...style, ...variables } as CSSProperties}
+      style={{ ...style, ...frameVariables(unitIndex) } as CSSProperties}
     >
       {typeof children === "function" ? children(camera) : children}
       {prepaint && (

@@ -6,7 +6,6 @@ import {
   type StacksData,
   initialScenePositionFromLocation,
 } from "../data";
-import { BootLoadingStatus } from "../dom/BootLoadingStatus";
 import { useRoomNavigationReady } from "../input/RoomNavigation";
 import { useStacks } from "../store";
 import { ArrowClockwise, WarningCircle, X } from "@phosphor-icons/react";
@@ -17,6 +16,7 @@ import { Card } from "~/components/ui/card";
 
 import { IllustratedTraverse } from "./IllustratedTraverse";
 import { IllustrationStage } from "./IllustrationStage";
+import { RoomLoadingStatus } from "./LoadingNumber";
 import { RoomScenery } from "./RoomScenery";
 import {
   type RoomArtworkViewport,
@@ -25,6 +25,7 @@ import {
 } from "./artwork";
 import "./illustratedRoom.css";
 import { ILLUSTRATION_POSITIONS } from "./illustrationTravelStops";
+import { continueOpeningSettle } from "./openingSettle";
 import { useIllustrationSheetFraming } from "./useIllustrationSheetFraming";
 
 export function illustrationGeometryKey({
@@ -127,6 +128,9 @@ function ActiveIllustratedRoom({
         : Number(firstUnit);
     setGolfEntry(visible && entry === GOLF_STOP_POSITION);
   }, [locationReady, visible]);
+  useLayoutEffect(() => {
+    if (locationReady) return continueOpeningSettle(document);
+  }, [locationReady]);
   useLayoutEffect(() => {
     if (!visible || !golfStop) setGolfEntry(false);
   }, [visible, golfStop]);
@@ -351,11 +355,7 @@ function ActiveIllustratedRoom({
         aria-hidden={!visible}
         inert={!visible}
       >
-        {loading && (
-          <div className="room-loading-status">
-            <BootLoadingStatus active={visible} ariaLabel="Room view" />
-          </div>
-        )}
+        {loading && <RoomLoadingStatus />}
         {!loading && canRequest3D && (
           <RoomRecoveryNotice onRequest3D={onRequest3D} />
         )}

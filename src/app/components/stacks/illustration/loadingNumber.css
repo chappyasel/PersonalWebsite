@@ -1,0 +1,185 @@
+/* The loading number stands in the grass between the shelf's feet and the
+   bottom of the view, or the resting sheet on a phone. Its place is measured
+   from the shelf's own box (illustrationFrame.css), and it travels with the
+   shelf when the entrance puts that in place. */
+.room-loading-number {
+  --up: 0;
+  --shelf-end: calc(var(--frame-y) + var(--frame-height));
+  /* Where the shelf ends while the entrance holds it small and centered.
+     Same terms as .room-illustration-stage in illustratedEntrance.css. */
+  --shelf-end-entering: calc(
+    55dvh + (var(--frame-height) / 2 - var(--frame-wood-center-y)) * 0.78 +
+      var(--frame-height) * 0.39
+  );
+  --place-x: calc(var(--frame-x) + var(--frame-width) / 2);
+  --place-y: calc(var(--shelf-end) * 0.36 + 64dvh);
+  --place-y-entering: calc(var(--shelf-end-entering) * 0.36 + 64dvh);
+  --eye-x: 2em;
+  --eye-y: -4.85em;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  font:
+    600 clamp(64px, 11.5dvh, 124px) / 1 Georgia,
+    serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 1199.999px) {
+  /* The sheet covers the meadow under the shelf, so stand beside it. */
+  .room-loading-number {
+    --place-x: calc((var(--frame-x) + var(--frame-width) + 100vw) / 2);
+    --place-y: calc(var(--shelf-end) - 0.1em);
+    --place-y-entering: calc(var(--shelf-end-entering) + 1em);
+    --eye-x: 0em;
+    --eye-y: -3.5em;
+    font-size: clamp(34px, 7.5dvh, 56px);
+  }
+}
+@media (max-width: 1199.999px) and (max-aspect-ratio: 3/4) {
+  .room-loading-number {
+    --place-x: calc(var(--frame-x) + var(--frame-width) / 2);
+    /* The resting sheet starts at about 70% of the height. */
+    --place-y: min(var(--shelf-end) + 0.74em, 70dvh - 0.42em);
+    --place-y-entering: min(var(--shelf-end-entering) + 0.74em, 96dvh);
+    font-size: clamp(44px, 7.35dvh, 76px);
+  }
+}
+.room-first-paint .room-loading-number,
+.stacks-world-shell:is(
+    [data-room-entrance="shelf"],
+    [data-room-entrance="items"]
+  )
+  .room-loading-number {
+  --place-x: 50vw;
+  --place-y: var(--place-y-entering);
+}
+.room-loading-number-place {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform: translate(var(--place-x), var(--place-y));
+}
+.room-loading-number-view {
+  position: absolute;
+  left: -2.2em;
+  bottom: -0.07em;
+  width: 4.4em;
+  height: 2.4em;
+  overflow: hidden;
+  perspective: 10.8em;
+  perspective-origin: calc(50% + var(--eye-x)) calc(100% + var(--eye-y));
+}
+.room-loading-number
+  :is(
+    .room-loading-number-sink,
+    .room-loading-number-sway,
+    .room-loading-number-tilt
+  ) {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+.room-loading-number-view > * {
+  bottom: 0.07em;
+  left: 50%;
+}
+.room-loading-number-tilt {
+  transform: rotateY(calc(var(--up) * -16deg))
+    rotateX(calc((1 - var(--up)) * 81deg)) scaleZ(max(0.04, var(--up)));
+}
+.room-loading-number-digits {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  translate: -50% 0;
+  white-space: nowrap;
+  color: color-mix(
+    in srgb,
+    rgb(132 158 138) calc(var(--depth, 0) * 100%),
+    rgb(176 196 178)
+  );
+  transform: translateZ(calc(var(--depth, 0) * -0.26em));
+}
+html.dark .room-loading-number-digits {
+  color: color-mix(
+    in srgb,
+    rgb(52 64 98) calc(var(--depth, 0) * 100%),
+    rgb(104 118 158)
+  );
+}
+.room-loading-number-digits[data-front] {
+  color: transparent;
+  background: linear-gradient(#fff 20%, #f3f8f1 60%, #c9dcb9 86%) text;
+}
+html.dark .room-loading-number-digits[data-front] {
+  color: transparent;
+  background: linear-gradient(#f4f6ff 18%, #c3cce6 55%, #7f8fb4 84%) text;
+}
+/* A second copy of the meadow, cut to blades and laid over the digits. The
+   inner layer moves back by the outer one's offset, so it lines up with the
+   view behind it wherever the number stands. */
+.room-loading-number-grass {
+  position: absolute;
+  top: -0.28em;
+  left: -1.6em;
+  width: 3.2em;
+  height: 0.46em;
+  overflow: hidden;
+  mask-size: 100% 100%;
+}
+.room-loading-number-meadow {
+  position: absolute;
+  top: 0.28em;
+  left: 1.6em;
+  width: 100vw;
+  height: 100dvh;
+  transform: translate(calc(var(--place-x) * -1), calc(var(--place-y) * -1));
+}
+.room-loading-number:is([data-phase="leaving"], [data-phase="dropped"]) {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .room-loading-number-place,
+  .room-loading-number-meadow {
+    /* Match ILLUSTRATED_ENTRANCE.placementMs, so it moves with the shelf. */
+    transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .stacks-world-shell[data-room-entrance-hurry]
+    :is(.room-loading-number-place, .room-loading-number-meadow) {
+    transition-duration: 360ms;
+  }
+  /* The compositor runs the turn, so it stays smooth while the room's setup
+     holds the main thread and the digits wait. */
+  .room-loading-number-sway {
+    animation: room-loading-number-sway 8s ease-in-out infinite;
+  }
+  .room-loading-number[data-phase="leaving"] {
+    transition: opacity 480ms ease-in 220ms;
+  }
+  .room-loading-number[data-phase="dropped"] {
+    transition: opacity 320ms ease-out;
+  }
+  .room-loading-number[data-phase="leaving"] .room-loading-number-sink {
+    transform: translateY(1.05em);
+    transition: transform 700ms cubic-bezier(0.5, 0, 0.75, 0.4) 120ms;
+  }
+}
+@keyframes room-loading-number-sway {
+  25% {
+    transform: rotateY(-11deg);
+  }
+  75% {
+    transform: rotateY(11deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-loading-number-tilt {
+    transform: none;
+  }
+}
