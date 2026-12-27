@@ -16,6 +16,11 @@ import { documentWorldPhase, worldBoot } from "../boot/worldBootSession";
 import { CoordinationDither } from "../illustration/CoordinationDither";
 import { CoordinationDustGlyph } from "../illustration/CoordinationDustGlyph";
 import { CoordinationSeaGlyph } from "../illustration/CoordinationSeaGlyph";
+import {
+  PropContact,
+  PropRelief,
+  PropReliefDefs,
+} from "../illustration/PropRelief";
 import { CoordinationGlyphPlate } from "../illustration/CoordinationGlyphPlate";
 import { COORDINATION_DITHER_CELL } from "../illustration/coordinationDitherGeometry";
 import {
@@ -764,13 +769,25 @@ function ModelSilhouetteGlyph({
   const silhouette = ABOUT_BOOT_MODEL_SILHOUETTES[id];
   const transform = modelSilhouetteTransform(id, width, height);
   return (
-    <path
-      className="stacks-boot-model-silhouette"
-      data-model-silhouette={id}
-      d={silhouette.path}
-      fillRule="evenodd"
-      transform={transform}
-    />
+    <>
+      {/* The mark is a thick casting: its far side shows below and right. */}
+      {id === "ai-collective" && (
+        <path
+          className="stacks-boot-relief-casting"
+          d={silhouette.path}
+          fillRule="evenodd"
+          transform={`${transform} translate(7 4)`}
+        />
+      )}
+      <path
+        className="stacks-boot-model-silhouette"
+        data-model-silhouette={id}
+        d={silhouette.path}
+        fillRule="evenodd"
+        transform={transform}
+      />
+      <PropRelief id={id} transform={transform} />
+    </>
   );
 }
 
@@ -833,6 +850,23 @@ function CollectiveMarkGlyph({ scale }: { scale: number }) {
           width={baseWidth}
           height={baseHeight}
           rx="1"
+        />
+        <rect
+          className="stacks-boot-relief-plinth"
+          x={-baseWidth / 2}
+          y={-baseHeight}
+          width={baseWidth}
+          height={baseHeight}
+          rx="1"
+        />
+        <rect
+          x={-baseWidth / 2}
+          y={-baseHeight}
+          width={baseWidth}
+          height={baseHeight * 0.3}
+          rx=".6"
+          fill="#fff"
+          opacity=".2"
         />
         <g transform={`translate(${markShiftX} ${-(baseHeight + gap)})`}>
           <ModelSilhouetteGlyph
@@ -1163,6 +1197,7 @@ function GlobeGlyph({ width, height }: { width: number; height: number }) {
         transform={transform}
         clipPath="url(#stacks-boot-globe-ball)"
       />
+      <PropRelief id="globe" transform={transform} />
     </g>
   );
 }
@@ -1196,6 +1231,7 @@ function VisionProGlyph({ width, height }: { width: number; height: number }) {
         fillRule="evenodd"
         transform={transform}
       />
+      <PropRelief id="vision-pro" transform={transform} />
     </g>
   );
 }
@@ -1448,6 +1484,7 @@ export function BootScreenArtwork({
                     );
                   })}
                 </g>
+                <PropReliefDefs />
                 <g className="stacks-boot-landmarks">
                   {!shelfOnly &&
                     ABOUT_BOOT_PAINT_COMPOSITION.map(
@@ -1485,6 +1522,9 @@ export function BootScreenArtwork({
                               animationName: `stacks-boot-reveal-${cadenceSlot}`,
                             }}
                           >
+                            <PropContact
+                              width={landmark.profile.width * SCENE_TO_BOOT_SVG}
+                            />
                             <LandmarkGlyph
                               ditherActive={ditherActive}
                               landmark={landmark}
@@ -1514,6 +1554,12 @@ export function BootScreenArtwork({
                       }
                     >
                       <g className="stacks-boot-item-motion">
+                        <PropContact
+                          width={
+                            ABOUT_BOOT_MODEL_SILHOUETTES.dumbbell.profile[0] *
+                            SCENE_TO_BOOT_SVG
+                          }
+                        />
                         <ModelSilhouetteGlyph
                           id="dumbbell"
                           width={
@@ -1565,6 +1611,25 @@ export function BootScreenArtwork({
                                 placed.scale *
                                 SCENE_TO_BOOT_SVG,
                             )}
+                          />
+                          <circle
+                            className="stacks-boot-item stacks-boot-floor-prop"
+                            style={bootParallaxStyle(
+                              [
+                                ball.base[0],
+                                ball.base[1] + GOLF_BALL_RADIUS,
+                                ball.base[2],
+                              ],
+                              camera,
+                            )}
+                            cx={bootFixed(placed.x * SCENE_TO_BOOT_SVG)}
+                            cy={bootFixed(-placed.y * SCENE_TO_BOOT_SVG)}
+                            r={bootFixed(
+                              GOLF_BALL_RADIUS *
+                                placed.scale *
+                                SCENE_TO_BOOT_SVG,
+                            )}
+                            fill="url(#stacks-boot-relief-ball)"
                           />
                         </g>
                       );
