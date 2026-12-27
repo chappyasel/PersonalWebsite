@@ -10,109 +10,128 @@
       "height": 2868
     }
   },
-  "layout": {
-    "screenWidth": 1040,
-    "screenTop": 610
-  },
-  "text": {
-    "top": 168,
-    "width": 1140,
-    "title": 104,
-    "subtitle": 56
-  },
-  "skyline": {
-    "width": 3400,
-    "left": -420,
-    "bottom": 0
-  },
-  "skies": {
-    "dawn": {
-      "top": "#2e3e67",
-      "mid": "#8a7f9c",
-      "low": "#f5c78d",
-      "land": "#3d4660"
-    },
-    "morning": {
-      "top": "#126bb0",
-      "mid": "#4f8ab3",
-      "low": "#f2d3a8",
-      "land": "#5b7288"
-    },
-    "midday": {
-      "top": "#126bb0",
-      "mid": "#4f8ab3",
-      "low": "#6a9aba",
-      "land": "#5b7288"
-    },
-    "afternoon": {
-      "top": "#1d6fa8",
-      "mid": "#5d93b5",
-      "low": "#e9c493",
-      "land": "#56697d"
-    },
-    "dusk": {
-      "top": "#1c284d",
-      "mid": "#6b4f6e",
-      "low": "#e07c3e",
-      "land": "#2a2638"
-    },
-    "night": {
-      "top": "#121a36",
-      "mid": "#1c284d",
-      "low": "#2e3e67",
-      "land": "#191a2c",
-      "lights": true
-    }
-  },
-  "night": {
-    "ggb": "#a63a46",
-    "window": "#ffbe73",
-    "crown": "#c7b39e",
-    "beacon": "#e61f1a",
-    "lamp": "#ff9e3d"
-  },
   "frames": [
     {
       "id": "1",
-      "screen": "1-shelf",
-      "sky": "dawn",
-      "title": "Notes on every book",
-      "subtitle": "Every book on the shelf, with notes on each"
+      "art": "about",
+      "artBox": {
+        "left": -66,
+        "top": 420,
+        "width": 1452
+      },
+      "title": "Step into the room",
+      "subtitle": "A 3D shelf to look around, tap, and open"
     },
     {
       "id": "2",
-      "screen": "2-book",
-      "sky": "morning",
-      "title": "Offline reading",
-      "subtitle": "Saved on the phone, ready without a signal"
+      "art": "books",
+      "screen": "light/1-shelf",
+      "title": "Notes on 280 books",
+      "subtitle": "A summary of each, shelved by year"
     },
     {
       "id": "3",
-      "screen": "5-stats",
-      "sky": "midday",
-      "title": "Years of reading",
-      "subtitle": "Books, pages and hours, year by year"
+      "art": "projects",
+      "screen": "light/6-search",
+      "title": "Search across it all",
+      "subtitle": "Books, notes, and pages in one place"
     },
     {
       "id": "4",
-      "screen": "6-search",
-      "sky": "afternoon",
-      "title": "Search across it all",
-      "subtitle": "Books, notes and pages in one place"
-    },
-    {
-      "id": "5",
-      "screen": "3-lifts",
-      "sky": "dusk",
+      "art": "weightlifting",
+      "screen": "dark/3-lifts",
       "title": "Nine years of training",
       "subtitle": "Every workout and set since 2017"
     },
     {
-      "id": "6",
-      "screen": "4-systems",
-      "sky": "night",
+      "id": "5",
+      "art": "systems",
+      "screen": "dark/4-systems",
       "title": "How the days run",
-      "subtitle": "A manual, a routine and the systems behind them"
+      "subtitle": "A manual, a routine, and more"
+    },
+    {
+      "id": "6",
+      "art": "musings",
+      "screen": "dark/2-book",
+      "title": "Offline reading",
+      "subtitle": "Saved on the phone, ready without a signal"
     }
-  ]
+  ],
+  "layout": {
+    "screenWidth": 1000,
+    "screenTop": 1640
+  },
+  "text": {
+    "top": 200,
+    "width": 1220,
+    "title": 108,
+    "subtitle": 56
+  },
+  "art": {
+    "about": {
+      "path": "/?screenshot=1&screenshot-portrait=1&screenshot-dolly=-1.2&screenshot-fov=45&screenshot-tilt=2",
+      "theme": "light",
+      "viewport": [440, 956]
+    },
+    "books": {
+      "path": "/?screenshot=1&screenshot-unit=1&screenshot-dolly=-1.2&screenshot-fov=45&screenshot-tilt=2#books",
+      "theme": "light",
+      "viewport": [440, 956]
+    },
+    "projects": {
+      "path": "/?screenshot=1&screenshot-unit=4&screenshot-dolly=-1.2&screenshot-fov=45&screenshot-tilt=2#projects",
+      "theme": "light",
+      "viewport": [440, 956]
+    },
+    "weightlifting": {
+      "path": "/?screenshot=1&screenshot-unit=2&screenshot-dolly=-1.2&screenshot-fov=45&screenshot-tilt=2#weightlifting",
+      "theme": "dark",
+      "viewport": [440, 956]
+    },
+    "systems": {
+      "path": "/?screenshot=1&screenshot-unit=3&screenshot-dolly=-1.2&screenshot-fov=45&screenshot-tilt=2#systems",
+      "theme": "dark",
+      "viewport": [440, 956]
+    },
+    "musings": {
+      "path": "/?screenshot=1&screenshot-unit=5&screenshot-dolly=-1.2&screenshot-fov=45&screenshot-tilt=2#musings",
+      "theme": "dark",
+      "viewport": [440, 956]
+    },
+    "header": {
+      "path": "/?screenshot=1&screenshot-portrait=1&screenshot-fov=30&screenshot-dolly=5.5&screenshot-grass-patches=0",
+      "theme": "light",
+      "viewport": [1748, 1180],
+      "wide": true
+    }
+  },
+  "header": {
+    "canvas": [5244, 2950],
+    "art": "header",
+    "artBox": {
+      "left": -53,
+      "top": -640,
+      "width": 5350
+    },
+    "title": "Books, lifts, and systems",
+    "titleTop": 330,
+    "titleSize": 150,
+    "phones": [
+      {
+        "screen": "light/1-shelf",
+        "left": 1262,
+        "top": 1000,
+        "width": 480,
+        "turn": -5
+      },
+      {
+        "screen": "light/3-lifts",
+        "left": 3496,
+        "top": 1000,
+        "width": 480,
+        "turn": 5
+      }
+    ]
+  }
 }

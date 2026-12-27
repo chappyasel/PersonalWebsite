@@ -1,5 +1,4 @@
 import { WORLD_BOOT_POLICY } from "../boot/worldBootPolicy";
-import { BootLoadingStatus } from "../dom/BootLoadingStatus";
 import BootScreen from "../dom/BootScreen";
 import type { CSSProperties } from "react";
 
@@ -8,6 +7,7 @@ import {
   IllustrationStage,
   type IllustrationStageProps,
 } from "./IllustrationStage";
+import { LoadingNumberStill, RoomLoadingStatus } from "./LoadingNumber";
 import { RoomFirstPaintSelection } from "./RoomFirstPaintSelection";
 import { SceneryLayer } from "./RoomScenery";
 import { sceneryArrivalScript } from "./sceneryArrival";
@@ -82,15 +82,12 @@ export default function RoomBootShell({
           >
             <SceneryLayer position={unitIndex} />
             <FirstPaintArtwork {...props} unitIndex={unitIndex} />
+            <LoadingNumberStill position={unitIndex} />
           </div>
         ))}
       </div>
       <script dangerouslySetInnerHTML={{ __html: sceneryArrivalScript }} />
-      <div className="room-first-paint-status">
-        <div className="room-loading-status">
-          <BootLoadingStatus active={false} ariaLabel="Room view" />
-        </div>
-      </div>
+      <RoomLoadingStatus className="room-first-paint-status" />
       {/* This survives the shell's hydration handoff, so its animation never restarts. */}
       <span className="room-entry-wordmark" aria-hidden>
         Chappy Asel

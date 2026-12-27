@@ -38,17 +38,17 @@ it("shows the server loading status only until hydration owns an active 3D load"
   try {
     const status = root.querySelector(".room-first-paint-status")!;
     expect(status.querySelector('[role="status"]')?.textContent).toBe(
-      "Loading the 3D room...",
+      "Loading the 3D room",
     );
-    expect(status.querySelectorAll(".stacks-boot-wait-dot")).toHaveLength(3);
-    expect(status.querySelector('[data-boot-note="active"]')?.textContent).toBe(
-      "Waiting for first light.",
-    );
+    const number = root.querySelector(".room-loading-number")!;
+    expect(number.textContent).toBe("2.00");
+    expect(number.getAttribute("aria-hidden")).toBe("true");
     html.setAttribute("data-room-view", "illustrated");
     html.removeAttribute("data-illustrated-ui");
     for (const phase of ["pending", "warm"]) {
       html.setAttribute("data-world", phase);
-      expect(getComputedStyle(status).display).toBe("flex");
+      expect(getComputedStyle(status).display).toBe("block");
+      expect(getComputedStyle(number).display).toBe("block");
     }
     html.setAttribute("data-illustrated-ui", "ready");
     // Hidden, not removed: it dissolves into the hydrated status under it.
@@ -56,6 +56,7 @@ it("shows the server loading status only until hydration owns an active 3D load"
     html.removeAttribute("data-illustrated-ui");
     html.removeAttribute("data-world");
     expect(getComputedStyle(status).display).toBe("none");
+    expect(getComputedStyle(number).display).toBe("none");
     html.setAttribute("data-room-view", "live");
     expect(getComputedStyle(status).display).toBe("none");
   } finally {

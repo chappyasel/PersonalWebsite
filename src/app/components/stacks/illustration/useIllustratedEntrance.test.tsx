@@ -24,10 +24,12 @@ class TestAnimation {
   playbackRate = 1;
   effect = {
     getComputedTiming: () => ({
+      delay: Number(this.options.delay ?? 0),
       endTime:
         Number(this.options.delay ?? 0) + Number(this.options.duration ?? 0),
     }),
   };
+  startTime: number | null = null;
   updatePlaybackRate(rate: number) {
     this.playbackRate = rate;
   }
@@ -564,6 +566,28 @@ it("plays the rest of each stage within hurryMs once the room is ready", async (
   expect(animations.at(-1)!.playbackRate).toBe(P.placementMs / P.hurryMs);
   await finishAll();
   expect(view.result.current).toBe("complete");
+});
+
+it("never speeds up an item that is already on screen", async () => {
+  const view = renderHook(
+    ({ hurry }) =>
+      useIllustratedEntrance(true, root, "projects:light", false, hurry),
+    { initialProps: { hurry: false } },
+  );
+  await prepare();
+  // The main thread is 250 ms behind the compositor, inside a long frame.
+  const elapsed = P.emptyMs + P.itemStepMs - 60;
+  animations.forEach((animation) => {
+    animation.startTime = performance.now() - elapsed;
+    animation.currentTime = elapsed - 250;
+  });
+  view.rerender({ hurry: true });
+  // The first is in and the second is about to be. Only the third is waiting.
+  expect(animations.map((animation) => animation.playbackRate > 1)).toEqual([
+    false,
+    false,
+    true,
+  ]);
 });
 
 it("keeps the full-length entrance while the room is still loading", async () => {

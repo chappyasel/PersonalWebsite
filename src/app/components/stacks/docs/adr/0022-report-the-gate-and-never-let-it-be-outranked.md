@@ -1,7 +1,18 @@
 # 0022 — Report the gate, and never let presentation outrank it
 
-Status: accepted
+Status: accepted, amended 2026-12-27
 Date: 2026-08-23
+
+## Amendment, 2026-12-27: the 2D room counts from 2.00 to 3.00
+
+The owner chose a number in the meadow over the label and its rotating notes
+("agreed d is best"). It keeps this record's rule, that presentation may not
+outrank the gate. Each gate owns a fixed share of the climb, the number only
+creeps toward the end of the open gate's share, and it reads 3.00 only once
+every gate has opened. The loading manager's `loaded/total` can move it inside
+the assets share and nowhere else, and the number never goes backwards. "No
+percentage" below now means that no loader ratio is shown as the boot's
+progress. The wait notes remain on the non-illustrated boot screen.
 
 ## Context
 

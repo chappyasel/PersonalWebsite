@@ -1472,6 +1472,11 @@ export default function SceneDiagnostics({
       typeof document === "undefined" ||
       document.documentElement.dataset.roomNavBlur !== "off",
   );
+  const [flatCards, setFlatCards] = useState(
+    () =>
+      typeof document !== "undefined" &&
+      document.documentElement.dataset.roomCards === "paper",
+  );
   const allShelvesMounted = useAllUnitContentMounted();
   const dimensionView = useSyncExternalStore(
     (listener) => worldBoot.subscribe(listener),
@@ -2142,6 +2147,27 @@ export default function SceneDiagnostics({
                 }}
               />{" "}
               Desktop navigation backdrop blur
+            </label>
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            label="2D cards"
+            active={flatCards}
+            summary={flatCards ? "flat paper" : "glass"}
+          >
+            <label className="stacks-diagnostics-control">
+              <input
+                type="checkbox"
+                checked={flatCards}
+                onChange={(event) => {
+                  const flat = event.currentTarget.checked;
+                  setFlatCards(flat);
+                  if (flat)
+                    document.documentElement.dataset.roomCards = "paper";
+                  else delete document.documentElement.dataset.roomCards;
+                }}
+              />{" "}
+              Flat 2D cards
             </label>
           </CollapsibleSection>
 

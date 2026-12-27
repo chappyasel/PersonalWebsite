@@ -11,6 +11,7 @@ const stylesheet = postcss.parse(
 );
 afterEach(() => {
   document.documentElement.removeAttribute("data-room-view");
+  document.documentElement.removeAttribute("data-room-cards");
   document.documentElement.classList.remove("dark");
   document.body.replaceChildren();
 });
@@ -39,10 +40,11 @@ function declarations(element: Element) {
 it.each([
   ["desktop", "data-stacks-desktop-panel"],
   ["mobile", "data-stacks-mobile-panel"],
-])("puts %s cards on paper in 2D in both themes", (_, panel) => {
+])("puts %s cards on paper in 2D in both themes when asked to", (_, panel) => {
   for (const dark of [false, true]) {
     document.documentElement.classList.toggle("dark", dark);
     document.documentElement.dataset.roomView = "illustrated";
+    document.documentElement.dataset.roomCards = "paper";
     const paper = declarations(surface(panel));
     expect(paper["background-color"]).toBe("var(--placard-paper) !important");
     expect(paper["box-shadow"]).toBe("none !important");
@@ -52,10 +54,16 @@ it.each([
   }
 });
 
-it.each(["dissolve", "travel", "live"])(
-  "leaves the glass alone once the room view is %s",
-  (view) => {
+it.each([
+  ["illustrated", undefined],
+  ["dissolve", "paper"],
+  ["travel", "paper"],
+  ["live", "paper"],
+])(
+  "leaves the glass alone when the room view is %s and the cards are %s",
+  (view, cards) => {
     document.documentElement.dataset.roomView = view;
+    if (cards) document.documentElement.dataset.roomCards = cards;
     const glass = declarations(surface("data-stacks-desktop-panel"));
     for (const property of [
       "background-color",

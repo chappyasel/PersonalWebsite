@@ -743,20 +743,25 @@ first.
   https://www.chappyasel.com. Privacy policy URL:
   https://www.chappyasel.com/privacy. Copyright: 2026 Chappy Asel.
 - Keywords: `book notes,reading,books,notes,lifting,training log,workouts,routine,manual,personal`
-- Screenshots, in two steps (after the Weightlifting App's
-  `screenshots/`, Owner 2026-12-10):
-  1. `AppStoreScreenshotsTests` on an iPhone 17 Pro Max simulator
+- Screenshots and the header, in three steps (Owner, 2026-12-27: "rethink
+  those app stopre images and need a header"). Six frames run from day to
+  night, each over its own shelf of the 3D room, and the first is the room
+  alone:
+  1. `AppStoreScreenshotsTests` on an iPhone 18 Pro Max simulator
      (1320 × 2868) with `TEST_RUNNER_CHAPPY_SCREENSHOTS=1` captures the raw
-     screens; export the xcresult's attachments to a folder.
-  2. `pnpm ios:app-store-frames --raw <that folder> --out <dir>` frames
-     them (`scripts/ios/app-store-frames/`): a Georgia Pro caption over a
-     sky that runs dawn to night across the six frames, the capture in a
-     dark iPhone 18 Pro Max bezel, and the site's SF skyline along the
-     horizon. Captions and skies are in its `config.json`. The bezel is
+     screens. Run it once in light and once in dark
+     (`xcrun simctl ui <id> appearance light`), and export each xcresult's
+     attachments to `<raw>/light` and `<raw>/dark`.
+  2. `pnpm ios:app-store-art --out <art>` renders the shelves from the live
+     site. It needs a Mac with a GPU. Look at each one: the "C" on About turns,
+     so retake it with `--only about` when it faces away.
+  3. `pnpm ios:app-store-frames --art <art> --raw <raw> --out <dir>` writes the
+     six frames and `header.png` (5244 × 2950). Captions, shelves and places are
+     in `scripts/ios/app-store-frames/config.json`. The second
+     frame's "280 books" counts the finished ones with a summary (`books.getAll`,
+     2026-12-27: 280 of 335), so check it before a new listing. The bezel is
      Apple's product art by way of the Weightlifting App's light copy;
-     `dark-bezel.py` darkens it. It reads GeorgiaPro-SemiBold.ttf and
-     GeorgiaPro-Regular.ttf from `~/Library/Fonts`. Home isn't framed: the
-     simulator can't draw the room.
+     `dark-bezel.py` darkens it.
 
 Description:
 
@@ -764,7 +769,7 @@ Description:
 Chappy is the iPhone app for chappyasel.com: my book notes, training log
 and personal systems.
 
-Books: the books I've read, with my notes on each. Sort and filter the
+Books: the books I've read, with my notes on most of them. Sort and filter the
 shelf by tag, search inside the notes, and see reading stats. Every book's
 notes are saved on the phone, so they open without a connection.
 
