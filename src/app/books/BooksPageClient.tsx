@@ -1,17 +1,11 @@
 "use client";
 
-import {
-  BooksIcon,
-  ChartBarIcon,
-  HouseLineIcon,
-} from "@phosphor-icons/react/dist/ssr";
-import { AnimatePresence, motion } from "framer-motion";
+import { BooksIcon, ChartBarIcon } from "@phosphor-icons/react/dist/ssr";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Book, BookStats } from "~/lib/books/types";
-import { cn, devBaseUrl } from "~/lib/util";
+import { cn } from "~/lib/util";
 
 import { BookFilters } from "./components/BookFilters";
 import { BookSize } from "./components/BookSize";
@@ -20,6 +14,7 @@ import { BooksGrid } from "./components/BooksGrid";
 import { ReadingStatsPopover } from "./components/ReadingStatsPopover";
 import { ZoomOutButton } from "./components/ZoomOutButton";
 import { BOOKS_SIDEBAR_WIDTH_CLASS } from "./components/booksShell";
+import { HomeTitleLink } from "~/components/home-title-link";
 import { FontToggle } from "~/components/ui/font-toggle";
 import { ThemeToggle } from "~/components/ui/theme-toggle";
 
@@ -40,7 +35,6 @@ export default function BooksPageClient({
   initialTags,
   initialStats,
 }: BooksPageClientProps) {
-  const [isHovered, setIsHovered] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
   const [stickyTop, setStickyTop] = useState(32);
   const [zoomOutWidth, setZoomOutWidth] = useState<number | null>(null);
@@ -100,51 +94,17 @@ export default function BooksPageClient({
       {/* Header */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <Link
-            href={
-              process.env.NODE_ENV === "production"
-                ? "https://www.chappyasel.com"
-                : devBaseUrl()
+          <HomeTitleLink
+            className="min-w-0 max-w-full text-2xl md:text-4xl"
+            iconClassName="h-6 w-6 md:h-8 md:w-9"
+            icon={
+              <BooksIcon className="h-6 w-6 md:h-8 md:w-9" weight="bold" />
             }
-            className="group inline-flex min-w-0 max-w-full items-center gap-2 text-2xl font-semibold text-foreground transition-opacity hover:opacity-80 md:text-4xl"
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
           >
-            <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center md:h-8 md:w-9">
-              <AnimatePresence mode="wait" initial={false}>
-                {isHovered ? (
-                  <motion.div
-                    key="house-icon"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <HouseLineIcon
-                      className="h-6 w-6 md:h-8 md:w-9"
-                      weight="bold"
-                    />
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="book-icon"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <BooksIcon
-                      className="h-6 w-6 md:h-8 md:w-9"
-                      weight="bold"
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </span>
             <span className="truncate">
               Chappy&apos;s<span className="hidden sm:inline"> Book</span> Notes
             </span>
-          </Link>
+          </HomeTitleLink>
           <div className="flex shrink-0 translate-x-3 items-center gap-0">
             <ReadingStatsPopover
               scope="all"

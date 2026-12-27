@@ -150,3 +150,19 @@ it("replaces selected variations when the whole lift is added", () => {
     update(["Back Squats", "Sumo Deadlifts", "Conventional Deadlifts"]),
   ).toEqual(["Back Squats", "Deadlifts"]);
 });
+
+it("doesn't render the chart while the picker opens and is searched", () => {
+  render(
+    <StrengthProgressionChart
+      selectedExercises={["Back Squats"]}
+      setSelectedExercises={vi.fn()}
+    />,
+  );
+  mocks.progression.mockClear();
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  fireEvent.change(screen.getByPlaceholderText("Search exercises..."), {
+    target: { value: "bench" },
+  });
+  expect(screen.getByRole("button", { name: /^Flat Barbell Bench/ })).toBeTruthy();
+  expect(mocks.progression).not.toHaveBeenCalled();
+});
