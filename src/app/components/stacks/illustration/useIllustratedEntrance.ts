@@ -160,6 +160,8 @@ export function useIllustratedEntrance(
       window.clearTimeout(preparationTimer);
       for (const animation of animations) animation.cancel();
       animations.clear();
+      // A skipped entrance stays skipped when the room becomes ready later.
+      stageHurry.hurry = undefined;
       disposeArtwork?.();
       events.forEach((event) =>
         window.removeEventListener(event, finish, true),
