@@ -24,7 +24,7 @@ import { cachedQueryStaleTime, categoryColor } from "../lib/utils";
 import { CaretDownIcon, PlusIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { AnimatePresence, motion } from "framer-motion";
 import { useQueryStates } from "nuqs";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Bar,
   CartesianGrid,
@@ -82,6 +82,91 @@ function AggregateTooltip({
   );
 }
 
+/** The "Add" pill and its search. It keeps its own state, so opening it and
+ * typing in it don't render the chart. */
+function AddExercise({
+  topExercises,
+  selectedExercises,
+  onAdd,
+}: {
+  topExercises: Parameters<typeof addableExercises>[0];
+  selectedExercises: string[];
+  onAdd: (name: string) => void;
+}) {
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const availableToAdd = useMemo(
+    () => addableExercises(topExercises, selectedExercises, search),
+    [topExercises, selectedExercises, search],
+  );
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => {
+          setDropdownOpen(!dropdownOpen);
+          setSearch("");
+        }}
+        className="flex items-center gap-1 rounded-full border border-dashed border-neutral-300 px-2.5 py-1 text-xs font-medium text-neutral-500 transition-colors hover:border-neutral-400 hover:text-neutral-700 dark:border-neutral-600 dark:text-neutral-400 dark:hover:border-neutral-500 dark:hover:text-neutral-200"
+      >
+        <PlusIcon className="h-3 w-3" weight="bold" />
+        {PROGRESSION_LABELS.add}
+      </button>
+
+      {dropdownOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-10"
+            onClick={() => setDropdownOpen(false)}
+          />
+          <div className="absolute left-0 top-full z-20 mt-1 w-64 rounded-lg border border-neutral-200 bg-white shadow-lg dark:border-neutral-700 dark:bg-neutral-800">
+            <div className="border-b border-neutral-100 p-2 dark:border-neutral-700">
+              <input
+                type="text"
+                placeholder={PROGRESSION_LABELS.searchPlaceholder}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full rounded-md bg-neutral-50 px-2.5 py-1.5 text-xs text-neutral-800 placeholder:text-neutral-400 focus:outline-none dark:bg-neutral-900 dark:text-neutral-200 dark:placeholder:text-neutral-500"
+                autoFocus
+              />
+            </div>
+            <div className="max-h-48 overflow-y-auto p-1">
+              {availableToAdd.length === 0 ? (
+                <p className="px-2 py-3 text-center text-xs text-neutral-400">
+                  {PROGRESSION_LABELS.noMatches}
+                </p>
+              ) : (
+                availableToAdd.map((exercise) => (
+                  <button
+                    key={exercise.displayName}
+                    onClick={() => {
+                      onAdd(exercise.displayName);
+                      setDropdownOpen(false);
+                      setSearch("");
+                    }}
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-neutral-700 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: categoryColor(exercise.category),
+                      }}
+                    />
+                    <span className="truncate">{exercise.displayName}</span>
+                    <span className="ml-auto shrink-0 text-neutral-400">
+                      {Math.round(exercise.bestOneRM)} lbs
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 interface StrengthProgressionChartProps {
   selectedExercises: string[];
   setSelectedExercises: React.Dispatch<React.SetStateAction<string[]>>;
@@ -102,9 +187,6 @@ export function StrengthProgressionChart({
   const chartMode = urlMode ?? defaultChartMode(isMobile ?? false);
   const [pillsOverride, setPillsOverride] = useState<boolean | null>(null);
   const pillsExpanded = pillsOverride ?? !(isMobile ?? false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const {
     data: topExercises,
@@ -183,11 +265,6 @@ export function StrengthProgressionChart({
       toggleSelectedExercise(prev, name, topExercises ?? []),
     );
   };
-
-  const availableToAdd = useMemo(
-    () => addableExercises(topExercises ?? [], selectedExercises, search),
-    [topExercises, selectedExercises, search],
-  );
 
   // Jan 1st vertical line timestamps
   const jan1Timestamps = useMemo(
@@ -299,72 +376,11 @@ export function StrengthProgressionChart({
             );
           })}
 
-          {/* Add exercise dropdown */}
-          <div className="relative" ref={dropdownRef}>
-            <button
-              onClick={() => {
-                setDropdownOpen(!dropdownOpen);
-                setSearch("");
-              }}
-              className="flex items-center gap-1 rounded-full border border-dashed border-neutral-300 px-2.5 py-1 text-xs font-medium text-neutral-500 transition-colors hover:border-neutral-400 hover:text-neutral-700 dark:border-neutral-600 dark:text-neutral-400 dark:hover:border-neutral-500 dark:hover:text-neutral-200"
-            >
-              <PlusIcon className="h-3 w-3" weight="bold" />
-              {PROGRESSION_LABELS.add}
-            </button>
-
-            {dropdownOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setDropdownOpen(false)}
-                />
-                <div className="absolute left-0 top-full z-20 mt-1 w-64 rounded-lg border border-neutral-200 bg-white shadow-lg dark:border-neutral-700 dark:bg-neutral-800">
-                  <div className="border-b border-neutral-100 p-2 dark:border-neutral-700">
-                    <input
-                      type="text"
-                      placeholder={PROGRESSION_LABELS.searchPlaceholder}
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="w-full rounded-md bg-neutral-50 px-2.5 py-1.5 text-xs text-neutral-800 placeholder:text-neutral-400 focus:outline-none dark:bg-neutral-900 dark:text-neutral-200 dark:placeholder:text-neutral-500"
-                      autoFocus
-                    />
-                  </div>
-                  <div className="max-h-48 overflow-y-auto p-1">
-                    {availableToAdd.length === 0 ? (
-                      <p className="px-2 py-3 text-center text-xs text-neutral-400">
-                        {PROGRESSION_LABELS.noMatches}
-                      </p>
-                    ) : (
-                      availableToAdd.map((exercise) => (
-                        <button
-                          key={exercise.displayName}
-                          onClick={() => {
-                            toggleExercise(exercise.displayName);
-                            setDropdownOpen(false);
-                            setSearch("");
-                          }}
-                          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-neutral-700 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700"
-                        >
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{
-                              backgroundColor: categoryColor(exercise.category),
-                            }}
-                          />
-                          <span className="truncate">
-                            {exercise.displayName}
-                          </span>
-                          <span className="ml-auto shrink-0 text-neutral-400">
-                            {Math.round(exercise.bestOneRM)} lbs
-                          </span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
+          <AddExercise
+            topExercises={topExercises ?? []}
+            selectedExercises={selectedExercises}
+            onAdd={toggleExercise}
+          />
         </div>
       </div>
 

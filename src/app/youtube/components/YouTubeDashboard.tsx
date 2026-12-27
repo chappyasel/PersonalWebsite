@@ -5,15 +5,13 @@ import {
   CaretDownIcon,
   ChartBarIcon,
   ChartLineUpIcon,
-  HouseLineIcon,
   ListBulletsIcon,
   YoutubeLogo,
 } from "@phosphor-icons/react/dist/ssr";
 import { AnimatePresence, motion } from "framer-motion";
-import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
-import { devBaseUrl } from "~/lib/util";
+import { HomeTitleLink } from "~/components/home-title-link";
 
 import { LearningPositivityMatrix } from "./LearningPositivityMatrix";
 import { StatsCards } from "./StatsCards";
@@ -76,58 +74,25 @@ function CollapsibleSection({
 }
 
 export function YouTubeDashboard() {
-  const [isHovered, setIsHovered] = useState(false);
-
   return (
     <div className="mx-auto max-w-4xl space-y-10 font-sans">
       {/* Header */}
       <div className="flex items-start justify-between">
         <div className="min-w-0">
-          <Link
-            href={
-              process.env.NODE_ENV === "production"
-                ? "https://www.chappyasel.com"
-                : devBaseUrl()
+          <HomeTitleLink
+            className="min-w-0 max-w-full text-2xl md:text-4xl"
+            iconClassName="h-7 w-7 md:h-9 md:w-9"
+            icon={
+              <YoutubeLogo
+                className="h-7 w-7 text-red-600 md:h-9 md:w-9"
+                weight="fill"
+              />
             }
-            className="group inline-flex min-w-0 max-w-full items-center gap-2 text-2xl font-semibold text-foreground transition-opacity hover:opacity-80 md:text-4xl"
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
           >
-            <span className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center md:h-9 md:w-9">
-              <AnimatePresence mode="wait" initial={false}>
-                {isHovered ? (
-                  <motion.div
-                    key="house-icon"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <HouseLineIcon
-                      className="h-7 w-7 md:h-9 md:w-9"
-                      weight="bold"
-                    />
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="yt-icon"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <YoutubeLogo
-                      className="h-7 w-7 text-red-600 md:h-9 md:w-9"
-                      weight="fill"
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </span>
             <span className="truncate font-rounded">
               Chappy&apos;s YouTube
             </span>
-          </Link>
+          </HomeTitleLink>
           {/* Align with the title text (icon width + gap) */}
           <div className="pl-9 md:pl-11">
             <SyncStatusIndicator />

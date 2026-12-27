@@ -11,17 +11,13 @@ import {
   CalendarDotsIcon,
   ChartBarIcon,
   ChartLineUpIcon,
-  HouseLineIcon,
   TrophyIcon,
 } from "@phosphor-icons/react/dist/ssr";
-import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
-import Link from "next/link";
 import { useQueryState } from "nuqs";
-import { useState } from "react";
+import { memo } from "react";
 
-import { devBaseUrl } from "~/lib/util";
-
+import { HomeTitleLink } from "~/components/home-title-link";
 import { CollapsibleSection } from "~/components/ui/collapsible-section";
 
 import { AllExercises } from "./AllExercises";
@@ -31,8 +27,13 @@ import { SyncStatusIndicator } from "./SyncStatusIndicator";
 import { TrainingOverYears } from "./TrainingOverYears";
 import { YearCalendar } from "./YearCalendar";
 
+// Adding or removing a lift renders the dashboard. These three don't show the
+// selection, and the calendar alone is a cell and a tooltip for every day.
+const TrainingHistory = memo(TrainingOverYears);
+const WorkoutCalendar = memo(YearCalendar);
+const ExerciseDirectory = memo(AllExercises);
+
 export function WeightliftingDashboard() {
-  const [isHovered, setIsHovered] = useState(false);
   const [selectedExercises, setSelectedExercises] = useQueryState(
     "exercises",
     wlSearchParams.exercises,
@@ -43,52 +44,21 @@ export function WeightliftingDashboard() {
       {/* Header */}
       <div className="flex items-start justify-between">
         <div className="flex min-w-0 max-w-full flex-col gap-1">
-          <Link
-            href={
-              process.env.NODE_ENV === "production"
-                ? "https://www.chappyasel.com"
-                : devBaseUrl()
+          <HomeTitleLink
+            className="min-w-0 max-w-full text-2xl md:text-4xl"
+            iconClassName="h-7 w-7 md:h-9 md:w-9"
+            icon={
+              <Image
+                src="/images/notion-emoji/weightlifting-app.png"
+                alt="Weightlifting App"
+                width={36}
+                height={36}
+                className="h-7 w-7 rounded-lg md:h-9 md:w-9"
+              />
             }
-            className="group inline-flex min-w-0 max-w-full items-center gap-2 text-2xl font-semibold text-foreground transition-opacity hover:opacity-80 md:text-4xl"
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
           >
-            <span className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center md:h-9 md:w-9">
-              <AnimatePresence mode="wait" initial={false}>
-                {isHovered ? (
-                  <motion.div
-                    key="house-icon"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <HouseLineIcon
-                      className="h-7 w-7 md:h-9 md:w-9"
-                      weight="bold"
-                    />
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="app-icon"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <Image
-                      src="/images/notion-emoji/weightlifting-app.png"
-                      alt="Weightlifting App"
-                      width={36}
-                      height={36}
-                      className="h-7 w-7 rounded-lg md:h-9 md:w-9"
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </span>
             <span className="truncate font-rounded">{DASHBOARD_TITLE}</span>
-          </Link>
+          </HomeTitleLink>
           {/* Align with the title text (icon width + gap) */}
           <div className="pl-9 md:pl-11">
             <SyncStatusIndicator />
@@ -115,7 +85,7 @@ export function WeightliftingDashboard() {
         icon={<ChartBarIcon className="h-5 w-5" weight="bold" />}
         title={DASHBOARD_SECTIONS[0].title}
       >
-        <TrainingOverYears />
+        <TrainingHistory />
       </CollapsibleSection>
 
       {/* Featured Lifts PRs */}
@@ -142,14 +112,14 @@ export function WeightliftingDashboard() {
         icon={<CalendarDotsIcon className="h-5 w-5" weight="bold" />}
         title={DASHBOARD_SECTIONS[3].title}
       >
-        <YearCalendar />
+        <WorkoutCalendar />
       </CollapsibleSection>
 
       <CollapsibleSection
         icon={<BarbellIcon aria-hidden className="h-5 w-5" />}
         title={DASHBOARD_SECTIONS[4].title}
       >
-        <AllExercises />
+        <ExerciseDirectory />
       </CollapsibleSection>
     </div>
   );

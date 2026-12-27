@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  CalculatorIcon,
-  DiceOneIcon,
-  HouseLineIcon,
-} from "@phosphor-icons/react";
-import { AnimatePresence, motion } from "framer-motion";
-import Link from "next/link";
+import { CalculatorIcon, DiceOneIcon } from "@phosphor-icons/react";
 import { useQueryStates } from "nuqs";
 import React, {
   Suspense,
@@ -18,10 +12,10 @@ import React, {
 
 import { searchParamsParsers } from "./lib/searchParams";
 import { type Input, type Output, play } from "~/lib/liarsdice";
-import { devBaseUrl } from "~/lib/util";
 
 import InputForm from "./components/InputForm";
 import OutputTable from "./components/OutputTable";
+import { HomeTitleLink } from "~/components/home-title-link";
 import { Separator } from "~/components/ui/separator";
 import { ThemeToggle } from "~/components/ui/theme-toggle";
 import {
@@ -60,7 +54,6 @@ function LiarsDiceContent() {
   const [params, setParams] = useQueryStates(searchParamsParsers, {
     history: "replace",
   });
-  const [isHovered, setIsHovered] = useState(false);
 
   const input: Input = useMemo(
     () => ({
@@ -95,43 +88,13 @@ function LiarsDiceContent() {
     <main className="m-auto flex max-w-xl flex-col items-center gap-4 p-4 font-sans">
       {/* Header */}
       <div className="flex w-full items-center justify-between">
-        <Link
-          href={
-            process.env.NODE_ENV === "production"
-              ? "https://www.chappyasel.com"
-              : devBaseUrl()
-          }
-          className="group inline-flex items-center gap-2 text-xl font-semibold text-foreground transition-opacity hover:opacity-80"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
+        <HomeTitleLink
+          className="text-xl"
+          iconClassName="h-5 w-5"
+          icon={<CalculatorIcon className="h-5 w-5" weight="bold" />}
         >
-          <span className="relative inline-flex h-5 w-5 items-center justify-center">
-            <AnimatePresence mode="wait" initial={false}>
-              {isHovered ? (
-                <motion.div
-                  key="house-icon"
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <HouseLineIcon className="h-5 w-5" weight="bold" />
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="calculator-icon"
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <CalculatorIcon className="h-5 w-5" weight="bold" />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </span>
           Liar&apos;s Dice Calculator
-        </Link>
+        </HomeTitleLink>
         <TooltipProvider>
           <div className="flex items-center gap-1">
             <Tooltip delayDuration={200}>
