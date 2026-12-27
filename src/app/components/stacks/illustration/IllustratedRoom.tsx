@@ -17,6 +17,7 @@ import { Card } from "~/components/ui/card";
 
 import { IllustratedTraverse } from "./IllustratedTraverse";
 import { IllustrationStage } from "./IllustrationStage";
+import { RoomScenery } from "./RoomScenery";
 import {
   type RoomArtworkViewport,
   getRoomArtwork,
@@ -291,6 +292,7 @@ function ActiveIllustratedRoom({
         data-illustration-loading={loading ? "" : undefined}
         data-golf-entry={showGolfEntry ? "" : undefined}
       >
+        {locationReady && <RoomScenery position={drawingUnit} theme={theme} />}
         <IllustratedTraverse
           // Travel follows the resolved destination immediately, even before
           // the entry artwork's layout effect has selected the Golf flag.

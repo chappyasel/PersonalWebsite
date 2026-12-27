@@ -165,6 +165,8 @@ html.dark .room-document-drawing {
     --stacks-boot-dust: var(--stacks-boot-dust-dark);
     --stacks-boot-dust-halo: var(--stacks-boot-dust-halo-dark);
     --stacks-boot-strap: var(--stacks-boot-strap-dark);
+    --stacks-boot-grass-root: #1b3026;
+    --stacks-boot-grass-tip: #36493a;
     --stacks-boot-frame: var(--stacks-boot-frame-dark);
     --stacks-boot-page: var(--stacks-boot-page-dark);
     --stacks-boot-metal: var(--stacks-boot-metal-dark);

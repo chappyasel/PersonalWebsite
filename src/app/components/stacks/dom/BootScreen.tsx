@@ -16,6 +16,7 @@ import { documentWorldPhase, worldBoot } from "../boot/worldBootSession";
 import { CoordinationDither } from "../illustration/CoordinationDither";
 import { CoordinationDustGlyph } from "../illustration/CoordinationDustGlyph";
 import { CoordinationSeaGlyph } from "../illustration/CoordinationSeaGlyph";
+import { GroundGrass } from "../illustration/GroundGrass";
 import {
   LampGlow,
   PropContact,
@@ -1543,6 +1544,41 @@ export function BootScreenArtwork({
                 </g>
                 {!shelfOnly && (
                   <g className="stacks-boot-floor-props">
+                    {([-1, 1] as const).map((side) => {
+                      const foot = Object.values(
+                        aboutBootShelfSupportProjection(side, camera).foot
+                          .faces,
+                      ).flatMap(({ points }) =>
+                        points.map(([x, y]) => ({
+                          x: x * SCENE_TO_BOOT_SVG,
+                          y: -y * SCENE_TO_BOOT_SVG,
+                        })),
+                      );
+                      return (
+                        <g
+                          key={side}
+                          style={bootParallaxStyle(
+                            [
+                              side *
+                                (SHELF_GEOMETRY.width / 2 -
+                                  SHELF_GEOMETRY.strapInsetX),
+                              (SHELF_GEOMETRY.groundY +
+                                SHELF_GEOMETRY.top.centerY) /
+                                2,
+                              SHELF_GEOMETRY.strapZ,
+                            ],
+                            camera,
+                          )}
+                        >
+                          <GroundGrass
+                            id={`foot-${side}`}
+                            left={Math.min(...foot.map(({ x }) => x))}
+                            right={Math.max(...foot.map(({ x }) => x))}
+                            ground={Math.max(...foot.map(({ y }) => y))}
+                          />
+                        </g>
+                      );
+                    })}
                     <g
                       className="stacks-boot-item stacks-boot-floor-prop"
                       data-boot-ground-prop="dumbbell"
@@ -1575,6 +1611,23 @@ export function BootScreenArtwork({
                             SCENE_TO_BOOT_SVG
                           }
                         />
+                        {/* One tuft under each head of the dumbbell. */}
+                        {([-1, 1] as const).map((side) => {
+                          const half =
+                            (ABOUT_BOOT_MODEL_SILHOUETTES.dumbbell.profile[0] *
+                              SCENE_TO_BOOT_SVG) /
+                            2;
+                          return (
+                            <GroundGrass
+                              key={side}
+                              id={`dumbbell-${side}`}
+                              left={side < 0 ? -half * 0.88 : half * 0.32}
+                              right={side < 0 ? -half * 0.32 : half * 0.88}
+                              ground={0}
+                              scale={0.3}
+                            />
+                          );
+                        })}
                       </g>
                     </g>
                     {/* The two golf balls resting on the grass in front of the
@@ -1659,6 +1712,33 @@ export function BootScreenArtwork({
                             )}
                             fill="url(#stacks-boot-relief-ball)"
                           />
+                          <g
+                            style={bootParallaxStyle(
+                              [
+                                ball.base[0],
+                                ball.base[1] + GOLF_BALL_RADIUS,
+                                ball.base[2],
+                              ],
+                              camera,
+                            )}
+                          >
+                            <GroundGrass
+                              id={`ball-${ball.id}`}
+                              left={
+                                (placed.x - GOLF_BALL_RADIUS * placed.scale) *
+                                SCENE_TO_BOOT_SVG
+                              }
+                              right={
+                                (placed.x + GOLF_BALL_RADIUS * placed.scale) *
+                                SCENE_TO_BOOT_SVG
+                              }
+                              ground={
+                                (-placed.y + GOLF_BALL_RADIUS * placed.scale) *
+                                SCENE_TO_BOOT_SVG
+                              }
+                              scale={0.24}
+                            />
+                          </g>
                         </g>
                       );
                     })}

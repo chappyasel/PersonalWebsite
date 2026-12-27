@@ -108,7 +108,10 @@ describe("About artwork viewport camera", () => {
       "text/html",
     );
     const paths = (document: Document) =>
-      [...document.querySelectorAll("path")].map((node) => node.outerHTML);
+      // Grass grows from the ground each camera sees, so its blades move.
+      [
+        ...document.querySelectorAll("path:not([data-boot-ground-grass] path)"),
+      ].map((node) => node.outerHTML);
     const covers = (document: Document) =>
       [...document.querySelectorAll("image")].map((node) =>
         node.getAttribute("href"),
