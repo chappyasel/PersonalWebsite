@@ -66,6 +66,7 @@
     "generate:ios-icons": "node scripts/generate/ios-icons.mjs",
     "ios:phone": "zsh scripts/ios/install-phone.sh",
     "ios:app-store": "zsh scripts/ios/app-store.sh",
+    "ios:app-store-art": "node scripts/ios/app-store-frames/room-art.mjs",
     "ios:app-store-frames": "node scripts/ios/app-store-frames/render.mjs",
     "ios:books-shelf": "node scripts/ios/books-shelf.mjs",
     "ios:launch-benchmark": "node scripts/ios/launch-benchmark.mjs",
