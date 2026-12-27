@@ -2025,6 +2025,68 @@ html[data-world="ready"][data-boot-stage] .stacks-boot-threshold {
   fill: #030507;
 }
 
+/* The sea globe's day and night colors, off the 3D one at rest. */
+.stacks-boot-sea-globe {
+  --sea-air: rgb(159 208 242 / 0.36);
+  --sea-cloud: rgb(255 255 255 / 0.62);
+  --sea-far: rgb(120 196 240 / 0.42);
+  --sea-shallow: #2590ea;
+  --sea-deep: #0b3fa8;
+  --sea-glow: 0;
+}
+
+.dark .stacks-boot-sea-globe {
+  --sea-air: rgb(70 92 170 / 0.3);
+  --sea-cloud: rgb(150 165 225 / 0.5);
+  --sea-far: rgb(84 132 214 / 0.42);
+  --sea-shallow: #2f6cd0;
+  --sea-deep: #0f2c80;
+  --sea-glow: 1;
+}
+
+.stacks-boot-sea-glow {
+  opacity: var(--sea-glow);
+}
+
+.stacks-boot-sea-air {
+  fill: var(--sea-air);
+}
+
+.stacks-boot-sea-cloud {
+  fill: var(--sea-cloud);
+}
+
+.stacks-boot-sea-far {
+  fill: var(--sea-far);
+}
+
+.stacks-boot-sea-shallow {
+  stop-color: var(--sea-shallow);
+}
+
+.stacks-boot-sea-deep {
+  stop-color: var(--sea-deep);
+}
+
+.stacks-boot-sea-crest,
+.stacks-boot-sea-rim,
+.stacks-boot-sea-glint {
+  fill: none;
+  stroke: #e8f6ff;
+  stroke-width: 0.026;
+}
+
+.stacks-boot-sea-rim {
+  stroke-width: 0.05;
+  opacity: 0.85;
+}
+
+.stacks-boot-sea-glint {
+  stroke: #ff9e47;
+  stroke-width: 0.06;
+  stroke-linecap: round;
+}
+
 .stacks-boot-coordination-link {
   fill: none;
   stroke-width: 0.65;
