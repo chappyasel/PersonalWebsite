@@ -4919,7 +4919,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/portraitFrameGeometry.ts",
-      "sha256": "d237d6be94b7ae1baee1cb20a78bb0c667c29b2473e033472f25d473e0def141",
+      "sha256": "7cdf756bfb34b208823872d6745dbddbd19d0e2bdf11fcf29fa545527aa7a6e5",
       "archivedSha256": "67e2c8ab264b9578c428b3485965073c387e0ca274090f0567dae77532b64ff6"
     },
     {
@@ -5228,7 +5228,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "02c1760ee2d2158c0eadfd1c000462c0c4b2d25d4e9b4179f41810b243843e9d",
+  "sourceFingerprint": "f3115718a1fdb4fdd49063aae362e0dd0bc63548c5432c37d8df8a7e171a012e",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6563,6 +6563,18 @@
           "path": "src/app/components/stacks/scene/portraitFrameGeometry.ts",
           "previousSha256": "67e2c8ab264b9578c428b3485965073c387e0ca274090f0567dae77532b64ff6",
           "sha256": "d237d6be94b7ae1baee1cb20a78bb0c667c29b2473e033472f25d473e0def141"
+        }
+      ]
+    },
+    {
+      "reason": "About shelf only: the large frame and its photo go landscape; no drawn shelf changes",
+      "previousFingerprint": "02c1760ee2d2158c0eadfd1c000462c0c4b2d25d4e9b4179f41810b243843e9d",
+      "sourceFingerprint": "f3115718a1fdb4fdd49063aae362e0dd0bc63548c5432c37d8df8a7e171a012e",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/portraitFrameGeometry.ts",
+          "previousSha256": "d237d6be94b7ae1baee1cb20a78bb0c667c29b2473e033472f25d473e0def141",
+          "sha256": "7cdf756bfb34b208823872d6745dbddbd19d0e2bdf11fcf29fa545527aa7a6e5"
         }
       ]
     }
