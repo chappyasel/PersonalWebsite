@@ -1477,11 +1477,6 @@ export default function SceneDiagnostics({
       typeof document !== "undefined" &&
       document.documentElement.dataset.roomCards === "paper",
   );
-  const [golfFlagMotion, setGolfFlagMotion] = useState(
-    () =>
-      typeof document === "undefined" ||
-      document.documentElement.dataset.golfFlagMotion !== "off",
-  );
   const allShelvesMounted = useAllUnitContentMounted();
   const dimensionView = useSyncExternalStore(
     (listener) => worldBoot.subscribe(listener),
@@ -1983,20 +1978,6 @@ export default function SceneDiagnostics({
               }}
             />{" "}
             Mount far shelves after the reveal
-          </label>
-          <label className="stacks-diagnostics-control">
-            <input
-              type="checkbox"
-              checked={golfFlagMotion}
-              onChange={(event) => {
-                setGolfFlagMotion(event.target.checked);
-                document.documentElement.dataset.golfFlagMotion = event.target
-                  .checked
-                  ? "on"
-                  : "off";
-              }}
-            />{" "}
-            Golf loading flag animation
           </label>
           <RouteTransitionPrototypeControl />
           {/* Stable production policy comes first. Session-only render

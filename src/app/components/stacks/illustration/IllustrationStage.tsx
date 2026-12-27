@@ -8,7 +8,6 @@ import { type CSSProperties, useCallback, useState } from "react";
 
 import type { ReadingBookEdgeColor } from "~/lib/books/coverEdgeColor";
 
-import { GolfIllustration } from "./GolfIllustration";
 import { IllustrationFrame } from "./IllustrationFrame";
 import {
   RoomArtworkImage,
@@ -72,11 +71,14 @@ export function IllustrationStage({
   prepaint = false,
   active = true,
 }: IllustrationStageProps) {
+  // Golf has no shelf to draw: its green and flag are in the still behind it.
   if (unitIndex === GOLF_STOP_POSITION)
     return (
-      <div className="room-illustration-stage room-golf-stage">
-        <GolfIllustration />
-      </div>
+      <div
+        className="room-illustration-stage room-golf-stage"
+        role="img"
+        aria-label="Golf green and flag"
+      />
     );
   const tone = theme === "dark" ? "dark" : "light";
   const desktop = getRoomArtwork(unitIndex, tone, "desktop");
