@@ -42,19 +42,18 @@ export type IllustrationStageProps = {
 };
 
 /** The drawing fades in over the bare shelf once it loads. One already in the
- * cache can finish before React listens, so the ref checks for that too. */
-function ArrivingArtwork(props: RoomArtworkImageProps) {
+ * cache can finish before React listens, so the ref checks for that too. A
+ * drawing that fails never arrives, and the bare shelf stays in its place. */
+export function ArrivingArtwork(props: RoomArtworkImageProps) {
   const [arrived, setArrived] = useState(false);
   const check = useCallback((image: HTMLImageElement | null) => {
-    if (image?.complete) setArrived(true);
+    if (image?.complete && image.naturalWidth > 0) setArrived(true);
   }, []);
-  const arrive = () => setArrived(true);
   return (
     <RoomArtworkImage
       {...props}
       ref={check}
-      onLoad={arrive}
-      onError={arrive}
+      onLoad={() => setArrived(true)}
       data-arriving={arrived ? undefined : ""}
     />
   );

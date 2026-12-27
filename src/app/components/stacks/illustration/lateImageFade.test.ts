@@ -48,12 +48,21 @@ it("fades one the timing buffer no longer remembers", () => {
   expect(animate).toHaveBeenCalledTimes(1);
 });
 
-it("leaves cached pictures, the room's own, and reduced motion alone", () => {
+it("leaves cached pictures and the room's own alone", () => {
   load("room");
   duration = 3;
   load("card");
-  duration = 900;
+  expect(animate).not.toHaveBeenCalled();
+});
+
+it("leaves late pictures alone under reduced motion", () => {
   reduced = true;
   load("card");
   expect(animate).not.toHaveBeenCalled();
+});
+
+it("doesn't fade a picture again when its card is reopened", () => {
+  load("card");
+  load("card");
+  expect(animate).toHaveBeenCalledTimes(1);
 });
