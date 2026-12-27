@@ -192,8 +192,9 @@ for (const job of jobs) {
   writeFileSync(source, await job.html());
   await view.goto(pathToFileURL(source).href, { waitUntil: "load" });
   const loaded = await view.evaluate(async () => {
-    await document.fonts.ready;
-    return document.fonts.check("12px Title");
+    const faces = ["12px Title", "12px Subtitle"];
+    await Promise.all(faces.map((face) => document.fonts.load(face)));
+    return faces.every((face) => document.fonts.check(face));
   });
   if (!loaded) throw new Error(`frame ${job.id}: Georgia Pro didn't load`);
   // The load event fires even when an image fails, so decode each one.

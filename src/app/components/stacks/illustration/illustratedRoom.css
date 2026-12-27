@@ -370,46 +370,9 @@ html.dark .stacks-world-shell {
   pointer-events: none;
 }
 
-.room-golf-illustration {
-  width: min(60vw, 15rem);
-  height: auto;
-  max-height: 100%;
-}
-html.dark .room-golf-illustration {
-  --room-golf-green: #49644e;
-  --room-golf-flag: #987ba6;
-  --room-golf-pole: #c9cfc4;
-}
 .room-illustration[data-golf-entry] .room-illustration-traverse {
   visibility: hidden;
   pointer-events: none;
-}
-.room-golf-flag {
-  transform-origin: 117px 52px;
-  animation: room-golf-flag-flutter 2.8s ease-in-out infinite alternate;
-  animation-play-state: paused;
-}
-.room-illustration[data-illustration-visible][data-golf-entry] .room-golf-flag,
-html[data-room-first-unit="1.52"]:not([data-illustrated-ui="ready"])
-  .room-first-paint
-  .room-golf-flag {
-  animation-play-state: running;
-}
-@keyframes room-golf-flag-flutter {
-  from {
-    transform: skewY(-3deg) scaleX(0.96);
-  }
-  to {
-    transform: skewY(3deg) scaleX(1);
-  }
-}
-html[data-golf-flag-motion="off"] .room-golf-flag {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .room-golf-flag {
-    animation: none;
-  }
 }
 
 /* Keep the last live frames underneath until the drawing covers them. */
