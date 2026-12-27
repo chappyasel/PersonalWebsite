@@ -4,12 +4,19 @@
   z-index: 50;
   display: none;
 }
+/* The hydrated room draws the same shelf underneath, so the shell dissolves into
+   it. Hiding it in one frame made whatever the two disagree on pop. */
+html[data-room-view="illustrated"] .room-first-paint {
+  display: block;
+  visibility: hidden;
+  opacity: 0;
+}
 html[data-room-view="illustrated"]:not([data-illustrated-ui="ready"])
   .room-first-paint,
 html[data-room-view="illustrated"]:not(:has([data-illustration-positioned]))
   .room-first-paint {
-  display: block;
   visibility: visible;
+  opacity: 1;
 }
 .room-first-paint-unit {
   display: none;
@@ -20,11 +27,44 @@ html[data-room-view="illustrated"]:not(:has([data-illustration-positioned]))
 html[data-room-view="illustrated"]:is(
     [data-world="pending"],
     [data-world="warm"]
-  ):not([data-illustrated-ui="ready"])
+  )
   .room-first-paint-status {
   display: flex;
   position: fixed;
   z-index: 51;
+}
+html[data-illustrated-ui="ready"] .room-first-paint-status {
+  visibility: hidden;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-illustrated-ui="ready"]
+    :is(.room-first-paint, .room-first-paint-status) {
+    transition:
+      opacity 320ms ease-out,
+      visibility 0s linear 320ms;
+  }
+  /* The sky and meadow paint at once. The shelf, name and status clear out of
+     a blur over them, as the words do on coordination.sh. */
+  .room-first-paint-unit > .room-illustration-stage,
+  .room-first-paint-status {
+    animation: room-first-paint-settle 720ms cubic-bezier(0.2, 0.7, 0.2, 1)
+      backwards;
+  }
+  .room-entry-wordmark {
+    animation: room-first-paint-settle 900ms 80ms cubic-bezier(0.2, 0.7, 0.2, 1)
+      backwards;
+  }
+}
+@keyframes room-first-paint-settle {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+  }
+}
+/* The gradient holds the view until its still is decoded. */
+html:not([data-scenery-arrived]) .room-first-paint .room-scenery {
+  opacity: 0;
 }
 @property --room-chrome-ink {
   syntax: "<color>";

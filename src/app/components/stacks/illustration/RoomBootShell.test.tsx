@@ -51,7 +51,8 @@ it("shows the server loading status only until hydration owns an active 3D load"
       expect(getComputedStyle(status).display).toBe("flex");
     }
     html.setAttribute("data-illustrated-ui", "ready");
-    expect(getComputedStyle(status).display).toBe("none");
+    // Hidden, not removed: it dissolves into the hydrated status under it.
+    expect(getComputedStyle(status).visibility).toBe("hidden");
     html.removeAttribute("data-illustrated-ui");
     html.removeAttribute("data-world");
     expect(getComputedStyle(status).display).toBe("none");

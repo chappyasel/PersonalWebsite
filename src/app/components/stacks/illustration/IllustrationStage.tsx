@@ -4,7 +4,7 @@ import { GOLF_STOP_POSITION, type StacksData, UNITS } from "../data";
 import { BootScreenArtwork } from "../dom/BootScreen";
 import type { BootReadingBook } from "../dom/bootReadingBooks";
 import dynamic from "next/dynamic";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useCallback, useState } from "react";
 
 import type { ReadingBookEdgeColor } from "~/lib/books/coverEdgeColor";
 
@@ -12,6 +12,7 @@ import { GolfIllustration } from "./GolfIllustration";
 import { IllustrationFrame } from "./IllustrationFrame";
 import {
   RoomArtworkImage,
+  type RoomArtworkImageProps,
   type RoomArtworkTheme,
   type RoomArtworkViewport,
   getRoomArtwork,
@@ -39,6 +40,25 @@ export type IllustrationStageProps = {
    * travel, so they yield their image bandwidth and decode budget instead. */
   active?: boolean;
 };
+
+/** The drawing fades in over the bare shelf once it loads. One already in the
+ * cache can finish before React listens, so the ref checks for that too. */
+function ArrivingArtwork(props: RoomArtworkImageProps) {
+  const [arrived, setArrived] = useState(false);
+  const check = useCallback((image: HTMLImageElement | null) => {
+    if (image?.complete) setArrived(true);
+  }, []);
+  const arrive = () => setArrived(true);
+  return (
+    <RoomArtworkImage
+      {...props}
+      ref={check}
+      onLoad={arrive}
+      onError={arrive}
+      data-arriving={arrived ? undefined : ""}
+    />
+  );
+}
 
 /** Shared first-paint/hydrated geometry. Registration markers belong to its client owner. */
 export function IllustrationStage({
@@ -101,7 +121,7 @@ export function IllustrationStage({
               />
             </div>
           ) : desktop && !unavailable ? (
-            <RoomArtworkImage
+            <ArrivingArtwork
               unitIndex={unitIndex}
               theme={theme}
               viewport={viewport}

@@ -67,7 +67,8 @@ html.dark .stacks-world-shell {
   display: grid;
   place-items: center;
 }
-.room-illustration-picture > img {
+.room-illustration-picture > img,
+.room-illustration-picture::before {
   --room-artwork-width: var(--room-artwork-desktop-width, 500px);
   --room-artwork-ratio: var(--room-artwork-desktop-ratio, 1.6);
   display: block;
@@ -77,9 +78,33 @@ html.dark .stacks-world-shell {
     calc(100cqh * var(--room-artwork-ratio))
   );
   height: auto;
+  grid-area: 1 / 1;
+}
+/* The bare shelf stands in while its drawing loads, then stays until the
+   drawing has faded in over it. */
+.room-illustration-picture::before {
+  content: "";
+  aspect-ratio: var(--room-artwork-ratio);
+  background: var(--room-empty-image) center / contain no-repeat;
+  visibility: hidden;
+}
+.room-illustration-picture:has(> img[data-arriving])::before {
+  visibility: inherit;
+}
+.room-illustration-picture > img[data-arriving] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .room-illustration-picture > img {
+    transition: opacity 420ms ease-out;
+  }
+  .room-illustration-picture:not(:has(> img[data-arriving]))::before {
+    transition: visibility 0s linear 420ms;
+  }
 }
 @media (max-width: 599px) {
-  .room-illustration-picture > img {
+  .room-illustration-picture > img,
+  .room-illustration-picture::before {
     --room-artwork-width: var(--room-artwork-phone-width, 500px);
     --room-artwork-ratio: var(--room-artwork-phone-ratio, 1.6);
   }

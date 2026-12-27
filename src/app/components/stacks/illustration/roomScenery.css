@@ -41,6 +41,15 @@ html.dark .room-scenery {
   .room-scenery + .room-scenery {
     animation: room-scenery-in 420ms ease-out;
   }
+  .room-first-paint .room-scenery {
+    transition: opacity 700ms ease-out;
+  }
+  .room-scenery[data-arrival="fading"] {
+    animation: room-scenery-in 700ms ease-out;
+  }
+}
+.room-scenery[data-arrival="waiting"] {
+  opacity: 0;
 }
 @keyframes room-scenery-in {
   from {

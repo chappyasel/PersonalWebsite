@@ -118,9 +118,11 @@ it("publishes only decoded, measured active artwork and invalidates changed geom
 
 it("does not publish stale decode completion after a shelf changes", async () => {
   const finish: Array<() => void> = [];
-  decode.mockImplementation(
-    () => new Promise<void>((resolve) => finish.push(resolve)),
-  );
+  decode.mockImplementation(function (this: HTMLImageElement) {
+    // The backdrop decodes its own still.
+    if (this.src.includes("/scenery/")) return Promise.resolve();
+    return new Promise<void>((resolve) => finish.push(resolve));
+  });
   const onReady = vi.fn();
   const view = render(
     <IllustratedRoom

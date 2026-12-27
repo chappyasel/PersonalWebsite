@@ -352,6 +352,22 @@ The "after" HTML size is the live page with the flight copy cut out. Vercel's
 brotli matches quality 5 with an 18-bit window, so a repeat more than 256 KB
 after the first copy is sent in full.
 
+## Nothing pops in while the drawing loads (2026-12-27)
+
+- The sky gradient is the first paint. The shelf, name, status and backdrop
+  clear out of a blur over it, then the shell dissolves into the hydrated room.
+- Artwork later than `assetWaitMs` used to end the entrance in one frame, with
+  the shelf missing until its image arrived. Now the bare shelf still travels to
+  its place, and the drawing fades in over it.
+- Adobe's font stylesheet was in the root head and held the first paint for two
+  servers in turn. Only the Field Notes album uses that font, so the album loads
+  it. On VStudio64, where every new connection takes 2 s, production's first
+  contentful paint is about 5.1 s with the stylesheet and 1.0 to 1.5 s with it
+  blocked. Connections there are unusually slow, so expect a smaller saving
+  elsewhere.
+- An `!important` opacity transition runs on Chrome's main thread, where the
+  room's setup freezes it. Keep the desktop card and menu fades unimportant.
+
 ## Not in scope
 
 - Bundle size. 2.2 MB of JS in 97 files matters for parse time, but the probe

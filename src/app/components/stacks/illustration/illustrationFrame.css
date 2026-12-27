@@ -34,6 +34,7 @@ html.dark .room-illustration-stage[data-rest-frame] {
   }
 }
 .room-illustration-stage[data-rest-frame] .room-illustration-picture > img,
+.room-illustration-stage[data-rest-frame] .room-illustration-picture::before,
 .room-illustration-stage[data-rest-frame] .room-illustration-about,
 .room-illustration-stage[data-rest-frame] .room-first-paint-artwork {
   width: 100%;

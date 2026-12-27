@@ -1,0 +1,3 @@
+/** Runs right after the shell's markup, long before React. It marks the still
+ * decoded so the view fades in over the gradient. */
+export const sceneryArrivalScript = `try{(function(){var r=document.documentElement,u=r.getAttribute("data-room-first-unit"),s=document.querySelector('.room-first-paint [data-scenery="'+u+'"]'),m=s&&/url\\("?([^")]+)"?\\)/.exec(getComputedStyle(s).backgroundImage),d=function(){r.setAttribute("data-scenery-arrived",u)};if(!m)return d();var i=new Image();i.src=m[1];i.decode().then(d,d)})()}catch(e){document.documentElement.setAttribute("data-scenery-arrived","")}`;
