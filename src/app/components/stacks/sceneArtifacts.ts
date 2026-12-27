@@ -131,7 +131,7 @@ export const SCENE_PHOTOS = [
     title: "Portrait",
     image: "/images/stacks/v8/about-profile-palms.webp",
     width: 768,
-    height: 1024,
+    height: 576,
   }),
   photoArtifact({
     id: "about-collective-group-v8",

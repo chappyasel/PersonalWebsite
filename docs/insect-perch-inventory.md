@@ -73,7 +73,7 @@ sign-off is recorded separately rather than invented by a headless test.
 | ID                         | Intended surface       | Anchor `[x, y, z]`            | Normal `[x, y, z]`           | Owner match                      | Lamp ID       | Clearance |
 | -------------------------- | ---------------------- | ----------------------------- | ---------------------------- | -------------------------------- | ------------- | --------: |
 | `about:aic-crown`          | AI Collective mark top | `[-0.8383, -0.4801, -0.1065]` | `[0, 1, 0]`                  | `id: grab:ai-collective-mark`    | —             |    `0.12` |
-| `about:portrait-frame-top` | Large portrait crown   | `[-0.2211, 0.9379, -0.1082]`  | `[0, 0.9982, -0.0600]`       | `id: grab:photo:about-profile-palms-v8` | —             |    `0.12` |
+| `about:portrait-frame-top` | Large portrait crown   | `[-0.2048, 0.7080, -0.1013]`  | `[0, 0.9982, -0.0600]`       | `id: grab:photo:about-profile-palms-v8` | —             |    `0.12` |
 | `about:behave-top`         | Rearmost reading book  | `[0.3300, -0.3470, 0.0350]`   | `[0, 1, 0]`                  | `id: grab:reading:behave`        | —             |    `0.12` |
 | `about:lamp-shade`         | Desk-lamp shade crown  | `[-0.6848, -0.2193, -0.0106]` | `[-0.2812, 0.9166, -0.2842]` | `id: egg:lamp:0`                 | `desk-lamp-0` |    `0.12` |
 | `about:tj-medallion-rim`   | TJ medallion top rim   | `[-0.2400, -0.5890, -0.0800]` | `[0, 1, 0]`                  | `id: grab:tj-medallion:about`    | —             |    `0.12` |

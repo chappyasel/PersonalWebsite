@@ -35,7 +35,9 @@ export const ABOUT_LANDMARK_X = {
   // globe grew and moved in, and its neighbours shuffled after it.
   globe: -1.0875,
   succulent: -0.7489,
-  portrait: -0.1643,
+  // Moved right 0.0163 on 2026-12-27 so the landscape frame clears the
+  // succulent and the desk portrait by about the same.
+  portrait: -0.148,
   // 2026-12-10, Owner's call: a small portrait took the family frame's spot,
   // and the family frame took the beach portrait's spot at the right end. On
   // 2026-12-26 the palms photo moved up to the large frame and the business
