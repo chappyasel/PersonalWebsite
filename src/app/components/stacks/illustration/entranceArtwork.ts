@@ -47,7 +47,12 @@ export async function prepareEntranceArtwork(
         ".stacks-boot-landmarks .stacks-boot-item-motion, .stacks-boot-floor-props .stacks-boot-item-motion",
       ),
     ];
-    return { items: orderEntranceItems(items), dispose: () => undefined };
+    // About draws each contact shadow inside the prop it belongs to.
+    return {
+      items: orderEntranceItems(items),
+      shadowsOf: (): Element[] => [],
+      dispose: () => undefined,
+    };
   }
   const image = stage.querySelector<HTMLImageElement>(
     "img[data-illustration-image]",
@@ -88,10 +93,19 @@ export async function prepareEntranceArtwork(
     ),
   ];
   items.forEach((item) => item.classList.add("room-entrance-item"));
+  // The planks clip these shadows, so they are drawn with the shelf. Each one
+  // still has to arrive with its prop, not wait on the bare wood.
+  const shadows = [...overlay.querySelectorAll("[data-contact]")];
   stage.append(overlay);
   stage.dataset.entranceArtwork = "";
   return {
     items: orderEntranceItems(items),
+    shadowsOf: (item: Element) =>
+      shadows.filter(
+        (shadow) =>
+          shadow.getAttribute("data-contact") ===
+          item.getAttribute("data-part"),
+      ),
     dispose: () => {
       overlay.remove();
       delete stage.dataset.entranceArtwork;

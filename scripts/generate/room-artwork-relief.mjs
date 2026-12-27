@@ -308,7 +308,7 @@ export async function addRelief(svg, { dark, unit }) {
         kind === "ball" ? (bounds.right - bounds.left) * 0.6 : 0,
       );
       contacts.push(
-        `<ellipse cx="${round((bounds.footLeft + bounds.footRight) / 2 + foot * 0.08)}" cy="${round(bounds.bottom - 0.6)}" rx="${round(foot * 0.6 + 2)}" ry="${round(Math.min(6, 1.6 + foot * 0.05))}" fill="url(#relief-contact)"/>`,
+        `<ellipse data-contact="${id}" cx="${round((bounds.footLeft + bounds.footRight) / 2 + foot * 0.08)}" cy="${round(bounds.bottom - 0.6)}" rx="${round(foot * 0.6 + 2)}" ry="${round(Math.min(6, 1.6 + foot * 0.05))}" fill="url(#relief-contact)"/>`,
       );
     }
     let light = shade(name, bounds, kind);
