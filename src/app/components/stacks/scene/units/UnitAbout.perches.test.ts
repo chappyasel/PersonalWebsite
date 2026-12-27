@@ -394,12 +394,12 @@ async function mountAboutPerchFixture() {
   behave.add(box([0.309, 0.495, 0.25], [0.66, -0.5945, -0.155]));
   unit.add(behave);
 
-  // The palms frame, standing on the top plank in the family frame's former
-  // pose. The family frame's live bounds, grown by the palms frame's extra
-  // 0.0198 of width and 0.0264 of height through the same tilt.
-  const palmsFrame = new THREE.Group();
-  palmsFrame.add(box([0.2613, 0.3469, 0.1151], [0.4785, 0.2034, 0.0892]));
-  unit.add(palmsFrame);
+  // The desk portrait, standing on the top plank in the family frame's former
+  // pose. The 3:4 frame's live bounds, with the square frame's extra 0.0322
+  // of width and lost 0.0404 of height taken through the same tilt.
+  const deskPortrait = new THREE.Group();
+  deskPortrait.add(box([0.2924, 0.3067, 0.1173], [0.4782, 0.1832, 0.0896]));
+  unit.add(deskPortrait);
 
   const releases = [
     registerOwner("grab:ai-collective-mark", aic),
@@ -409,11 +409,11 @@ async function mountAboutPerchFixture() {
     // suite agree with the catalog about an owner the real Unit has never
     // registered, and kept a permanently rejected Perch green in every test
     // while it showed red on the page.
-    registerOwner("grab:photo:portrait", portrait),
+    registerOwner("grab:photo:about-profile-palms-v8", portrait),
     registerOwner("grab:tj-medallion:about", medallion),
     registerOwner("grab:reading:other-minds", otherMinds),
     registerOwner("grab:reading:behave", behave),
-    registerOwner("grab:photo:about-profile-palms-v8", palmsFrame),
+    registerOwner("grab:photo:portrait", deskPortrait),
     registerOwner("egg:globe", globe),
     registerOwner("egg:lamp:0", lamp),
     registerInsectCollisionRoot(0, unit),

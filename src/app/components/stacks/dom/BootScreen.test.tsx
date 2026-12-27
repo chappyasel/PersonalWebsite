@@ -93,7 +93,7 @@ const BOOKS = [
   { id: "bravo", coverSrc: "/covers/bravo.webp" },
   { id: "charlie", coverSrc: "/covers/charlie.webp" },
 ] as const;
-const FRAME_IDS = ["portrait", "palms-frame", "family-frame"] as const;
+const FRAME_IDS = ["portrait", "desk-portrait", "family-frame"] as const;
 
 const COLORS = {
   alpha: { edge: "#a84f35", source: "edge" as const },
@@ -208,7 +208,8 @@ describe("Homepage entrance", () => {
       expect(markup).toContain(photo.src.replaceAll("&", "&amp;"));
     }
     expect(markup).not.toContain("opacity:0;transition:opacity 160ms ease-out");
-    expect(BOOT_FRAME_PHOTOS.portrait.src).toContain("w=384");
+    expect(BOOT_FRAME_PHOTOS.portrait.src).toContain("/v8/512/");
+    expect(BOOT_FRAME_PHOTOS["desk-portrait"].src).toContain("w=256");
     expect(markup).not.toContain('data-landmark-id="collective-frame"');
   });
 
@@ -559,7 +560,7 @@ describe("Homepage entrance", () => {
     const markup = renderBoot();
 
     expect(markup.indexOf('data-landmark-id="cactus"')).toBeLessThan(
-      markup.indexOf('data-landmark-id="palms-frame"'),
+      markup.indexOf('data-landmark-id="desk-portrait"'),
     );
     expect(markup.indexOf('data-landmark-id="large-plant"')).toBeLessThan(
       markup.indexOf('data-landmark-id="family-frame"'),

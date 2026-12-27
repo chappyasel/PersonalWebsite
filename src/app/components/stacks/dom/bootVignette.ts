@@ -368,12 +368,12 @@ export type BootFramePhoto = {
  * the WebGL reveal gate; the live scene owns its own preview readiness. */
 export const BOOT_FRAME_PHOTOS = {
   portrait: {
-    src: proxied("/images/about/profile.jpg", 384),
-    preserveAspectRatio: "xMidYMin slice",
-  },
-  "palms-frame": {
     src: "/images/stacks/v8/512/about-profile-palms.jpg",
     preserveAspectRatio: "xMidYMid slice",
+  },
+  "desk-portrait": {
+    src: proxied("/images/about/profile.jpg", 256),
+    preserveAspectRatio: "xMidYMin slice",
   },
   "family-frame": {
     src: "/images/stacks/v8/512/about-family.jpg",

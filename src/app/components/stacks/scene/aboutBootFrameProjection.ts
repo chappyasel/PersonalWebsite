@@ -1,4 +1,5 @@
 import {
+  ABOUT_DESK_PORTRAIT_IMAGE,
   ABOUT_PHOTO_POSES,
   ABOUT_STANDING_FRAME_IMAGE,
   type AboutEuler,
@@ -16,7 +17,7 @@ import {
   PORTRAIT_MAT_SIZE,
 } from "./portraitFrameGeometry";
 
-export type AboutBootFrameId = "portrait" | "palms-frame" | "family-frame";
+export type AboutBootFrameId = "portrait" | "desk-portrait" | "family-frame";
 export type AboutBootPoint = readonly [number, number];
 export type AboutBootQuad = readonly [
   AboutBootPoint,
@@ -119,14 +120,17 @@ export function aboutBootFrameProjection(
     };
   }
 
-  const { width, height } = ABOUT_STANDING_FRAME_IMAGE;
+  const { width, height } =
+    id === "desk-portrait"
+      ? ABOUT_DESK_PORTRAIT_IMAGE
+      : ABOUT_STANDING_FRAME_IMAGE;
   const frameHeight = deskFrameHeight(height);
   const chain: readonly Transform3[] =
-    id === "palms-frame"
+    id === "desk-portrait"
       ? [
           {
             position: [0, frameHeight / 2, 0],
-            rotation: ABOUT_PHOTO_POSES.palms.rotation,
+            rotation: ABOUT_PHOTO_POSES.deskPortrait.rotation,
           },
         ]
       : [
