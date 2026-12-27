@@ -2025,6 +2025,54 @@ html[data-world="ready"][data-boot-stage] .stacks-boot-threshold {
   fill: #030507;
 }
 
+/* The light and parts PropRelief lays over the 2D props. */
+.stacks-boot-tone {
+  fill: var(--tone-light);
+}
+
+.dark .stacks-boot-tone {
+  fill: var(--tone-dark);
+}
+
+.stacks-boot-relief-edge,
+.stacks-boot-relief-spines,
+.stacks-boot-relief-ribs {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 2;
+}
+
+.stacks-boot-relief-spines {
+  stroke: rgb(214 240 196 / 0.4);
+  stroke-dasharray: 1.5 7;
+  stroke-linecap: round;
+}
+
+.stacks-boot-relief-ribs {
+  stroke: rgb(90 82 70 / 0.32);
+  stroke-width: 2.4;
+}
+
+.stacks-boot-relief-shade {
+  fill: rgb(18 10 28 / 0.32);
+}
+
+.stacks-boot-relief-lamplight {
+  display: none;
+}
+
+.dark .stacks-boot-relief-lamplight {
+  display: block;
+}
+
+.stacks-boot-relief-plinth {
+  fill: #3a2418;
+}
+
+.stacks-boot-relief-casting {
+  fill: #a83c12;
+}
+
 /* The sea globe's day and night colors, off the 3D one at rest. */
 .stacks-boot-sea-globe {
   --sea-air: rgb(159 208 242 / 0.36);
