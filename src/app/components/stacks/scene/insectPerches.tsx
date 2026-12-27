@@ -738,7 +738,7 @@ const UNIT_PERCHES: readonly (readonly PerchDefinition[])[] = [
       id: "about:portrait-frame-top",
       // Top face centre of the frame; re-derived 2026-12-27 when the frame
       // went landscape (0.865 tall, was 1.16).
-      position: [-0.2211, 0.708, -0.1013],
+      position: [-0.2048, 0.708, -0.1013],
       normal: [0, 0.9982, -0.06],
       tangent: [0.9982, -0.0036, -0.0599],
       // `LoosePhoto` in UnitAbout registers `grab:photo:<id>`. The
