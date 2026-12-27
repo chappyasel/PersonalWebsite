@@ -374,12 +374,15 @@ html.dark .room-first-paint-artwork {
 .stacks-world-shell[data-room-presentation="dissolve"] .room-illustration {
   opacity: 1;
 }
-/* Automatic entry dissolves the drawing before the camera travels. */
+/* Automatic entry dissolves the drawing before the camera travels. The loading
+   number has its own strip of the scenery, which leaves with the number. */
 .stacks-world-shell[data-room-presentation="dissolve"]
   .room-illustration::before,
 .stacks-world-shell[data-room-presentation="dissolve"]
   .room-illustration::after,
-.stacks-world-shell[data-room-presentation="dissolve"] .room-scenery,
+.stacks-world-shell[data-room-presentation="dissolve"]
+  .room-illustration
+  .room-scenery,
 .stacks-world-shell[data-room-presentation="dissolve"]
   .room-illustration-traverse,
 .stacks-world-shell[data-room-presentation="dissolve"]
