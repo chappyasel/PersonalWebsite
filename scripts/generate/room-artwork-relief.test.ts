@@ -95,6 +95,22 @@ it("lights every prop in all 24 shipped drawings", async () => {
   }
 });
 
+it("names the prop each shipped contact shadow belongs to", async () => {
+  for (const asset of Object.values(catalog)) {
+    const svg = await readFile(`public${asset.src}`, "utf8");
+    const all = (pattern: RegExp) =>
+      [...svg.matchAll(pattern)].map((match) => match[1]);
+    const parts = all(/<g data-part="([^"]+)"/g);
+    const owners = all(/<ellipse data-contact="([^"]+)"/g);
+    expect(owners.length, asset.src).toBeGreaterThan(0);
+    expect(new Set(parts).size, asset.src).toBe(parts.length);
+    expect(parts, asset.src).toEqual(expect.arrayContaining(owners));
+    expect(all(/(fill="url\(#relief-contact\)")/g), asset.src).toHaveLength(
+      owners.length,
+    );
+  }
+});
+
 describe("footGrass", () => {
   const post = (x: number) =>
     `<polygon points="${x},50 ${x + 10},50 ${x + 10},90 ${x},90" fill="${PALETTES.light.strap}"/>`;

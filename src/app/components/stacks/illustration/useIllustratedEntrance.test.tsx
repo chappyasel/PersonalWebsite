@@ -382,6 +382,26 @@ it("orders About by its visible rows rather than its old cadence, without fetchi
   ).toEqual(["1", "0"]);
 });
 
+it("brings each contact shadow in with its prop, never on the bare shelf", async () => {
+  vi.mocked(fetch).mockResolvedValue({
+    ok: true,
+    text: async () =>
+      '<svg xmlns="http://www.w3.org/2000/svg"><g data-part="shelf"/><g><ellipse data-contact="plant"/><ellipse data-contact="mac"/></g><g data-part="plant"/><g data-part="mac"/></svg>',
+  } as Response);
+  renderHook(() => useIllustratedEntrance(true, root, "talks"));
+  await prepare();
+  for (const id of ["plant", "mac"]) {
+    const prop = animations.find(
+      (a) => a.element.getAttribute("data-part") === id,
+    )!;
+    const shadow = animations.find(
+      (a) => a.element.getAttribute("data-contact") === id,
+    )!;
+    expect(shadow.frames).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+    expect(shadow.options).toEqual(prop.options);
+  }
+});
+
 it("reveals rows left to right despite different object heights and reversed SVG paint order", async () => {
   const boxes: Record<string, [number, number, number, number]> = {
     plant: [10, 70, 40, 30],

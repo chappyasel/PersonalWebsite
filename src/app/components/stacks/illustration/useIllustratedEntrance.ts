@@ -161,21 +161,29 @@ export function useIllustratedEntrance(
         ILLUSTRATED_ENTRANCE.itemStepMs,
         ILLUSTRATED_ENTRANCE.maxStaggerMs / Math.max(1, count - 1),
       );
-      const reveals = artwork.items.map((item, index) =>
-        animate(
-          item,
-          [
-            { opacity: 0, transform: "translateY(7px) scale(0.96)" },
-            { opacity: 1, transform: "none" },
-          ],
-          {
-            delay: ILLUSTRATED_ENTRANCE.emptyMs + index * step,
-            duration: ILLUSTRATED_ENTRANCE.itemMs,
-            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-            fill: "both",
-          },
-        ),
-      );
+      const reveals = artwork.items.flatMap((item, index) => {
+        const timing: KeyframeAnimationOptions = {
+          delay: ILLUSTRATED_ENTRANCE.emptyMs + index * step,
+          duration: ILLUSTRATED_ENTRANCE.itemMs,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          fill: "both",
+        };
+        return [
+          animate(
+            item,
+            [
+              { opacity: 0, transform: "translateY(7px) scale(0.96)" },
+              { opacity: 1, transform: "none" },
+            ],
+            timing,
+          ),
+          ...artwork
+            .shadowsOf(item)
+            .map((shadow) =>
+              animate(shadow, [{ opacity: 0 }, { opacity: 1 }], timing),
+            ),
+        ];
+      });
       if (hurryRef.current) hurryStage(reveals);
       setPhase("items");
       await Promise.all(reveals.map((animation) => animation.finished));
