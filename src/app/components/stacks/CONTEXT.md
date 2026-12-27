@@ -84,11 +84,10 @@ share position and text metrics and crossfade in place. Dark text has no
 contact shadow; ink and shadow follow the artwork's dissolve clock. Manual
 2D/3D switches use matching 420 ms fades. The return to 3D waits for two fresh
 rendered frames, then fades over the ordinary camera without registering
-the artwork again. While 3D is loading, the shared "Loading the 3D room" status
-uses animated dots and rotating notes from the current wait stage, including
-before hydration. It sits above the mobile navigation and at the top center
-on desktop. Loading never changes the navigation's position. Settled 2D and
-live 3D have no loading label. Entry, illustrated,
+the artwork again. The automatic switch adds a 2.5 px blur to the outgoing
+drawing for its 160 ms fade; manual switches don't. While 3D is loading, the
+Loading Number stands in the grass, and a screen reader hears "Loading the 3D
+room" once. Loading never changes the navigation's position. Entry, illustrated,
 and live header controls share 60% idle opacity at every viewport width.
 Saved artwork alignment has a 1200 ms budget once the scene and selected camera
 are ready. Missing metadata, stale geometry, and saved mesh paths that never
@@ -100,7 +99,7 @@ The full shelf row stays mounted after the entrance so distant nav jumps can
 scroll through the intervening shelves. Mobile sheet coverage also drives the
 illustration’s vertical framing and scale through the sheet’s motion stream,
 without a renderer or a separate animation loop. The open sheet dims 2D by
-65% in the light theme and 50% in the dark theme. Dimension switches capture
+as much as it dims 3D. Dimension switches capture
 the fractional travel position, map it through the artwork row’s unequal
 stop distances, and hold it through the fade. Mouse and trackpad travel can
 rest between shelves; touch gestures and nav commands still snap to stops.
@@ -115,6 +114,14 @@ not reappear when normal browsing passes Golf or switches back to 2D. This
 passive loading marker adds no achievement under quality-bar test 2.
 _Avoid_: Centered loader, loading box
 
+**Loading Number** — the serif number in the meadow that climbs from 2.00 to
+3.00 while the 3D room loads. It lies flat in the grass at 2.00, from the first
+paint, and stands up and thickens on the way. Each reveal gate owns a share of
+the climb. Within a share the number creeps toward the next mark without
+reaching it, so only an opened gate moves it past, and 3.00 means the room is
+ready. It never counts down. It sinks into the grass as the room takes over.
+_Avoid_: Progress bar, loading percentage
+
 **Reveal Gate** — the four facts that must all hold before the boot screen is
 retired: a painted frame, an idle loading manager that has stayed quiet, filled
 meadow buffers, and one completed pass of the boot vignette. Time never opens
@@ -128,10 +135,10 @@ assets, first frame, meadow, opening. It decides which of the room's ten wait
 lines are eligible to show, since each line is grouped under the gate it is
 true of; within a gate the lines take turns, but a timer never advances the
 gate itself. Latched, so the line never moves backwards when a late batch or a
-meadow remount reopens a gate. It is ordinal on purpose; there is no
-percentage anywhere in the boot, because a loading manager's `loaded/total`
-rebases per batch and the slowest stretches of a cold boot publish no load
-events at all.
+meadow remount reopens a gate. It is ordinal on purpose: a loading manager's
+`loaded/total` rebases per batch and the slowest stretches of a cold boot
+publish no load events at all. The Loading Number follows these stages, not
+that ratio alone.
 _Avoid_: Progress, loading percent, boot step
 
 **Warm Boot** — a load predicted to find the chunk and its assets already in
@@ -409,10 +416,10 @@ _Avoid_: Departure Vector, escape target, launch waypoint
 metaphor): real section content in a screen-fixed panel, never rendered inside
 the 3D scene. In a wide presentation it stands beside the World; in a narrow
 presentation it remains resident as a Peek Sheet and may expand for reading.
-While the drawing owns the screen, the Placard and its media tiles are paper:
-an opaque fill, a thin drawn outline, no edge highlights and no shadow. They
-ease to glass over 420 ms when the room view leaves the drawing, and back
-when it returns.
+It is the same glass over the drawing and over the live room. The flat paper
+version for 2D (an opaque fill, a thin drawn outline, no edge highlights and no
+shadow) stays in `illustration/placardPaper.css`, behind "Flat 2D cards" in the
+scene diagnostics.
 
 **Travel-Synced Placard** — mobile behavior in which the resident Placard body
 changes as the Traverse crosses into each Unit, including intermediate Units

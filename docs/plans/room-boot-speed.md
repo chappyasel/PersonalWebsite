@@ -365,6 +365,12 @@ after the first copy is sent in full.
   contentful paint is about 5.1 s with the stylesheet and 1.0 to 1.5 s with it
   blocked. Connections there are unusually slow, so expect a smaller saving
   elsewhere.
+- The room finishing its load speeds up the props still arriving. A new rate
+  restarts an animation from the main thread's clock, so props already on screen
+  vanished for a few frames when that frame was long. Props that have started
+  now keep their own rate (`useIllustratedEntrance.ts`).
+- Hydration used to cut the shelf's blur short. `openingSettle.ts` runs the rest
+  of it on the hydrated shelf and Loading Number.
 - An `!important` opacity transition runs on Chrome's main thread, where the
   room's setup freezes it. Keep the desktop card and menu fades unimportant.
 

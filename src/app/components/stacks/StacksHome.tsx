@@ -38,6 +38,7 @@ import { usePhotoViewerChrome } from "./dom/usePhotoViewerChrome";
 import { recordFieldNoteEvent } from "./fieldNotes/progress";
 import { IllustratedHudDrift } from "./illustration/IllustratedHudDrift";
 import IllustratedRoom from "./illustration/IllustratedRoom";
+import { LoadingNumber } from "./illustration/LoadingNumber";
 import { RoomChrome } from "./illustration/RoomChrome";
 import RoomDocument from "./illustration/RoomDocument";
 import "./illustration/illustratedEntrance.css";
@@ -920,6 +921,17 @@ export default function StacksHome({
                     onUnavailable={illustrationUnavailable}
                   />
                 )}
+              {illustratedEnabled && (
+                <LoadingNumber
+                  position={entranceUnit}
+                  theme={theme}
+                  loading={
+                    illustrated &&
+                    (boot.status === "booting" || boot.recoverable)
+                  }
+                  entered={handoff || revealed}
+                />
+              )}
               <div className="stacks-og-ui contents">
                 <RoomChrome
                   illustrated={illustratedEnabled}

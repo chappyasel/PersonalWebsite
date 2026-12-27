@@ -1,9 +1,13 @@
-/* Placards are paper while the drawing owns the screen. Over the flat 2D
-   room they take an opaque fill and a thin drawn outline, with no glass
-   edge highlights and no shadow, on the desktop cards, the mobile sheet,
-   its cards, and the media tiles inside them. When the room view leaves
-   "illustrated", the same properties ease to the live glass, and the manual
-   return to 2D runs them backwards.
+/* The 2D cards are the live room's glass. This file keeps the look they had
+   before, flat paper, behind data-room-cards="paper" on the root element
+   (Scene diagnostics, "Flat 2D cards"). Owner, 2026-12-27: glass, with the
+   paper kept in case it comes back.
+
+   On paper the cards take an opaque fill and a thin drawn outline, with no
+   glass edge highlights and no shadow, on the desktop cards, the mobile
+   sheet, its cards, and the media tiles inside them. When the room view
+   leaves "illustrated", the same properties ease to the live glass, and the
+   manual return to 2D runs them backwards.
 
    Every surface keeps its backdrop blur in both states. The opaque paper
    hides it, and leaving it on avoids interpolating backdrop-filter, which
@@ -53,7 +57,7 @@ html.dark {
   --placard-paper-sheet: #1f2734;
   --placard-paper-ink-line: rgb(0 0 0 / 0.5);
 }
-html[data-room-view="illustrated"]
+html[data-room-cards="paper"][data-room-view="illustrated"]
   [data-stacks-glass-mode="native"]
   :is(
     [data-placard-surface],
@@ -69,7 +73,7 @@ html[data-room-view="illustrated"]
      covers' lists interpolate instead of switching at the end. */
   --placard-media-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent !important;
 }
-html[data-room-view="illustrated"]
+html[data-room-cards="paper"][data-room-view="illustrated"]
   .stacks-world-shell
   [data-stacks-glass-mode="native"]
   :is([data-placard-surface], .stacks-sheet, .stacks-chip) {
@@ -81,27 +85,27 @@ html[data-room-view="illustrated"]
    material's card rules, (0,4,1) at rest and (0,5,2) on hover, both
    !important. The box-shadow rule above clears globals.css's hover
    shadow, (0,3,2), the same way. */
-html[data-room-view="illustrated"]
+html[data-room-cards="paper"][data-room-view="illustrated"]
   .stacks-world-shell
   [data-stacks-glass-mode="native"]
   :is([data-stacks-desktop-panel], [data-stacks-mobile-panel])
   [data-placard-surface] {
   background-color: var(--placard-paper) !important;
 }
-html[data-room-view="illustrated"]
+html[data-room-cards="paper"][data-room-view="illustrated"]
   .stacks-world-shell
   [data-stacks-glass-mode="native"]
   :is([data-stacks-desktop-panel], [data-stacks-mobile-panel])
   :is(a, [data-placard-link]):is(:hover, :focus-visible)
   [data-placard-surface],
-html[data-room-view="illustrated"]
+html[data-room-cards="paper"][data-room-view="illustrated"]
   .stacks-world-shell
   [data-stacks-glass-mode="native"]
   :is([data-stacks-desktop-panel], [data-stacks-mobile-panel])
   a[data-placard-surface]:is(:hover, :focus-visible) {
   background-color: var(--placard-paper-hover) !important;
 }
-html[data-room-view="illustrated"]
+html[data-room-cards="paper"][data-room-view="illustrated"]
   .stacks-world-shell
   [data-stacks-glass-mode="native"]
   :is(.stacks-sheet, .stacks-chip) {
@@ -113,13 +117,13 @@ html[data-room-view="illustrated"]
    The light live sheet is dark glass with white header ink. On paper the
    header and the text outside the cards take the cards' dark ink, and
    ease back to white with the fill. */
-html:not(.dark)[data-room-view="illustrated"]
+html:not(.dark)[data-room-cards="paper"][data-room-view="illustrated"]
   [data-stacks-glass-mode="native"]
   [data-stacks-mobile-panel] {
   --foreground: var(--mobile-card-foreground);
   --muted-foreground: var(--mobile-card-muted-foreground);
 }
-html:not(.dark)[data-room-view="illustrated"]
+html:not(.dark)[data-room-cards="paper"][data-room-view="illustrated"]
   [data-stacks-glass-mode="native"]
   :is(
     [data-stacks-mobile-intro="header"] > button,
@@ -129,7 +133,7 @@ html:not(.dark)[data-room-view="illustrated"]
   color: hsl(var(--mobile-card-foreground));
   text-decoration-color: hsl(var(--mobile-card-foreground) / 0.4);
 }
-html:not(.dark)[data-room-view="illustrated"]
+html:not(.dark)[data-room-cards="paper"][data-room-view="illustrated"]
   [data-stacks-glass-mode="native"]
   .stacks-sheet-grabber
   > span {
