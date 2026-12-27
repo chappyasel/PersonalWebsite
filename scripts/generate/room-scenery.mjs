@@ -60,15 +60,36 @@ async function stillSky(frames) {
   return sharp(result, { raw: { width, height, channels: 3 } });
 }
 
-/** Runs in the page: hide every shelf and every drifting thing. */
-function hideResidents() {
+/** Runs in the page: hide every shelf and every drifting thing. Golf keeps its
+ * flag, which stands on the green in the meadow though Training's shelf owns
+ * it. */
+function hideResidents(keepFlag) {
+  const unitOf = (object) =>
+    object && (/^room-unit:/.test(object.name) || unitOf(object.parent));
   const scene = window.__scenes.find((s) => s.isScene && s.getObjectByName("room-unit:0"));
   const hidden = [];
+  const kept = new Set();
+  if (keepFlag) {
+    let flag;
+    scene.traverse((object) => {
+      if (object.name.includes("Flag_of_Portugal")) flag ??= object;
+    });
+    if (!flag) throw new Error("the golf flag isn't in the scene");
+    // Up to the group that also holds the pole, and that group's contents.
+    let pole = flag;
+    while (!pole.children.some((child) => child.geometry?.type === "CylinderGeometry"))
+      pole = pole.parent;
+    pole.traverse((object) => kept.add(object));
+    for (let parent = pole.parent; parent; parent = parent.parent) kept.add(parent);
+  }
   scene.traverse((object) => {
     let parent = object.parent;
     while (parent && parent.name !== "meadow-geometry") parent = parent.parent;
     const drifting = object.isPoints || (object.isInstancedMesh && !parent);
-    if (drifting || /^room-unit:|monstera|^butterfly:|^insect|^sky:jasper/.test(object.name))
+    if (kept.has(object)) return;
+    // Beside the flag's own ancestors, the rest of its shelf goes too.
+    const besideFlag = kept.has(object.parent) && object.parent !== scene && unitOf(object);
+    if (besideFlag || drifting || /^room-unit:|monstera|^butterfly:|^insect|^sky:jasper/.test(object.name))
       hidden.push(object);
   });
   // Frozen rather than set once, because the room's own loop shows them again.
@@ -100,7 +121,7 @@ async function capture(browser, stop, theme, shape) {
   await page.goto(origin + STOPS[stop], { waitUntil: "domcontentloaded" });
   await page.waitForSelector('html[data-world="ready"]', { state: "attached", timeout: 60000 });
   await page.waitForTimeout(3500);
-  const hidden = await page.evaluate(hideResidents);
+  const hidden = await page.evaluate(hideResidents, stop === "golf");
   await page.addStyleTag({
     content:
       "body *{visibility:hidden!important} canvas,.stacks-world-shell:has(canvas){visibility:visible!important}",
