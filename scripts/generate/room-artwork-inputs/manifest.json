@@ -4919,7 +4919,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/portraitFrameGeometry.ts",
-      "sha256": "7cdf756bfb34b208823872d6745dbddbd19d0e2bdf11fcf29fa545527aa7a6e5",
+      "sha256": "2edccf394a7fd18130c9eecbff88b7605bca1db494c58e8778a362cf436bc786",
       "archivedSha256": "67e2c8ab264b9578c428b3485965073c387e0ca274090f0567dae77532b64ff6"
     },
     {
@@ -5228,7 +5228,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "88d1b0854470e5da93a4bfea64a7af5f9c4e291e80d7f82ae041d08e79023cdd",
+  "sourceFingerprint": "d712566cd1cdf37d912ea9c27c60ceea85b792243c4d34609828767e374c0816",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6587,6 +6587,18 @@
           "path": "src/app/components/stacks/scene/aboutScenePose.ts",
           "previousSha256": "23d2b804497b7dc5682109b4b72438e35ae9b32618b746ccb426f885db152463",
           "sha256": "f53234b75387aa445e6f572ded6ef73e2a9300e6cdc98af6e6b501644f7eeac6"
+        }
+      ]
+    },
+    {
+      "reason": "About shelf only: the large photo's crop moves up and its frame goes 5:4; no drawn shelf changes",
+      "previousFingerprint": "88d1b0854470e5da93a4bfea64a7af5f9c4e291e80d7f82ae041d08e79023cdd",
+      "sourceFingerprint": "d712566cd1cdf37d912ea9c27c60ceea85b792243c4d34609828767e374c0816",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/portraitFrameGeometry.ts",
+          "previousSha256": "7cdf756bfb34b208823872d6745dbddbd19d0e2bdf11fcf29fa545527aa7a6e5",
+          "sha256": "2edccf394a7fd18130c9eecbff88b7605bca1db494c58e8778a362cf436bc786"
         }
       ]
     }
