@@ -9,6 +9,7 @@ import { Matrix4, Vector3 } from "three";
 
 import { verifyCapturedBooksIdentity } from "./room-artwork-books.mjs";
 import { verifyCapturedClockRotation } from "./room-artwork-clock.mjs";
+import { addRelief } from "./room-artwork-relief.mjs";
 import { extractShelfArtwork } from "./room-artwork-shelf.mjs";
 
 export const ROOT = path.resolve(
@@ -119,7 +120,10 @@ export async function generate({ root = ROOT, check = false } = {}) {
     const layoutProbes = capture.probes;
     await verifyCapturedBooksIdentity(capture, read);
     verifyCapturedClockRotation(capture);
-    const svg = await inlineDetails(original.toString(), entry.details, read);
+    const flat = await inlineDetails(original.toString(), entry.details, read);
+    const svg = await addRelief(flat, {
+      dark: entry.label.startsWith("dark"),
+    });
     const svgViewBox = svg
       .match(/viewBox="([^"]+)"/)?.[1]
       ?.split(/\s+/)
@@ -131,7 +135,7 @@ export async function generate({ root = ROOT, check = false } = {}) {
     const stem = `${entry.unit}/${entry.label}`;
     const src = `/images/stacks/boot/${stem}.svg`;
     const shelfSrc = `/images/stacks/boot/${stem}.shelf.svg`;
-    const shelfSvg = extractShelfArtwork(svg);
+    const shelfSvg = extractShelfArtwork(flat);
     shelves[`${entry.index}/${entry.label}`] =
       `data:image/svg+xml;base64,${Buffer.from(shelfSvg).toString("base64")}`;
     const registrationSrc = `/images/stacks/boot/${stem}.registration.json`;
