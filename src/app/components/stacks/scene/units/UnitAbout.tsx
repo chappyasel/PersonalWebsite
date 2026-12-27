@@ -50,6 +50,7 @@ import {
   ABOUT_LOWER_LANDMARK_Z,
   ABOUT_MODEL_POSES,
   ABOUT_PHOTO_POSES,
+  ABOUT_DESK_PORTRAIT_IMAGE,
   ABOUT_STANDING_FRAME_IMAGE,
   ABOUT_TOP_LANDMARK_Z,
   aboutLeaningFrameSeat,
@@ -982,7 +983,7 @@ export default function UnitAbout({
           <LoosePhoto
             unitIndex={index}
             palette={palette}
-            id="portrait"
+            id="about-profile-palms-v8"
             layoutLabel="About · Large portrait"
             base={[
               ABOUT_BOOT_LANDMARKS.portrait.x,
@@ -999,8 +1000,8 @@ export default function UnitAbout({
               scale={ABOUT_BOOT_LANDMARKS.portrait.sceneScale}
             >
               <PortraitFrame
-                src={proxied(PORTRAIT_SRC, coverWidth)}
-                detailSrc={proxied(PORTRAIT_SRC, 1080)}
+                src="/images/stacks/v8/512/about-profile-palms.webp"
+                detailSrc="/images/stacks/v8/about-profile-palms.webp"
                 palette={palette}
                 textured={textured}
               />
@@ -1011,26 +1012,26 @@ export default function UnitAbout({
         <LoosePhoto
           unitIndex={index}
           palette={palette}
-          id="about-profile-palms-v8"
-          layoutLabel="About · Palms frame"
+          id="portrait"
+          layoutLabel="About · Desk portrait"
           base={[
-            ABOUT_BOOT_LANDMARKS["palms-frame"].x,
+            ABOUT_BOOT_LANDMARKS["desk-portrait"].x,
             0,
-            ABOUT_PHOTO_POSES.palms.baseZ,
+            ABOUT_PHOTO_POSES.deskPortrait.baseZ,
           ]}
-          seat={deskFrameHeight(ABOUT_STANDING_FRAME_IMAGE.height) / 2}
-          // The family frame's 2026-08-22 layout-editor pose, which the palms
-          // portrait took over on 2026-12-10.
-          rotation={[...ABOUT_PHOTO_POSES.palms.rotation]}
-          width={ABOUT_STANDING_FRAME_IMAGE.width}
+          seat={deskFrameHeight(ABOUT_DESK_PORTRAIT_IMAGE.height) / 2}
+          // The family frame's 2026-08-22 layout-editor pose, which this frame
+          // took over on 2026-12-10.
+          rotation={[...ABOUT_PHOTO_POSES.deskPortrait.rotation]}
+          width={ABOUT_DESK_PORTRAIT_IMAGE.width}
         >
-          <group name={aboutLandmarkNodeName("palms-frame")}>
+          <group name={aboutLandmarkNodeName("desk-portrait")}>
             <DeskFrame
-              src="/images/stacks/v8/about-profile-palms.webp"
+              src={proxied(PORTRAIT_SRC, coverWidth)}
               palette={palette}
               textured={textured}
-              width={ABOUT_STANDING_FRAME_IMAGE.width}
-              height={ABOUT_STANDING_FRAME_IMAGE.height}
+              width={ABOUT_DESK_PORTRAIT_IMAGE.width}
+              height={ABOUT_DESK_PORTRAIT_IMAGE.height}
             />
           </group>
         </LoosePhoto>

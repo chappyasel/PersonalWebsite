@@ -41,7 +41,7 @@ describe("About shelf throwable props", () => {
 
   it("keeps the globe's spin egg on a grabbable carrier", () => {
     const start = source.indexOf('hoverKey="egg:globe"');
-    const end = source.indexOf('id="portrait"', start);
+    const end = source.indexOf('layoutLabel="About · Large portrait"', start);
     const globe = source.slice(Math.max(0, start - 300), end);
 
     expect(start).toBeGreaterThanOrEqual(0);
@@ -51,7 +51,7 @@ describe("About shelf throwable props", () => {
 
   it("opens chapter marks but keeps personal markers on the globe", () => {
     const start = source.indexOf('hoverKey="egg:globe"');
-    const end = source.indexOf('id="portrait"', start);
+    const end = source.indexOf('layoutLabel="About · Large portrait"', start);
     const globe = source.slice(start, end);
 
     expect(globe).toContain("onTap={() => tapGlobe(open, index)}");
@@ -78,14 +78,24 @@ describe("About shelf throwable props", () => {
 
   it("mounts the linked portrait through the throwable photo carrier", () => {
     const start = source.indexOf('id="portrait"');
-    const end = source.indexOf('id="about-family-v8"', start);
+    const end = source.indexOf('id="about-speaking-candid-v8"', start);
     const portrait = source.slice(Math.max(0, start - 100), end);
 
     expect(start).toBeGreaterThanOrEqual(0);
     expect(portrait).toContain("<LoosePhoto");
     expect(portrait).not.toContain("<PhotoMount");
     expect(portrait).toContain("proxied(PORTRAIT_SRC, coverWidth)");
-    expect(portrait).toContain("proxied(PORTRAIT_SRC, 1080)");
+    expect(portrait).toContain("<DeskFrame");
+  });
+
+  it("hangs the palms photo in the large frame", () => {
+    const start = source.indexOf('layoutLabel="About · Large portrait"');
+    const large = source.slice(start - 100, source.indexOf('id="portrait"'));
+
+    expect(large).toContain('id="about-profile-palms-v8"');
+    expect(large).toContain("<PortraitFrame");
+    expect(large).toContain("/v8/512/about-profile-palms.webp");
+    expect(large).toContain("/v8/about-profile-palms.webp");
   });
 
   it("restages the shelf for a social header in screenshot mode", () => {
@@ -93,14 +103,14 @@ describe("About shelf throwable props", () => {
       'import { useScreenshotMode } from "../screenshotMode"',
     );
     const globeStart = source.indexOf('hoverKey="egg:globe"');
-    const globeEnd = source.indexOf('id="portrait"', globeStart);
+    const globeEnd = source.indexOf('layoutLabel="About · Large portrait"', globeStart);
     const globe = source.slice(globeStart, globeEnd);
     expect(globe).toContain("fixedAngle={");
     expect(globe).toContain("ABOUT_GLOBE_SCREENSHOT_SPIN_Y");
     // The still-screen Macintosh takes the portrait's place, without the approach
     // (the flight is a room-wide singleton) and under its own hover key.
     const mac = source.indexOf("<StillMac");
-    const portrait = source.indexOf('id="portrait"');
+    const portrait = source.indexOf('layoutLabel="About · Large portrait"');
     expect(mac).toBeGreaterThanOrEqual(0);
     expect(mac).toBeLessThan(portrait);
     expect(source.slice(mac, portrait)).toContain('hoverKey="grab:mac:about"');
@@ -126,7 +136,7 @@ describe("About shelf throwable props", () => {
   it("renders the relocated Collective photo as a face-up print", () => {
     const globe = source.indexOf('hoverKey="egg:globe"');
     const collective = source.indexOf('id="about-collective-group-v8"');
-    const portrait = source.indexOf('id="portrait"', collective);
+    const portrait = source.indexOf('layoutLabel="About · Large portrait"', collective);
     const photo = source.slice(collective, portrait);
 
     expect(globe).toBeGreaterThanOrEqual(0);
@@ -161,15 +171,15 @@ describe("About shelf throwable props", () => {
 
   it("keeps the three standing frames in their authored poses", () => {
     expect(source).toContain(
-      "seat={deskFrameHeight(ABOUT_STANDING_FRAME_IMAGE.height) / 2}",
+      "seat={deskFrameHeight(ABOUT_DESK_PORTRAIT_IMAGE.height) / 2}",
     );
-    // Palms frame: the family frame's 2026-08-22 layout-editor placement,
+    // Desk portrait: the family frame's 2026-08-22 layout-editor placement,
     // the editor's carrier rotation composed onto the earlier authored tilt,
     // then the 2026-09-06 carrier roll composed on again.
     expect(source).toContain(
-      "rotation={[...ABOUT_PHOTO_POSES.palms.rotation]}",
+      "rotation={[...ABOUT_PHOTO_POSES.deskPortrait.rotation]}",
     );
-    expect(ABOUT_PHOTO_POSES.palms.rotation).toEqual([
+    expect(ABOUT_PHOTO_POSES.deskPortrait.rotation).toEqual([
       -0.1531, -0.2628, -0.0277,
     ]);
     // Family frame: the beach portrait's former lean into the large plant.
@@ -183,9 +193,9 @@ describe("About shelf throwable props", () => {
   });
 
   it("aligns the smaller standing frames with the large portrait", () => {
-    expect(source).toContain("ABOUT_PHOTO_POSES.palms.baseZ");
+    expect(source).toContain("ABOUT_PHOTO_POSES.deskPortrait.baseZ");
     expect(source).toContain("ABOUT_PHOTO_POSES.family.baseZ");
-    expect(ABOUT_PHOTO_POSES.palms.baseZ).toBe(0);
+    expect(ABOUT_PHOTO_POSES.deskPortrait.baseZ).toBe(0);
     expect(ABOUT_PHOTO_POSES.family.baseZ).toBe(-0.045);
   });
 

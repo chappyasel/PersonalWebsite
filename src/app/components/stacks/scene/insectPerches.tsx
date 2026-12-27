@@ -736,16 +736,16 @@ const UNIT_PERCHES: readonly (readonly PerchDefinition[])[] = [
     },
     {
       id: "about:portrait-frame-top",
-      // Top face centre of the frame; re-derived 2026-08-23 when the frame
-      // went square (1.02 tall, was 1.24) so the whole portrait shows.
-      position: [-0.2211, 0.8288, -0.1049],
+      // Top face centre of the frame; re-derived 2026-12-26 when the frame
+      // took the palms photo's 3:4 shape (1.16 tall, was 1.02).
+      position: [-0.2211, 0.9379, -0.1082],
       normal: [0, 0.9982, -0.06],
       tangent: [0.9982, -0.0036, -0.0599],
       // `LoosePhoto` in UnitAbout registers `grab:photo:<id>`. The
       // `link:photo:` prefix belongs to `Photo` in photos.tsx, which the About
       // portrait does not use, so this named an owner that has never existed
       // and the Perch was rejected on every frame since it was authored.
-      ownerId: "grab:photo:portrait",
+      ownerId: "grab:photo:about-profile-palms-v8",
     },
     {
       // The POLE of the globe, not its shoulder.
@@ -843,13 +843,13 @@ const UNIT_PERCHES: readonly (readonly PerchDefinition[])[] = [
       ownerId: "grab:reading:other-minds",
     },
     {
-      // The family frame's former perch, raised by the palms frame's extra
-      // 0.0264 of height along the same top-edge normal.
-      id: "about:palms-frame-top",
-      position: [0.4351, 0.3739, 0.0858],
+      // The desk portrait's top edge: the 3:4 frame's perch, lowered by the
+      // 0.0404 of height the square one gave up.
+      id: "about:desk-portrait-top",
+      position: [0.4346, 0.3336, 0.0875],
       normal: [0.0245, 0.9961, -0.0848],
       tangent: [0.9997, -0.0244, 0.0021],
-      ownerId: "grab:photo:about-profile-palms-v8",
+      ownerId: "grab:photo:portrait",
     },
   ],
   [

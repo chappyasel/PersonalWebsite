@@ -2,12 +2,11 @@
 // composition (SSR) and the perch fixtures can share it with the live frame
 // in objects.tsx without importing the 3D modules.
 //
-// Square, at the source's own 1:1, since 2026-08-23. It was 0.86 x 1.08 with
-// a 1.35x zoom toward the face (audit §3-About disliked the source's blurry
-// foreground hand), but that crop made the clicked print read as over-zoomed
-// while it crossfaded into the full preview, and the owner prefers the whole
-// photo. The frame keeps its width and loses height.
-export const PORTRAIT_IMAGE = { width: 0.86, height: 0.86 } as const;
+// 3:4, the palms photo's own shape, since it moved here on 2026-12-26. The
+// frame always takes its photo's shape: a crop made the clicked print read as
+// over-zoomed while it crossfaded into the full preview, and the owner prefers
+// the whole photo. The area is close to the 0.86 square it replaced.
+export const PORTRAIT_IMAGE = { width: 0.75, height: 1 } as const;
 /** The mat and frame each add this much a side. */
 export const PORTRAIT_MAT_INSET = 0.04;
 export const PORTRAIT_FRAME_INSET = 0.08;

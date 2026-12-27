@@ -65,6 +65,25 @@
     ],
     "previewSrc": "/images/stacks/v8/512/about-profile-full.webp"
   },
+  "about-profile-palms-v8": {
+    "image": {
+      "width": 0.75,
+      "height": 1
+    },
+    "layers": [
+      {
+        "inset": 0.04,
+        "tone": "pages",
+        "radius": 0
+      },
+      {
+        "inset": 0.08,
+        "tone": "frame",
+        "radius": 0.012
+      }
+    ],
+    "previewSrc": "/images/stacks/v8/512/about-profile-palms.webp"
+  },
   "about-speaking-candid-v8": {
     "image": {
       "width": 0.306,
@@ -137,19 +156,19 @@
   },
   "portrait": {
     "image": {
-      "width": 0.86,
-      "height": 0.86
+      "width": 0.25,
+      "height": 0.25
     },
     "layers": [
       {
-        "inset": 0.04,
+        "inset": 0.006,
         "tone": "pages",
         "radius": 0
       },
       {
-        "inset": 0.08,
+        "inset": 0.024,
         "tone": "frame",
-        "radius": 0.012
+        "radius": 0.005
       }
     ],
     "previewSrc": "/_next/image?url=%2Fimages%2Fabout%2Fprofile.jpg&w=256&q=75"

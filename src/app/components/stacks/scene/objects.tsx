@@ -112,7 +112,7 @@ const PORTRAIT_PREVIEW_LAYERS: readonly ArtifactPreviewFrameLayer[] = [
 ];
 
 /** Framed standing portrait — the identity anchor of the About unit. Shows
- * the whole square photo; see portraitFrameGeometry.ts for why. */
+ * the whole photo; see portraitFrameGeometry.ts for why. */
 export function PortraitFrame({
   src,
   detailSrc,

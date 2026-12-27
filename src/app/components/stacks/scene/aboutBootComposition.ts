@@ -19,6 +19,7 @@ import {
   ABOUT_LOWER_LANDMARK_Z,
   ABOUT_MODEL_POSES,
   ABOUT_PHOTO_POSES,
+  ABOUT_DESK_PORTRAIT_IMAGE,
   ABOUT_STANDING_FRAME_IMAGE,
   ABOUT_TOP_LANDMARK_Z,
 } from "./aboutScenePose";
@@ -148,19 +149,22 @@ export const ABOUT_BOOT_COMPOSITION = [
     sceneScale: ABOUT_PHOTO_POSES.portrait.scale,
   },
   {
-    id: "palms-frame",
+    id: "desk-portrait",
     shelf: "top",
-    x: ABOUT_LANDMARK_X["palms-frame"],
-    z: ABOUT_TOP_LANDMARK_Z["palms-frame"],
+    x: ABOUT_LANDMARK_X["desk-portrait"],
+    z: ABOUT_TOP_LANDMARK_Z["desk-portrait"],
     glyph: "portrait-frame",
-    profile: STANDING_FRAME_PROFILE,
-    imageProfile: ABOUT_STANDING_FRAME_IMAGE,
+    profile: {
+      width: deskFrameWidth(ABOUT_DESK_PORTRAIT_IMAGE.width),
+      height: deskFrameHeight(ABOUT_DESK_PORTRAIT_IMAGE.height),
+    },
+    imageProfile: ABOUT_DESK_PORTRAIT_IMAGE,
   },
   {
     id: "cactus",
     shelf: "top",
     // Owner placement via the scene layout editor, 2026-08-22. It stands
-    // behind the palms frame's plane, so their front elevations overlap a
+    // behind the desk portrait's plane, so their front elevations overlap a
     // little without the objects meeting in 3D.
     x: ABOUT_LANDMARK_X.cactus,
     z: ABOUT_TOP_LANDMARK_Z.cactus,
@@ -377,12 +381,10 @@ export function aboutLandmarkNodeName(id: AboutLandmarkId) {
  * initialGraph.test.ts. aboutBootLandmarkArtifacts.test.ts reads UnitAbout's
  * source and fails if these two ever disagree. */
 export const ABOUT_LANDMARK_ARTIFACTS: Readonly<Record<string, string>> = {
-  // The desk portrait, whose landmark and artifact happen to share a name.
-  // Spelled out rather than special-cased: the test below checks it against
-  // UnitAbout like the rest, and an identity that is assumed is an identity
-  // nobody notices breaking.
-  portrait: "portrait",
+  // The "portrait" landmark is the large frame. The "portrait" artifact is the
+  // business portrait, which stands in the small one.
+  portrait: "about-profile-palms-v8",
   "collective-frame": "about-collective-group-v8",
-  "palms-frame": "about-profile-palms-v8",
+  "desk-portrait": "portrait",
   "family-frame": "about-family-v8",
 };
