@@ -2057,6 +2057,14 @@ html[data-world="ready"][data-boot-stage] .stacks-boot-threshold {
   fill: rgb(18 10 28 / 0.32);
 }
 
+.stacks-boot-relief-lamplight {
+  display: none;
+}
+
+.dark .stacks-boot-relief-lamplight {
+  display: block;
+}
+
 .stacks-boot-relief-plinth {
   fill: #3a2418;
 }

@@ -41,6 +41,10 @@ export function PropReliefDefs() {
         <stop offset=".55" stopColor="#1c0f08" stopOpacity=".24" />
         <stop offset="1" stopColor="#1c0f08" stopOpacity="0" />
       </radialGradient>
+      <radialGradient id="stacks-boot-relief-glow">
+        <stop stopColor="#ffd58a" stopOpacity=".55" />
+        <stop offset="1" stopColor="#ffb65c" stopOpacity="0" />
+      </radialGradient>
       <radialGradient id="stacks-boot-relief-bulb">
         <stop stopColor="#fffbe8" />
         <stop offset=".6" stopColor="#ffe9ad" />
@@ -144,7 +148,7 @@ const DETAIL: Partial<Record<ReliefId, ReactNode>> = {
       {both((p) => <path d="M12 0H70L77 40L71 88H12ZM146 8H204L212 44L204 99H146Z" {...p} />, IRON)}
       {/* The near face of each head, a step lighter than its bevels. */}
       <path d="M22 13L62 15L66 40L61 72L23 70L18 40ZM156 22L196 24L200 48L195 84L157 82L152 48Z" {...tone("#454955", "#343843")} />
-      <path d="M22 13L62 15L66 40M156 22L196 24L200 48" className="stacks-boot-relief-edge" />
+      <path d="M18 40L22 13L62 15M152 48L156 22L196 24" className="stacks-boot-relief-edge" />
     </>
   ),
   "tj-medallion": (
@@ -155,6 +159,39 @@ const DETAIL: Partial<Record<ReliefId, ReactNode>> = {
     </>
   ),
 };
+
+const BAND_RIBS = Array.from(
+  { length: 15 },
+  (_, i) => `M${64 + i * 10} 0Q${56 + i * 10} 30 ${66 + i * 10} 70`,
+).join("");
+
+/** The headset's knit band, drawn before the frame that covers its front. */
+export function VisionBandRelief({ transform }: { transform: string }) {
+  const { band } = ABOUT_BOOT_MODEL_SILHOUETTES["vision-pro"].parts;
+  return (
+    <g transform={transform}>
+      <clipPath id="stacks-boot-relief-band">
+        <path d={band} clipRule="evenodd" />
+      </clipPath>
+      <path d={band} fill={LIT} fillRule="evenodd" />
+      <path
+        d={BAND_RIBS}
+        className="stacks-boot-relief-ribs"
+        clipPath="url(#stacks-boot-relief-band)"
+      />
+    </g>
+  );
+}
+
+/** Night only: the lamp's light in the air and on the shelf below it. */
+export function LampGlow() {
+  return (
+    <g className="stacks-boot-relief-lamplight">
+      <ellipse cx="12" cy="0" rx="26" ry="4.5" fill="url(#stacks-boot-relief-glow)" />
+      <circle cx="6" cy="-41" r="17" fill="url(#stacks-boot-relief-glow)" />
+    </g>
+  );
+}
 
 /** The light, parts and edges laid over one traced prop. */
 export function PropRelief({
@@ -176,23 +213,13 @@ export function PropRelief({
     );
   }
   if (id === "vision-pro") {
-    const { band, enclosure, glass } =
+    const { enclosure, glass } =
       ABOUT_BOOT_MODEL_SILHOUETTES["vision-pro"].parts;
     return (
       <g data-boot-relief={id} transform={transform}>
-        <clipPath id={`${clip}-band`}>
-          <path d={band} clipRule="evenodd" />
-        </clipPath>
         <clipPath id={`${clip}-glass`}>
           <path d={glass} clipRule="evenodd" />
         </clipPath>
-        <path d={band} fill={LIT} fillRule="evenodd" />
-        <g clipPath={`url(#${clip}-band)`}>
-          <path
-            d={Array.from({ length: 15 }, (_, i) => `M${64 + i * 10} 0Q${56 + i * 10} 30 ${66 + i * 10} 70`).join("")}
-            className="stacks-boot-relief-ribs"
-          />
-        </g>
         <path d={enclosure} fill={LIT} fillRule="evenodd" />
         <g clipPath={`url(#${clip}-glass)`}>
           <path d="M4 60Q14 44 40 42Q84 40 128 48L122 58Q70 50 34 56Q14 60 8 82Z" fill="#cfe4ff" opacity=".34" />

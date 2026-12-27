@@ -17,9 +17,11 @@ import { CoordinationDither } from "../illustration/CoordinationDither";
 import { CoordinationDustGlyph } from "../illustration/CoordinationDustGlyph";
 import { CoordinationSeaGlyph } from "../illustration/CoordinationSeaGlyph";
 import {
+  LampGlow,
   PropContact,
   PropRelief,
   PropReliefDefs,
+  VisionBandRelief,
 } from "../illustration/PropRelief";
 import { CoordinationGlyphPlate } from "../illustration/CoordinationGlyphPlate";
 import { COORDINATION_DITHER_CELL } from "../illustration/coordinationDitherGeometry";
@@ -1219,6 +1221,7 @@ function VisionProGlyph({ width, height }: { width: number; height: number }) {
         fillRule="evenodd"
         transform={transform}
       />
+      <VisionBandRelief transform={transform} />
       <path
         className="stacks-boot-vision-enclosure"
         d={silhouette.parts.enclosure}
@@ -1525,6 +1528,7 @@ export function BootScreenArtwork({
                             <PropContact
                               width={landmark.profile.width * SCENE_TO_BOOT_SVG}
                             />
+                            {landmark.id === "desk-lamp" && <LampGlow />}
                             <LandmarkGlyph
                               ditherActive={ditherActive}
                               landmark={landmark}
@@ -1586,6 +1590,30 @@ export function BootScreenArtwork({
                       );
                       return (
                         <g className="stacks-boot-item-motion" key={ball.id}>
+                          <ellipse
+                            className="stacks-boot-item stacks-boot-floor-prop"
+                            style={bootParallaxStyle(
+                              [
+                                ball.base[0],
+                                ball.base[1] + GOLF_BALL_RADIUS,
+                                ball.base[2],
+                              ],
+                              camera,
+                            )}
+                            cx={bootFixed(placed.x * SCENE_TO_BOOT_SVG + 0.8)}
+                            cy={bootFixed(
+                              (-placed.y + GOLF_BALL_RADIUS * placed.scale) *
+                                SCENE_TO_BOOT_SVG,
+                            )}
+                            rx={bootFixed(
+                              GOLF_BALL_RADIUS *
+                                placed.scale *
+                                SCENE_TO_BOOT_SVG *
+                                1.35,
+                            )}
+                            ry="1.6"
+                            fill="url(#stacks-boot-relief-contact)"
+                          />
                           <circle
                             className="stacks-boot-item stacks-boot-floor-prop stacks-boot-golf-ball"
                             data-boot-ground-prop="golf-ball"

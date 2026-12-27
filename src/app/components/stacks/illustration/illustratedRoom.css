@@ -89,6 +89,8 @@ html.dark .stacks-world-shell {
   width: min(98cqw, 700px, calc(100cqh * 300 / 230));
 }
 .room-illustration .stacks-boot {
+  /* The floor props rest on grass just below the drawing. */
+  overflow: visible !important;
   --stacks-boot-eye-shift: 0 !important;
   position: static !important;
   display: block !important;
