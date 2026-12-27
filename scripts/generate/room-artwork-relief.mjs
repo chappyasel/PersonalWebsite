@@ -46,6 +46,23 @@ const OFF_THE_PLANK =
 /** The desk lamps that are on at night in the 3D room. */
 const NIGHT_LAMP = /^(?:musings-)?lamp$/;
 
+/** The captured drawings painted the posts paler than About's. These are the
+ * room palette's `strap` colors (theme.ts), which About uses. */
+const POSTS = {
+  light: { from: /#9b886b/g, to: "#836441" },
+  dark: { from: /#82755e/g, to: "#3b2e1f" },
+};
+
+/**
+ * Paint a drawing's shelf posts in the About shelf's color.
+ * @param {string} svg
+ * @param {{dark: boolean}} options
+ */
+export function paintPosts(svg, { dark }) {
+  const { from, to } = dark ? POSTS.dark : POSTS.light;
+  return svg.replace(from, to);
+}
+
 /** @param {number} value */
 const round = (value) => Number(value.toFixed(1));
 

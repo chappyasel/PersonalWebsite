@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 import catalog from "../../src/app/components/stacks/illustration/artwork/catalog.json";
-import { addRelief, reliefKind } from "./room-artwork-relief.mjs";
+import { PALETTES } from "../../src/app/components/stacks/theme";
+import { addRelief, paintPosts, reliefKind } from "./room-artwork-relief.mjs";
 
 const root = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 20 100 80">';
 const shelf =
@@ -51,6 +52,17 @@ describe("addRelief", () => {
         dark: false,
       }),
     ).rejects.toThrow("nothing painted in mac");
+  });
+});
+
+describe("paintPosts", () => {
+  it.each([
+    ["#9b886b", false, PALETTES.light.strap],
+    ["#82755e", true, PALETTES.dark.strap],
+  ])("paints the captured %s posts in About's color", (from, dark, to) => {
+    expect(paintPosts(shelf.replace("#b18e65", from), { dark })).toBe(
+      shelf.replace("#b18e65", to),
+    );
   });
 });
 

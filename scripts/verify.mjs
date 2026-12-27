@@ -92,30 +92,52 @@ const STEPS = [
   },
 ];
 
-/** @param {(typeof STEPS)[number]} step */
-function run(step) {
+/**
+ * @param {(typeof STEPS)[number]} step
+ * @param {boolean} [buffered] Hold the output and print it in one piece.
+ */
+function run(step, buffered = false) {
+  const title = `\n── ${step.name} — ${step.detail}`;
+  if (!buffered) console.log(title);
   return new Promise((resolve) => {
     const child = spawn(step.command, step.args, {
       cwd: root,
-      stdio: "inherit",
+      stdio: buffered ? ["ignore", "pipe", "pipe"] : "inherit",
       env: { ...process.env, ...step.env },
     });
+    /** @type {Buffer[]} */
+    const output = [];
+    child.stdout?.on("data", (chunk) => output.push(chunk));
+    child.stderr?.on("data", (chunk) => output.push(chunk));
+    /** @param {boolean} passed */
+    const finish = (passed) => {
+      if (buffered) {
+        console.log(title);
+        process.stdout.write(Buffer.concat(output));
+      }
+      resolve({ name: step.name, passed });
+    };
     child.once("error", (error) => {
+      output.length = 0;
       console.error(`${step.name} could not start: ${error.message}`);
-      resolve(false);
+      finish(false);
     });
-    child.once("exit", (code, signal) => resolve(code === 0 && !signal));
+    // "close", not "exit": it waits for the last of the piped output.
+    child.once("close", (code, signal) => finish(code === 0 && !signal));
   });
 }
 
-const results = [];
-for (const step of STEPS) {
-  console.log(`\n── ${step.name} — ${step.detail}`);
-  const passed = await run(step);
-  results.push({ name: step.name, passed });
-  // Everything after typegen reads what it wrote, so a failure there makes the
-  // remaining results meaningless rather than merely red.
-  if (!passed && step.name === "next typegen") break;
+// typegen goes first because everything after it reads what it wrote, so a
+// failure there makes the remaining results meaningless rather than merely red.
+// The single-core steps then share the machine. The unit suite uses every core
+// and has time limits, so it runs alone.
+const [typegen, ...rest] = STEPS;
+const results = [await run(typegen)];
+if (results[0].passed) {
+  const suite = rest.filter((step) => step.name === "vitest");
+  const single = rest.filter((step) => step.name !== "vitest");
+  results.push(...(await Promise.all(single.map((step) => run(step, true)))));
+  for (const step of suite) results.push(await run(step));
 }
 
 const width = Math.max(...results.map((result) => result.name.length));
@@ -125,7 +147,8 @@ for (const result of results) {
     `${result.passed ? "pass" : "FAIL"}  ${result.name.padEnd(width)}`,
   );
 }
-for (const step of STEPS.slice(results.length)) {
+const ran = new Set(results.map((result) => result.name));
+for (const step of STEPS.filter(({ name }) => !ran.has(name))) {
   console.log(`skip  ${step.name.padEnd(width)}`);
 }
 console.log("\nNot covered here:");
