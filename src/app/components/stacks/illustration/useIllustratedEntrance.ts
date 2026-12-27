@@ -25,45 +25,55 @@ export const ILLUSTRATED_ENTRANCE = {
 } as const;
 
 /** An item this close to its start may already be on screen by the time a new
- * rate reaches the compositor. */
+ * schedule reaches the compositor. */
 const HURRY_LEAD_MS = 120;
+/** A hurried prop still fades this long. Faster reads as popping in. */
+const HURRY_ITEM_MS = 240;
 
-/** Speed a stage's animations up together, so the slowest ends within
- * `hurryMs`. They share a start time, so one rate keeps the stagger's shape.
- *
- * A new rate restarts an animation from the main thread's clock, which stands
- * still through a long frame while the compositor runs on. A prop that had
- * already arrived went back to invisible for a few frames that way, so one that
- * has started and ends in time keeps its own rate. */
-function hurryStage(animations: Iterable<Animation>) {
-  const stage = [...animations].filter(
+/** Bring the props still waiting for their turn in together, the last within
+ * `hurryMs`. One that has started, or is about to, keeps its own timing: a new
+ * one could take it back to invisible for a few frames. */
+function hurryItems(items: Iterable<Animation>) {
+  const waiting = [...items].flatMap((animation) => {
+    const delay = animation.effect?.getComputedTiming().delay ?? 0;
+    const wait = delay - Number(animation.currentTime ?? 0);
+    return animation.playState === "running" && wait > HURRY_LEAD_MS
+      ? [{ animation, wait }]
+      : [];
+  });
+  const last = Math.max(...waiting.map(({ wait }) => wait));
+  const spread = ILLUSTRATED_ENTRANCE.hurryMs - HURRY_ITEM_MS;
+  for (const { animation, wait } of waiting) {
+    animation.effect?.updateTiming({
+      delay: Math.min(wait, (wait / last) * spread),
+      duration: HURRY_ITEM_MS,
+      easing: "ease-out",
+    });
+    // Played from a pause, it starts on the frame that first shows it, however
+    // long the room holds the main thread before that.
+    animation.pause();
+    animation.currentTime = 0;
+    animation.play();
+  }
+}
+
+/** Speed the shelf's and the name's moves up together, so the slower ends
+ * within `hurryMs`. */
+function hurryPlacement(animations: Iterable<Animation>) {
+  const moves = [...animations].filter(
     (animation) =>
       typeof animation.updatePlaybackRate === "function" &&
       animation.playState !== "finished",
   );
-  let rate = 1;
-  for (const animation of stage) {
-    const end = animation.effect?.getComputedTiming().endTime;
-    const current = animation.currentTime;
-    if (typeof end !== "number" || typeof current !== "number") continue;
-    rate = Math.max(rate, (end - current) / ILLUSTRATED_ENTRANCE.hurryMs);
-  }
-  if (rate <= 1) return;
-  for (const animation of stage)
-    if (animation.playbackRate < rate && !endsInTime(animation))
-      animation.updatePlaybackRate(rate);
-}
-
-function endsInTime(animation: Animation) {
-  const timing = animation.effect?.getComputedTiming();
-  const { startTime } = animation;
-  if (!timing || typeof startTime !== "number") return false;
-  const elapsed = performance.now() - startTime;
-  return (
-    elapsed + HURRY_LEAD_MS >= (timing.delay ?? 0) &&
-    Number(timing.endTime) - elapsed <=
-      ILLUSTRATED_ENTRANCE.hurryMs + HURRY_LEAD_MS
+  const remaining = moves.map(
+    (animation) =>
+      Number(animation.effect?.getComputedTiming().endTime ?? 0) -
+      Number(animation.currentTime ?? 0),
   );
+  const rate = Math.max(...remaining) / ILLUSTRATED_ENTRANCE.hurryMs;
+  if (rate <= 1) return;
+  for (const animation of moves)
+    if (animation.playbackRate < rate) animation.updatePlaybackRate(rate);
 }
 
 /** One assembly per resident room. Input can settle it immediately without
@@ -81,12 +91,16 @@ export function useIllustratedEntrance(
   const [phase, setPhase] = useState<IllustratedEntrancePhase>("shelf");
   const completed = useRef(false);
   const hurryRef = useRef(hurry);
-  const running = useRef<Set<Animation> | null>(null);
+  const running = useRef<{ hurry?: () => void } | null>(null);
   // Declared before the entrance's own effect, so the ref is current when it
   // starts in the same commit.
   useLayoutEffect(() => {
     hurryRef.current = hurry;
-    if (hurry && running.current) hurryStage(running.current);
+    if (!hurry) return;
+    // The room's last setup often holds the main thread right here, and the
+    // animation clock stands still with it. The next frame has a fresh one.
+    const frame = requestAnimationFrame(() => running.current?.hurry?.());
+    return () => cancelAnimationFrame(frame);
   }, [hurry]);
   useLayoutEffect(() => {
     if (!enabled || completed.current || skip) {
@@ -101,7 +115,8 @@ export function useIllustratedEntrance(
     const { signal } = controller;
     const preparation = new AbortController();
     const animations = new Set<Animation>();
-    running.current = animations;
+    const stageHurry: { hurry?: () => void } = {};
+    running.current = stageHurry;
     let disposeArtwork: (() => void) | undefined;
     let started = false;
     let preparationTimer = 0;
@@ -229,7 +244,8 @@ export function useIllustratedEntrance(
             fill: "both",
           }),
         );
-      if (hurryRef.current) hurryStage(reveals);
+      stageHurry.hurry = () => hurryItems(reveals);
+      if (hurryRef.current) stageHurry.hurry();
       setPhase("items");
       await Promise.all(reveals.map((animation) => animation.finished));
       signal.throwIfAborted();
@@ -258,8 +274,9 @@ export function useIllustratedEntrance(
           fill: "both",
         },
       );
-      if (hurryRef.current)
-        hurryStage(nameArrival ? [placement, nameArrival] : [placement]);
+      stageHurry.hurry = () =>
+        hurryPlacement(nameArrival ? [placement, nameArrival] : [placement]);
+      if (hurryRef.current) stageHurry.hurry();
       setPhase("placing");
       // The name, sheet and navigation arrive together only after every item.
       // Wait for both compositor timelines before the room may dissolve.
@@ -273,7 +290,7 @@ export function useIllustratedEntrance(
     });
     return () => {
       stop();
-      if (running.current === animations) running.current = null;
+      if (running.current === stageHurry) running.current = null;
       // Shelf/theme changes and resident returns never replay a shown sequence.
       // Strict Mode's pre-start cleanup can retry.
       if (started) completed.current = true;

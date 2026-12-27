@@ -260,24 +260,39 @@
   }
 }
 @media (max-width: 1199px) {
+  /* Material and content remain separate so native sheet glass keeps sampling. */
   .stacks-world-shell:is(
       [data-room-entrance="shelf"],
       [data-room-entrance="items"]
-    ) {
-    --room-entry-content-offset: 48px;
-  }
-  /* Material and content remain separate so native sheet glass keeps sampling. */
-  .stacks-world-shell[data-room-entrance]:not([data-room-entrance="complete"])
+    )
     :is(
       [data-stacks-sheet-material],
       [data-stacks-mobile-intro="sheet"][data-stacks-panel]
     ) {
-    /* Important here, unlike on desktop: the sheet sets its own inline opacity. */
-    opacity: var(--room-entry-content-opacity) !important;
-    translate: 0 var(--room-entry-content-offset) !important;
-    transition:
-      opacity 450ms ease-out,
-      translate 650ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+    /* Important, because the sheet sets its own inline opacity. */
+    opacity: 0 !important;
+  }
+  /* An animation, because it outranks that inline opacity without being
+     important, which would hold the fade on the main thread (see above). The
+     list itself is important only to beat the 2D entry's animation: none. */
+  .stacks-world-shell[data-room-entrance="placing"]
+    :is(
+      [data-stacks-sheet-material],
+      [data-stacks-mobile-intro="sheet"][data-stacks-panel]
+    ) {
+    animation:
+      room-sheet-fade 450ms ease-out backwards,
+      room-sheet-rise 650ms cubic-bezier(0.16, 1, 0.3, 1) backwards !important;
+  }
+}
+@keyframes room-sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes room-sheet-rise {
+  from {
+    translate: 0 48px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -303,6 +318,7 @@
       [data-stacks-sheet-material],
       [data-stacks-mobile-intro="sheet"][data-stacks-panel]
     ) {
+    animation: none !important;
     transition: none !important;
   }
 }
@@ -314,4 +330,14 @@
   --room-entry-nav-delay: 0ms;
   --room-entry-nav-slide-ms: 320ms;
   --room-entry-nav-fade-ms: 320ms;
+}
+/* Placement ends the sheet's animation, so it must have finished by then. */
+@media (max-width: 1199px) {
+  .stacks-world-shell[data-room-entrance="placing"][data-room-entrance-hurry]
+    :is(
+      [data-stacks-sheet-material],
+      [data-stacks-mobile-intro="sheet"][data-stacks-panel]
+    ) {
+    animation-duration: 320ms !important;
+  }
 }
