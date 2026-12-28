@@ -76,7 +76,7 @@ final class MiniTabBar {
     /// A finger lifted off the tab bar (`TabTouches`). The bar takes a moment
     /// to open for it.
     func touchEnded() {
-        guard wanted, arrived else { return }
+        guard onHome, wanted, arrived else { return }
         watch(change, tries: 10)
     }
 

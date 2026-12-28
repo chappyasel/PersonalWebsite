@@ -80,9 +80,9 @@ final class MiniTabBarTests: XCTestCase {
         tapCircle(app, x: searchX, row: row)
         Thread.sleep(forTimeInterval: 2)
         keep(app, "5-search")
-        app.buttons["Close"].firstMatch.tap()
-        Thread.sleep(forTimeInterval: 1.5)
-        if tab(app, "Home").exists, !pill.exists { tab(app, "Home").tap() }
+        // iOS 27 closes Search with its X, iOS 26 with the Home circle.
+        let x = app.buttons["Close"].firstMatch
+        if x.exists { x.tap() } else { tapCircle(app, x: 52, row: row) }
         Thread.sleep(forTimeInterval: 2)
         keep(app, "6-back-home")
         expectBar(app, mini: true, "Home comes back with the bar still shrunk")
