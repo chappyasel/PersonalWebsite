@@ -37,8 +37,10 @@ final class MiniTabBar {
 
     @ObservationIgnored private let scroll = StandInScrollView()
     @ObservationIgnored private weak var tabs: UITabBarController?
-    @ObservationIgnored private var wanted = false
+    @ObservationIgnored private var dismissed = false
     @ObservationIgnored private var onHome = false
+    /// The size last asked for.
+    @ObservationIgnored private var wanted = false
     /// The bar reached the size last asked for.
     @ObservationIgnored private var arrived = false
     /// Counts the changes asked for, so a late step of an older one stops.
@@ -51,26 +53,44 @@ final class MiniTabBar {
         view.insertSubview(scroll, at: 0)
     }
 
-    /// Home came on screen, or its card moved to or from dismissed.
-    ///
+    /// The card moved to or from dismissed. The room can say so while another
+    /// tab is on screen, and then the bar waits for Home.
+    func card(dismissed: Bool) {
+        self.dismissed = dismissed
+        update()
+    }
+
+    /// Home came on screen or left. The other tabs keep the full bar as they
+    /// scroll.
+    func home(onScreen: Bool) {
+        onHome = onScreen
+        if onScreen {
+            update(again: true)
+        } else {
+            change += 1
+            allow(.never)
+        }
+    }
+
     /// With VoiceOver or Switch Control on, the bar stays full. On iOS 27.3
     /// the accessibility tree has none of a shrunk bar's buttons, even when a
     /// finger shrank it.
-    func set(mini asked: Bool) {
-        let mini = asked && !UIAccessibility.isVoiceOverRunning && !UIAccessibility.isSwitchControlRunning
-        guard mini != wanted || !onHome else { return }
+    private func update(again: Bool = false) {
+        let mini = dismissed && !UIAccessibility.isVoiceOverRunning && !UIAccessibility.isSwitchControlRunning
+        guard onHome, again || mini != wanted else { return }
         wanted = mini
-        onHome = true
         arrived = false
         change += 1
         play(change, tries: 10)
     }
 
-    /// Home left. The other tabs keep the full bar as they scroll.
-    func left() {
-        onHome = false
-        change += 1
-        allow(.never)
+    private init() {
+        for name in [UIAccessibility.voiceOverStatusDidChangeNotification,
+                     UIAccessibility.switchControlStatusDidChangeNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { MiniTabBar.shared.update() }
+            }
+        }
     }
 
     /// A finger lifted off the tab bar (`TabTouches`). The bar takes a moment

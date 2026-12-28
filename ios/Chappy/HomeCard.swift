@@ -545,14 +545,8 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             ? unit?.label ?? "Section"
             : "\(next == .expanded ? "Collapse" : "Expand") \(unit?.label ?? "section") section panel"
         animate(to: restingTop(for: next))
-        bar.set(mini: next == .dismissed)
+        bar.card(dismissed: next == .dismissed)
     }
-
-    /// Home is on screen: the bar takes the size the card's rest asks for.
-    func appeared() { bar.set(mini: rest == .dismissed) }
-
-    /// Another tab is on screen, with the full bar.
-    func left() { bar.left() }
 
     /// A tap on the shrunk bar's Home button opened it, and the card comes
     /// back with the bar, so the two never disagree.
@@ -956,6 +950,9 @@ final class HomeCardView: UIView {
         forMainFrameOnly: true,
         in: .page
     )
+    /// The room each of the shrunk tab bar's circles takes beside the pill:
+    /// its margin, the circle, and a gap.
+    private static let circle: CGFloat = 28 + 48 + 12
     private let pillGlass = UIVisualEffectView()
     private let pillLabel = UILabel()
     private let pillIcon = UIImageView()
@@ -1052,6 +1049,9 @@ final class HomeCardView: UIView {
         pill.addSubview(pillGlass)
         pillLabel.font = Self.boldSerif(.subheadline, .subheadline)
         pillLabel.adjustsFontForContentSizeCategory = true
+        // Large text in a long name shrinks to fit between the circles.
+        pillLabel.adjustsFontSizeToFitWidth = true
+        pillLabel.minimumScaleFactor = 0.6
         pillLabel.textColor = .label
         pillIcon.tintColor = pillLabel.textColor
         pillCaret.tintColor = pillLabel.textColor
@@ -1098,7 +1098,7 @@ final class HomeCardView: UIView {
         pillLabel.sizeToFit()
         let icon: CGFloat = 16
         let caret: CGFloat = 14
-        let width = min(16 + icon + 8 + pillLabel.bounds.width + 8 + caret + 16, bounds.width * 0.8)
+        let width = min(16 + icon + 8 + pillLabel.bounds.width + 8 + caret + 16, max(44, bounds.width - 2 * Self.circle))
         pill.bounds.size = CGSize(width: width, height: 44)
         pillGlass.frame = pill.bounds
         pillIcon.frame = CGRect(x: 16, y: (44 - icon) / 2, width: icon, height: icon)
