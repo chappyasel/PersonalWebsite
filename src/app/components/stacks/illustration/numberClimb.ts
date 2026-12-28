@@ -51,7 +51,9 @@ export const loadingLabel = (value: number) =>
   (2 + Math.min(1, Math.round(value * 100) / 100)).toFixed(2);
 
 /** Blades standing in front of the digits, as a mask over a second copy of the
- * meadow. Only the number behind them can show that they are there. */
+ * meadow. Only the number behind them can show that they are there. The digits
+ * are clipped at 35 of the 46 units, so the blades close up there and fade only
+ * below it, or the clip shows as a line. */
 export function bladeMask() {
   let seed = 11;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -63,12 +65,12 @@ export function bladeMask() {
     const lean = (random() - 0.5) * 14;
     const half = 1.7 + random() * 1.9;
     path +=
-      `M${n(x - half)} 46Q${n(x - half * 0.4)} ${n(28 - height * 0.3)} ${n(x + lean)} ${n(28 - height)}` +
-      `Q${n(x + half * 0.9)} ${n(28 - height * 0.3)} ${n(x + half)} 46Z`;
+      `M${n(x - half)} 46V35Q${n(x - half * 0.4)} ${n(28 - height * 0.3)} ${n(x + lean)} ${n(28 - height)}` +
+      `Q${n(x + half * 0.9)} ${n(28 - height * 0.3)} ${n(x + half)} 35V46Z`;
   }
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 46" preserveAspectRatio="none">` +
-    `<linearGradient id="g" x2="0" y2="1"><stop offset=".6"/><stop offset="1" stop-opacity="0"/></linearGradient>` +
+    `<linearGradient id="g" x2="0" y2="1"><stop offset=".78"/><stop offset="1" stop-opacity="0"/></linearGradient>` +
     `<path fill="url(#g)" d="${path}"/></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
