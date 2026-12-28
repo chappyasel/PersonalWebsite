@@ -2,9 +2,10 @@
  * last input over a window that still doesn't have it. */
 export const WINDOW_REST_DELAY_MS = 2_000;
 
-// iOS can report an unfocused document while someone is using it, so touch
-// devices never rest.
-const DESKTOP_QUERY = "(hover: hover) and (pointer: fine)";
+// iOS can report an unfocused document while someone is using it, so nothing
+// with a touchscreen rests, including a tablet with a trackpad.
+const DESKTOP_QUERY =
+  "(hover: hover) and (pointer: fine) and (not (any-pointer: coarse))";
 
 // macOS sends scrolls and pointer moves to a window that isn't in front.
 // Each one wakes the room, so scrolling a background window still works.
@@ -44,13 +45,17 @@ export function createWindowRest() {
   };
   const check = () => {
     timer = null;
-    // Focus inside an embedded frame still counts as focus here. A hidden
-    // document has no frames to save, and showing it again re-arms this.
-    if (document.hidden || document.hasFocus()) return;
-    if (!window.matchMedia(DESKTOP_QUERY).matches) return;
+    // A hidden document has no frames to save, and showing it re-arms this.
+    if (document.hidden || !window.matchMedia(DESKTOP_QUERY).matches) return;
     const wait = activeAt + WINDOW_REST_DELAY_MS - performance.now();
-    if (wait > 0) timer = window.setTimeout(check, Math.ceil(wait));
-    else publish({ resting: true });
+    if (!document.hasFocus() && wait > 0) {
+      timer = window.setTimeout(check, Math.ceil(wait));
+      return;
+    }
+    publish({ resting: !document.hasFocus() });
+    // Focus inside an embedded frame comes and goes without an event here.
+    if (document.activeElement instanceof HTMLIFrameElement)
+      timer = window.setTimeout(check, WINDOW_REST_DELAY_MS);
   };
   /** Keep the room moving, or start it again, and restart the wait. */
   const wake = () => {

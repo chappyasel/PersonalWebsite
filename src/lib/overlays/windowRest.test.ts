@@ -90,6 +90,23 @@ it("wakes for good when a tablet loses its mouse", () => {
   expect(resting()).toBe(false);
 });
 
+it("follows focus in and out of an embedded frame, which sends no events", () => {
+  focused = true;
+  const frame = document.body.appendChild(document.createElement("iframe"));
+  vi.spyOn(document, "activeElement", "get").mockReturnValue(frame);
+  const { resting } = start();
+  window.dispatchEvent(new Event("blur"));
+  wait(60_000);
+  expect(resting()).toBe(false);
+  focused = false;
+  wait(WINDOW_REST_DELAY_MS);
+  expect(resting()).toBe(true);
+  focused = true;
+  wait(WINDOW_REST_DELAY_MS);
+  expect(resting()).toBe(false);
+  frame.remove();
+});
+
 it("waits for a boot or crossing to finish, and wakes for the next one", () => {
   const { rest, resting } = start();
   rest.setAllowed(false);

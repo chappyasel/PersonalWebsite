@@ -1774,9 +1774,12 @@ export default function StacksCanvas({
   }, [mayRest]);
   // The system can change theme behind another app. Draw the new one.
   useEffect(() => windowRest.wake(), [dark]);
+  // An overlay still opening needs its frames, whoever is watching.
+  const overlayEntering =
+    overlayState.top !== null && !overlayState.pauseBackground;
   const freezeRoom =
     !roomActive ||
-    ((overlayState.freezeRoom || windowResting) &&
+    ((overlayState.freezeRoom || (windowResting && !overlayEntering)) &&
       backgroundMotion.paused &&
       !searchMotionActive &&
       !handoffNeedsFrames);
