@@ -78,7 +78,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private var target: CGFloat?
     private var link: CADisplayLink?
     private var lastFrame: CFTimeInterval = 0
-    private var lastPublished: (CGFloat, CGFloat, CGFloat) = (-1, -1, -1)
+    private var lastPublished: (CGFloat, CGFloat, CGFloat, CGFloat) = (-1, -1, -1, -1)
     /// The card is out of the way (no unit, or the room covers it).
     private var away = true
 
@@ -728,7 +728,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     }
 
     /// Tells the room where the card's top edge is, so its camera frames the
-    /// room above it. The height goes along because the page's own can be stale:
+    /// room above it. The sizes go along because the page's own can be stale:
     /// WebKit grows it past the safe areas without always saying so.
     private func publish(force: Bool = false) {
         guard let room else { return }
@@ -736,10 +736,10 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         let expansion = away ? 0 : self.expansion
         let height = Self.roomHeight(height: bounds.height, bottomInset: view.safeAreaInsets.bottom)
         guard force || abs(covered - lastPublished.0) >= 0.5 || abs(expansion - lastPublished.1) >= 0.005
-            || abs(height - lastPublished.2) >= 0.5 else { return }
-        lastPublished = (covered, expansion, height)
+            || abs(height - lastPublished.2) >= 0.5 || abs(peekHeight - lastPublished.3) >= 0.5 else { return }
+        lastPublished = (covered, expansion, height, peekHeight)
         // A card with no size yet has no height to give.
-        let known = height > 0 ? ", \(Double(height))" : ""
+        let known = height > 0 ? ", {vh: \(Double(height)), peek: \(Double(peekHeight))}" : ""
         room.evaluateJavaScript(
             "window.chappyNativeCard?.frame(\(Double(covered)), \(Double(expansion))\(known)); null"
         ) { _, _ in }

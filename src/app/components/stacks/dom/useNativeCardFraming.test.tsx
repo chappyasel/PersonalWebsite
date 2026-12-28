@@ -28,9 +28,9 @@ it("frames the app's last card position again once the page has its full size", 
   });
 });
 
-it("trusts the app's height over a page that never hears it grew", () => {
+it("trusts the app's sizes over a page that never hears it grew", () => {
   const { result } = renderHook(useNativeCardFraming, { initialProps: early });
-  result.current(235, 0, 783);
+  result.current(235, 0, { vh: 783, peek: 235 });
   expect(getPanelFraming()?.coverage).toBe(nativeCardCoverage(235, 235, 783));
 });
 
