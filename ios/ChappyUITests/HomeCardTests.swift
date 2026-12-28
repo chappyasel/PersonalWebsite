@@ -73,6 +73,18 @@ final class HomeCardTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.2)
         XCTAssertEqual(top(title), peekTop, accuracy: 4, "a second tap returns to peek")
 
+        // A flick from the header is past it by the time the pan begins. With
+        // the contents scrolled it still moves the card.
+        title.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        body.press(forDuration: 0.05, thenDragTo: body.withOffset(CGVector(dx: 0, dy: -160)),
+                   withVelocity: 400, thenHoldForDuration: 0.3)
+        Thread.sleep(forTimeInterval: 1)
+        expandedHeader.press(forDuration: 0.05, thenDragTo: expandedHeader.withOffset(CGVector(dx: 0, dy: 300)),
+                             withVelocity: 2000, thenHoldForDuration: 0)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(top(title), peekTop, accuracy: 4, "a flick down returns to peek")
+
         // Sideways: the next section.
         let before = title.label
         let middle = title.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))

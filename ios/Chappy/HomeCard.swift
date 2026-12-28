@@ -648,7 +648,8 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         if abs(v.x) > abs(v.y) * 1.5 { return true }
         // Expanded, the contents scroll; a pull down from their top moves the card.
         guard rest == .expanded else { return true }
-        let inContent = pan.location(in: view.card).y > Self.header
+        // Where the finger came down: a flick is past the header by now.
+        let inContent = pan.location(in: view.card).y - pan.translation(in: view.card).y > Self.header
         if !inContent { return true }
         let scroll = content.scrollView
         let atTop = scroll.contentOffset.y <= 0.5
