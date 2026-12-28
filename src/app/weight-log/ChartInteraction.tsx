@@ -11,7 +11,6 @@ type Payload = { dataKey?: string; value?: number | null };
 export function ChartInteraction({
   bounds,
   onZoom,
-  onDraggingChange,
   offset,
   activePayload,
   activeCoordinate,
@@ -20,7 +19,6 @@ export function ChartInteraction({
 }: {
   bounds: [number, number];
   onZoom: (start: string, end: string) => void;
-  onDraggingChange: (dragging: boolean) => void;
   offset?: { left?: number; top?: number; width?: number; height?: number };
   activePayload?: Payload[];
   activeCoordinate?: { x?: number; y?: number };
@@ -31,19 +29,15 @@ export function ChartInteraction({
   const [start, end] = bounds;
   useEffect(() => {
     setDrag(null);
-    onDraggingChange(false);
-  }, [start, end, onDraggingChange]);
+  }, [start, end]);
   useEffect(() => {
     if (!drag) return;
     const cancel = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setDrag(null);
-        onDraggingChange(false);
-      }
+      if (event.key === "Escape") setDrag(null);
     };
     window.addEventListener("keydown", cancel);
     return () => window.removeEventListener("keydown", cancel);
-  }, [drag, onDraggingChange]);
+  }, [drag]);
 
   const { left = 0, top = 0, width = 0, height = 0 } = offset ?? {};
   if (width <= 0 || height <= 0) return null;
@@ -55,7 +49,6 @@ export function ChartInteraction({
   }
   function cancel() {
     setDrag(null);
-    onDraggingChange(false);
   }
   function finish(event: PointerEvent<SVGRectElement>) {
     if (event.pointerId !== drag?.pointerId) return;
@@ -162,7 +155,6 @@ export function ChartInteraction({
             end: position,
             clientX: event.clientX,
           });
-          onDraggingChange(true);
         }}
         onPointerMove={(event) => {
           if (event.pointerId !== drag?.pointerId) return;

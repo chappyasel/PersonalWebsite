@@ -11,3 +11,12 @@
   outline-offset: 3px;
   border-radius: 6px;
 }
+
+/* The selection exists only during a drag. Hiding the tooltip here keeps the
+   drag out of React state above the chart, which would render all of it. */
+.chart:has(:global(.weight-chart-zoom-selection))
+  :global(.recharts-tooltip-wrapper),
+.chart:has(:global(.weight-chart-zoom-selection))
+  :global(.recharts-tooltip-cursor) {
+  visibility: hidden !important;
+}

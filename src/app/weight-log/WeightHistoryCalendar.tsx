@@ -2,7 +2,14 @@
 
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr";
-import { memo, useMemo, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type SetStateAction,
+  memo,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import type { WeightPoint } from "~/lib/weight-log/chart";
 import type { HistoricalBodyFatPoint } from "~/lib/weight-log/historical-body-fat";
@@ -44,6 +51,182 @@ const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const lb = (value: number | null | undefined) =>
   value == null ? "—" : `${value.toFixed(1)} lb`;
 
+type History = {
+  days: Map<string, CalendarPoint>;
+  min: number;
+  max: number;
+};
+
+// A pointer crossing the year opens and closes a day per cell. Only those two
+// cells render, because every prop but `open` stays the same.
+const DayCell = memo(function DayCell({
+  date,
+  heading,
+  point,
+  min,
+  max,
+  open,
+  setOpenDate,
+}: {
+  date: string;
+  heading: string;
+  point: CalendarPoint;
+  min: number;
+  max: number;
+  open: boolean;
+  setOpenDate: Dispatch<SetStateAction<string | null>>;
+}) {
+  const tapWasOpen = useRef(false);
+  const planned = point.weight === null;
+  const value = point.weight ?? point.projectedWeight;
+  return (
+    <Tooltip
+      allowTapFirst
+      open={open}
+      onOpenChange={(next) =>
+        setOpenDate((current) =>
+          next ? date : current === date ? null : current,
+        )
+      }
+    >
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          type="button"
+          aria-label={`${heading}: ${planned ? "Planned weight " : ""}${lb(value)}`}
+          onClick={(event) => event.preventDefault()}
+          onPointerDown={(event) => {
+            if (event.pointerType === "touch") tapWasOpen.current = open;
+          }}
+          onPointerUp={(event) => {
+            if (event.pointerType !== "touch") return;
+            event.preventDefault();
+            setOpenDate(tapWasOpen.current ? null : date);
+          }}
+          className={`h-8 rounded-md border p-0 text-xs tabular-nums transition-shadow hover:ring-2 hover:ring-foreground/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${planned ? "border-transparent bg-neutral-100 text-neutral-400/60 hover:text-neutral-500 dark:bg-neutral-800 dark:text-neutral-500/70 dark:hover:text-neutral-300" : "border-black/10"} ${open ? "ring-2 ring-foreground ring-offset-1 ring-offset-background" : ""}`}
+          style={planned ? undefined : weightCellStyle(point.weight!, min, max)}
+        >
+          {value!.toFixed(1)}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent className="ph-no-capture ph-mask min-w-60 max-w-xs p-4 font-sans">
+        <p className="mb-3 text-sm font-medium">{heading}</p>
+        <dl className="grid grid-cols-[1fr_auto] gap-x-5 gap-y-2 text-xs">
+          {(planned
+            ? [
+                ["Planned weight", lb(point.projectedWeight)],
+                ...(point.bodyFatProjected != null
+                  ? [
+                      [
+                        "Projected body fat",
+                        `${point.bodyFatProjected.toFixed(1)}%`,
+                      ],
+                    ]
+                  : []),
+              ]
+            : [
+                ["Weigh-in", lb(point.weight)],
+                ["Weekly average", lb(point.weekly)],
+                ["Target", lb(point.target)],
+                ["7-day trend", lb(point.trailing)],
+                ["Trend readings", String(point.trendReadings)],
+                ["12-month average", lb(point.annual)],
+                [
+                  point.bodyFatMeasured != null
+                    ? "DEXA body fat"
+                    : point.bodyFatHistorical != null
+                      ? "Body fat · exploratory"
+                      : "Estimated body fat",
+                  (() => {
+                    const value =
+                      point.bodyFatMeasured ??
+                      point.bodyFatInterpolated ??
+                      point.bodyFatExtrapolated ??
+                      point.bodyFatHistorical;
+                    return value == null ? "—" : `${value.toFixed(1)}%`;
+                  })(),
+                ],
+                ...(point.bodyFatHistoricalRange
+                  ? [
+                      [
+                        "Scenario range",
+                        `${point.bodyFatHistoricalRange[0].toFixed(1)}% to ${point.bodyFatHistoricalRange[1].toFixed(1)}%`,
+                      ],
+                    ]
+                  : []),
+              ]
+          ).map(([metric, value]) => (
+            <div key={metric} className="contents">
+              <dt className="text-muted-foreground">{metric}</dt>
+              <dd className="text-right font-medium tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {point.excludedFromWeekly && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Excluded from the workbook weekly average.
+          </p>
+        )}
+      </TooltipContent>
+    </Tooltip>
+  );
+});
+
+// Keyed by year, so changing the year also closes the open day.
+function YearGrid({ year, history }: { year: number; history: History }) {
+  const [openDate, setOpenDate] = useState<string | null>(null);
+  return (
+    <TooltipProvider delayDuration={100}>
+      <div className="mt-5 grid grid-cols-1 gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {months.map((month, index) => {
+          const calendar = calendarMonth(year, index);
+          return (
+            <section key={month} aria-label={`${month} ${year}`}>
+              <h3 className="mb-2 font-rounded text-sm font-medium">{month}</h3>
+              <div
+                className="grid grid-cols-7 gap-1 text-center text-[10px] text-muted-foreground"
+                aria-hidden="true"
+              >
+                {weekdays.map((day) => (
+                  <span key={day}>{day}</span>
+                ))}
+              </div>
+              <div className="mt-1 grid grid-cols-7 gap-1">
+                {Array.from({ length: calendar.offset }, (_, blank) => (
+                  <span key={`blank-${blank}`} />
+                ))}
+                {calendar.dates.map((date, day) => {
+                  const point = history.days.get(date);
+                  const heading = `${month} ${day + 1}, ${year}`;
+                  return point ? (
+                    <DayCell
+                      key={date}
+                      date={date}
+                      heading={heading}
+                      point={point}
+                      min={history.min}
+                      max={history.max}
+                      open={openDate === date}
+                      setOpenDate={setOpenDate}
+                    />
+                  ) : (
+                    <span
+                      key={date}
+                      aria-label={`${heading}: No weigh-in`}
+                      className="flex h-8 items-center justify-center rounded-md bg-neutral-100 text-xs tabular-nums text-neutral-400 dark:bg-neutral-800 dark:text-neutral-500"
+                    ></span>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </TooltipProvider>
+  );
+}
+
 export const WeightHistoryCalendar = memo(function WeightHistoryCalendar({
   points,
 }: {
@@ -71,8 +254,6 @@ export const WeightHistoryCalendar = memo(function WeightHistoryCalendar({
   const [year, setYear] = useState(
     history.latest ? Number(history.latest.date.slice(0, 4)) : 0,
   );
-  const [openDate, setOpenDate] = useState<string | null>(null);
-  const tapWasOpen = useRef(false);
   if (!history.latest)
     return (
       <p className="text-sm text-muted-foreground">No weigh-ins to display.</p>
@@ -80,10 +261,6 @@ export const WeightHistoryCalendar = memo(function WeightHistoryCalendar({
   const yearCount = [...history.days.values()].filter(
     (point) => point.weight !== null && point.date.startsWith(`${year}-`),
   ).length;
-  function changeYear(next: number) {
-    setYear(next);
-    setOpenDate(null);
-  }
 
   return (
     <CollapsibleSection
@@ -99,7 +276,7 @@ export const WeightHistoryCalendar = memo(function WeightHistoryCalendar({
             type="button"
             aria-label="Previous year"
             disabled={year <= history.minYear}
-            onClick={() => changeYear(year - 1)}
+            onClick={() => setYear(year - 1)}
           >
             <ArrowLeftIcon
               aria-hidden="true"
@@ -108,7 +285,7 @@ export const WeightHistoryCalendar = memo(function WeightHistoryCalendar({
           </Button>
           <Select
             value={String(year)}
-            onValueChange={(value) => changeYear(Number(value))}
+            onValueChange={(value) => setYear(Number(value))}
           >
             <SelectTrigger aria-label="History year" className="h-8 w-24">
               <SelectValue />
@@ -130,7 +307,7 @@ export const WeightHistoryCalendar = memo(function WeightHistoryCalendar({
             type="button"
             aria-label="Next year"
             disabled={year >= history.maxYear}
-            onClick={() => changeYear(year + 1)}
+            onClick={() => setYear(year + 1)}
           >
             <ArrowRightIcon
               aria-hidden="true"
@@ -139,158 +316,7 @@ export const WeightHistoryCalendar = memo(function WeightHistoryCalendar({
           </Button>
         </div>
       </div>
-      <TooltipProvider delayDuration={100}>
-        <div className="mt-5 grid grid-cols-1 gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {months.map((month, index) => {
-            const calendar = calendarMonth(year, index);
-            return (
-              <section key={month} aria-label={`${month} ${year}`}>
-                <h3 className="mb-2 font-rounded text-sm font-medium">
-                  {month}
-                </h3>
-                <div
-                  className="grid grid-cols-7 gap-1 text-center text-[10px] text-muted-foreground"
-                  aria-hidden="true"
-                >
-                  {weekdays.map((day) => (
-                    <span key={day}>{day}</span>
-                  ))}
-                </div>
-                <div className="mt-1 grid grid-cols-7 gap-1">
-                  {Array.from({ length: calendar.offset }, (_, blank) => (
-                    <span key={`blank-${blank}`} />
-                  ))}
-                  {calendar.dates.map((date, day) => {
-                    const point = history.days.get(date);
-                    const planned = point?.weight === null;
-                    const value = point?.weight ?? point?.projectedWeight;
-                    const label = `${month} ${day + 1}, ${year}: ${point ? `${planned ? "Planned weight " : ""}${lb(value)}` : "No weigh-in"}`;
-                    return point ? (
-                      <Tooltip
-                        key={date}
-                        allowTapFirst
-                        open={openDate === date}
-                        onOpenChange={(open) =>
-                          setOpenDate((current) =>
-                            open ? date : current === date ? null : current,
-                          )
-                        }
-                      >
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            type="button"
-                            aria-label={label}
-                            onClick={(event) => event.preventDefault()}
-                            onPointerDown={(event) => {
-                              if (event.pointerType === "touch")
-                                tapWasOpen.current = openDate === date;
-                            }}
-                            onPointerUp={(event) => {
-                              if (event.pointerType !== "touch") return;
-                              event.preventDefault();
-                              setOpenDate(tapWasOpen.current ? null : date);
-                            }}
-                            className={`h-8 rounded-md border p-0 text-xs tabular-nums transition-shadow hover:ring-2 hover:ring-foreground/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${planned ? "border-transparent bg-neutral-100 text-neutral-400/60 hover:text-neutral-500 dark:bg-neutral-800 dark:text-neutral-500/70 dark:hover:text-neutral-300" : "border-black/10"} ${date === openDate ? "ring-2 ring-foreground ring-offset-1 ring-offset-background" : ""}`}
-                            style={
-                              planned
-                                ? undefined
-                                : weightCellStyle(
-                                    point.weight!,
-                                    history.min,
-                                    history.max,
-                                  )
-                            }
-                          >
-                            {value!.toFixed(1)}
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent className="ph-no-capture ph-mask min-w-60 max-w-xs p-4 font-sans">
-                          <p className="mb-3 text-sm font-medium">
-                            {month} {day + 1}, {year}
-                          </p>
-                          <dl className="grid grid-cols-[1fr_auto] gap-x-5 gap-y-2 text-xs">
-                            {(planned
-                              ? [
-                                  ["Planned weight", lb(point.projectedWeight)],
-                                  ...(point.bodyFatProjected != null
-                                    ? [
-                                        [
-                                          "Projected body fat",
-                                          `${point.bodyFatProjected.toFixed(1)}%`,
-                                        ],
-                                      ]
-                                    : []),
-                                ]
-                              : [
-                                  ["Weigh-in", lb(point.weight)],
-                                  ["Weekly average", lb(point.weekly)],
-                                  ["Target", lb(point.target)],
-                                  ["7-day trend", lb(point.trailing)],
-                                  [
-                                    "Trend readings",
-                                    String(point.trendReadings),
-                                  ],
-                                  ["12-month average", lb(point.annual)],
-                                  [
-                                    point.bodyFatMeasured != null
-                                      ? "DEXA body fat"
-                                      : point.bodyFatHistorical != null
-                                        ? "Body fat · exploratory"
-                                        : "Estimated body fat",
-                                    (() => {
-                                      const value =
-                                        point.bodyFatMeasured ??
-                                        point.bodyFatInterpolated ??
-                                        point.bodyFatExtrapolated ??
-                                        point.bodyFatHistorical;
-                                      return value == null
-                                        ? "—"
-                                        : `${value.toFixed(1)}%`;
-                                    })(),
-                                  ],
-                                  ...(point.bodyFatHistoricalRange
-                                    ? [
-                                        [
-                                          "Scenario range",
-                                          `${point.bodyFatHistoricalRange[0].toFixed(1)}% to ${point.bodyFatHistoricalRange[1].toFixed(1)}%`,
-                                        ],
-                                      ]
-                                    : []),
-                                ]
-                            ).map(([metric, value]) => (
-                              <div key={metric} className="contents">
-                                <dt className="text-muted-foreground">
-                                  {metric}
-                                </dt>
-                                <dd className="text-right font-medium tabular-nums">
-                                  {value}
-                                </dd>
-                              </div>
-                            ))}
-                          </dl>
-                          {point.excludedFromWeekly && (
-                            <p className="mt-3 text-xs text-muted-foreground">
-                              Excluded from the workbook weekly average.
-                            </p>
-                          )}
-                        </TooltipContent>
-                      </Tooltip>
-                    ) : (
-                      <span
-                        key={date}
-                        aria-label={label}
-                        className="flex h-8 items-center justify-center rounded-md bg-neutral-100 text-xs tabular-nums text-neutral-400 dark:bg-neutral-800 dark:text-neutral-500"
-                      ></span>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      </TooltipProvider>
+      <YearGrid key={year} year={year} history={history} />
     </CollapsibleSection>
   );
 });

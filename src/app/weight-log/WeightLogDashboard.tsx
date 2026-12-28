@@ -335,7 +335,6 @@ export function WeightLogDashboard({ log }: { log: WeightLog }) {
     historicalBodyFat: false,
   });
   const [zoomBase, setZoomBase] = useState<[string, string] | null>(null);
-  const [dragging, setDragging] = useState(false);
   const chartId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const phaseGradientId = `${chartId}-phase`;
   const phaseStroke = `url(#${phaseGradientId})`;
@@ -1055,7 +1054,6 @@ export function WeightLogDashboard({ log }: { log: WeightLog }) {
                     />
                   )}
                   <Tooltip
-                    active={dragging ? false : undefined}
                     labelFormatter={(value) =>
                       formatDate(dayString(Number(value)))
                     }
@@ -1355,7 +1353,6 @@ export function WeightLogDashboard({ log }: { log: WeightLog }) {
                     component={
                       <ChartInteraction
                         bounds={bounds}
-                        onDraggingChange={setDragging}
                         onZoom={(from, to) => {
                           setZoomBase((base) => base ?? [start, end]);
                           setStart(from);
