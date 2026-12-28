@@ -53,7 +53,11 @@
     }
   ],
   "statusBars": {
-    "light/3-lifts": { "from": "light/3-lifts-top", "height": 160 }
+    "light/3-lifts": {
+      "from": "light/3-lifts-top",
+      "solid": 135,
+      "clear": 180
+    }
   },
   "layout": {
     "shelfWidth": 1160,

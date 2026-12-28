@@ -71,12 +71,13 @@ html, body { margin: 0; }
 .title { left: 0; width: 100%; text-align: center; color: #fff; font-family: Title; line-height: 1.06; letter-spacing: -0.012em; }`;
 
 /** Over a scrolled capture, whose page runs behind the clock: the status bar
- * from a capture of the same screen before it scrolled. */
+ * from a capture of the same screen before it scrolled, solid down to `solid`
+ * and faded out by `clear` so the page's card has no cut edge. */
 function statusBar(screen, scale) {
-  const { from, height } = config.statusBars[screen] ?? {};
+  const { from, solid, clear } = config.statusBars[screen] ?? {};
   if (!from) return "";
-  const below = (bezel.screen.height - height) * scale;
-  return `<img src="${dataURL(raw(from))}" style="position:absolute;left:0;top:0;width:100%;clip-path:inset(0 0 ${below}px 0)">`;
+  const mask = `linear-gradient(#000 ${solid * scale}px,transparent ${clear * scale}px)`;
+  return `<img src="${dataURL(raw(from))}" style="position:absolute;left:0;top:0;width:100%;mask-image:${mask}">`;
 }
 
 /** The capture in its bezel, its screen `width` wide with its corner at x, y. */
