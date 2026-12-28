@@ -20,31 +20,36 @@
       "id": "2",
       "art": "books",
       "screen": "light/1-shelf",
-      "title": "Books"
+      "title": "Books",
+      "icon": "Books"
     },
     {
       "id": "3",
-      "art": "projects",
-      "screen": "light/6-search",
-      "title": "Search"
+      "art": "weightlifting",
+      "screen": "light/3-lifts",
+      "title": "Weightlifting",
+      "icon": "Barbell"
     },
     {
       "id": "4",
-      "art": "weightlifting",
-      "screen": "dark/3-lifts",
-      "title": "Lifts"
+      "art": "systems",
+      "screen": "dark/4-systems",
+      "title": "Systems",
+      "icon": "Gear"
     },
     {
       "id": "5",
-      "art": "systems",
-      "screen": "dark/4-systems",
-      "title": "Systems"
+      "art": "projects",
+      "screen": "dark/6-search",
+      "title": "Search",
+      "icon": "MagnifyingGlass"
     },
     {
       "id": "6",
       "art": "musings",
       "screen": "dark/2-book",
-      "title": "Offline"
+      "title": "Offline",
+      "icon": "CloudSlash"
     }
   ],
   "layout": {
@@ -68,13 +73,13 @@
     },
     "projects": {
       "path": "/?screenshot=1&screenshot-unit=4&screenshot-dolly=-1.2&screenshot-fov=57&screenshot-tilt=-3#projects",
-      "theme": "light",
+      "theme": "dark",
       "viewport": [440, 1350],
       "shelf": { "left": 103, "right": 1237, "top": 1506, "bottom": 2205 }
     },
     "weightlifting": {
       "path": "/?screenshot=1&screenshot-unit=2&screenshot-dolly=-1.2&screenshot-fov=57&screenshot-tilt=-3#weightlifting",
-      "theme": "dark",
+      "theme": "light",
       "viewport": [440, 1350],
       "shelf": { "left": 105, "right": 1234, "top": 1446, "bottom": 2212 }
     },

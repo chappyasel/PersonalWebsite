@@ -1,9 +1,9 @@
 // Composes the App Store screenshots and the listing's header: a shelf of the
 // 3D room, day to night, with the app's own screen in an iPhone bezel under it.
-// The first frame is the room alone. A frame's title is its tab's plain name or
-// nothing: the owner found the selling lines cringe (2026-12-27). Each shelf is
-// centered between the title and the phone from its edges in config.json, so
-// nothing behind it moves it.
+// The first frame is the room alone. A frame's title is its section's icon and
+// plain name, or nothing: the owner found the selling lines cringe
+// (2026-12-27). Each shelf is centered between the title and the phone from its
+// edges in config.json, so nothing behind it moves it.
 //
 // Usage: node scripts/ios/app-store-frames/render.mjs --art <dir> --raw <dir> --out <dir>
 //   [--only <id>] (a frame's id, or `header`)
@@ -90,9 +90,29 @@ function room(source, { left, top, width }) {
   return `<img src="${source}" style="left:${left}px;top:${top - height + 1}px;width:${width}px;transform:scaleY(-1)">${picture}`;
 }
 
-const caption = (title, place) =>
+/** The section's icon in the app, in the title's white. */
+function glyph(name, { size }) {
+  if (!name) return "";
+  const asset = `ph.${name}.bold`;
+  const svg = readFileSync(
+    join(
+      here,
+      `../../../ios/Chappy/Assets.xcassets/Phosphor/${asset}.imageset/${asset}.svg`,
+    ),
+    "utf8",
+  );
+  return svg
+    .replace(/ (width|height)="[^"]*"/g, "")
+    .replace(/fill="[^"]*"/, 'fill="#fff"')
+    .replace(
+      "<svg",
+      `<svg style="width:${size * 0.82}px;margin-right:${size * 0.12}px;vertical-align:${-size * 0.1}px"`,
+    );
+}
+
+const caption = (title, place, icon) =>
   title
-    ? `<div class="title" style="top:${place.top}px;font-size:${place.size}px">${title}</div>`
+    ? `<div class="title" style="top:${place.top}px;font-size:${place.size}px">${glyph(icon, place)}${title}</div>`
     : "";
 
 /** Where the render goes so its shelf is `layout.shelfWidth` wide and sits
@@ -146,7 +166,7 @@ const frameHTML = async (frame) =>
   page(
     config.canvas,
     `${await shelfRoom(frame)}
-${frame.screen ? phone({ screen: frame.screen, left: (config.canvas[0] - layout.screenWidth) / 2, top: layout.screenTop, width: layout.screenWidth }) : ""}${caption(frame.title, text)}`,
+${frame.screen ? phone({ screen: frame.screen, left: (config.canvas[0] - layout.screenWidth) / 2, top: layout.screenTop, width: layout.screenWidth }) : ""}${caption(frame.title, text, frame.icon)}`,
   );
 
 const headerHTML = ({ canvas, art: name, artBox, phones, title, text }) =>
