@@ -131,6 +131,14 @@ enum TabCrossfade {
         current?.lifted()
     }
 
+    /// The touch opened Home's shrunk bar (`MiniTabBar`), so no swap follows.
+    /// The still would hide the card coming back until `liftLimit`.
+    static func touchStayed() {
+        guard let current, current.touch, current.claimedAt == nil else { return }
+        SiteBrowser.existing(.home)?.dropHeldFrame()
+        current.finish()
+    }
+
     /// The selection changed. A tap's still is already up; a link's goes up
     /// now, unless UIKit has already selected the new tab and shows its page.
     static func run() {

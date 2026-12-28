@@ -337,10 +337,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         view.setNeedsLayout()
         UIView.animate(withDuration: 0.25, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
             self.view.card.alpha = next || self.rest == .dismissed ? 0 : 1
-            if next || self.rest != .dismissed { self.view.pill.alpha = 0 }
             self.view.dim.alpha = next ? 0 : self.dimAlpha
         }
-        if !next, rest == .dismissed { fadePillIn() }
+        if !next, rest == .dismissed { fadePillIn() } else { fadePillOut() }
         tellBar()
         publish(force: true)
     }
@@ -539,8 +538,8 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         if next == .dismissed {
             if !away { fadePillIn() }
         } else if was == .dismissed {
+            fadePillOut()
             UIView.animate(withDuration: 0.22, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
-                self.view.pill.alpha = 0
                 if !self.away { self.view.card.alpha = 1 }
             }
         }
@@ -555,6 +554,13 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private func fadePillIn() {
         UIView.animate(withDuration: 0.22, delay: 0.12, options: [.beginFromCurrentState, .allowUserInteraction]) {
             self.view.pill.alpha = 1
+        }
+    }
+
+    /// Gone before the opening bar reaches it.
+    private func fadePillOut() {
+        UIView.animate(withDuration: 0.08, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseOut]) {
+            self.view.pill.alpha = 0
         }
     }
 
@@ -1112,13 +1118,15 @@ final class HomeCardView: UIView {
         pillLabel.sizeToFit()
         let icon: CGFloat = 16
         let caret: CGFloat = 14
-        let width = min(16 + icon + 8 + pillLabel.bounds.width + 8 + caret + 16, max(44, bounds.width - 2 * Self.circle))
-        pill.bounds.size = CGSize(width: width, height: 44)
+        // The shrunk tab bar's circles are this tall.
+        let height: CGFloat = 48
+        let width = min(16 + icon + 8 + pillLabel.bounds.width + 8 + caret + 16, max(height, bounds.width - 2 * Self.circle))
+        pill.bounds.size = CGSize(width: width, height: height)
         pillGlass.frame = pill.bounds
-        pillIcon.frame = CGRect(x: 16, y: (44 - icon) / 2, width: icon, height: icon)
+        pillIcon.frame = CGRect(x: 16, y: (height - icon) / 2, width: icon, height: icon)
         let labelWidth = width - 16 - icon - 8 - 8 - caret - 16
-        pillLabel.frame = CGRect(x: pillIcon.frame.maxX + 8, y: 0, width: max(0, labelWidth), height: 44)
-        pillCaret.frame = CGRect(x: width - 16 - caret, y: (44 - caret) / 2, width: caret, height: caret)
+        pillLabel.frame = CGRect(x: pillIcon.frame.maxX + 8, y: 0, width: max(0, labelWidth), height: height)
+        pillCaret.frame = CGRect(x: width - 16 - caret, y: (height - caret) / 2, width: caret, height: caret)
     }
 
     /// The room card's scroll fade (`useMobileSheetScrollFade`), at both

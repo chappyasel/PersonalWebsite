@@ -566,7 +566,9 @@ natively later, one at a time.
   tab bar does"). Peer's bar shrinks as a list scrolls, and the room never
   scrolls, so `MiniTabBar` plays a short drag on an empty scroll view behind
   the room. The card and the bar move together: the pill, or a tap on the
-  shrunk Home button, brings both back. The other tabs keep the full bar,
+  shrunk Home button, brings both back. The pill fades out before the opening bar
+  reaches it, and the tab crossfade's still goes at once, since it would
+  hide the card for half a second. The other tabs keep the full bar,
   and so does Home with VoiceOver or Switch Control on, since iOS 27.3
   leaves a shrunk bar's buttons out of the accessibility tree.
   `MiniTabBarTests` checks it with real taps; run it on each new iOS.

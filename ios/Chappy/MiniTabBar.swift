@@ -97,17 +97,18 @@ final class MiniTabBar {
     /// to open for it.
     func touchEnded() {
         guard onHome, wanted, arrived else { return }
-        watch(change, tries: 10)
+        watch(change, tries: 30)
     }
 
     private func watch(_ this: Int, tries: Int) {
         // Search's button changes the bar too, on its way off Home.
         guard this == change, tries > 0, tabs?.selectedIndex == 0 else { return }
         guard isMini else {
+            TabCrossfade.touchStayed()
             opened?()
             return
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.016) { [weak self] in
             self?.watch(this, tries: tries - 1)
         }
     }
