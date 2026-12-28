@@ -12,6 +12,33 @@ final class AppStoreScreenshotsTests: XCTestCase {
         add(shot)
     }
 
+    /// Lifts, scrolled past the intro so the totals and the whole chart sit in
+    /// the part of the phone the listing shows. The drag starts on the totals,
+    /// because the chart keeps a touch for its own readout, and it holds at its
+    /// end so nothing flings.
+    func testLiftsScreenshot() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["CHAPPY_SCREENSHOTS"] == "1",
+                          "set CHAPPY_SCREENSHOTS=1 for the listing's screenshots")
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-ChappyLiftsURL", "https://www.chappyasel.com/weightlifting"]
+        app.launch()
+        let totals = app.staticTexts["Total Sets"].firstMatch
+        XCTAssertTrue(totals.waitForExistence(timeout: 30), "the Lifts totals didn't load")
+        Thread.sleep(forTimeInterval: 6)
+        // The page scrolls behind the clock, so the frame takes its status
+        // bar from here (`statusBar` in the frames' config.json).
+        keep(app, "3-lifts-top")
+        let from = totals.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 0, dy: 100))
+        // A drag moves the page about 13 points less than the finger.
+        let rest: CGFloat = 60
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: rest - 13 - totals.frame.minY)),
+                   withVelocity: 200, thenHoldForDuration: 0.5)
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(totals.frame.minY, rest, accuracy: 5, "the totals start under the status bar")
+        keep(app, "3-lifts")
+    }
+
     func testListingScreenshots() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["CHAPPY_SCREENSHOTS"] == "1",
                           "set CHAPPY_SCREENSHOTS=1 for the listing's screenshots")
@@ -35,11 +62,6 @@ final class AppStoreScreenshotsTests: XCTestCase {
         app.tabBars.buttons["Systems"].tap()
         Thread.sleep(forTimeInterval: 6)
         keep(app, "4-systems")
-
-        // Lifts: records and charts.
-        app.tabBars.buttons["Lifts"].tap()
-        Thread.sleep(forTimeInterval: 6)
-        keep(app, "3-lifts")
 
         // Books opens the launch argument's book over the shelf: its notes,
         // then back to the shelf.
