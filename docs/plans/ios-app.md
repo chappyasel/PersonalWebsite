@@ -560,6 +560,16 @@ natively later, one at a time.
   travels the room, and the X leaves a glass pill that brings it back.
   `HomeCard.pinned` holds it still at peek instead, as #182 does for the
   room's web card in older builds.
+- While the card is dismissed, the tab bar shrinks to iOS's two circles,
+  Home and Search, and the pill sits between them (Owner, 2026-12-27: "when
+  it's collapsed the tab bar collapses into the mini view like the new Peer
+  tab bar does"). Peer's bar shrinks as a list scrolls, and the room never
+  scrolls, so `MiniTabBar` plays a short drag on an empty scroll view behind
+  the room. The card and the bar move together: the pill, or a tap on the
+  shrunk Home button, brings both back. The other tabs keep the full bar,
+  and so does Home with VoiceOver or Switch Control on, since iOS 27.3
+  leaves a shrunk bar's buttons out of the accessibility tree.
+  `MiniTabBarTests` checks it with real taps; run it on each new iOS.
 - The room page leaves its own sheet out when `<html>` has
   `data-native-card`, which only this build sets (`HomeCard.script`). Older
   builds and the website keep the web sheet. The room posts

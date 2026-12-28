@@ -437,6 +437,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         if tab == .home, started {
             refocus()
             releaseHeldFrame()
+            card?.appeared()
         }
     }
 
@@ -487,7 +488,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     /// The tab went off screen.
     func left() {
-        if tab == .home { loadOtherTabs() }
+        guard tab == .home else { return }
+        loadOtherTabs()
+        card?.left()
     }
 
     private static var othersLoaded = false

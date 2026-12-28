@@ -17,7 +17,8 @@ import WebKit
 ///
 /// Three rests, as the sheet had: peek (the room's floor void, measured by
 /// the page), expanded (the unit's height, up to the safe area), and
-/// dismissed (off screen, leaving a pill). The site's code for all of this
+/// dismissed (off screen, leaving a pill between the shrunk tab bar's two
+/// circles, `MiniTabBar`). The site's code for all of this
 /// is `src/app/components/stacks/dom/nativeCard.ts` and `app/card`.
 @MainActor
 final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate,
@@ -68,6 +69,8 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private var roomKnowsDismissed = false
     private var toldRoomDismissed: Bool?
     private var retry: Task<Void, Never>?
+    /// The tab bar, shrunk while the card is dismissed.
+    private let bar = MiniTabBar.shared
 
     // MARK: Geometry
 
@@ -131,6 +134,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         content.isInspectable = true
         SiteAppearance.track(content)
         view.build(content: content)
+        bar.install(in: view)
+        bar.changed = { [weak self] in self?.placePill() }
+        bar.opened = { [weak self] in self?.openedFromBar() }
         placeholder.frame = content.bounds
         placeholder.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         content.addSubview(placeholder)
@@ -539,6 +545,19 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             ? unit?.label ?? "Section"
             : "\(next == .expanded ? "Collapse" : "Expand") \(unit?.label ?? "section") section panel"
         animate(to: restingTop(for: next))
+        bar.set(mini: next == .dismissed)
+    }
+
+    /// Home is on screen: the bar takes the size the card's rest asks for.
+    func appeared() { bar.set(mini: rest == .dismissed) }
+
+    /// Another tab is on screen, with the full bar.
+    func left() { bar.left() }
+
+    /// A tap on the shrunk bar's Home button opened it, and the card comes
+    /// back with the bar, so the two never disagree.
+    private func openedFromBar() {
+        if rest == .dismissed { restore() }
     }
 
     @objc private func toggle() { settle(to: rest == .expanded ? .peek : .expanded) }
@@ -727,10 +746,21 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             height: height
         )
         view.layoutCard(header: Self.header, corner: Self.corner)
-        view.pill.center = CGPoint(x: bounds.midX, y: restingBottom - view.pill.bounds.height / 2)
+        placePill()
         if !away { view.dim.alpha = dimAlpha }
         view.dim.isUserInteractionEnabled = rest == .expanded && !away
         publish()
+    }
+
+    /// On the shrunk bar's row, between its circles. Above the bar while it's full.
+    private var pillCenter: CGPoint {
+        CGPoint(x: bounds.midX, y: bar.centerY(in: view) ?? restingBottom - view.pill.bounds.height / 2)
+    }
+
+    private func placePill() {
+        // On its way out the pill fades where it is, under the opening bar.
+        guard rest == .dismissed, view.pill.center != pillCenter else { return }
+        view.pill.center = pillCenter
     }
 
     /// Tells the room where the card's top edge is, so its camera frames the
