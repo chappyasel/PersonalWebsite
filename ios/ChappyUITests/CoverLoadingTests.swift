@@ -25,10 +25,11 @@ final class CoverLoadingTests: XCTestCase {
 
         let number = app.descendants(matching: .any)["coverNumber"]
         XCTAssertTrue(number.waitForExistence(timeout: 30))
-        let first = try XCTUnwrap(Double(number.value as? String ?? ""))
         keep(app, "1-early")
+        // Not "more than the first reading": a busy Mac first reads it after it
+        // has crept as far as it can without the page's reports.
         let climbed = NSPredicate { _, _ in
-            Double(number.value as? String ?? "").map { $0 > first } ?? false
+            Double(number.value as? String ?? "").map { $0 > 2 } ?? false
         }
         expectation(for: climbed, evaluatedWith: number)
         waitForExpectations(timeout: 15)
