@@ -1,4 +1,3 @@
-import Accelerate
 import SafariServices
 import UIKit
 import WebKit
@@ -372,9 +371,15 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         return parts.url.map(SiteTab.isRoom) ?? false
     }
 
+    private static var launchCovered = false
+
     private func coverIfRoom(_ url: URL) {
         guard isRoom(url) else { return }
         roomAnnounced = false
+        if !Self.launchCovered {
+            Self.launchCovered = true
+            view.sharpensFromLaunch = tab == .home && (url.path == "/" || url.path.isEmpty)
+        }
         view.showCover { size, style in RoomSnapshot.image(for: url, size: size, style: style) }
         coverTimeout?.cancel()
         coverTimeout = Task { [weak self] in
@@ -738,6 +743,8 @@ final class BrowserView: UIView {
     private lazy var coverMotion = CoverMotion(picture: coverPicture)
     /// The picture out of focus, which clears as the cover comes up.
     private let coverBlur = UIImageView()
+    /// Set on Home's browser before its first cover of the launch.
+    var sharpensFromLaunch = false
     /// Climbs from 2.00 to 3.00 in the picture's grass while the room loads.
     /// It moves with the picture, and outlives it to sink into the live room.
     private let coverNumber = CoverNumber()
@@ -824,53 +831,27 @@ final class BrowserView: UIView {
             coverPicture.image = coverImage(bounds.size, traitCollection.userInterfaceStyle)
             if let picture = coverPicture.image {
                 coverMotion.start()
-                focus(picture)
                 startNumber(over: picture)
+                sharpenFromLaunch()
             }
         }
     }
 
-    /// The first thing on screen comes up out of a blur, as the site's does.
-    private func focus(_ picture: UIImage) {
-        guard !UIAccessibility.isReduceMotionEnabled, let soft = Self.softened(picture) else { return }
-        coverBlur.image = soft
+    /// Home's first picture of a launch starts out of focus as `LaunchRoom`,
+    /// which the launch screen already shows, and sharpens. The number, which
+    /// the launch screen can't hold, fades in over it.
+    private func sharpenFromLaunch() {
+        guard sharpensFromLaunch else { return }
+        sharpensFromLaunch = false
+        coverBlur.image = UIImage(named: "LaunchRoom", in: nil, compatibleWith: traitCollection)
         coverBlur.alpha = 1
-        coverPicture.alpha = 0
-        UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseOut]) { self.coverPicture.alpha = 1 }
+        coverNumber.alpha = 0
+        UIView.animate(withDuration: 0.4, delay: 0.15, options: [.curveEaseOut]) { self.coverNumber.alpha = 1 }
         UIView.animate(withDuration: 0.6, delay: 0.1, options: [.curveEaseInOut]) {
             self.coverBlur.alpha = 0
         } completion: { finished in
             if finished { self.coverBlur.image = nil }
         }
-    }
-
-    /// Blurred on the CPU at a sixth of its size, which can't be told apart
-    /// once it's this soft. Core Image's first render of a launch took about
-    /// 120 ms, before anything was on screen.
-    private static func softened(_ picture: UIImage) -> UIImage? {
-        guard let pixels = picture.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-        let (width, height) = (pixels.width / 6, pixels.height / 6)
-        func canvas() -> CGContext? {
-            CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
-            )
-        }
-        guard let small = canvas(), let soft = canvas() else { return nil }
-        small.interpolationQuality = .low
-        small.draw(pixels, in: CGRect(x: 0, y: 0, width: width, height: height))
-        func buffer(_ context: CGContext) -> vImage_Buffer {
-            vImage_Buffer(
-                data: context.data, height: vImagePixelCount(height), width: vImagePixelCount(width),
-                rowBytes: context.bytesPerRow
-            )
-        }
-        var (from, to) = (buffer(small), buffer(soft))
-        let blurred = vImageTentConvolve_ARGB8888(
-            &from, &to, nil, 0, 0, 23, 23, nil, vImage_Flags(kvImageEdgeExtend)
-        )
-        guard blurred == kvImageNoError else { return nil }
-        return soft.makeImage().map { UIImage(cgImage: $0) }
     }
 
     /// Between the shelf's feet and the resting card, as on the site's phone

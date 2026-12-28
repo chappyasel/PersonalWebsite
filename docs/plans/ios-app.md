@@ -84,11 +84,19 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   frames the app saved on the Owner's phone, or drawn in headless Chrome with
   `--render`, which tells the page where the card is and hides what the app
   hides, so the two frame alike); other room pages show
-  the site's background color (`LaunchBackground`, also the launch screen).
+  the site's background color (`LaunchBackground`).
   Home's snapshot counts only for the build that took it, so an update opens
   on its own bundled picture and not on a photo the site has since changed.
   A blank snapshot is never saved or shown: the Owner's phone had kept an
   all-black dark cover (seen 2026-12-12).
+- The launch screen (`LaunchScreen.storyboard`) is the same picture out of
+  focus (`LaunchRoom`, which `pnpm ios:room-cover` also writes), 5% larger than
+  the screen because the cover's drift starts there. The cover's first frame
+  repeats it and sharpens, and the number fades in. iOS draws a launch
+  storyboard only from a signed app, so an unsigned simulator build opens on
+  black until `codesign --force --deep --sign -` runs on it. After an update
+  iOS can keep the old launch picture until the phone restarts. In the
+  simulator its colors are more saturated than the app's (seen 2026-12-27).
 - Each tab's web view lives for the app's life and is created when SwiftUI
   first shows the tab. Creating Home's in `ChappyApp.init` (the first cut of
   build 7) made every swipe crash: UIKit's gesture code inserted nil into its

@@ -45,19 +45,24 @@ const outDir = resolve(
 const themes = ["light", "dark"];
 const fileFor = (theme) => `room-cover-${theme}.jpg`;
 mkdirSync(outDir, { recursive: true });
+// The same pictures out of focus: the launch screen, and the cover's first
+// frame, which sharpens (`sharpenFromLaunch`).
+const softDir = join(outDir, "../LaunchRoom.imageset");
+const softFor = (theme) => `launch-room-${theme}.jpg`;
+mkdirSync(softDir, { recursive: true });
 
 if (args.includes("--render")) await render();
 else fromPhone();
+await soften();
 
-writeFileSync(
-  join(outDir, "Contents.json"),
+const contents = (nameFor) =>
   `${JSON.stringify(
     {
       images: [
-        { filename: fileFor("light"), idiom: "universal" },
+        { filename: nameFor("light"), idiom: "universal" },
         {
           appearances: [{ appearance: "luminosity", value: "dark" }],
-          filename: fileFor("dark"),
+          filename: nameFor("dark"),
           idiom: "universal",
         },
       ],
@@ -65,9 +70,10 @@ writeFileSync(
     },
     null,
     2,
-  )}\n`,
-);
-console.log(`Wrote ${outDir}`);
+  )}\n`;
+writeFileSync(join(outDir, "Contents.json"), contents(fileFor));
+writeFileSync(join(softDir, "Contents.json"), contents(softFor));
+console.log(`Wrote ${outDir} and ${softDir}`);
 
 function fromPhone() {
   const scratch = mkdtempSync(join(tmpdir(), "chappy-cover-"));
@@ -152,6 +158,17 @@ function fromPhone() {
     copyFileSync(local, join(outDir, fileFor(theme)));
     console.log(`${theme}: copied the phone's frame`);
   }
+}
+
+async function soften() {
+  const { default: sharp } = await import("sharp");
+  for (const theme of themes)
+    await sharp(join(outDir, fileFor(theme)))
+      .resize({ width: 201 })
+      .blur(5)
+      .withIccProfile("srgb")
+      .jpeg({ quality: 90 })
+      .toFile(join(softDir, softFor(theme)));
 }
 
 async function render() {
