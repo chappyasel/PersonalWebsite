@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { desktopMotionPreference } from "~/lib/desktopMotionPreference";
 import { overlayBackgroundMotion } from "~/lib/overlays/backgroundMotion";
 import { registerOverlay } from "~/lib/overlays/coordinator";
+import { WINDOW_REST_DELAY_MS, windowRest } from "~/lib/overlays/windowRest";
 
 import { useOverlayState } from "./OverlayPresence";
 import { useOverlayBackgroundMotion } from "./useOverlayBackgroundMotion";
@@ -152,3 +153,36 @@ it.each(["system", "site", "diagnostics"])(
     expect(overlayBackgroundMotion.getSpeed()).toBe(1);
   },
 );
+
+it("eases to rest in an unfocused window, and stays paused under an overlay on return", () => {
+  vi.useFakeTimers();
+  try {
+    let focused = false;
+    vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
+    const { result } = renderHook(usePause);
+    act(() => {
+      windowRest.setAllowed(true);
+      vi.advanceTimersByTime(WINDOW_REST_DELAY_MS);
+    });
+    expect(result.current.motion).toMatchObject({
+      active: true,
+      paused: false,
+    });
+    act(() => {
+      overlayBackgroundMotion.advance(1.5);
+    });
+    expect(result.current.motion.paused).toBe(true);
+
+    const overlay = open();
+    act(() => overlay.settle());
+    focused = true;
+    fireEvent.focus(window);
+    expect(windowRest.getSnapshot().resting).toBe(false);
+    expect(result.current.motion.paused).toBe(true);
+    act(() => overlay.release());
+    expect(result.current.motion.active).toBe(true);
+  } finally {
+    windowRest.setAllowed(false);
+    vi.useRealTimers();
+  }
+});

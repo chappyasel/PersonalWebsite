@@ -29,6 +29,7 @@ import {
 } from "react";
 import type * as THREE from "three";
 
+import { windowRest } from "~/lib/overlays/windowRest";
 import { recordModalOriginAtPointer } from "~/lib/originFlight";
 import { useTapFirstCapability } from "~/lib/useTapFirstCapability";
 
@@ -197,6 +198,7 @@ import {
 import {
   screenshotModeController,
   screenshotModeFromSearch,
+  useScreenshotMode,
 } from "./scene/screenshotMode";
 import {
   getSeatAmount,
@@ -1303,6 +1305,9 @@ function AutomaticPerformanceDiagnosticRun() {
 const subscribeToWorldBoot = (listener: () => void) =>
   worldBoot.subscribe(listener);
 const readWorldBootEpoch = () => worldBoot.getState().epoch;
+const readWorldBootLive = () => worldBoot.getView().status === "live";
+const readWorldBootNotLive = () => false;
+const readCrossingActive = () => coordinationCrossing.getSnapshot().run != null;
 
 function AutomaticPerformanceDiagnosticEpoch() {
   const epoch = useSyncExternalStore(
@@ -1740,9 +1745,38 @@ export default function StacksCanvas({
   const artifactHandoff = useStacks((s) => s.modelArtifactHandoff);
   const handoffNeedsFrames =
     artifactHandoff !== null && artifactHandoff.phase !== "inspecting";
+  const bootLive = useSyncExternalStore(
+    subscribeToWorldBoot,
+    readWorldBootLive,
+    readWorldBootNotLive,
+  );
+  const crossing = useSyncExternalStore(
+    coordinationCrossing.subscribe,
+    readCrossingActive,
+    readCrossingActive,
+  );
+  const screenshotEnabled = useScreenshotMode().enabled;
+  const { resting: windowResting } = useSyncExternalStore(
+    windowRest.subscribe,
+    windowRest.getSnapshot,
+    windowRest.getSnapshot,
+  );
+  // A boot, ride or crossing times itself against rendered frames.
+  const mayRest =
+    roomActive &&
+    bootLive &&
+    !crossing &&
+    !screenshotEnabled &&
+    visionRidePhase === "idle";
+  useEffect(() => {
+    windowRest.setAllowed(mayRest);
+    return () => windowRest.setAllowed(false);
+  }, [mayRest]);
+  // The system can change theme behind another app. Draw the new one.
+  useEffect(() => windowRest.wake(), [dark]);
   const freezeRoom =
     !roomActive ||
-    (overlayState.freezeRoom &&
+    ((overlayState.freezeRoom || windowResting) &&
       backgroundMotion.paused &&
       !searchMotionActive &&
       !handoffNeedsFrames);
