@@ -1,3 +1,4 @@
+import Accelerate
 import SafariServices
 import UIKit
 import WebKit
@@ -843,14 +844,33 @@ final class BrowserView: UIView {
         }
     }
 
-    /// Blurred at a sixth of its size, which takes a few milliseconds and
-    /// can't be told apart once it's this soft.
+    /// Blurred on the CPU at a sixth of its size, which can't be told apart
+    /// once it's this soft. Core Image's first render of a launch took about
+    /// 120 ms, before anything was on screen.
     private static func softened(_ picture: UIImage) -> UIImage? {
-        guard let pixels = picture.cgImage else { return nil }
-        let small = CGAffineTransform(scaleX: 1.0 / 6, y: 1.0 / 6)
-        let source = CIImage(cgImage: pixels).transformed(by: small)
-        let soft = source.clampedToExtent().applyingGaussianBlur(sigma: 5).cropped(to: source.extent)
-        return CIContext().createCGImage(soft, from: source.extent).map { UIImage(cgImage: $0) }
+        guard let pixels = picture.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let (width, height) = (pixels.width / 6, pixels.height / 6)
+        func canvas() -> CGContext? {
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+            )
+        }
+        guard let small = canvas(), let soft = canvas() else { return nil }
+        small.interpolationQuality = .low
+        small.draw(pixels, in: CGRect(x: 0, y: 0, width: width, height: height))
+        func buffer(_ context: CGContext) -> vImage_Buffer {
+            vImage_Buffer(
+                data: context.data, height: vImagePixelCount(height), width: vImagePixelCount(width),
+                rowBytes: context.bytesPerRow
+            )
+        }
+        var (from, to) = (buffer(small), buffer(soft))
+        let blurred = vImageTentConvolve_ARGB8888(
+            &from, &to, nil, 0, 0, 23, 23, nil, vImage_Flags(kvImageEdgeExtend)
+        )
+        guard blurred == kvImageNoError else { return nil }
+        return soft.makeImage().map { UIImage(cgImage: $0) }
     }
 
     /// Between the shelf's feet and the resting card, as on the site's phone

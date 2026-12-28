@@ -47,8 +47,12 @@
 @media (max-width: 599.999px) and (max-aspect-ratio: 3/4) {
   .room-loading-number {
     /* A phone's resting sheet starts at about 70% of the height, below the
-       shelf, so the number stands clear of both. */
-    --place-y: min(var(--shelf-end) + 0.74em, 70dvh - 0.42em);
+       shelf, so the number stands clear of both. The iOS app's tab bar
+       raises its card. */
+    --place-y: min(
+      var(--shelf-end) + 0.74em,
+      (100dvh - var(--app-bottom-inset, 0px)) * 0.7 - 0.42em
+    );
   }
 }
 .room-first-paint .room-loading-number,
