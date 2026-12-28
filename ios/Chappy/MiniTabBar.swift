@@ -37,7 +37,7 @@ final class MiniTabBar {
 
     @ObservationIgnored private let scroll = StandInScrollView()
     @ObservationIgnored private weak var tabs: UITabBarController?
-    @ObservationIgnored private var dismissed = false
+    @ObservationIgnored private var asked = false
     @ObservationIgnored private var onHome = false
     /// The size last asked for.
     @ObservationIgnored private var wanted = false
@@ -53,10 +53,10 @@ final class MiniTabBar {
         view.insertSubview(scroll, at: 0)
     }
 
-    /// The card moved to or from dismissed. The room can say so while another
+    /// What Home's card asks for. The room can move the card while another
     /// tab is on screen, and then the bar waits for Home.
-    func card(dismissed: Bool) {
-        self.dismissed = dismissed
+    func set(mini: Bool) {
+        asked = mini
         update()
     }
 
@@ -76,7 +76,7 @@ final class MiniTabBar {
     /// the accessibility tree has none of a shrunk bar's buttons, even when a
     /// finger shrank it.
     private func update(again: Bool = false) {
-        let mini = dismissed && !UIAccessibility.isVoiceOverRunning && !UIAccessibility.isSwitchControlRunning
+        let mini = asked && !UIAccessibility.isVoiceOverRunning && !UIAccessibility.isSwitchControlRunning
         guard onHome, again || mini != wanted else { return }
         wanted = mini
         arrived = false
@@ -142,7 +142,9 @@ final class MiniTabBar {
         guard tries > 0 else { return }
         allow(wanted ? .onScrollDown : .onScrollUp)
         if attached, wanted {
-            scroll.drag { [weak self] in self?.play(this, tries: 0) }
+            scroll.drag(while: { [weak self] in this == self?.change }) { [weak self] in
+                self?.play(this, tries: 0)
+            }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + (attached && wanted ? 0.25 : 0.05)) { [weak self] in
             self?.play(this, tries: tries - 1)
@@ -173,6 +175,7 @@ final class MiniTabBar {
 /// An empty scroll view that only `MiniTabBar` moves.
 private final class StandInScrollView: UIScrollView, UIScrollViewDelegate {
     private var playing = false
+    private var wanted: (() -> Bool)?
     private var dragged: (() -> Void)?
 
     override var isTracking: Bool { playing || super.isTracking }
@@ -198,8 +201,10 @@ private final class StandInScrollView: UIScrollView, UIScrollViewDelegate {
         if contentSize != size { contentSize = size }
     }
 
-    /// Plays one short drag down, then calls `dragged`.
-    func drag(_ dragged: @escaping () -> Void) {
+    /// Plays one short drag down, then calls `dragged`. The drag ends where
+    /// it began if `wanted` turns false first.
+    func drag(while wanted: @escaping () -> Bool, _ dragged: @escaping () -> Void) {
+        self.wanted = wanted
         self.dragged = dragged
         contentOffset = .zero
         panGestureRecognizer.state = .began
@@ -210,13 +215,16 @@ private final class StandInScrollView: UIScrollView, UIScrollViewDelegate {
     /// before then are lost.
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
         DispatchQueue.main.async { [self] in
-            playing = true
-            // iOS takes the first move as the drag's start.
-            contentOffset.y = 200
-            contentOffset.y = 400
-            playing = false
+            if wanted?() == true {
+                playing = true
+                // iOS takes the first move as the drag's start.
+                contentOffset.y = 200
+                contentOffset.y = 400
+                playing = false
+            }
             panGestureRecognizer.state = .ended
             dragged?()
+            wanted = nil
             dragged = nil
         }
     }

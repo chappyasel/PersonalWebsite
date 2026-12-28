@@ -337,9 +337,11 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         view.setNeedsLayout()
         UIView.animate(withDuration: 0.25, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
             self.view.card.alpha = next || self.rest == .dismissed ? 0 : 1
-            self.view.pill.alpha = !next && self.rest == .dismissed ? 1 : 0
+            if next || self.rest != .dismissed { self.view.pill.alpha = 0 }
             self.view.dim.alpha = next ? 0 : self.dimAlpha
         }
+        if !next, rest == .dismissed { fadePillIn() }
+        tellBar()
         publish(force: true)
     }
 
@@ -534,19 +536,31 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         if Self.pinned ? next == .dismissed : next != .expanded {
             content.scrollView.setContentOffset(.zero, animated: was == .expanded)
         }
-        if next == .dismissed || was == .dismissed {
-            UIView.animate(withDuration: 0.22, delay: next == .dismissed ? 0.12 : 0,
-                           options: [.beginFromCurrentState, .allowUserInteraction]) {
-                self.view.pill.alpha = next == .dismissed && !self.away ? 1 : 0
-                if next != .dismissed, !self.away { self.view.card.alpha = 1 }
+        if next == .dismissed {
+            if !away { fadePillIn() }
+        } else if was == .dismissed {
+            UIView.animate(withDuration: 0.22, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+                self.view.pill.alpha = 0
+                if !self.away { self.view.card.alpha = 1 }
             }
         }
         view.titleButton.accessibilityLabel = Self.pinned
             ? unit?.label ?? "Section"
             : "\(next == .expanded ? "Collapse" : "Expand") \(unit?.label ?? "section") section panel"
         animate(to: restingTop(for: next))
-        bar.card(dismissed: next == .dismissed)
+        tellBar()
     }
+
+    /// Late enough that the bar has shrunk and the pill is on its row.
+    private func fadePillIn() {
+        UIView.animate(withDuration: 0.22, delay: 0.12, options: [.beginFromCurrentState, .allowUserInteraction]) {
+            self.view.pill.alpha = 1
+        }
+    }
+
+    /// The bar shrinks only while the pill is there to bring it back, so it's
+    /// full under a photo or anything else the card steps aside for.
+    private func tellBar() { bar.set(mini: rest == .dismissed && !away) }
 
     /// A tap on the shrunk bar's Home button opened it, and the card comes
     /// back with the bar, so the two never disagree.
@@ -753,7 +767,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     private func placePill() {
         // On its way out the pill fades where it is, under the opening bar.
-        guard rest == .dismissed, view.pill.center != pillCenter else { return }
+        guard rest == .dismissed, !away, view.pill.center != pillCenter else { return }
         view.pill.center = pillCenter
     }
 

@@ -74,6 +74,13 @@ final class MiniTabBarTests: XCTestCase {
         XCTAssertEqual(title.frame.minY, cardTop, accuracy: 4, "the Home button brings the card back too")
         keep(app, "4-home-tapped")
 
+        // Brought back at once, before the bar has finished shrinking.
+        close.tap()
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.midX, dy: row)).tap()
+        Thread.sleep(forTimeInterval: 2)
+        if title.isHittable { expectBar(app, mini: false, "the bar is full under a card brought back at once") }
+        else { pill.tap(); Thread.sleep(forTimeInterval: 1.5) }
+
         // Search leaves Home; the bar is still shrunk on the way back.
         close.tap()
         expectBar(app, mini: true, "a third dismissal shrinks it")
