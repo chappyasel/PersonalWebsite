@@ -127,8 +127,17 @@ enum TabCrossfade {
         SiteBrowser.existing(.home)?.holdLastFrame()
     }
 
-    fileprivate static func touchEnded() {
-        current?.lifted()
+    /// Returns what to call if the touch opened Home's shrunk bar
+    /// (`MiniTabBar`). No swap follows then, and the still would hide the card
+    /// coming back until `liftLimit`. It leaves a later touch's still up.
+    fileprivate static func touchEnded() -> () -> Void {
+        guard let touched = current, touched.touch else { return {} }
+        touched.lifted()
+        return {
+            guard touched === current, !touched.done, touched.claimedAt == nil else { return }
+            SiteBrowser.existing(.home)?.dropHeldFrame()
+            touched.finish()
+        }
     }
 
     /// The selection changed. A tap's still is already up; a link's goes up
@@ -319,8 +328,7 @@ private final class TabTouches: UIGestureRecognizer, UIGestureRecognizerDelegate
     private func lift(_ touches: Set<UITouch>, _ event: UIEvent) {
         let down = event.touches(for: self)?.filter { $0.phase != .ended && $0.phase != .cancelled } ?? []
         guard down.isEmpty else { return }
-        TabCrossfade.touchEnded()
-        MiniTabBar.shared.touchEnded()
+        MiniTabBar.shared.touchEnded(ifOpened: TabCrossfade.touchEnded())
         state = .failed
     }
 

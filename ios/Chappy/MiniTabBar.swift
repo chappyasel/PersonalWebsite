@@ -94,21 +94,22 @@ final class MiniTabBar {
     }
 
     /// A finger lifted off the tab bar (`TabTouches`). The bar takes a moment
-    /// to open for it.
-    func touchEnded() {
+    /// to open for it, and `ifOpened` runs once it has.
+    func touchEnded(ifOpened: @escaping () -> Void) {
         guard onHome, wanted, arrived else { return }
-        watch(change, tries: 10)
+        watch(change, tries: 30, ifOpened)
     }
 
-    private func watch(_ this: Int, tries: Int) {
+    private func watch(_ this: Int, tries: Int, _ ifOpened: @escaping () -> Void) {
         // Search's button changes the bar too, on its way off Home.
         guard this == change, tries > 0, tabs?.selectedIndex == 0 else { return }
         guard isMini else {
+            ifOpened()
             opened?()
             return
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            self?.watch(this, tries: tries - 1)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.016) { [weak self] in
+            self?.watch(this, tries: tries - 1, ifOpened)
         }
     }
 
