@@ -17,7 +17,8 @@ import WebKit
 ///
 /// Three rests, as the sheet had: peek (the room's floor void, measured by
 /// the page), expanded (the unit's height, up to the safe area), and
-/// dismissed (off screen, leaving a pill). The site's code for all of this
+/// dismissed (off screen, leaving a pill between the shrunk tab bar's two
+/// circles, `MiniTabBar`). The site's code for all of this
 /// is `src/app/components/stacks/dom/nativeCard.ts` and `app/card`.
 @MainActor
 final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate,
@@ -68,6 +69,8 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private var roomKnowsDismissed = false
     private var toldRoomDismissed: Bool?
     private var retry: Task<Void, Never>?
+    /// The tab bar, shrunk while the card is dismissed.
+    private let bar = MiniTabBar.shared
 
     // MARK: Geometry
 
@@ -131,6 +134,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         content.isInspectable = true
         SiteAppearance.track(content)
         view.build(content: content)
+        bar.install(in: view)
+        bar.changed = { [weak self] in self?.placePill() }
+        bar.opened = { [weak self] in self?.openedFromBar() }
         placeholder.frame = content.bounds
         placeholder.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         content.addSubview(placeholder)
@@ -331,9 +337,11 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         view.setNeedsLayout()
         UIView.animate(withDuration: 0.25, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
             self.view.card.alpha = next || self.rest == .dismissed ? 0 : 1
-            self.view.pill.alpha = !next && self.rest == .dismissed ? 1 : 0
+            if next || self.rest != .dismissed { self.view.pill.alpha = 0 }
             self.view.dim.alpha = next ? 0 : self.dimAlpha
         }
+        if !next, rest == .dismissed { fadePillIn() }
+        tellBar()
         publish(force: true)
     }
 
@@ -528,17 +536,36 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         if Self.pinned ? next == .dismissed : next != .expanded {
             content.scrollView.setContentOffset(.zero, animated: was == .expanded)
         }
-        if next == .dismissed || was == .dismissed {
-            UIView.animate(withDuration: 0.22, delay: next == .dismissed ? 0.12 : 0,
-                           options: [.beginFromCurrentState, .allowUserInteraction]) {
-                self.view.pill.alpha = next == .dismissed && !self.away ? 1 : 0
-                if next != .dismissed, !self.away { self.view.card.alpha = 1 }
+        if next == .dismissed {
+            if !away { fadePillIn() }
+        } else if was == .dismissed {
+            UIView.animate(withDuration: 0.22, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+                self.view.pill.alpha = 0
+                if !self.away { self.view.card.alpha = 1 }
             }
         }
         view.titleButton.accessibilityLabel = Self.pinned
             ? unit?.label ?? "Section"
             : "\(next == .expanded ? "Collapse" : "Expand") \(unit?.label ?? "section") section panel"
         animate(to: restingTop(for: next))
+        tellBar()
+    }
+
+    /// Late enough that the bar has shrunk and the pill is on its row.
+    private func fadePillIn() {
+        UIView.animate(withDuration: 0.22, delay: 0.12, options: [.beginFromCurrentState, .allowUserInteraction]) {
+            self.view.pill.alpha = 1
+        }
+    }
+
+    /// The bar shrinks only while the pill is there to bring it back, so it's
+    /// full under a photo or anything else the card steps aside for.
+    private func tellBar() { bar.set(mini: rest == .dismissed && !away) }
+
+    /// A tap on the shrunk bar's Home button opened it, and the card comes
+    /// back with the bar, so the two never disagree.
+    private func openedFromBar() {
+        if rest == .dismissed { restore() }
     }
 
     @objc private func toggle() { settle(to: rest == .expanded ? .peek : .expanded) }
@@ -727,10 +754,21 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             height: height
         )
         view.layoutCard(header: Self.header, corner: Self.corner)
-        view.pill.center = CGPoint(x: bounds.midX, y: restingBottom - view.pill.bounds.height / 2)
+        placePill()
         if !away { view.dim.alpha = dimAlpha }
         view.dim.isUserInteractionEnabled = rest == .expanded && !away
         publish()
+    }
+
+    /// On the shrunk bar's row, between its circles. Above the bar while it's full.
+    private var pillCenter: CGPoint {
+        CGPoint(x: bounds.midX, y: bar.centerY(in: view) ?? restingBottom - view.pill.bounds.height / 2)
+    }
+
+    private func placePill() {
+        // On its way out the pill fades where it is, under the opening bar.
+        guard rest == .dismissed, !away, view.pill.center != pillCenter else { return }
+        view.pill.center = pillCenter
     }
 
     /// Tells the room where the card's top edge is, so its camera frames the
@@ -926,6 +964,9 @@ final class HomeCardView: UIView {
         forMainFrameOnly: true,
         in: .page
     )
+    /// The room each of the shrunk tab bar's circles takes beside the pill:
+    /// its margin, the circle, and a gap.
+    private static let circle: CGFloat = 28 + 48 + 12
     private let pillGlass = UIVisualEffectView()
     private let pillLabel = UILabel()
     private let pillIcon = UIImageView()
@@ -1022,6 +1063,9 @@ final class HomeCardView: UIView {
         pill.addSubview(pillGlass)
         pillLabel.font = Self.boldSerif(.subheadline, .subheadline)
         pillLabel.adjustsFontForContentSizeCategory = true
+        // Large text in a long name shrinks to fit between the circles.
+        pillLabel.adjustsFontSizeToFitWidth = true
+        pillLabel.minimumScaleFactor = 0.6
         pillLabel.textColor = .label
         pillIcon.tintColor = pillLabel.textColor
         pillCaret.tintColor = pillLabel.textColor
@@ -1068,7 +1112,7 @@ final class HomeCardView: UIView {
         pillLabel.sizeToFit()
         let icon: CGFloat = 16
         let caret: CGFloat = 14
-        let width = min(16 + icon + 8 + pillLabel.bounds.width + 8 + caret + 16, bounds.width * 0.8)
+        let width = min(16 + icon + 8 + pillLabel.bounds.width + 8 + caret + 16, max(44, bounds.width - 2 * Self.circle))
         pill.bounds.size = CGSize(width: width, height: 44)
         pillGlass.frame = pill.bounds
         pillIcon.frame = CGRect(x: 16, y: (44 - icon) / 2, width: icon, height: icon)

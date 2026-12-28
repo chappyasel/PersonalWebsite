@@ -320,6 +320,7 @@ private final class TabTouches: UIGestureRecognizer, UIGestureRecognizerDelegate
         let down = event.touches(for: self)?.filter { $0.phase != .ended && $0.phase != .cancelled } ?? []
         guard down.isEmpty else { return }
         TabCrossfade.touchEnded()
+        MiniTabBar.shared.touchEnded()
         state = .failed
     }
 
@@ -364,6 +365,7 @@ struct RootView: View {
             }
         }
         .modifier(SystemSearch())
+        .tabBarMinimizeBehavior(MiniTabBar.shared.behavior)
         .task {
             await AnalyticsSetting.restore().value
             SiteAppearance.start()

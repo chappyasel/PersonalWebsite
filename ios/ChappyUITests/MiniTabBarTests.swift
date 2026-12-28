@@ -1,0 +1,108 @@
+import XCTest
+
+/// Home's tab bar shrinks to its two circles while the card is dismissed
+/// (`MiniTabBar`), under real touches. Like `HomeCardTests`, it runs only
+/// when `CHAPPY_HOME_ROOT` names a site with the native card. It's also the
+/// check that a new iOS still takes the drag `MiniTabBar` plays.
+final class MiniTabBarTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = true
+    }
+
+    private func keep(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func tab(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.tabBars.buttons[name].firstMatch
+    }
+
+    /// Taps one of the shrunk bar's circles by where it is: iOS 27.3 leaves
+    /// a shrunk bar's buttons out of the accessibility tree, its own included.
+    private func tapCircle(_ app: XCUIApplication, x: CGFloat, row: CGFloat) {
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: row)).tap()
+    }
+
+    /// The full bar shows Books; the shrunk one has no room for it.
+    private func expectBar(_ app: XCUIApplication, mini: Bool, _ why: String, line: UInt = #line) {
+        let books = tab(app, "Books")
+        let deadline = Date().addingTimeInterval(4)
+        while (books.exists && books.isHittable) == mini, Date() < deadline { usleep(200_000) }
+        XCTAssertEqual(books.exists && books.isHittable, !mini, why, line: line)
+    }
+
+    func testBarFollowsCard() throws {
+        guard let root = ProcessInfo.processInfo.environment["CHAPPY_HOME_ROOT"] else {
+            throw XCTSkip("CHAPPY_HOME_ROOT names no site with the native card")
+        }
+        let app = XCUIApplication()
+        app.launchArguments = ["-ChappyHomeRoot", root]
+        app.launch()
+        let title = app.buttons["homeCardTitle"]
+        let close = app.buttons["homeCardClose"]
+        let pill = app.buttons["homeCardPill"]
+        XCTAssertTrue(title.waitForExistence(timeout: 60))
+        Thread.sleep(forTimeInterval: 4)
+        expectBar(app, mini: false, "the bar is full under the card")
+        let cardTop = title.frame.minY
+        let row = tab(app, "Search").frame.midY
+        let searchX = tab(app, "Search").frame.midX
+        keep(app, "1-card")
+
+        close.tap()
+        expectBar(app, mini: true, "dismissing the card shrinks the bar")
+        Thread.sleep(forTimeInterval: 1)
+        keep(app, "2-mini")
+        XCTAssertEqual(pill.frame.midY, row, accuracy: 4, "the pill sits on the bar's row")
+
+        pill.tap()
+        expectBar(app, mini: false, "the pill brings the bar back")
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(title.frame.minY, cardTop, accuracy: 4, "and the card")
+        keep(app, "3-pill-tapped")
+
+        // Again, since the stand-in has moved once already.
+        close.tap()
+        expectBar(app, mini: true, "a second dismissal shrinks it again")
+        Thread.sleep(forTimeInterval: 1)
+        tapCircle(app, x: 52, row: row)
+        expectBar(app, mini: false, "the shrunk Home button opens the bar")
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(title.frame.minY, cardTop, accuracy: 4, "the Home button brings the card back too")
+        keep(app, "4-home-tapped")
+
+        // Brought back at once, before the bar has finished shrinking.
+        close.tap()
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.midX, dy: row)).tap()
+        Thread.sleep(forTimeInterval: 2)
+        if title.isHittable { expectBar(app, mini: false, "the bar is full under a card brought back at once") }
+        else { pill.tap(); Thread.sleep(forTimeInterval: 1.5) }
+
+        // Search leaves Home; the bar is still shrunk on the way back.
+        close.tap()
+        expectBar(app, mini: true, "a third dismissal shrinks it")
+        tapCircle(app, x: searchX, row: row)
+        Thread.sleep(forTimeInterval: 2)
+        keep(app, "5-search")
+        // iOS 27 closes Search with its X, iOS 26 with the Home circle.
+        let x = app.buttons["Close"].firstMatch
+        if x.exists { x.tap() } else { tapCircle(app, x: 52, row: row) }
+        Thread.sleep(forTimeInterval: 2)
+        keep(app, "6-back-home")
+        expectBar(app, mini: true, "Home comes back with the bar still shrunk")
+
+        // Another tab keeps the full bar as it scrolls.
+        pill.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(title.frame.minY, cardTop, accuracy: 4, "the pill still works after Search")
+        tab(app, "Books").tap()
+        Thread.sleep(forTimeInterval: 3)
+        app.swipeUp()
+        app.swipeUp()
+        expectBar(app, mini: false, "Books keeps the full bar as it scrolls")
+        keep(app, "7-books-scrolled")
+    }
+}

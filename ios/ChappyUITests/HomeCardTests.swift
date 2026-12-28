@@ -89,7 +89,9 @@ final class HomeCardTests: XCTestCase {
         let pill = app.buttons["homeCardPill"]
         XCTAssertTrue(pill.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertTrue(pill.isHittable, "the pill shows once the card is dismissed")
+        // Not `isHittable`: the shrunk tab bar's empty middle covers the pill
+        // for XCUITest, though not for touches. The tap below is the check,
+        // since a pill that isn't showing takes none (`HomeCardView.hitTest`).
         keep(app, "4-dismissed")
         pill.tap()
         Thread.sleep(forTimeInterval: 1.5)

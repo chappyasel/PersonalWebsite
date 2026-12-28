@@ -434,6 +434,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// another tab or Search was in front.
     func appeared() {
         start()
+        if tab == .home { MiniTabBar.shared.home(onScreen: true) }
         if tab == .home, started {
             refocus()
             releaseHeldFrame()
@@ -487,7 +488,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     /// The tab went off screen.
     func left() {
-        if tab == .home { loadOtherTabs() }
+        guard tab == .home else { return }
+        loadOtherTabs()
+        MiniTabBar.shared.home(onScreen: false)
     }
 
     private static var othersLoaded = false
