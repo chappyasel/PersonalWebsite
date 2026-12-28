@@ -26,7 +26,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         let slug: String
         let label: String
         let index: Int
-        let peek: CGFloat
+        var peek: CGFloat
     }
 
     enum Rest { case peek, expanded, dismissed }
@@ -78,7 +78,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     private var target: CGFloat?
     private var link: CADisplayLink?
     private var lastFrame: CFTimeInterval = 0
-    private var lastPublished: (CGFloat, CGFloat) = (-1, -1)
+    private var lastPublished: (CGFloat, CGFloat, CGFloat, CGFloat) = (-1, -1, -1, -1)
     /// The card is out of the way (no unit, or the room covers it).
     private var away = true
 
@@ -194,11 +194,14 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     /// The site's `mobileSheetPeekHeight` for a portrait phone: 30% of the
     /// room's height above the card's resting gap, from 168 to 280 points.
+    static func sitePeek(height: CGFloat, bottomInset: CGFloat) -> CGFloat {
+        min(280, max(168, roomHeight(height: height, bottomInset: bottomInset) * 0.3)).rounded()
+    }
+
     /// The room's height leaves out `--app-bottom-inset` (the tab bar's inset
     /// plus 8, `SiteBrowser.applyBottomInset`).
-    static func sitePeek(height: CGFloat, bottomInset: CGFloat) -> CGFloat {
-        let usable = height - (bottomInset + 8).rounded()
-        return min(280, max(168, usable * 0.3)).rounded()
+    static func roomHeight(height: CGFloat, bottomInset: CGFloat) -> CGFloat {
+        height - (bottomInset + 8).rounded()
     }
 
     /// What the room page posted on `chappyRoom`.
@@ -700,10 +703,16 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     // MARK: Layout
 
     /// The view's size or safe area changed. A card at rest moves to where
-    /// that rest now is; one in a drag or a spring keeps its own course.
+    /// that rest now is, one in a spring heads there, and one in a drag keeps
+    /// its own course.
     private func relayout() {
         showBeforeRoomIfSized()
-        if link == nil, !dragging, !away { top = restingTop(for: rest) }
+        if bounds.height > 0 {
+            unit?.peek = Self.sitePeek(height: bounds.height, bottomInset: view.safeAreaInsets.bottom)
+        }
+        if !dragging, !away {
+            if link == nil { top = restingTop(for: rest) } else { target = restingTop(for: rest) }
+        }
         layout()
     }
 
@@ -725,15 +734,20 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     }
 
     /// Tells the room where the card's top edge is, so its camera frames the
-    /// room above it.
+    /// room above it. The sizes go along because the page's own can be stale:
+    /// WebKit grows it past the safe areas without always saying so.
     private func publish(force: Bool = false) {
         guard let room else { return }
         let covered = away ? 0 : max(0, top)
         let expansion = away ? 0 : self.expansion
-        guard force || abs(covered - lastPublished.0) >= 0.5 || abs(expansion - lastPublished.1) >= 0.005 else { return }
-        lastPublished = (covered, expansion)
+        let height = Self.roomHeight(height: bounds.height, bottomInset: view.safeAreaInsets.bottom)
+        guard force || abs(covered - lastPublished.0) >= 0.5 || abs(expansion - lastPublished.1) >= 0.005
+            || abs(height - lastPublished.2) >= 0.5 || abs(peekHeight - lastPublished.3) >= 0.5 else { return }
+        lastPublished = (covered, expansion, height, peekHeight)
+        // A card with no size yet has no height to give.
+        let known = height > 0 ? ", {vh: \(Double(height)), peek: \(Double(peekHeight))}" : ""
         room.evaluateJavaScript(
-            "window.chappyNativeCard?.frame(\(Double(covered)), \(Double(expansion))); null"
+            "window.chappyNativeCard?.frame(\(Double(covered)), \(Double(expansion))\(known)); null"
         ) { _, _ in }
     }
 
