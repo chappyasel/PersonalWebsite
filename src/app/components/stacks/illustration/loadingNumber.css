@@ -28,10 +28,10 @@
   letter-spacing: -0.02em;
 }
 @media (max-width: 1199.999px) {
-  /* The sheet covers the meadow under the shelf, so stand beside it. */
+  /* It keeps its place in the grass, centered. On a wide or squat window the
+     resting sheet comes up over it, since no meadow stays clear between them. */
   .room-loading-number {
-    --place-x: calc((var(--frame-x) + var(--frame-width) + 100vw) / 2);
-    --place-y: calc(var(--shelf-end) - 0.1em);
+    --place-y: calc(var(--shelf-end) + 0.74em);
     --place-y-entering: calc(var(--shelf-end-entering) + 1em);
     --eye-x: 0em;
     --eye-y: -3.5em;
@@ -40,11 +40,15 @@
 }
 @media (max-width: 1199.999px) and (max-aspect-ratio: 3/4) {
   .room-loading-number {
-    --place-x: calc(var(--frame-x) + var(--frame-width) / 2);
-    /* The resting sheet starts at about 70% of the height. */
-    --place-y: min(var(--shelf-end) + 0.74em, 70dvh - 0.42em);
     --place-y-entering: min(var(--shelf-end-entering) + 0.74em, 96dvh);
     font-size: clamp(44px, 7.35dvh, 76px);
+  }
+}
+@media (max-width: 599.999px) and (max-aspect-ratio: 3/4) {
+  .room-loading-number {
+    /* A phone's resting sheet starts at about 70% of the height, below the
+       shelf, so the number stands clear of both. */
+    --place-y: min(var(--shelf-end) + 0.74em, 70dvh - 0.42em);
   }
 }
 .room-first-paint .room-loading-number,
