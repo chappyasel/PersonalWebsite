@@ -1183,8 +1183,13 @@ enum RoomSnapshot {
             .appending(path: "room-cover", directoryHint: .isDirectory)
     }
 
+    /// Home's saved picture belongs to the build that took it: an update brings
+    /// its own `RoomCover`, and one saved before a photo changed would show the
+    /// old photo and then swap it.
+    private static let home = "home-b\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0")"
+
     private static func file(for url: URL, size: CGSize, style: UIUserInterfaceStyle) -> URL {
-        let page = url.path == "/" || url.path.isEmpty ? "home" : url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let page = url.path == "/" || url.path.isEmpty ? home : url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         let theme = style == .dark ? "dark" : "light"
         return directory.appending(path: "\(page)-\(theme)-\(Int(size.width))x\(Int(size.height)).jpg")
     }
@@ -1241,6 +1246,10 @@ enum RoomSnapshot {
                       let data = image.jpegData(compressionQuality: 0.8) else { return }
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try? data.write(to: target, options: .atomic)
+                let saved = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+                for old in saved where old.lastPathComponent.hasPrefix("home-") && !old.lastPathComponent.hasPrefix(home + "-") {
+                    try? FileManager.default.removeItem(at: old)
+                }
             }
         }
     }

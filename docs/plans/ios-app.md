@@ -85,6 +85,8 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   `--render`, which tells the page where the card is and hides what the app
   hides, so the two frame alike); other room pages show
   the site's background color (`LaunchBackground`, also the launch screen).
+  Home's snapshot counts only for the build that took it, so an update opens
+  on its own bundled picture and not on a photo the site has since changed.
   A blank snapshot is never saved or shown: the Owner's phone had kept an
   all-black dark cover (seen 2026-12-12).
 - Each tab's web view lives for the app's life and is created when SwiftUI
