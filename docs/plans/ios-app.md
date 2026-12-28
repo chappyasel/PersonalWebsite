@@ -786,7 +786,11 @@ first.
      (1320 × 2868) with `TEST_RUNNER_CHAPPY_SCREENSHOTS=1` captures the raw
      screens. Run it once in light and once in dark
      (`xcrun simctl ui <id> appearance light`), and export each xcresult's
-     attachments to `<raw>/light` and `<raw>/dark`.
+     attachments to `<raw>/light` and `<raw>/dark`. Lifts is scrolled so its
+     bar chart shows (Owner, 2026-12-28: "a bit, even more visual"), and
+     `testLiftsScreenshot` retakes it alone. The app's pages scroll behind the
+     clock, so `statusBars` in config.json covers that strip with the one from
+     the same screen before it scrolled.
   2. `pnpm ios:app-store-art --out <art>` renders the shelves from the live
      site. It needs a Mac with a GPU. Look at each one: the "C" on About turns,
      so retake it with `--only about` when it faces away. It takes the city and

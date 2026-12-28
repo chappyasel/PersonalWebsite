@@ -70,12 +70,22 @@ html, body { margin: 0; }
 .canvas > *, .device > * { position: absolute; }
 .title { left: 0; width: 100%; text-align: center; color: #fff; font-family: Title; line-height: 1.06; letter-spacing: -0.012em; }`;
 
+/** Over a scrolled capture, whose page runs behind the clock: the status bar
+ * from a capture of the same screen before it scrolled, solid down to `solid`
+ * and faded out by `clear` so the page's card has no cut edge. */
+function statusBar(screen, scale) {
+  const { from, solid, clear } = config.statusBars[screen] ?? {};
+  if (!from) return "";
+  const mask = `linear-gradient(#000 ${solid * scale}px,transparent ${clear * scale}px)`;
+  return `<img src="${dataURL(raw(from))}" style="position:absolute;left:0;top:0;width:100%;mask-image:${mask}">`;
+}
+
 /** The capture in its bezel, its screen `width` wide with its corner at x, y. */
 function phone({ screen, left, top, width, turn = 0 }) {
   const scale = width / bezel.screen.width;
   const height = bezel.screen.height * scale;
   return `<div class="device" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px;transform:rotate(${turn}deg);filter:drop-shadow(0 ${40 * scale}px ${70 * scale}px rgb(0 0 0 / 0.45))">
-<div style="inset:0;overflow:hidden;mask-image:url('${dataURL(join(here, bezel.mask))}');mask-size:100% 100%"><img src="${dataURL(raw(screen))}" style="width:100%;display:block"></div>
+<div style="inset:0;overflow:hidden;mask-image:url('${dataURL(join(here, bezel.mask))}');mask-size:100% 100%"><img src="${dataURL(raw(screen))}" style="width:100%;display:block">${statusBar(screen, scale)}</div>
 <img src="${dataURL(join(here, bezel.src))}" style="left:${-bezel.screen.x * scale}px;top:${-bezel.screen.y * scale}px;transform-origin:0 0;transform:scale(${scale})"></div>`;
 }
 
@@ -209,7 +219,8 @@ function pngSize(path) {
 }
 for (const job of jobs) {
   pngSize(art(job.art));
-  for (const screen of job.screens) {
+  const bars = job.screens.map((s) => config.statusBars[s]?.from);
+  for (const screen of [...job.screens, ...bars.filter(Boolean)]) {
     const size = pngSize(raw(screen));
     const { width, height } = bezel.screen;
     if (size[0] !== width || size[1] !== height)

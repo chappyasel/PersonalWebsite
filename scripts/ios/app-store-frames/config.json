@@ -52,6 +52,13 @@
       "icon": "CloudSlash"
     }
   ],
+  "statusBars": {
+    "light/3-lifts": {
+      "from": "light/3-lifts-top",
+      "solid": 135,
+      "clear": 180
+    }
+  },
   "layout": {
     "shelfWidth": 1160,
     "screenWidth": 1080,
