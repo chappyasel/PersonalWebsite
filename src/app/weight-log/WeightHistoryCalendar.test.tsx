@@ -10,9 +10,23 @@ import {
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import { buildWeightChart } from "~/lib/weight-log/chart";
+import type * as Presentation from "~/lib/weight-log/presentation";
 import type { WeightLog } from "~/lib/weight-log/schema";
 
 import { WeightHistoryCalendar } from "./WeightHistoryCalendar";
+
+// Every measured day asks for its color once per render.
+const dayRenders = vi.hoisted(() => ({ count: 0 }));
+vi.mock("~/lib/weight-log/presentation", async (importOriginal) => {
+  const actual = await importOriginal<typeof Presentation>();
+  return {
+    ...actual,
+    weightCellStyle: (...args: Parameters<typeof actual.weightCellStyle>) => {
+      dayRenders.count++;
+      return actual.weightCellStyle(...args);
+    },
+  };
+});
 
 afterEach(cleanup);
 beforeAll(() => {
@@ -102,6 +116,42 @@ it("shows a full year and preserves historical colors and exact readings when na
       "disabled",
     ),
   ).toBe(true);
+});
+
+it("renders only the days that open or close, not the whole year", async () => {
+  const log: WeightLog = {
+    version: 1,
+    importedAt: "2021-01-01",
+    sourceModifiedAt: "2021-01-01",
+    phases: [],
+    scans: [],
+    setPoints: [],
+    weeks: ["2021-01-04", "2021-01-11", "2021-01-18", "2021-01-25"].map(
+      (date) => ({
+        date,
+        phaseId: "test",
+        weights: [150, 151, 152, 153, 154, 155, 156],
+        averageDays: [0, 1, 2, 3, 4, 5, 6],
+        target: null,
+        originalTarget: null,
+      }),
+    ),
+  };
+  render(<WeightHistoryCalendar points={buildWeightChart(log)} />);
+  const day = (name: string) => screen.getByRole("button", { name });
+  dayRenders.count = 0;
+  fireEvent.focus(day("January 4, 2021: 150.0 lb"));
+  expect((await screen.findByRole("tooltip")).textContent).toContain(
+    "January 4, 2021",
+  );
+  expect(dayRenders.count).toBe(1);
+  fireEvent.focus(day("January 12, 2021: 151.0 lb"));
+  await waitFor(() =>
+    expect(screen.getByRole("tooltip").textContent).toContain(
+      "January 12, 2021",
+    ),
+  );
+  expect(dayRenders.count).toBe(3);
 });
 
 it("handles a snapshot with no measured weights", () => {

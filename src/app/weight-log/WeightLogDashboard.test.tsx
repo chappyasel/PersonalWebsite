@@ -8,6 +8,9 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { loadBindings } from "next/dist/build/swc";
+import { readFileSync } from "node:fs";
+import postcss, { type Rule } from "postcss";
 import { type ReactElement, cloneElement } from "react";
 import type * as Recharts from "recharts";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
@@ -486,6 +489,41 @@ it("ignores clicks, cancels with Escape, and bounds a drag released outside the 
   expect(
     screen.getByRole("button", { name: "Reset zoom" }).hasAttribute("disabled"),
   ).toBe(true);
+});
+
+it("starts and cancels a drag without rendering the dashboard", () => {
+  const { container } = renderTrendOnly(log);
+  const area = dragArea(container);
+  const before = chartRenders.count;
+  fireEvent.pointerDown(area, { clientX: 350, button: 0, pointerId: 1 });
+  fireEvent.pointerMove(area, { clientX: 850, pointerId: 1 });
+  expect(
+    container.querySelector(".weight-chart-zoom-selection"),
+  ).not.toBeNull();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(container.querySelector(".weight-chart-zoom-selection")).toBeNull();
+  dragAcross(area, 350, 352);
+  expect(chartRenders.count).toBe(before);
+});
+
+it("hides the tooltip and its cursor line during a drag, after Next's CSS compilation", async () => {
+  const bindings = await loadBindings();
+  const result = (await bindings.css.lightning.transform({
+    filename: "WeightLogDashboard.module.css",
+    code: readFileSync("src/app/weight-log/WeightLogDashboard.module.css"),
+    cssModules: true,
+    minify: true,
+    targets: { chrome: 120 << 16 },
+  })) as { code: Uint8Array };
+  let hidden = "";
+  postcss.parse(Buffer.from(result.code).toString()).walkDecls((item) => {
+    if (item.prop === "visibility" && item.value === "hidden" && item.important)
+      hidden += (item.parent as Rule).selector;
+  });
+  for (const part of ["wrapper", "cursor"])
+    expect(hidden).toContain(
+      `:has(.weight-chart-zoom-selection) .recharts-tooltip-${part}`,
+    );
 });
 
 it("shows a horizontal guide at the hovered trend value", async () => {
