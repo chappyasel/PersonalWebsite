@@ -44,8 +44,9 @@ export type NativeCardControls = {
   travel(direction: -1 | 1): boolean;
   /** The card's top edge, in px above its resting bottom, and how far it has
    * travelled from peek to expanded (0 to 1). The camera frames the room in
-   * what the card leaves. */
-  frame(covered: number, expansion: number): void;
+   * what the card leaves. `roomHeight` is the screen's height above the tab
+   * bar's inset; a build from before 2026-12-28 leaves it out. */
+  frame(covered: number, expansion: number, roomHeight?: number): void;
   /** The card was dismissed or brought back from its pill. */
   setDismissed(dismissed: boolean): void;
   /** The card's Vision Pro entry, which needs the room's scene. */

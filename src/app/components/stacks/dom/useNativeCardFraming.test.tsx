@@ -28,6 +28,12 @@ it("frames the app's last card position again once the page has its full size", 
   });
 });
 
+it("trusts the app's height over a page that never hears it grew", () => {
+  const { result } = renderHook(useNativeCardFraming, { initialProps: early });
+  result.current(235, 0, 783);
+  expect(getPanelFraming()?.coverage).toBe(nativeCardCoverage(235, 235, 783));
+});
+
 it("frames nothing before the app reports, or while the card is away", () => {
   const { result, rerender } = renderHook(useNativeCardFraming, {
     initialProps: early,
