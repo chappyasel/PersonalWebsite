@@ -410,11 +410,11 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// would put up a new cover, so `CoverLoadingPillTests` can tap it.
     private static let coverHeldToLimit = debugSeconds("ChappyCoverLimit") != nil
 
-    private func liftCover(atLimit: Bool = false) {
+    private func liftCover(atLimit: Bool = false, live: Bool = false) {
         if Self.coverHeldToLimit, !atLimit, coverTimeout != nil { return }
         coverTimeout?.cancel()
         coverTimeout = nil
-        view.hideCover()
+        view.hideCover(live: live)
         if tab == .home { card?.coverLifted() }
         // The room learns its quality from its first seconds live and keeps
         // what it learns, so a burst of the app's own work then (three pages
@@ -539,6 +539,11 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             card?.roomSaid(body["card"])
             return
         }
+        if let stage = body["loading"] as? String {
+            guard message.frameInfo.isMainFrame else { return }
+            view.roomLoading(stage: stage, loaded: (body["loaded"] as? NSNumber)?.doubleValue ?? 0)
+            return
+        }
         guard let boot = body["boot"] as? String else { return }
         if boot == "starting" {
             roomAnnounced = true
@@ -550,7 +555,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             if tab == .home { LaunchBenchmark.mark("failedReload") }
             return
         }
-        liftCover()
+        liftCover(live: boot == "live")
         if tab == .home, boot == "live" || boot == "fallback" {
             LaunchBenchmark.roomSettled(boot, failure: body["failure"] as? String, in: webView)
         }
@@ -584,6 +589,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         if tab == .home { LaunchBenchmark.mark("commit") }
         card?.roomNavigated()
         glass.navigated()
+        // Before the page measures its sheet, or the card grows by the tab
+        // bar's share and shrinks back once the page has loaded.
+        if tab == .home { applyBottomInset() }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -727,12 +735,17 @@ final class BrowserView: UIView {
     private let cover = UIView()
     private let coverPicture = UIImageView()
     private lazy var coverMotion = CoverMotion(picture: coverPicture)
+    /// The picture out of focus, which clears as the cover comes up.
+    private let coverBlur = UIImageView()
+    /// Climbs from 2.00 to 3.00 in the picture's grass while the room loads.
+    /// It moves with the picture, and outlives it to sink into the live room.
+    private let coverNumber = CoverNumber()
     /// The cover goes up when the first page loads, before this view has a
     /// window, a size or an appearance, so its image is looked up at layout.
     private var coverImage: ((CGSize, UIUserInterfaceStyle) -> UIImage?)?
-    /// Says the room is still coming when the cover has been up a while, or
-    /// at once when a reader touches the picture, so nobody takes the picture
-    /// for the room (Owner, 2026-12-14).
+    /// Says the room is still coming on a page with no picture yet, where the
+    /// number has nothing to stand in (Owner, 2026-12-14: nobody should take
+    /// the cover for the room).
     private let loadingPill = CoverLoadingPill()
     private var loadingPillTimer: Task<Void, Never>?
     /// About 2.3 s on a first launch and 1.9 s after it on Wi-Fi (build 702),
@@ -765,6 +778,9 @@ final class BrowserView: UIView {
         cover.isUserInteractionEnabled = false
         cover.isHidden = true
         coverPicture.contentMode = .scaleAspectFill
+        coverBlur.contentMode = .scaleAspectFill
+        coverPicture.addSubview(coverBlur)
+        coverPicture.addSubview(coverNumber)
         cover.addSubview(coverPicture)
         addSubview(cover)
         // Above the cover and under the card, which comes up over the cover
@@ -788,6 +804,7 @@ final class BrowserView: UIView {
         cover.frame = bounds
         coverPicture.bounds = CGRect(origin: .zero, size: bounds.size)
         coverPicture.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        coverBlur.frame = coverPicture.bounds
         heldFrame?.frame = bounds
         let pillSize = loadingPill.sizeThatFits(bounds.size)
         // In the sky, under the room's title and above the shelf.
@@ -804,8 +821,54 @@ final class BrowserView: UIView {
         if let coverImage, window != nil, bounds.size != .zero {
             self.coverImage = nil
             coverPicture.image = coverImage(bounds.size, traitCollection.userInterfaceStyle)
-            if coverPicture.image != nil { coverMotion.start() }
+            if let picture = coverPicture.image {
+                coverMotion.start()
+                focus(picture)
+                startNumber(over: picture)
+            }
         }
+    }
+
+    /// The first thing on screen comes up out of a blur, as the site's does.
+    private func focus(_ picture: UIImage) {
+        guard !UIAccessibility.isReduceMotionEnabled, let soft = Self.softened(picture) else { return }
+        coverBlur.image = soft
+        coverBlur.alpha = 1
+        coverPicture.alpha = 0
+        UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseOut]) { self.coverPicture.alpha = 1 }
+        UIView.animate(withDuration: 0.6, delay: 0.1, options: [.curveEaseInOut]) {
+            self.coverBlur.alpha = 0
+        } completion: { finished in
+            if finished { self.coverBlur.image = nil }
+        }
+    }
+
+    /// Blurred at a sixth of its size, which takes a few milliseconds and
+    /// can't be told apart once it's this soft.
+    private static func softened(_ picture: UIImage) -> UIImage? {
+        guard let pixels = picture.cgImage else { return nil }
+        let small = CGAffineTransform(scaleX: 1.0 / 6, y: 1.0 / 6)
+        let source = CIImage(cgImage: pixels).transformed(by: small)
+        let soft = source.clampedToExtent().applyingGaussianBlur(sigma: 5).cropped(to: source.extent)
+        return CIContext().createCGImage(soft, from: source.extent).map { UIImage(cgImage: $0) }
+    }
+
+    /// Between the shelf's feet and the resting card, as on the site's phone
+    /// page, whose card rests on the tab bar's inset plus 8.
+    private func startNumber(over picture: UIImage) {
+        let inset = safeAreaInsets.bottom
+        let cardTop = bounds.height - inset - 8 - HomeCard.sitePeek(height: bounds.height, bottomInset: inset)
+        coverPicture.addSubview(coverNumber)
+        coverNumber.transform = .identity
+        coverNumber.frame = coverPicture.bounds
+        coverNumber.start(
+            picture: picture, ground: cardTop - 8, dark: traitCollection.userInterfaceStyle == .dark
+        )
+    }
+
+    /// How far the page says the room has come.
+    func roomLoading(stage: String, loaded: Double) {
+        coverNumber.report(stage: stage, loaded: loaded)
     }
 
     /// `image` gets this view's size and appearance; a snapshot is stored per
@@ -851,6 +914,8 @@ final class BrowserView: UIView {
     func showCover(_ image: @escaping (CGSize, UIUserInterfaceStyle) -> UIImage?) {
         cover.layer.removeAllAnimations()
         coverMotion.stop()
+        coverNumber.stop()
+        coverBlur.image = nil
         coverPicture.image = nil
         coverImage = image
         cover.alpha = 1
@@ -860,7 +925,7 @@ final class BrowserView: UIView {
         loadingPillTimer = Task { [weak self] in
             try? await Task.sleep(for: Self.loadingPillDelay)
             guard !Task.isCancelled, let self, self.isCovered else { return }
-            self.loadingPill.show()
+            self.showPill()
         }
         setNeedsLayout()
     }
@@ -874,9 +939,15 @@ final class BrowserView: UIView {
         let hit = super.hitTest(point, with: event)
         if isCovered, event?.type == .touches, let hit, hit === webView || hit.isDescendant(of: webView) {
             loadingPillTimer?.cancel()
-            loadingPill.show()
+            showPill()
         }
         return hit
+    }
+
+    /// Only where no picture, and so no number, says the room is coming.
+    private func showPill() {
+        guard coverNumber.isHidden else { return }
+        loadingPill.show()
     }
 
     func holdFrame() {
@@ -899,8 +970,16 @@ final class BrowserView: UIView {
         }
     }
 
-    func hideCover() {
+    /// `live` when the room is on screen: the number then runs to 3.00 and
+    /// sinks into the live grass, over the fading picture.
+    func hideCover(live: Bool) {
         guard isCovered else { return }
+        if live, !coverNumber.isHidden {
+            coverNumber.frame = bounds
+            coverNumber.transform = coverPicture.transform
+            insertSubview(coverNumber, aboveSubview: cover)
+            coverNumber.finish {}
+        }
         loadingPillTimer?.cancel()
         loadingPill.hide(animated: true)
         UIView.animate(withDuration: 0.25, delay: 0, options: [.beginFromCurrentState]) {
@@ -909,6 +988,7 @@ final class BrowserView: UIView {
             guard finished else { return }
             self.cover.isHidden = true
             self.coverMotion.stop()
+            if !live { self.coverNumber.stop() }
             self.lowerCard()
         }
     }

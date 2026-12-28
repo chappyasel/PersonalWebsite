@@ -5,6 +5,10 @@
 // Usage: node scripts/ios/app-store-frames/room-art.mjs --out <dir> [--only <name>]
 //   [--origin <url>] (default: https://www.chappyasel.com)
 // The names, shelves and themes are in config.json's `art`.
+//
+// The sky is drawn plain: the city, the bridges and the moon pull the eye off
+// the shelf at this size, so they come out of the sky's shader on its way to
+// the GPU. The site itself is unchanged.
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +31,35 @@ const names = Object.keys(art).filter(
 if (!names.length) throw new Error(`no art named ${args.only}`);
 mkdirSync(args.out, { recursive: true });
 
+/** Runs in the page before its scripts. Marks the page once the sky is plain,
+ * so a shader that has moved on fails the run instead of bringing the city
+ * back. */
+function plainSky() {
+  const edits = [
+    // The moon never rises.
+    [/float moonGate = [^;]+;/, "float moonGate = 0.0;"],
+    // Keep the sky as it stands with its clouds and stars...
+    [/vec3 skyBase = col;/, "$&\n    vec3 plainSky = col;"],
+    [
+      /col \+= starColor \* core \* twinkle \* brightness \* starGate;/,
+      "$&\n        plainSky = col;",
+    ],
+    // ...and let nothing drawn over it through.
+    [/gl_FragColor = vec4\(col, 1\.0\);/, "gl_FragColor = vec4(plainSky, 1.0);"],
+  ];
+  const context = WebGL2RenderingContext.prototype;
+  const { shaderSource } = context;
+  context.shaderSource = function (shader, source) {
+    if (source.includes("moonGate")) {
+      if (edits.every(([find]) => find.test(source))) {
+        for (const [find, to] of edits) source = source.replace(find, to);
+        document.documentElement.dataset.plainSky = "";
+      }
+    }
+    return shaderSource.call(this, shader, source);
+  };
+}
+
 // The room needs a real GPU; headless Chrome's software one takes minutes.
 const browser = await chromium.launch({
   channel: "chromium",
@@ -47,11 +80,14 @@ try {
       (value) => localStorage.setItem("theme", value),
       theme,
     );
+    await page.addInitScript(plainSky);
     await page.goto(args.origin + path, { waitUntil: "domcontentloaded" });
     await page.waitForSelector('html[data-world="ready"]', {
       state: "attached",
       timeout: 90_000,
     });
+    if (!(await page.locator("html[data-plain-sky]").count()))
+      throw new Error("the sky's shader changed: update plainSky");
     // Late textures, the lamp's warm-up and the grass.
     await page.waitForTimeout(8000);
     await page.addStyleTag({

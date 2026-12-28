@@ -5,6 +5,7 @@ import {
   installNativeHomeTravel,
   isNativeShell,
   nativeShellAnnounceScript,
+  reportNativeShellLoading,
   tellNativeShell,
 } from "./nativeShell";
 
@@ -49,6 +50,35 @@ describe("native shell", () => {
   it("never throws without the app's handler", () => {
     expect(() => runInline(APP_AGENT)).not.toThrow();
     expect(() => runInline(APP_AGENT, { messageHandlers: {} })).not.toThrow();
+  });
+
+  it("reports each step of the load once and stops when the boot settles", () => {
+    const app = handler();
+    const frames: (() => void)[] = [];
+    vi.stubGlobal("window", {
+      webkit: app.webkit,
+      requestAnimationFrame: (step: () => void) => frames.push(step),
+    });
+    const steps = [
+      { loading: "assets", loaded: 0.1 },
+      { loading: "assets", loaded: 0.101 },
+      { loading: "assets", loaded: 0.5 },
+      { loading: "firstFrame", loaded: 0.5 },
+      null,
+    ] as const;
+    let index = 0;
+    try {
+      reportNativeShellLoading(() => steps[index++] ?? null);
+      while (frames.length) frames.shift()!();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(index).toBe(steps.length);
+    expect(app.postMessage.mock.calls).toEqual([
+      [{ loading: "assets", loaded: 0.1 }],
+      [{ loading: "assets", loaded: 0.5 }],
+      [{ loading: "firstFrame", loaded: 0.5 }],
+    ]);
   });
 
   it("tells the app why a fallback has no room, so it can reload a failed boot", () => {

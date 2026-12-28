@@ -14,9 +14,8 @@
 // keeps the picture already in the repo.
 //
 // `--render` draws it in headless Chrome instead (system Chrome with Metal,
-// at 402 by 874 points, 3x). That is only close: the app frames the room
-// above its native card, which a browser can't, so the shelf sits about 65 pt
-// lower, and the site's icon row shows where the app hides it.
+// at 402 by 874 points, 3x). It tells the page where the app's resting card
+// is, as the app does, so the room is framed above it.
 //
 // Rerun it when the About shelf or the sky changes enough that the first
 // launch's crossfade from the picture to the live room shows a jump.
@@ -196,7 +195,9 @@ async function render() {
 
   const browser = await chromium.launch({
     headless: true,
-    channel: "chrome",
+    ...(process.env.CHROME
+      ? { executablePath: process.env.CHROME }
+      : { channel: "chrome" }),
     args: [
       "--enable-webgl",
       "--ignore-gpu-blocklist",
@@ -243,6 +244,13 @@ async function render() {
       console.log(
         `${theme}: live after ${((Date.now() - started) / 1000).toFixed(1)} s`,
       );
+      // The app draws these itself or hides them.
+      await page.addStyleTag({
+        content:
+          "[data-app-chrome], [data-glass-surface] { visibility: hidden !important }",
+      });
+      // HomeCard.sitePeek at this size, resting.
+      await page.evaluate(() => window.chappyNativeCard?.frame(235, 0));
       await page.waitForTimeout(settleMs);
       await page.screenshot({
         path: join(outDir, fileFor(theme)),

@@ -258,10 +258,15 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
               let slug = body["unit"] as? String,
               let label = body["label"] as? String,
               let index = (body["index"] as? NSNumber)?.intValue,
-              let peek = (body["peek"] as? NSNumber).map({ CGFloat(truncating: $0) }) else {
+              let measured = (body["peek"] as? NSNumber).map({ CGFloat(truncating: $0) }) else {
             setAway(true)
             return
         }
+        // The page first measures itself before it has the full screen, which
+        // dipped the card for half a second while the room loaded, so the
+        // app's own reading of the same rule stands once it has a size.
+        let peek = bounds.height > 0
+            ? Self.sitePeek(height: bounds.height, bottomInset: view.safeAreaInsets.bottom) : measured
         let next = Unit(slug: slug, label: label, index: index, peek: peek)
         let roomDismissed = (body["dismissed"] as? Bool) ?? false
         let previous = unit
