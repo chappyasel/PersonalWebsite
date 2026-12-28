@@ -8,7 +8,14 @@ const DESKTOP_QUERY = "(hover: hover) and (pointer: fine)";
 
 // macOS sends scrolls and pointer moves to a window that isn't in front.
 // Each one wakes the room, so scrolling a background window still works.
-const INPUT = ["pointermove", "pointerdown", "wheel", "keydown"] as const;
+const INPUT = [
+  "pointermove",
+  "pointerdown",
+  "pointerup",
+  "pointercancel",
+  "wheel",
+  "keydown",
+] as const;
 const LIFECYCLE = ["focus", "blur", "pageshow"] as const;
 
 /** The room's window is on screen, but nobody is using it. A visible window
@@ -54,13 +61,16 @@ export function createWindowRest() {
   };
   const connect = () => {
     const passive = { capture: true, passive: true };
+    const desktop = window.matchMedia(DESKTOP_QUERY);
     for (const type of [...INPUT, ...LIFECYCLE])
       window.addEventListener(type, wake, passive);
     document.addEventListener("visibilitychange", wake);
+    desktop.addEventListener("change", wake);
     return () => {
       for (const type of [...INPUT, ...LIFECYCLE])
         window.removeEventListener(type, wake, passive);
       document.removeEventListener("visibilitychange", wake);
+      desktop.removeEventListener("change", wake);
       disarm();
     };
   };

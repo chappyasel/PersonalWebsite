@@ -6,6 +6,7 @@ import { WINDOW_REST_DELAY_MS, createWindowRest } from "./windowRest";
 let focused = false;
 let hidden = false;
 let desktop = true;
+let media = new EventTarget();
 let stop: (() => void) | null = null;
 
 beforeEach(() => {
@@ -15,7 +16,10 @@ beforeEach(() => {
   desktop = true;
   vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
   vi.spyOn(document, "hidden", "get").mockImplementation(() => hidden);
-  vi.stubGlobal("matchMedia", () => ({ matches: desktop }));
+  media = new EventTarget();
+  vi.stubGlobal("matchMedia", () =>
+    Object.assign(media, { matches: desktop }),
+  );
 });
 afterEach(() => {
   stop?.();
@@ -52,7 +56,7 @@ it("rests 2 seconds after the window loses focus, and wakes when it returns", ()
   expect(resting()).toBe(false);
 });
 
-it.each(["wheel", "pointermove", "pointerdown", "keydown"])(
+it.each(["wheel", "pointermove", "pointerdown", "pointerup", "keydown"])(
   "wakes for %s over an unfocused window, then rests again",
   (type) => {
     const { resting } = start();
@@ -72,6 +76,16 @@ it.each(["wheel", "pointermove", "pointerdown", "keydown"])(
 it("keeps moving on touch devices", () => {
   desktop = false;
   const { resting } = start();
+  wait(60_000);
+  expect(resting()).toBe(false);
+});
+
+it("wakes for good when a tablet loses its mouse", () => {
+  const { resting } = start();
+  wait(WINDOW_REST_DELAY_MS);
+  expect(resting()).toBe(true);
+  desktop = false;
+  media.dispatchEvent(new Event("change"));
   wait(60_000);
   expect(resting()).toBe(false);
 });
