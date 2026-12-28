@@ -63,9 +63,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.chappyasel.site
             CFBundleURLSchemes: [chappy]
-        # The site's background, so launch, the room cover and the page match.
-        UILaunchScreen:
-          UIColorName: LaunchBackground
+        # The room out of focus (`LaunchRoom`), which the cover sharpens.
+        UILaunchStoryboardName: LaunchScreen
   ChappyWidget:
     type: app-extension
     platform: iOS

@@ -3,7 +3,7 @@
 // view until the room tells it the boot has settled, through the `chappyRoom`
 // script message handler (`ios/Chappy/SiteWebView.swift`).
 
-import type { WorldBootFailure } from "./worldBootMachine";
+import type { WorldBootFailure, WorldBootWaitStage } from "./worldBootMachine";
 
 const NATIVE_SHELL_AGENT = /\bChappyApp\/\d+/;
 
@@ -48,16 +48,43 @@ function post(
   epoch: number,
   failure: NativeShellFailure,
 ): void {
+  send(failure ? { boot, epoch, failure } : { boot, epoch });
+}
+
+function send(message: unknown): void {
   const handlers = (
     window as Window & { webkit?: { messageHandlers?: MessageHandlers } }
   ).webkit?.messageHandlers;
   try {
-    handlers?.chappyRoom?.postMessage(
-      failure ? { boot, epoch, failure } : { boot, epoch },
-    );
+    handlers?.chappyRoom?.postMessage(message);
   } catch {
     // The app lifts its cover on a timer when no message arrives.
   }
+}
+
+/** How far the room's boot has come: its gate and the share of its assets that
+ * has loaded. The app's cover draws the loading number from it
+ * (`CoverNumber.swift`), on the scale `numberClimb.ts` uses here. */
+export type NativeShellLoading = { loading: WorldBootWaitStage; loaded: number };
+
+/** Posts each change until `read` has nothing left to say. The key isn't
+ * `boot`, so an app from before the number ignores it. */
+export function reportNativeShellLoading(
+  read: () => NativeShellLoading | null,
+): void {
+  let sent = "";
+  const step = () => {
+    const now = read();
+    if (!now) return;
+    const loaded = Math.round(now.loaded * 50) / 50;
+    const next = `${now.loading} ${loaded}`;
+    if (next !== sent) {
+      sent = next;
+      send({ loading: now.loading, loaded });
+    }
+    window.requestAnimationFrame?.(step);
+  };
+  step();
 }
 
 const noop = () => undefined;

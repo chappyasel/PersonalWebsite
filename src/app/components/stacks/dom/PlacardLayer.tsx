@@ -127,7 +127,6 @@ import { MOBILE_SHEET_LIGHT_MATERIAL_CSS } from "./mobileSheetLightMaterial";
 import {
   ROOM_COVER_ATTRIBUTES,
   hasNativeCard,
-  nativeCardCoverage,
   postRoomCard,
   roomCoversCard,
 } from "./nativeCard";
@@ -141,6 +140,7 @@ import {
   MOBILE_SCROLL_FADE_PX,
   useMobileSheetScrollFade,
 } from "./useMobileSheetScrollFade";
+import { useNativeCardFraming } from "./useNativeCardFraming";
 import { useSheetNavigation } from "./useSheetNavigation";
 import {
   formatLength,
@@ -904,22 +904,11 @@ function NativeCardBridge({
 
   const swipeRef = useRef(swipeToAdjacentUnit);
   swipeRef.current = swipeToAdjacentUnit;
-  const geometryRef = useRef({ peek, vh, away });
-  geometryRef.current = { peek, vh, away };
+  const frame = useNativeCardFraming({ peek, vh, away });
   useEffect(() => {
     window.chappyNativeCard = {
       travel: (direction) => swipeRef.current(direction),
-      frame: (covered, expansion) => {
-        const { peek, vh, away } = geometryRef.current;
-        publishPanelFraming(
-          away
-            ? null
-            : {
-                coverage: nativeCardCoverage(covered, peek, vh),
-                expansion: Math.min(1, Math.max(0, expansion)),
-              },
-        );
-      },
+      frame,
       setDismissed: (next) => {
         if (useStacks.getState().sheetDismissed !== next)
           setStacksSheetDismissed(next);
@@ -942,7 +931,7 @@ function NativeCardBridge({
       publishPanelFraming(null);
       postRoomCard({ card: null });
     };
-  }, []);
+  }, [frame]);
 
   return null;
 }

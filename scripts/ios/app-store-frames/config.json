@@ -14,90 +14,86 @@
     {
       "id": "1",
       "art": "about",
-      "artBox": {
-        "left": -66,
-        "top": 420,
-        "width": 1452
-      },
-      "title": "Step into the room",
-      "subtitle": "A 3D shelf to look around, tap, and open"
+      "title": "Chappy Asel"
     },
     {
       "id": "2",
       "art": "books",
       "screen": "light/1-shelf",
-      "title": "Notes on 280 books",
-      "subtitle": "A summary of each, shelved by year"
+      "title": "Books",
+      "icon": "Books"
     },
     {
       "id": "3",
-      "art": "projects",
-      "screen": "light/6-search",
-      "title": "Search across it all",
-      "subtitle": "Books, notes, and pages in one place"
+      "art": "weightlifting",
+      "screen": "light/3-lifts",
+      "title": "Weightlifting",
+      "icon": "Barbell"
     },
     {
       "id": "4",
-      "art": "weightlifting",
-      "screen": "dark/3-lifts",
-      "title": "Nine years of training",
-      "subtitle": "Every workout and set since 2017"
+      "art": "systems",
+      "screen": "dark/4-systems",
+      "title": "Systems",
+      "icon": "Gear"
     },
     {
       "id": "5",
-      "art": "systems",
-      "screen": "dark/4-systems",
-      "title": "How the days run",
-      "subtitle": "A manual, a routine, and more"
+      "art": "projects",
+      "screen": "dark/6-search",
+      "title": "Search",
+      "icon": "MagnifyingGlass"
     },
     {
       "id": "6",
       "art": "musings",
       "screen": "dark/2-book",
-      "title": "Offline reading",
-      "subtitle": "Saved on the phone, ready without a signal"
+      "title": "Offline",
+      "icon": "CloudSlash"
     }
   ],
   "layout": {
-    "screenWidth": 1000,
-    "screenTop": 1640
-  },
-  "text": {
-    "top": 200,
-    "width": 1220,
-    "title": 108,
-    "subtitle": 56
+    "shelfWidth": 1160,
+    "screenWidth": 1080,
+    "screenTop": 1430,
+    "phoneTop": 1394
   },
   "art": {
     "about": {
       "path": "/?screenshot=1&screenshot-portrait=1&screenshot-dolly=-1.2&screenshot-fov=45&screenshot-tilt=2",
       "theme": "light",
-      "viewport": [440, 956]
+      "viewport": [440, 956],
+      "shelf": { "left": 144, "right": 1194, "top": 924, "bottom": 1590 }
     },
     "books": {
-      "path": "/?screenshot=1&screenshot-unit=1&screenshot-dolly=-1.2&screenshot-fov=45&screenshot-tilt=2#books",
+      "path": "/?screenshot=1&screenshot-unit=1&screenshot-dolly=-1.2&screenshot-fov=57&screenshot-tilt=-3#books",
       "theme": "light",
-      "viewport": [440, 956]
+      "viewport": [440, 1350],
+      "shelf": { "left": 83, "right": 1213, "top": 1556, "bottom": 2198 }
     },
     "projects": {
-      "path": "/?screenshot=1&screenshot-unit=4&screenshot-dolly=-1.2&screenshot-fov=45&screenshot-tilt=2#projects",
-      "theme": "light",
-      "viewport": [440, 956]
+      "path": "/?screenshot=1&screenshot-unit=4&screenshot-dolly=-1.2&screenshot-fov=57&screenshot-tilt=-3#projects",
+      "theme": "dark",
+      "viewport": [440, 1350],
+      "shelf": { "left": 103, "right": 1237, "top": 1506, "bottom": 2205 }
     },
     "weightlifting": {
-      "path": "/?screenshot=1&screenshot-unit=2&screenshot-dolly=-1.2&screenshot-fov=45&screenshot-tilt=2#weightlifting",
-      "theme": "dark",
-      "viewport": [440, 956]
+      "path": "/?screenshot=1&screenshot-unit=2&screenshot-dolly=-1.2&screenshot-fov=57&screenshot-tilt=-3#weightlifting",
+      "theme": "light",
+      "viewport": [440, 1350],
+      "shelf": { "left": 105, "right": 1234, "top": 1446, "bottom": 2212 }
     },
     "systems": {
-      "path": "/?screenshot=1&screenshot-unit=3&screenshot-dolly=-1.2&screenshot-fov=45&screenshot-tilt=2#systems",
+      "path": "/?screenshot=1&screenshot-unit=3&screenshot-dolly=-1.2&screenshot-fov=57&screenshot-tilt=-3#systems",
       "theme": "dark",
-      "viewport": [440, 956]
+      "viewport": [440, 1350],
+      "shelf": { "left": 85, "right": 1211, "top": 1543, "bottom": 2198 }
     },
     "musings": {
-      "path": "/?screenshot=1&screenshot-unit=5&screenshot-dolly=-1.2&screenshot-fov=45&screenshot-tilt=2#musings",
+      "path": "/?screenshot=1&screenshot-unit=5&screenshot-dolly=-1.2&screenshot-fov=57&screenshot-tilt=-3#musings",
       "theme": "dark",
-      "viewport": [440, 956]
+      "viewport": [440, 1350],
+      "shelf": { "left": 87, "right": 1211, "top": 1466, "bottom": 2198 }
     },
     "header": {
       "path": "/?screenshot=1&screenshot-portrait=1&screenshot-fov=30&screenshot-dolly=5.5&screenshot-grass-patches=0",
@@ -114,9 +110,6 @@
       "top": -640,
       "width": 5350
     },
-    "title": "Books, lifts, and systems",
-    "titleTop": 330,
-    "titleSize": 150,
     "phones": [
       {
         "screen": "light/1-shelf",
@@ -132,6 +125,16 @@
         "width": 480,
         "turn": 5
       }
-    ]
+    ],
+    "title": "Chappy Asel",
+    "text": {
+      "top": 330,
+      "size": 150
+    }
+  },
+  "text": {
+    "top": 210,
+    "size": 132,
+    "baseline": 326
   }
 }

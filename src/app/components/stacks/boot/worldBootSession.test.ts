@@ -116,27 +116,33 @@ describe("illustrated browser adapter", () => {
   });
 
   it("tells the iOS app once, when the room goes live, and skips the handoff", async () => {
-    const postMessage = vi.fn();
+    const postMessage = vi.fn<(message: Record<string, unknown>) => void>();
     vi.stubGlobal("webkit", {
       messageHandlers: { chappyRoom: { postMessage } },
     });
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
       "Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 ChappyApp/1",
     );
+    const boots = () =>
+      postMessage.mock.calls.filter(([message]) => "boot" in message);
     optIn();
     session.start("hydrate");
     session.send({ type: "illustrationChanged", key: KEY }, 0);
-    expect(postMessage).not.toHaveBeenCalled();
+    expect(boots()).toEqual([]);
     ready();
     expect(document.documentElement.getAttribute(P.presentationAttribute)).toBe(
       "live",
     );
     session.send({ type: "tick" }, 2_000);
     // Posted two frames later, after the canvas reveal has painted.
-    expect(postMessage).not.toHaveBeenCalled();
+    expect(boots()).toEqual([]);
     await frames(2);
-    expect(postMessage).toHaveBeenCalledTimes(1);
-    expect(postMessage).toHaveBeenCalledWith({ boot: "live", epoch: 1 });
+    expect(boots()).toEqual([[{ boot: "live", epoch: 1 }]]);
+    // The load's progress went first, and stopped once the room was live.
+    expect(postMessage.mock.calls[0]).toMatchObject([{ loading: "starting" }]);
+    const sent = postMessage.mock.calls.length;
+    await frames(3);
+    expect(postMessage).toHaveBeenCalledTimes(sent);
   });
 
   it("never messages from an ordinary browser", async () => {

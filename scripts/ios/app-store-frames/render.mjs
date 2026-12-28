@@ -1,6 +1,9 @@
-// Composes the App Store screenshots and the listing's header: a caption over
-// a shelf of the 3D room, day to night, with the app's own screen in an iPhone
-// bezel under it. The first frame is the room alone.
+// Composes the App Store screenshots and the listing's header: a shelf of the
+// 3D room, day to night, with the app's own screen in an iPhone bezel under it.
+// The first frame is the room alone. A frame's title is its section's icon and
+// plain name, or nothing: the owner found the selling lines cringe
+// (2026-12-27). Each shelf is centered between the title and the phone from its
+// edges in config.json, so nothing behind it moves it.
 //
 // Usage: node scripts/ios/app-store-frames/render.mjs --art <dir> --raw <dir> --out <dir>
 //   [--only <id>] (a frame's id, or `header`)
@@ -59,17 +62,13 @@ const raw = (screen) => {
 const art = (name) => join(args.art, `${name}.png`);
 
 // Embedded, so a missing font fails here rather than rendering a fallback.
-const font = (file) =>
-  `data:font/ttf;base64,${readFileSync(join(here, "../../../src/fonts", file)).toString("base64")}`;
-const fonts = `
-@font-face { font-family: Title; src: url("${font("GeorgiaPro-SemiBold.ttf")}"); }
-@font-face { font-family: Subtitle; src: url("${font("GeorgiaPro-Regular.ttf")}"); }
+const titleFont = `data:font/ttf;base64,${readFileSync(join(here, "../../../src/fonts/GeorgiaPro-SemiBold.ttf")).toString("base64")}`;
+const css = `
+@font-face { font-family: Title; src: url("${titleFont}"); }
 html, body { margin: 0; }
 .canvas { position: relative; overflow: hidden; }
 .canvas > *, .device > * { position: absolute; }
-.caption { text-align: center; color: #fff; }
-.title { font-family: Title; line-height: 1.06; letter-spacing: -0.012em; text-wrap: balance; }
-.subtitle { font-family: Subtitle; line-height: 1.28; text-wrap: balance; }`;
+.title { left: 0; width: 100%; text-align: center; color: #fff; font-family: Title; line-height: 1.06; letter-spacing: -0.012em; }`;
 
 /** The capture in its bezel, its screen `width` wide with its corner at x, y. */
 function phone({ screen, left, top, width, turn = 0 }) {
@@ -81,28 +80,7 @@ function phone({ screen, left, top, width, turn = 0 }) {
 }
 
 const page = ([width, height], body) =>
-  `<!doctype html><html><head><meta charset="utf-8"><style>${fonts}</style></head><body><div class="canvas" style="width:${width}px;height:${height}px">${body}</div></body></html>`;
-
-/** The shelf's render with the stars taken out from under the caption, where
- * one beside a letter reads as a comma or a period. */
-async function clearCaption(frame) {
-  const picture = sharp(art(frame.art));
-  const { width } = await picture.metadata();
-  const scale = width / config.canvas[0];
-  const region = {
-    left: Math.round(((config.canvas[0] - text.width) / 2) * scale),
-    top: Math.round(text.top * scale),
-    width: Math.round(text.width * scale),
-    height: Math.round(text.title * 2.4 * scale),
-  };
-  // A median drops specks smaller than its window and keeps the gradient.
-  const sky = await sharp(art(frame.art)).extract(region).median(31).toBuffer();
-  const cleared = await picture
-    .composite([{ input: sky, left: region.left, top: region.top }])
-    .png()
-    .toBuffer();
-  return `data:image/png;base64,${cleared.toString("base64")}`;
-}
+  `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body><div class="canvas" style="width:${width}px;height:${height}px">${body}</div></body></html>`;
 
 function room(source, { left, top, width }) {
   const picture = `<img src="${source}" style="left:${left}px;top:${top}px;width:${width}px">`;
@@ -112,29 +90,89 @@ function room(source, { left, top, width }) {
   return `<img src="${source}" style="left:${left}px;top:${top - height + 1}px;width:${width}px;transform:scaleY(-1)">${picture}`;
 }
 
+/** The section's icon in the app, in the title's white. */
+function glyph(name, { size }) {
+  if (!name) return "";
+  const asset = `ph.${name}.bold`;
+  const svg = readFileSync(
+    join(
+      here,
+      `../../../ios/Chappy/Assets.xcassets/Phosphor/${asset}.imageset/${asset}.svg`,
+    ),
+    "utf8",
+  );
+  return svg
+    .replace(/ (width|height)="[^"]*"/g, "")
+    .replace(/fill="[^"]*"/, 'fill="#fff"')
+    .replace(
+      "<svg",
+      `<svg style="width:${size * 0.82}px;margin-right:${size * 0.12}px;vertical-align:${-size * 0.1}px"`,
+    );
+}
+
+const caption = (title, place, icon) =>
+  title
+    ? `<div class="title" style="top:${place.top}px;font-size:${place.size}px">${glyph(icon, place)}${title}</div>`
+    : "";
+
+/** Where the render goes so its shelf is `layout.shelfWidth` wide and sits
+ * midway between the title, or the frame's top edge, and the phone. */
+function shelfBox({ art: name, screen, title }) {
+  const { shelf, viewport } = config.art[name];
+  const scale = layout.shelfWidth / (shelf.right - shelf.left);
+  const above = title ? text.baseline : 0;
+  const below = screen ? layout.phoneTop : config.canvas[1];
+  const middle = (shelf.top + shelf.bottom) / 2;
+  return {
+    left: Math.round(
+      config.canvas[0] / 2 - ((shelf.left + shelf.right) / 2) * scale,
+    ),
+    top: Math.round((above + below) / 2 - middle * scale),
+    // The render is three pixels to a point (room-art.mjs).
+    width: Math.round(viewport[0] * 3 * scale),
+  };
+}
+
+/** The render with the sky behind the title smoothed, where a star or a
+ * butterfly beside a letter reads as a comma or a period. */
+async function clearTitle(name, box) {
+  const { width } = await sharp(art(name)).metadata();
+  const scale = width / box.width;
+  const region = {
+    left: Math.max(0, Math.round(-box.left * scale)),
+    top: Math.round((text.top - text.size * 0.4 - box.top) * scale),
+    width: Math.round(config.canvas[0] * scale) - 1,
+    height: Math.round(text.size * 1.9 * scale),
+  };
+  // A median drops specks smaller than its window and keeps the gradient.
+  const sky = await sharp(art(name)).extract(region).median(41).toBuffer();
+  const cleared = await sharp(art(name))
+    .composite([{ input: sky, left: region.left, top: region.top }])
+    .png()
+    .toBuffer();
+  return `data:image/png;base64,${cleared.toString("base64")}`;
+}
+
+async function shelfRoom(frame) {
+  const box = shelfBox(frame);
+  const clear = frame.title && box.top < 0;
+  return room(
+    clear ? await clearTitle(frame.art, box) : dataURL(art(frame.art)),
+    box,
+  );
+}
+
 const frameHTML = async (frame) =>
   page(
     config.canvas,
-    `${room(frame.artBox ? dataURL(art(frame.art)) : await clearCaption(frame), frame.artBox ?? { left: 0, top: 0, width: config.canvas[0] })}
-${frame.screen ? phone({ screen: frame.screen, left: (config.canvas[0] - layout.screenWidth) / 2, top: layout.screenTop, width: layout.screenWidth }) : ""}
-<div class="caption" style="left:${(config.canvas[0] - text.width) / 2}px;top:${text.top}px;width:${text.width}px">
-<div class="title" style="font-size:${text.title}px">${frame.title}</div>
-<div class="subtitle" style="font-size:${text.subtitle}px;margin-top:${text.subtitle * 0.54}px">${frame.subtitle}</div></div>`,
+    `${await shelfRoom(frame)}
+${frame.screen ? phone({ screen: frame.screen, left: (config.canvas[0] - layout.screenWidth) / 2, top: layout.screenTop, width: layout.screenWidth }) : ""}${caption(frame.title, text, frame.icon)}`,
   );
 
-const headerHTML = ({
-  canvas,
-  art: name,
-  artBox,
-  phones,
-  title,
-  titleTop,
-  titleSize,
-}) =>
+const headerHTML = ({ canvas, art: name, artBox, phones, title, text }) =>
   page(
     canvas,
-    `${room(dataURL(art(name)), artBox)}${phones.map(phone).join("")}
-<div class="caption title" style="left:0;top:${titleTop}px;width:${canvas[0]}px;font-size:${titleSize}px">${title}</div>`,
+    `${room(dataURL(art(name)), artBox)}${phones.map(phone).join("")}${caption(title, text)}`,
   );
 
 const jobs = [
@@ -192,9 +230,8 @@ for (const job of jobs) {
   writeFileSync(source, await job.html());
   await view.goto(pathToFileURL(source).href, { waitUntil: "load" });
   const loaded = await view.evaluate(async () => {
-    const faces = ["12px Title", "12px Subtitle"];
-    await Promise.all(faces.map((face) => document.fonts.load(face)));
-    return faces.every((face) => document.fonts.check(face));
+    await document.fonts.load("12px Title");
+    return document.fonts.check("12px Title");
   });
   if (!loaded) throw new Error(`frame ${job.id}: Georgia Pro didn't load`);
   // The load event fires even when an image fails, so decode each one.

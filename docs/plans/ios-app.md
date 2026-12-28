@@ -78,15 +78,26 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   `starting` by the load event, the cover lifts, which covers pages without
   the room and deploys from before this change. A 10-second limit backs both.
 - The cover shows the room as it looked the last time it went live
-  (`Library/Caches/room-cover/<page>-<theme>-<w>x<h>.jpg`). Before Home has
+  (`Library/Caches/room-cover/<page>-<theme>-<w>x<h>.jpg`, with Home's page
+  named `home-b<build>`). Before Home has
   one, as on the first launch after install, it shows the `RoomCover` picture
   the app ships with (`pnpm ios:room-cover`, light and dark, copied from the
-  frames the app saved on the Owner's phone; `--render` draws an approximate
-  one in headless Chrome, with the shelf about 65 pt low because a browser
-  can't frame the room above the native card); other room pages show
-  the site's background color (`LaunchBackground`, also the launch screen).
+  frames the app saved on the Owner's phone, or drawn in headless Chrome with
+  `--render`, which tells the page where the card is and hides what the app
+  hides, so the two frame alike); other room pages show
+  the site's background color (`LaunchBackground`).
+  Home's snapshot counts only for the build that took it, so an update opens
+  on its own bundled picture and not on a photo the site has since changed.
   A blank snapshot is never saved or shown: the Owner's phone had kept an
   all-black dark cover (seen 2026-12-12).
+- The launch screen (`LaunchScreen.storyboard`) is the same picture out of
+  focus (`LaunchRoom`, which `pnpm ios:room-cover` also writes), 5% larger than
+  the screen because the cover's drift starts there. The cover's first frame
+  repeats it and sharpens, and the number fades in. iOS draws a launch
+  storyboard only from a signed app, so an unsigned simulator build opens on
+  black until `codesign --force --deep --sign -` runs on it. After an update
+  iOS can keep the old launch picture until the phone restarts. In the
+  simulator its colors are more saturated than the app's (seen 2026-12-27).
 - Each tab's web view lives for the app's life and is created when SwiftUI
   first shows the tab. Creating Home's in `ChappyApp.init` (the first cut of
   build 7) made every swipe crash: UIKit's gesture code inserted nil into its
@@ -199,19 +210,29 @@ on cellular earlier that evening.
 - A fresh install's Books tab starts on the shelf the app ships with
   (`ios/Chappy/Books/BundledShelf.json`, `pnpm ios:books-shelf`) and
   refreshes on open. Covers still load from the network.
-- A slow room says it's loading (Owner, 2026-12-14: "The user might be
-  confused and think it's just like ... an image"): a dark glass pill with a
-  spinner and "Loading the room" fades in under the room's title 3 s after
-  the cover goes up, or at once when a touch lands on the cover's picture
-  (`CoverLoadingPill` in `SiteBrowser.swift`). Touches are seen in
+- The site's loading number stands in the cover's grass (Owner, 2026-12-27:
+  "Did you update the mobile app loading? I don't see it here"). The page is
+  hidden until the room is live, so the app draws its own: `CoverNumber`, with
+  the site's steps and climb (`NumberClimb`, a port of `numberClimb.ts`), rises
+  from 2.00 as the page posts `{loading, loaded}` on `chappyRoom`
+  (`reportNativeShellLoading`). Before the page's first report, or on a deploy
+  without it, the number creeps by its own clock. It runs to 3.00 only once the
+  room is live, then the cover fades and the number sinks into the live grass.
+  Its blades are cut from the cover picture. The digits are the system's serif,
+  because the phone's Georgia has only old-style ones. The cover itself comes in
+  from a blur.
+- The pill the Owner asked for on 2026-12-14 ("The user might be confused and
+  think it's just like ... an image") now shows only where there is no picture,
+  and so no number: a dark glass "Loading the room" 3 s after the cover goes
+  up, or at once on a touch (`CoverLoadingPill`). Touches are seen in
   `BrowserView.hitTest`, since WebKit's gestures keep a tap recognizer from
-  firing, and the page still gets them. It sits under the launch card and
-  leaves with the cover. On Wi-Fi the room is live at about 2.3 s on a
-  first open and 1.9 s after (build 702), so most launches never show it.
-  Debug builds take `-ChappyCoverLimit <s>`, which holds the cover to that
+  firing, and the page still gets them.
+- The page hears the tab bar's height (`--app-bottom-inset`) as its navigation
+  commits, not only after load. Until 2026-12-27 it measured its sheet without
+  it, and Home's card grew by 27 pt and shrank back while the room loaded.
+- Debug builds take `-ChappyCoverLimit <s>`, which holds the cover to that
   limit whatever the room reports, and `-ChappyLoadingPillDelay <s>`, for
-  `CoverLoadingPillTests`: an XCUITest tap over the web view takes 8 to 15 s
-  to land.
+  `CoverLoadingTests`.
 
 ## Native Books tab (Owner, 2026-12-06)
 
@@ -746,7 +767,9 @@ first.
 - Screenshots and the header, in three steps (Owner, 2026-12-27: "rethink
   those app stopre images and need a header"). Six frames run from day to
   night, each over its own shelf of the 3D room, and the first is the room
-  alone:
+  alone. Each has its tab's plain name and no selling line (Owner, 2026-12-27:
+  "totally cringe"), and only the shelf is framed, midway between the name and
+  the phone, with no city, bridge or moon behind it:
   1. `AppStoreScreenshotsTests` on an iPhone 18 Pro Max simulator
      (1320 × 2868) with `TEST_RUNNER_CHAPPY_SCREENSHOTS=1` captures the raw
      screens. Run it once in light and once in dark
@@ -754,12 +777,12 @@ first.
      attachments to `<raw>/light` and `<raw>/dark`.
   2. `pnpm ios:app-store-art --out <art>` renders the shelves from the live
      site. It needs a Mac with a GPU. Look at each one: the "C" on About turns,
-     so retake it with `--only about` when it faces away.
+     so retake it with `--only about` when it faces away. It takes the city and
+     the moon out of the sky's shader, and stops if that shader has changed.
   3. `pnpm ios:app-store-frames --art <art> --raw <raw> --out <dir>` writes the
-     six frames and `header.png` (5244 × 2950). Captions, shelves and places are
-     in `scripts/ios/app-store-frames/config.json`. The second
-     frame's "280 books" counts the finished ones with a summary (`books.getAll`,
-     2026-12-27: 280 of 335), so check it before a new listing. The bezel is
+     six frames and `header.png` (5244 × 2950). Names, shelves and places are
+     in `scripts/ios/app-store-frames/config.json`. A shelf that moves in its
+     render needs its `shelf` edges there measured again. The bezel is
      Apple's product art by way of the Weightlifting App's light copy;
      `dark-bezel.py` darkens it.
 

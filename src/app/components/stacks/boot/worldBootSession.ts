@@ -11,9 +11,13 @@
 // progress observable, for the same reason loading.ts is: the boot vignette
 // imports it, the vignette ships in the initial entry, and anything reachable
 // from here ships there too.
-import { setLoadProgress } from "../loading";
+import { getLoadProgress, setLoadProgress } from "../loading";
 
-import { isNativeShell, tellNativeShell } from "./nativeShell";
+import {
+  isNativeShell,
+  reportNativeShellLoading,
+  tellNativeShell,
+} from "./nativeShell";
 import {
   type WorldBootEvent,
   type WorldBootState,
@@ -352,6 +356,13 @@ export class WorldBootSession {
         warmRecordAgeMs: warmRecordAgeMs(),
       }),
     });
+    const { epoch, nativeShell } = this.state;
+    if (nativeShell)
+      reportNativeShellLoading(() =>
+        this.state.epoch !== epoch || nativeShellSettled(this.state)
+          ? null
+          : { loading: this.state.waitStage, loaded: getLoadProgress() },
+      );
     return this.scope();
   }
 
