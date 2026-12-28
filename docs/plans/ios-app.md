@@ -78,7 +78,8 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   `starting` by the load event, the cover lifts, which covers pages without
   the room and deploys from before this change. A 10-second limit backs both.
 - The cover shows the room as it looked the last time it went live
-  (`Library/Caches/room-cover/<page>-<theme>-<w>x<h>.jpg`). Before Home has
+  (`Library/Caches/room-cover/<page>-<theme>-<w>x<h>.jpg`, with Home's page
+  named `home-b<build>`). Before Home has
   one, as on the first launch after install, it shows the `RoomCover` picture
   the app ships with (`pnpm ios:room-cover`, light and dark, copied from the
   frames the app saved on the Owner's phone, or drawn in headless Chrome with

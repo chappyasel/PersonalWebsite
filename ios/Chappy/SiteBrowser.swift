@@ -831,6 +831,8 @@ final class BrowserView: UIView {
             coverPicture.image = coverImage(bounds.size, traitCollection.userInterfaceStyle)
             if let picture = coverPicture.image {
                 coverMotion.start()
+                // The pill's timer may have run while this view had no window.
+                loadingPill.hide(animated: false)
                 startNumber(over: picture)
                 sharpenFromLaunch()
             }
@@ -974,6 +976,10 @@ final class BrowserView: UIView {
     /// `live` when the room is on screen: the number then runs to 3.00 and
     /// sinks into the live grass, over the fading picture.
     func hideCover(live: Bool) {
+        // A cover lifted before this view had a window never drew its picture,
+        // and mustn't start its number later, behind the page.
+        coverImage = nil
+        sharpensFromLaunch = false
         guard isCovered else { return }
         if live, !coverNumber.isHidden {
             coverNumber.frame = bounds

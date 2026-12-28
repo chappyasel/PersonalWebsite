@@ -137,10 +137,38 @@ function fromPhone() {
     );
     process.exit(1);
   }
+  // Home's frames carry the build that took them (`RoomSnapshot`).
+  const listing = join(scratch, "frames.json");
+  let names = "";
+  try {
+    devicectl(
+      "device",
+      "info",
+      "files",
+      "--device",
+      phone.hardwareProperties.udid,
+      "--domain-type",
+      "appDataContainer",
+      "--domain-identifier",
+      "com.chappyasel.site",
+      "--subdirectory",
+      "Library/Caches/room-cover",
+      "--json-output",
+      listing,
+    );
+    names = readFileSync(listing, "utf8");
+  } catch (error) {
+    if (!/error 7000/.test(String(error.stderr ?? ""))) throw error;
+  }
   for (const theme of themes) {
     const local = join(scratch, `${theme}.jpg`);
+    const saved = newestFrame(names, theme);
+    if (!saved) {
+      console.log(`${theme}: the phone has no saved frame; keeping the repo's`);
+      continue;
+    }
     try {
-      copy(`Library/Caches/room-cover/home-${theme}-402x874.jpg`, local);
+      copy(`Library/Caches/room-cover/${saved}`, local);
     } catch (error) {
       // CoreDeviceError 7000: no such file. Anything else is a real failure.
       if (!/error 7000/.test(String(error.stderr ?? ""))) throw error;
@@ -158,6 +186,16 @@ function fromPhone() {
     copyFileSync(local, join(outDir, fileFor(theme)));
     console.log(`${theme}: copied the phone's frame`);
   }
+}
+
+/** The newest build's `home-b<build>-<theme>` frame named in `listing`. */
+function newestFrame(listing, theme) {
+  const builds = [
+    ...listing.matchAll(new RegExp(`home-b(\\d+)-${theme}-402x874\\.jpg`, "g")),
+  ].map((match) => Number(match[1]));
+  return builds.length
+    ? `home-b${Math.max(...builds)}-${theme}-402x874.jpg`
+    : null;
 }
 
 async function soften() {
