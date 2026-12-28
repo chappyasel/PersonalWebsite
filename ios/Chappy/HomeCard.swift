@@ -26,7 +26,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         let slug: String
         let label: String
         let index: Int
-        let peek: CGFloat
+        var peek: CGFloat
     }
 
     enum Rest { case peek, expanded, dismissed }
@@ -703,10 +703,16 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     // MARK: Layout
 
     /// The view's size or safe area changed. A card at rest moves to where
-    /// that rest now is; one in a drag or a spring keeps its own course.
+    /// that rest now is, one in a spring heads there, and one in a drag keeps
+    /// its own course.
     private func relayout() {
         showBeforeRoomIfSized()
-        if link == nil, !dragging, !away { top = restingTop(for: rest) }
+        if bounds.height > 0 {
+            unit?.peek = Self.sitePeek(height: bounds.height, bottomInset: view.safeAreaInsets.bottom)
+        }
+        if !dragging, !away {
+            if link == nil { top = restingTop(for: rest) } else { target = restingTop(for: rest) }
+        }
         layout()
     }
 
