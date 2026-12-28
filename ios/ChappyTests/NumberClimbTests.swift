@@ -1,5 +1,6 @@
 import CoreGraphics
 import Testing
+import UIKit
 @testable import Chappy
 
 /// The cover's number climbs as the site's does (`numberClimb.test.ts`).
@@ -41,5 +42,15 @@ struct NumberClimbTests {
         let box = NumberClimb.blades(in: strip).boundingBoxOfPath
         #expect(!box.isEmpty)
         #expect(strip.insetBy(dx: -4, dy: -1).contains(box))
+    }
+
+    /// Home can load before it's on screen, and the page reports each stage once.
+    @MainActor @Test func aReportFromBeforeTheNumberShowsStands() {
+        let number = CoverNumber(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        number.report(stage: "firstFrame", loaded: 1)
+        number.start(picture: UIImage(), ground: 540, dark: false)
+        #expect(number.stage == "firstFrame")
+        number.stop()
+        #expect(number.stage == "starting")
     }
 }

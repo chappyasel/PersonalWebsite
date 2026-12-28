@@ -89,9 +89,11 @@ final class CoverNumber: UIView {
 
     private var link: CADisplayLink?
     private var state = (value: 0.0, speed: 0.0)
-    private var stage = "starting"
+    /// The page's last report, kept until `stop` even when it comes before
+    /// the number is on screen: the page never repeats one.
+    private(set) var stage = "starting"
     private var loaded = 0.0
-    private var stageSince: CFTimeInterval = 0
+    private var stageSince: CFTimeInterval?
     private var last: CFTimeInterval = 0
     private var shown = ""
     private var em: CGFloat = 0
@@ -180,8 +182,6 @@ final class CoverNumber: UIView {
         grassBlades.path = NumberClimb.blades(in: grass.bounds)
 
         state = (0, 0)
-        stage = "starting"
-        loaded = 0
         ready = false
         left = nil
         shown = ""
@@ -191,7 +191,7 @@ final class CoverNumber: UIView {
         alpha = 1
         isHidden = false
         last = CACurrentMediaTime()
-        stageSince = last
+        stageSince = stageSince ?? last
         draw()
         link?.invalidate()
         let link = CADisplayLink(target: self, selector: #selector(tick))
@@ -202,7 +202,7 @@ final class CoverNumber: UIView {
 
     /// The page's report (`reportNativeShellLoading`).
     func report(stage next: String, loaded: Double) {
-        guard link != nil, !ready, NumberClimb.shares[next] != nil else { return }
+        guard !ready, NumberClimb.shares[next] != nil else { return }
         self.loaded = loaded
         guard next != stage else { return }
         stage = next
@@ -221,6 +221,10 @@ final class CoverNumber: UIView {
         link = nil
         isHidden = true
         grassPicture.contents = nil
+        stage = "starting"
+        loaded = 0
+        stageSince = nil
+        ready = false
     }
 
     @objc private func tick() {
@@ -228,7 +232,7 @@ final class CoverNumber: UIView {
         // 3.00 means the room is on screen, so the page's last gate only
         // brings the number close.
         let target = ready ? 1 : min(0.98, NumberClimb.target(
-            stage: stage, stageMs: (now - stageSince) * 1000, loaded: loaded
+            stage: stage, stageMs: (now - (stageSince ?? now)) * 1000, loaded: loaded
         ))
         state = NumberClimb.step(
             value: state.value, speed: state.speed, target: target,
@@ -282,7 +286,10 @@ final class CoverNumber: UIView {
                 .foregroundColor: copy.foregroundColor.map { UIColor(cgColor: $0) } ?? .white,
             ])
         }
-        if !UIAccessibility.isReduceMotionEnabled {
+        if UIAccessibility.isReduceMotionEnabled {
+            // An earlier cover may have left the digits leaning.
+            tilt.transform = CATransform3DIdentity
+        } else {
             let turn = CATransform3DMakeRotation(-16 * .pi / 180 * up, 0, 1, 0)
             let lean = CATransform3DRotate(turn, 81 * .pi / 180 * (1 - up), 1, 0, 0)
             tilt.transform = CATransform3DScale(lean, 1, 1, max(0.04, up))
