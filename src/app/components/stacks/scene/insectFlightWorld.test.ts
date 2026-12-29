@@ -173,6 +173,14 @@ describe("Three insect flight world", () => {
       // Another landing on the same Perch still gets its own spot.
       expect(contact(0.7)).not.toEqual(moved);
       expect(raycast).toHaveBeenCalledTimes(2);
+
+      // So does a prop whose vertices change where they are.
+      const position = mesh.geometry.getAttribute("position");
+      for (let index = 0; index < position.count; index++)
+        if (position.getY(index) > 0) position.setY(index, 0.06);
+      position.needsUpdate = true;
+      expect(contact(0.7).y).toBeCloseTo(0.06, 6);
+      expect(raycast).toHaveBeenCalledTimes(3);
     } finally {
       unregisterPerch();
       unregisterOwner();

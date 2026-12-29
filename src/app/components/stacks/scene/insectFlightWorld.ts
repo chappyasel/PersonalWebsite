@@ -339,11 +339,27 @@ const LANDING_SPREAD_NORMAL_AGREEMENT = 0.857;
  */
 const LANDING_SPREAD_RADIUS = 0.03;
 
+type VertexAttribute =
+  | THREE.BufferAttribute
+  | THREE.InterleavedBufferAttribute;
+
+/** Goes up each time the vertices are changed in place (`needsUpdate`). */
+function vertexVersion(attribute: VertexAttribute | null | undefined) {
+  if (!attribute) return -1;
+  return attribute instanceof THREE.InterleavedBufferAttribute
+    ? attribute.data.version
+    : attribute.version;
+}
+
 /** The last displaced contact found on a Perch, and everything it was found
  * from. An approaching or resting insect asks for the same one every frame. */
 type SpreadContact = {
   surface: THREE.Mesh;
   geometry: THREE.BufferGeometry;
+  position: VertexAttribute | undefined;
+  positionVersion: number;
+  index: THREE.BufferAttribute | null;
+  indexVersion: number;
   material: THREE.Mesh["material"];
   matrix: THREE.Matrix4;
   spread: number;
@@ -363,10 +379,21 @@ function spreadLandingContact(
 ) {
   const surface = perch.resolvedSurface;
   if (!surface || spread <= 0) return;
+  const geometry = surface.geometry;
+  const position = geometry.getAttribute("position") as
+    | VertexAttribute
+    | undefined;
+  const positionVersion = vertexVersion(position);
+  const index = geometry.index;
+  const indexVersion = vertexVersion(index);
   const last = SPREAD_CONTACTS.get(perch);
   if (
     last?.surface === surface &&
-    last.geometry === surface.geometry &&
+    last.geometry === geometry &&
+    last.position === position &&
+    last.positionVersion === positionVersion &&
+    last.index === index &&
+    last.indexVersion === indexVersion &&
     last.material === surface.material &&
     last.spread === spread &&
     last.from.equals(point) &&
@@ -378,7 +405,11 @@ function spreadLandingContact(
   }
   const next = last ?? {
     surface,
-    geometry: surface.geometry,
+    geometry,
+    position,
+    positionVersion,
+    index,
+    indexVersion,
     material: surface.material,
     matrix: new THREE.Matrix4(),
     spread,
@@ -387,7 +418,11 @@ function spreadLandingContact(
     point: new THREE.Vector3(),
   };
   next.surface = surface;
-  next.geometry = surface.geometry;
+  next.geometry = geometry;
+  next.position = position;
+  next.positionVersion = positionVersion;
+  next.index = index;
+  next.indexVersion = indexVersion;
   next.material = surface.material;
   next.matrix.copy(surface.matrixWorld);
   next.spread = spread;
