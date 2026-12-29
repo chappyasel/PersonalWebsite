@@ -1,4 +1,5 @@
 import CryptoKit
+import SwiftUI
 import UIKit
 import WebKit
 
@@ -358,15 +359,18 @@ final class TabBarEdge {
     }
 
     /// Call from the container's `layoutSubviews`: the band covers what the
-    /// tab bar and the home indicator take at the bottom.
+    /// tab bar and the home indicator take at the bottom. On an iPhone Duo
+    /// closed or open wide the tab bar stands along one side, which insets
+    /// that side, and nothing blurs at the bottom, as in the native tabs.
     func layout(in container: UIView) {
-        let height = container.safeAreaInsets.bottom
+        let onSide = container.safeAreaInsets.left > 0 || container.safeAreaInsets.right > 0
+        let height = onSide ? 0 : container.safeAreaInsets.bottom
         band.frame = CGRect(x: 0, y: container.bounds.height - height, width: container.bounds.width, height: height)
         container.bringSubviewToFront(band)
         // Read during layout, so UIKit lays out again when the bar changes.
-        let shrunk = MiniTabBar.shared.isShrunk
-        if let edge = scrollView?.bottomEdgeEffect, edge.isHidden != shrunk {
-            UIView.animate(withDuration: MiniTabBar.fade) { edge.isHidden = shrunk }
+        let hidden = MiniTabBar.shared.isShrunk || onSide
+        if let edge = scrollView?.bottomEdgeEffect, edge.isHidden != hidden {
+            UIView.animate(withDuration: MiniTabBar.fade) { edge.isHidden = hidden }
         }
         guard container.window != nil else { return }
         var responder = container.next
@@ -379,4 +383,28 @@ final class TabBarEdge {
             page.setContentScrollView(scrollView, for: .bottom)
         }
     }
+}
+
+// MARK: - A screen with no status bar over it
+
+/// An iPhone Duo closed or open wide has its clock in the side column, so
+/// the top safe area is nothing and a page with no bar of its own would rest
+/// against the glass, in the screen's rounded corner.
+enum ScreenEdge {
+    static let margin: CGFloat = 20
+}
+
+private struct ClearsScreenEdge: ViewModifier {
+    @State private var top = ScreenEdge.margin
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaPadding(.top, max(ScreenEdge.margin - top, 0))
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { top = $0 }
+    }
+}
+
+extension View {
+    /// Keeps a scrolling page that hides its bar off the top of the glass.
+    func clearsScreenEdge() -> some View { modifier(ClearsScreenEdge()) }
 }

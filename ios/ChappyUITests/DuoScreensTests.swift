@@ -1,0 +1,208 @@
+import XCTest
+
+// Xcode before 27.3 has no `XCUIHinge` (Swift 6.4.4 is Xcode 27.3).
+#if compiler(>=6.4.4)
+
+/// Every screen but Home on an iPhone Duo, in its three poses: closed, open
+/// wide, and open tall. Closed and open wide, the clock, the bar's buttons and
+/// the tab bar stand in a column along one side.
+///
+/// The `test…Clear` tests check the layout. The rest photograph each
+/// screen for a person to look over, and run only with a folder to write to
+/// (`TEST_RUNNER_CHAPPY_DUO_DIR`).
+final class DuoScreensTests: XCTestCase {
+    private struct Pose {
+        let name: String
+        let degrees: CGFloat
+        let held: UIDeviceOrientation
+        static let all = [
+            Pose(name: "closed", degrees: 0, held: .portrait),
+            Pose(name: "open", degrees: 180, held: .portrait),
+            Pose(name: "tall", degrees: 180, held: .landscapeLeft),
+        ]
+    }
+
+    override func setUp() async throws {
+        continueAfterFailure = true
+        let hinge = await XCUIDevice.shared.hinge
+        try XCTSkipIf(hinge == nil, "only an iPhone Duo has two displays")
+    }
+
+    @MainActor private func fold(to pose: Pose) {
+        XCUIDevice.shared.hinge?.angle = pose.degrees * .pi / 180
+        XCUIDevice.shared.orientation = pose.held
+        Thread.sleep(forTimeInterval: 3)
+    }
+
+    @MainActor private func keep(_ name: String) {
+        let shot = XCUIScreen.main.screenshot()
+        guard let folder = ProcessInfo.processInfo.environment["CHAPPY_DUO_DIR"] else { return }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1.5
+        format.opaque = true
+        let upright = UIGraphicsImageRenderer(size: shot.image.size, format: format).image { _ in
+            shot.image.draw(at: .zero)
+        }
+        try? upright.pngData()?.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+    }
+
+    @MainActor private func audit(_ name: String, _ arguments: [String], wait: TimeInterval = 8, swipes: Int = 2,
+                       prepare: ((XCUIApplication) -> Void)? = nil) throws {
+        try XCTSkipIf(
+            ProcessInfo.processInfo.environment["CHAPPY_DUO_DIR"] == nil,
+            "photographs the screens, and has no folder to write to"
+        )
+        let app = XCUIApplication()
+        app.launchArguments = arguments
+        for pose in Pose.all {
+            // A fresh launch each time. Swiping back to the top pulls to
+            // refresh, and a fold as that ends leaves its spinner animating
+            // out of sight, which every later step waits a minute for.
+            app.terminate()
+            fold(to: pose)
+            app.launch()
+            Thread.sleep(forTimeInterval: wait)
+            prepare?(app)
+            keep("\(name)-\(pose.name)-0")
+            for swipe in 0..<swipes {
+                app.swipeUp()
+                Thread.sleep(forTimeInterval: 1.5)
+                keep("\(name)-\(pose.name)-\(swipe + 1)")
+            }
+        }
+        app.terminate()
+        fold(to: Pose.all[0])
+    }
+
+    private let site = "https://www.chappyasel.com"
+    private let books = "https://books.chappyasel.com"
+
+    /// The side column's near edge, or the screen's where the tab bar is at
+    /// the bottom.
+    @MainActor private func columnEdge(_ app: XCUIApplication, _ pose: Pose) -> CGFloat {
+        let screen = app.windows.firstMatch.frame
+        guard pose.name != "tall" else { return screen.maxX }
+        // Search has its own button at the foot of the column.
+        return app.buttons.matching(identifier: "Search").allElementsBoundByIndex
+            .map(\.frame.minX).max() ?? screen.maxX
+    }
+
+    @MainActor private func openPage(_ url: String) -> (XCUIApplication, XCUIElement) {
+        let app = XCUIApplication()
+        app.terminate()
+        fold(to: Pose.all[0])
+        app.launchArguments = ["-ChappyOpenURL", url]
+        app.launch()
+        let page = app.webViews.firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 30))
+        return (app, page)
+    }
+
+    /// A book's page ran under the column's buttons, and its header stopped
+    /// partway down with the notes showing above it.
+    @MainActor func testBookStaysClear() {
+        let (app, page) = openPage(books + "/when-everyone-knows-that-everyone-knows")
+        let titles = page.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'When Everyone Knows'"))
+        XCTAssertTrue(titles.firstMatch.waitForExistence(timeout: 30))
+        for pose in Pose.all {
+            fold(to: pose)
+            XCTAssertLessThanOrEqual(page.frame.maxX, columnEdge(app, pose), pose.name)
+            XCTAssertFalse(page.links["Chappy's Book Notes"].firstMatch.isHittable, pose.name)
+            app.swipeUp()
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1.5)
+            // The header pins at the top, or under the bar's row when tall.
+            let limit: CGFloat = pose.name == "tall" ? 130 : 60
+            let pinned = titles.allElementsBoundByIndex.contains { (0..<limit).contains($0.frame.minY) }
+            XCTAssertTrue(pinned, "\(pose.name): \(titles.allElementsBoundByIndex.map(\.frame))")
+        }
+    }
+
+    /// Meet's title and booking card ran under the column's buttons.
+    @MainActor func testMeetStaysClear() {
+        let (app, page) = openPage(site + "/meet")
+        for pose in Pose.all {
+            fold(to: pose)
+            XCTAssertLessThanOrEqual(page.frame.maxX, columnEdge(app, pose), pose.name)
+        }
+    }
+
+    /// The shelf's title went missing closed, and open too on some launches.
+    /// Lifts' and Systems' rested against the top of the glass. iOS keeps a
+    /// bar title it doesn't draw in the tree, and hittable, so with the bar on
+    /// the side only a title in the page counts.
+    @MainActor func testTitlesStayClear() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ChappyOpenURL", books + "/"]
+        let screens = [("Books", "Book Notes"), ("Lifts", "Chappy's Weightlifting"), ("Systems", "Personal Systems")]
+        func check(_ pose: Pose, _ how: String) {
+            for (tab, title) in screens {
+                app.buttons[tab].firstMatch.tap()
+                let drawn = pose.name == "tall" ? app.staticTexts : app.scrollViews.staticTexts
+                let headings = drawn.matching(NSPredicate(format: "label ENDSWITH %@", title))
+                XCTAssertTrue(headings.firstMatch.waitForExistence(timeout: 15), "\(tab), \(pose.name), \(how)")
+                Thread.sleep(forTimeInterval: 1)
+                let shows = headings.allElementsBoundByIndex.contains { $0.isHittable && $0.frame.minY >= 20 }
+                XCTAssertTrue(shows, "\(tab), \(pose.name), \(how): \(headings.allElementsBoundByIndex.map(\.frame))")
+            }
+        }
+        for pose in Pose.all {
+            app.terminate()
+            fold(to: pose)
+            app.launch()
+            check(pose, "launched")
+        }
+        for pose in Pose.all {
+            fold(to: pose)
+            check(pose, "folded")
+        }
+    }
+
+    @MainActor func testBook() throws { try audit("book", ["-ChappyOpenURL", books + "/when-everyone-knows-that-everyone-knows"], wait: 14, swipes: 3) }
+    @MainActor func testBookOffline() throws {
+        // The saved notes need one launch that saves them.
+        let app = XCUIApplication()
+        app.launch()
+        Thread.sleep(forTimeInterval: 45)
+        app.terminate()
+        try audit("offline", ["-ChappyOffline", "YES", "-ChappyOpenURL", books + "/the-evolution-of-cooperation"])
+    }
+    @MainActor func testShelf() throws { try audit("shelf", ["-ChappyOpenURL", books + "/"]) }
+    @MainActor func testStats() throws {
+        try audit("stats", ["-ChappyOpenURL", books + "/"], swipes: 0) { $0.buttons["Reading Stats"].tap(); Thread.sleep(forTimeInterval: 2) }
+    }
+    @MainActor func testShelfSearch() throws {
+        try audit("shelfsearch", ["-ChappyOpenURL", books + "/"], swipes: 1) { app in
+            app.buttons["Search"].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 1)
+            app.typeText("knowledge\n")
+            Thread.sleep(forTimeInterval: 3)
+        }
+    }
+    @MainActor func testLifts() throws { try audit("lifts", ["-ChappyLiftsURL", site + "/weightlifting"], swipes: 6) }
+    @MainActor func testExercise() throws { try audit("exercise", ["-ChappyLiftsURL", site + "/weightlifting/back-squats"], wait: 14) }
+    @MainActor func testSystems() throws { try audit("systems", ["-ChappySystemsURL", site + "/systems"], swipes: 4) }
+    @MainActor func testSystemsTab() throws {
+        try audit("systemstab", []) { $0.buttons["Systems"].firstMatch.tap(); Thread.sleep(forTimeInterval: 3) }
+    }
+    @MainActor func testManual() throws { try audit("manual", ["-ChappySystemsURL", site + "/manual"], swipes: 3) }
+    @MainActor func testRoutine() throws { try audit("routine", ["-ChappySystemsURL", site + "/routine"], swipes: 3) }
+    @MainActor func testSearch() throws {
+        try audit("search", ["-ChappySearchTab", "YES"], swipes: 1) { app in app.buttons["Search"].firstMatch.tap(); Thread.sleep(forTimeInterval: 2) }
+    }
+    @MainActor func testSearchQuery() throws { try audit("searchquery", ["-ChappySearchTab", "YES", "-ChappySearchQuery", "sleep"], swipes: 1) }
+    @MainActor func testSettings() throws {
+        try audit("settings", ["-ChappySearchTab", "YES"], swipes: 1) { app in
+            app.buttons.matching(NSPredicate(format: "label CONTAINS 'Settings'")).firstMatch.tap()
+            Thread.sleep(forTimeInterval: 2)
+        }
+    }
+    /// Only a build with `OWNER` has this screen (`OwnerBuild`), and it needs the
+    /// owner token.
+    @MainActor func testWeightLog() throws {
+        try audit("weight", ["-ChappyOpenURL", "chappy://weight"])
+    }
+    @MainActor func testMusings() throws { try audit("musings", ["-ChappyOpenURL", site + "/musings"], wait: 14) }
+    @MainActor func testMeet() throws { try audit("meet", ["-ChappyOpenURL", site + "/meet"], wait: 14) }
+}
+#endif

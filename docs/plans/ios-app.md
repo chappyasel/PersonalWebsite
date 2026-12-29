@@ -707,6 +707,28 @@ on a link and "Open in Chappy" turns them back on.
 App Clips (discussed the same day): not now. A `/meet` clip from an NFC
 card is the one fit, and it waits until the full app is on the App Store.
 
+## iPhone Duo (2026-12-29)
+
+Every screen but Home was photographed on the simulator's Duo closed, open
+and open turned tall (`DuoScreensTests`; the layout facts are in
+`docs/facts.md`). Home has its own change. What was wrong, and what holds it:
+
+- A book's page ran under the side column's buttons, its folded header pinned
+  below the top with the notes showing over it, and the crumb was back. The
+  page's frame now ends at the column (`BookPageContainer`), and the header
+  rises into the bar's line only where the bar is over a phone-width page.
+  Elsewhere it pins under the bar, or at the top when the bar is on the side.
+- Meet's title and booking card ran under the same buttons. Same frame.
+- The bottom blur showed with no tab bar under it (`TabBarEdge`).
+- iOS doesn't draw the shelf's large title when the bar is on the side, closed
+  always and open on some launches, so the page draws it there.
+- Lifts' and Systems' titles rested on the glass (`clearsScreenEdge`).
+- Reading Stats kept room for the column its card covers, which broke
+  "116,892" over two lines.
+
+`testBookStaysClear`, `testMeetStaysClear` and `testTitlesStayClear` hold the
+layout. They need Xcode 27.3 and skip on any other phone.
+
 ## Known gaps
 
 - The app icon is the Owner's own square crop of the Miami photo (`Profile 4.jpg`,

@@ -49,6 +49,9 @@ struct ReadingStatsSheet: View {
         }
         // Scrolls only when larger text makes it taller than the screen.
         .scrollBounceBehavior(.basedOnSize)
+        // The card covers a closed iPhone Duo's side column, so it needs no
+        // room kept for it.
+        .ignoresSafeArea(.container, edges: .horizontal)
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.hidden)
         .animation(.easeInOut(duration: 0.25), value: height)

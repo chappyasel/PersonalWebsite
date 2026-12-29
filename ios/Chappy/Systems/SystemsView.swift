@@ -13,7 +13,7 @@ struct SystemsView: View {
         // Outside the stack, the top safe area is the status bar alone.
         GeometryReader { screen in
             NavigationStack(path: $navigation.path) {
-                SystemsCardsView(statusBar: screen.safeAreaInsets.top)
+                SystemsCardsView(statusBar: max(screen.safeAreaInsets.top, ScreenEdge.margin))
                     .navigationDestination(for: SystemsPage.self) { page in
                         switch page {
                         case .systems:

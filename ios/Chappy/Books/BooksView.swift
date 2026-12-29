@@ -142,12 +142,25 @@ private struct ShelfView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            let title = Self.title(width: geometry.size.width)
+            // An iPhone Duo closed or open wide has the bar's buttons in a
+            // column down one side. iOS drops the large title there, closed
+            // always and open only sometimes, so the page draws its own.
+            let barOnSide = geometry.safeAreaInsets.leading > 0 || geometry.safeAreaInsets.trailing > 0
             ScrollViewReader { proxy in
                 ScrollView {
-                    content(viewport: geometry.size)
-                        .padding(.horizontal)
-                        .padding(.top, 8)
-                        .id(Self.top)
+                    VStack(alignment: .leading, spacing: 16) {
+                        if barOnSide {
+                            Text(title)
+                                .font(Font(BooksInk.largeTitleFont))
+                                .foregroundStyle(BooksInk.foreground)
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                        content(viewport: geometry.size)
+                    }
+                    .padding(.horizontal)
+                    .padding(.top, 8)
+                    .id(Self.top)
                 }
                 .onChange(of: navigation.scrollToTopRequests) {
                     withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
@@ -158,12 +171,12 @@ private struct ShelfView: View {
                 .scrollEdgeEffectStyle(.soft, for: .bottom)
                 .followsTabBar()
             }
-            .navigationTitle(Self.title(width: geometry.size.width))
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(barOnSide ? .inline : .large)
         }
         .modifier(ShelfSearch(active: $searching, query: $store.query))
         .simultaneousGesture(pinch)
         .background(BooksInk.background.ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button { statsScope = StatsScope(id: "all") } label: {
