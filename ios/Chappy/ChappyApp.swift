@@ -273,6 +273,9 @@ enum TabCrossfade {
         }
     }
 
+    /// The app's tab bar controller, once its window is up.
+    static var tabs: UITabBarController? { pagesView()?.0 }
+
     /// The tab bar controller's child that holds the pages (UIKit's
     /// transition view), the one without the tab bar. When the selection
     /// changes, UIKit has already made the new tab its selected controller,

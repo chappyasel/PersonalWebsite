@@ -88,7 +88,9 @@ final class MiniTabBar {
     /// A swipe down during `.onScrollUp` can't shrink the bar, so a full bar
     /// is left alone and a shrunk one gets it only until it opens.
     func reachedTop() {
-        guard !onHome, behavior == .onScrollDown, maybeShrunk else { return }
+        // A link into another tab can skip Home, which finds the bar itself.
+        if tabs == nil { tabs = TabCrossfade.tabs }
+        guard !onHome, behavior == .onScrollDown, shrunkFrame != nil else { return }
         change += 1
         allow(.onScrollUp)
         allowScrolling(after: change, tries: 6)
@@ -97,17 +99,13 @@ final class MiniTabBar {
     private func allowScrolling(after this: Int, tries: Int) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             guard let self, this == change else { return }
-            if tries > 1, maybeShrunk {
+            if tries > 1, shrunkFrame != nil {
                 allowScrolling(after: this, tries: tries - 1)
             } else {
                 allowScrolling()
             }
         }
     }
-
-    /// The tab bar is known only once Home has been on screen, which a link
-    /// into another tab can skip.
-    private var maybeShrunk: Bool { tabs == nil || shrunkFrame != nil }
 
     /// Off Home a scroll moves the bar.
     private func allowScrolling() { allow(Self.staysFull ? .never : .onScrollDown) }

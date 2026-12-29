@@ -177,4 +177,23 @@ final class MiniTabBarTests: XCTestCase {
         Thread.sleep(forTimeInterval: 6)
         scroll("book-page")
     }
+
+    /// A link opens Lifts without Home ever on screen.
+    func testBarFollowsScrollingFromALink() throws {
+        let app = XCUIApplication()
+        app.open(try XCTUnwrap(URL(string: "https://www.chappyasel.com/weightlifting")))
+        XCTAssertTrue(tab(app, "Lifts").waitForExistence(timeout: 30))
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertTrue(tab(app, "Lifts").isSelected, "the link didn't open Lifts")
+        for round in 1...2 {
+            app.swipeUp()
+            app.swipeUp()
+            expectBar(app, mini: true, "round \(round) shrinks the bar", other: "Home")
+            for _ in 0..<4 {
+                app.swipeDown()
+                Thread.sleep(forTimeInterval: 1.5)
+            }
+            expectBar(app, mini: false, "round \(round) opens it at the top", other: "Home")
+        }
+    }
 }
