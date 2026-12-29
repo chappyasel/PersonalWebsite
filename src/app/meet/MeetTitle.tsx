@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import portrait from "public/images/about/profile.jpg";
+import portrait from "public/images/about/portrait.jpg";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { ENTER_MS, INTRO } from "./intro";

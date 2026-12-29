@@ -6,7 +6,7 @@ import { TILE_RADIUS } from "./siteIconSizes";
 export type ProfileIconShape = "rounded" | "square";
 
 /**
- * The whole About photo, never a crop. `rounded` is the tab icon, with the
+ * The whole portrait, never cropped further. `rounded` is the tab icon, with the
  * corner every other tab icon shares; `square` is the full-bleed tile a
  * home screen masks itself. The photo is square, so nothing is cut beyond
  * the corners.

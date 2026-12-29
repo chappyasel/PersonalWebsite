@@ -32,6 +32,29 @@ const theme = option("theme", "light");
 // evens out the lawn, whose dark patch otherwise reads as a hidden shelf's shadow.
 const params = option("params", "&screenshot-fov=24&screenshot-dolly=6&screenshot-tilt=0&screenshot-grass-patches=0");
 const settleMs = Number(option("settle-ms", 25000));
+// How much of the room's fog to keep, 0 to 1. At this distance all of it turns
+// the grass teal and washes out the shelf.
+const fog = Number(option("fog", 0.3));
+
+/** Runs in the page before its scripts: thins the fog in the shaders on their way
+ * to the GPU, and counts what it changed so a shader that has moved on fails the run. */
+function thinFog(keep) {
+  const amount = keep.toFixed(3);
+  const seen = { meadow: 0, props: 0 };
+  const context = WebGL2RenderingContext.prototype;
+  const { shaderSource } = context;
+  context.shaderSource = function (shader, source) {
+    let next = source.replace(/vFog = fogAmount\(/g, `vFog = ${amount} * fogAmount(`);
+    if (next !== source) seen.meadow += 1;
+    const props = next.replace(
+      /mix\(\s*gl_FragColor\.rgb,\s*fogColor,\s*fogFactor\s*\)/g,
+      `mix(gl_FragColor.rgb, fogColor, ${amount} * fogFactor)`,
+    );
+    if (props !== next) seen.props += 1;
+    document.documentElement.dataset.thinFog = `${seen.meadow} ${seen.props}`;
+    return shaderSource.call(this, shader, props);
+  };
+}
 
 // Check for uv before spending a minute on the render.
 const uvCheck = spawnSync("uv", ["--version"], { stdio: "ignore" });
@@ -57,8 +80,14 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 await page.addInitScript((value) => localStorage.setItem("theme", value), theme);
+await page.addInitScript(thinFog, fog);
 await page.goto(`${origin}/?screenshot=1${params}`, { waitUntil: "domcontentloaded", timeout: 60000 });
 await page.waitForSelector('html[data-world="ready"]', { state: "attached", timeout: 300000 });
+const thinned = await page.evaluate(() => document.documentElement.dataset.thinFog ?? "0 0");
+if (thinned.split(" ").includes("0")) {
+  console.error(`The fog's shaders changed (${thinned}): update thinFog.`);
+  process.exit(1);
+}
 // Grass, butterflies and textures keep settling after the world reports ready.
 await page.waitForTimeout(settleMs);
 await page.screenshot({ path: render, animations: "allow", caret: "hide" });

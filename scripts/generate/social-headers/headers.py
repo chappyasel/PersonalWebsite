@@ -1,30 +1,26 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["numpy", "pillow", "scikit-image", "scipy"]
+# dependencies = ["numpy", "pillow", "scikit-image"]
 # ///
 """Turn one screenshot-mode render of the room into the X header and LinkedIn banner.
 
-    uv run headers.py build <render.png> <out_dir> [--ref look-reference.jpg] [--no-punch]
+    uv run headers.py build <render.png> <out_dir>
     uv run headers.py mock <x-header.jpg> <out.png> [--screenshot PNG] [--banner JPG]
 
 `pnpm generate:social-headers` runs `build` after rendering. `build` expects the render
 from capture.mjs: a 1500x603 CSS viewport at 3x (4500x1809 px) with screenshot-fov=24,
-dolly=6, tilt=0. A different render needs new crop constants below. The grade is the one
-approved on 2026-12-12.
+dolly=6, tilt=0 and thinned fog. A different render needs new crop constants below.
 
 `mock` needs an iPhone screenshot of the X profile and the banner X was showing in it,
 which stay out of this public repo (default: ~/Desktop/Agents/social-headers/ref/).
 
-Steps for X:
-  1. Crop 1.45x around the shelf (fov 24 is screenshot mode's floor, so the crop does the
-     rest of the zoom). That keeps the Golden Gate left of the shelf and the sun out.
-  2. Row match: each row's median Lab and spread (IQR) move to the same row of the look
-     reference. That carries its brightness, contrast and color over and removes haze.
-  3. Cool: Lab b down 4 (a down 1) everywhere except warm, saturated shelf pixels.
-  4. Tone: S-curve on L plus a lift, 4 more of cooling, bright warm haze pulled to neutral.
-LinkedIn uses a wider crop of the same render. Grading it on its own came out hazy, so it
-replays X's row transform at the same scene height, then the same cool and tone, then
-cools the top-left corner where the sun sits just outside the frame.
+Both files are crops of the same render (fov 24 is screenshot mode's floor, so the crop
+does the rest of the zoom), and both get the same light grade:
+  1. Corner: the sun's warm haze at top left, just outside the frame, is cooled.
+  2. Skyline: contrast around each sky row's own color, so the bridge and the city read
+     through the haze and the sky keeps its blue.
+  3. Tone: midtones a little deeper and colors a little stronger.
+  4. Vignette: slight, because the crops cut off the room's own.
 """
 import sys
 import warnings
@@ -32,11 +28,9 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageFilter
-from scipy.ndimage import gaussian_filter1d
 from skimage import color
 
 warnings.filterwarnings("ignore", message=".*negative Z values.*")  # lab2rgb clipping noise
-HERE = Path(__file__).resolve().parent
 PRIVATE_REF = Path.home() / "Desktop/Agents/social-headers/ref"
 CSS_W = 1500  # render viewport width in CSS px
 
@@ -44,29 +38,12 @@ CSS_W = 1500  # render viewport width in CSS px
 X_CROP = dict(zoom=1.45, top=82.4, size=(1500, 500))
 LI_CROP = dict(zoom=1.16, top=135.3, size=(1584, 396))
 
-COOL = 4.0
-TONE = dict(exposure=8.0, contrast=0.6, cool_amount=4.0)
+# How far the bridge and the city are pulled from the sky behind them, and the CSS px
+# rows of the render over which that fades out into the grass.
+SKYLINE = dict(gain=1.45, fade=(182, 192))
+TONE = dict(contrast=0.5, pivot=0.6, chroma=1.1)
 # Light lost at the very corners, and where the falloff starts (0 center, 1 corner).
-VIGNETTE = dict(amount=0.42, start=0.45)
-
-
-def load_rgb(path, size=None):
-    im = Image.open(path).convert("RGB")
-    if size:
-        im = im.resize(size, Image.LANCZOS)
-    return np.asarray(im, dtype=np.float32) / 255
-
-
-def jpeg(rgb_or_lab, quality, is_lab=True):
-    """JPEG round trip. The approved pipeline saved a JPEG between steps, and those round
-    trips cool the result about 0.5 Lab b; keeping them reproduces the approved files."""
-    import io
-    rgb = np.clip(color.lab2rgb(rgb_or_lab), 0, 1) if is_lab else rgb_or_lab
-    buf = io.BytesIO()
-    Image.fromarray((rgb * 255 + 0.5).astype(np.uint8)).save(buf, "JPEG", quality=quality)
-    buf.seek(0)
-    out = np.asarray(Image.open(buf).convert("RGB"), dtype=np.float32) / 255
-    return color.rgb2lab(out) if is_lab else out
+VIGNETTE = dict(amount=0.18, start=0.5)
 
 
 def to_lab(rgb):
@@ -92,37 +69,24 @@ def crop(render_path, zoom, top, size):
     return np.asarray(im.crop(box).resize(size, Image.LANCZOS), dtype=np.float32) / 255
 
 
-def row_transform(src_lab, ref_lab):
-    """Per-row affine Lab transform (median and IQR) from src rows to ref rows."""
-    H = src_lab.shape[0]
-    sg = H / 25
-    iqr = lambda x: np.percentile(x, 75, 1) - np.percentile(x, 25, 1)
-    ms = gaussian_filter1d(np.median(src_lab, 1), sg, axis=0)
-    mr = gaussian_filter1d(np.median(ref_lab, 1), sg, axis=0)
-    ss = gaussian_filter1d(iqr(src_lab), sg, axis=0)
-    sr = gaussian_filter1d(iqr(ref_lab), sg, axis=0)
-    k = np.clip(sr / np.maximum(ss, 1e-3), 0.7, 1.6)
-    return ms, mr, k
+def skyline(lab, crop_spec, gain, fade):
+    """Contrast around each row's median color, in the sky only."""
+    h, w = lab.shape[:2]
+    y = crop_spec["top"] + np.arange(h) * (CSS_W / crop_spec["zoom"] / w)
+    sky = np.clip((fade[1] - y) / (fade[1] - fade[0]), 0, 1)
+    k = (1 + (gain - 1) * sky)[:, None, None]
+    row = np.median(lab, axis=1, keepdims=True)
+    # Only what is darker or redder than the sky: scaling clouds up would blow them out.
+    below = np.clip((row[..., 0] - lab[..., 0]) / 4, 0, 1)[..., None]
+    return lab + (lab - row) * (k - 1) * below
 
 
-def cool(lab, amount):
-    a, b = lab[..., 1], lab[..., 2]
-    keep = np.clip((b - 22) / 10, 0, 1) * np.clip((a - 4) / 8, 0, 1)  # warm shelf pixels
-    lab[..., 2] = b - amount * (1 - keep)
-    lab[..., 1] = a - 0.25 * amount * (1 - keep)
-    return lab
-
-
-def tone(lab, exposure, contrast, cool_amount):
-    L, a, b = lab[..., 0], lab[..., 1], lab[..., 2]
-    x = L / 100
-    s = x + contrast * (x - 0.5) * (1 - np.abs(2 * x - 1))
-    L2 = np.clip(s * 100 + exposure * (1 - x) * 1.2, 0, 100)
-    keep = np.clip((b - 22) / 10, 0, 1) * np.clip((a - 4) / 8, 0, 1)
-    haze = np.clip((L - 60) / 25, 0, 1) * np.clip(b / 8, 0, 1) * (1 - keep)
-    b2 = b - cool_amount * (1 - keep) - 0.6 * haze * b
-    a2 = a - 0.25 * cool_amount * (1 - keep)
-    return np.stack([L2, a2, b2], -1)
+def tone(lab, contrast, pivot, chroma):
+    x = lab[..., 0] / 100
+    out = lab * np.array([1, chroma, chroma])
+    # Zero at black, the pivot and white, so nothing clips.
+    out[..., 0] = np.clip((x + 4 * contrast * (x - pivot) * x * (1 - x)) * 100, 0, 100)
+    return out
 
 
 def cool_corner(lab):
@@ -158,44 +122,14 @@ def vignette(lab, amount, start):
     return out
 
 
-def punch(lab, contrast=0.2, chroma=1.12):
-    x = lab[..., 0] / 100
-    lab[..., 0] = np.clip((x + contrast * (x - 0.5) * (1 - np.abs(2 * x - 1))) * 100, 0, 100)
-    lab[..., 1] *= chroma
-    lab[..., 2] *= chroma
-    return lab
-
-
-def build(render, out_dir, ref=HERE / "look-reference.jpg", punchier=True):
+def build(render, out_dir):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-
-    # X header
-    x_lab = to_lab(jpeg(crop(render, **X_CROP), 95, is_lab=False))
-    ref_lab = to_lab(load_rgb(ref, X_CROP["size"]))
-    ms, mr, k = row_transform(x_lab, ref_lab)
-    x_out = (x_lab - ms[:, None]) * k[:, None] + mr[:, None]
-    x_out = tone(jpeg(cool(x_out, COOL), 94), **TONE)
-    written = [out_dir / "x-header-1500x500.jpg"]
-    save_lab(vignette(x_out, **VIGNETTE), written[-1], quality=94)
-
-    # LinkedIn: replay X's row transform at the same scene height
-    li_lab = to_lab(jpeg(crop(render, **LI_CROP), 95, is_lab=False))
-    Hx = X_CROP["size"][1]
-    x_css_h = (CSS_W / X_CROP["zoom"]) * Hx / X_CROP["size"][0]
-    li_css_h = (CSS_W / LI_CROP["zoom"]) * LI_CROP["size"][1] / LI_CROP["size"][0]
-    li_out = np.empty_like(li_lab)
-    for j in range(li_lab.shape[0]):
-        y = LI_CROP["top"] + j * li_css_h / li_lab.shape[0]
-        i = int(np.clip(round((y - X_CROP["top"]) * Hx / x_css_h), 0, Hx - 1))
-        li_out[j] = (li_lab[j] - ms[i]) * k[i] + mr[i]
-    li_out = cool_corner(jpeg(tone(jpeg(cool(li_out, COOL), 95), **TONE), 94))
-    written.append(out_dir / "linkedin-banner-1584x396.jpg")
-    save_lab(vignette(li_out, **VIGNETTE), written[-1], quality=94)
-    if punchier:
-        written.append(out_dir / "linkedin-banner-1584x396-punchier.jpg")
-        save_lab(vignette(punch(jpeg(li_out, 94)), **VIGNETTE), written[-1])
-    print("wrote", *(p.name for p in written))
+    for name, spec in (("x-header-1500x500.jpg", X_CROP), ("linkedin-banner-1584x396.jpg", LI_CROP)):
+        lab = cool_corner(to_lab(crop(render, **spec)))
+        lab = tone(skyline(lab, spec, **SKYLINE), **TONE)
+        save_lab(vignette(lab, **VIGNETTE), out_dir / name)
+        print("wrote", name)
 
 
 def mock(header, out_path, screenshot=PRIVATE_REF / "x-iphone-profile-screenshot.png",
@@ -291,8 +225,7 @@ def flag(name, default):
 
 if __name__ == "__main__":
     if len(sys.argv) >= 4 and sys.argv[1] == "build":
-        ref = flag("--ref", HERE / "look-reference.jpg")
-        build(sys.argv[2], sys.argv[3], ref=ref, punchier="--no-punch" not in sys.argv)
+        build(sys.argv[2], sys.argv[3])
     elif len(sys.argv) >= 4 and sys.argv[1] == "mock":
         mock(sys.argv[2], sys.argv[3],
              screenshot=flag("--screenshot", PRIVATE_REF / "x-iphone-profile-screenshot.png"),
