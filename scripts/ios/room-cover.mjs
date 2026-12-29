@@ -77,26 +77,45 @@ else if (args.includes("--simulator")) fromSimulator();
 else fromPhone();
 await soften();
 
-const contents = (nameFor) =>
-  `${JSON.stringify(
-    {
-      images: [
-        { filename: nameFor("light"), idiom: "universal" },
-        {
-          appearances: [{ appearance: "luminosity", value: "dark" }],
-          filename: nameFor("dark"),
-          idiom: "universal",
-        },
-      ],
-      info: { author: "xcode", version: 1 },
-    },
-    null,
-    2,
-  )}\n`;
+const images = (nameFor, more = {}) => [
+  { filename: nameFor("light"), idiom: "universal", ...more },
+  {
+    appearances: [{ appearance: "luminosity", value: "dark" }],
+    filename: nameFor("dark"),
+    idiom: "universal",
+    ...more,
+  },
+];
+const contents = (list) =>
+  `${JSON.stringify({ images: list, info: { author: "xcode", version: 1 } }, null, 2)}\n`;
 for (const shape of wantedShapes) {
-  writeFileSync(join(outDir(shape), "Contents.json"), contents(fileFor));
-  writeFileSync(join(softDir(shape), "Contents.json"), contents(softFor));
+  writeFileSync(
+    join(outDir(shape), "Contents.json"),
+    contents(images(fileFor)),
+  );
+  writeFileSync(
+    join(softDir(shape), "Contents.json"),
+    contents(images(softFor)),
+  );
 }
+// The launch screen can only name one picture, `LaunchRoom`, so that set also
+// holds an open Duo's for screens iOS calls wide.
+const wideFor = (theme) => `launch-room-wide-${theme}.jpg`;
+const [phone, wide] = ["phone", "DuoOpen"].map((name) =>
+  shapes.find((shape) => shape.name === name),
+);
+for (const theme of themes)
+  copyFileSync(
+    join(softDir(wide), softFor(theme)),
+    join(softDir(phone), wideFor(theme)),
+  );
+writeFileSync(
+  join(softDir(phone), "Contents.json"),
+  contents([
+    ...images(softFor),
+    ...images(wideFor, { "width-class": "regular" }),
+  ]),
+);
 console.log(
   `Wrote ${wantedShapes.map(({ name }) => name).join(", ")} in ${assets}`,
 );
