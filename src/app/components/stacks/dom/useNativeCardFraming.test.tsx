@@ -54,9 +54,13 @@ it("frames nothing before the app reports, or while the card is away", () => {
   expect(getPanelFraming()).toBeNull();
 });
 
-it("lifts the shelf clear of the whole card on a screen wider than it is tall", () => {
-  window.innerWidth = 951;
+it.each([
+  ["closed", 466, 636],
+  ["open wide", 951, 627],
+  ["open tall", 669, 868],
+])("lifts the shelf clear of the whole card on a Duo %s", (_, width, vh) => {
+  window.innerWidth = width;
   const { result } = renderHook(useNativeCardFraming, { initialProps: early });
-  result.current(188, 0, { vh: 627, peek: 188 });
-  expect(getPanelFraming()?.coverage).toBeCloseTo(188 / 627);
+  result.current(188, 0, { vh, peek: 188 });
+  expect(getPanelFraming()?.coverage).toBeCloseTo(188 / vh);
 });

@@ -92,6 +92,9 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   picture and keeps the number's count.
   Home's snapshot counts only for the build that took it, so an update opens
   on its own bundled picture and not on a photo the site has since changed.
+  It's taken 20 seconds or more after the room goes live, once the card has
+  rested at one screen size for 3 seconds: a frame from behind an open card
+  opened the next launch on half a shelf (seen 2026-12-29).
   A blank snapshot is never saved or shown: the Owner's phone had kept an
   all-black dark cover (seen 2026-12-12).
 - The launch screen (`LaunchScreen.storyboard`) is the same picture out of

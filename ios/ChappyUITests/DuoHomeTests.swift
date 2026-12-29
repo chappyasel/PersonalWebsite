@@ -96,7 +96,10 @@ final class DuoHomeTests: XCTestCase {
         app.launch()
         let title = app.buttons["homeCardTitle"]
         XCTAssertTrue(title.waitForExistence(timeout: 60))
-        Thread.sleep(forTimeInterval: 12)
+        // Kept frames start once the loading number has left.
+        let number = app.otherElements["coverNumber"]
+        for _ in 0..<20 where number.exists { Thread.sleep(forTimeInterval: 2) }
+        Thread.sleep(forTimeInterval: 6)
         for pose in Pose.all {
             fold(to: pose)
             keep("peek-\(pose.name)")

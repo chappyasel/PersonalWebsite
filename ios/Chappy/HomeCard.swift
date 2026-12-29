@@ -85,6 +85,10 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     /// The card is out of the way (no unit, or the room covers it).
     private var away = true
 
+    /// The card stands still at its first height, which is how the next launch
+    /// opens (`SiteBrowser.snapshotLater`).
+    var atPeek: Bool { !away && rest == .peek && target == nil }
+
     private static let header: CGFloat = 56
     private static let corner: CGFloat = 30
     /// The site sheet's spring (`SHEET_SPRING` in PlacardLayer).

@@ -31,16 +31,16 @@ struct HomeCardSizeTests {
     @Test func theCardStopsShortOfASideTabBar() {
         let right = HomeCard.span(in: 466, safeArea: UIEdgeInsets(top: 0, left: 0, bottom: 34, right: 84))
         #expect(right.minX == 20)
-        #expect(right.minX + right.width == 466 - 84 - 8)
+        #expect(right.minX + right.width == 374)
         // In a tent the bar can stand on the left.
         let left = HomeCard.span(in: 466, safeArea: UIEdgeInsets(top: 0, left: 84, bottom: 34, right: 0))
-        #expect(left.minX == 84 + 8)
-        #expect(left.minX + left.width == 466 - 20)
+        #expect(left.minX == 92)
+        #expect(left.minX + left.width == 446)
         // Open wide it keeps its widest and centres in what the bar leaves.
         let wide = HomeCard.span(in: 951, safeArea: UIEdgeInsets(top: 0, left: 0, bottom: 34, right: 84))
         #expect(wide.width == 700)
         #expect(wide.minX + 350 == wide.midX)
-        #expect(wide.minX + wide.width < 951 - 84)
+        #expect(wide.minX + wide.width < 867)
         // Other phones are as they were.
         let phone = HomeCard.span(in: 402, safeArea: UIEdgeInsets(top: 62, left: 0, bottom: 83, right: 0))
         #expect(phone.minX == 20)

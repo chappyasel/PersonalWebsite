@@ -497,15 +497,26 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     private var snapshotTask: Task<Void, Never>?
 
     /// The next launch's cover, taken once the room has settled rather than
-    /// in its first seconds live, while it is still learning its quality.
+    /// in its first seconds live, while it is still learning its quality. The
+    /// room moves up behind an open card and turns with a fold, so a frame
+    /// from then would open the next launch on half a shelf (seen 2026-12-29):
+    /// it waits until the card has rested, at one screen size, for 3 seconds.
     private func snapshotLater(_ url: URL) {
         // A benchmark run's room isn't the Owner's (its own data store).
         guard !LaunchBenchmark.enabled else { return }
         snapshotTask?.cancel()
         snapshotTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(20))
-            guard let self, !Task.isCancelled, self.view.window != nil,
-                  self.webView.url == url else { return }
+            try? await Task.sleep(for: .seconds(17))
+            var settled: CGSize?
+            while true {
+                guard let self, !Task.isCancelled, self.webView.url == url else { return }
+                let size = self.webView.bounds.size
+                let resting = self.view.window != nil && self.card?.atPeek ?? true
+                if resting, settled == size { break }
+                settled = resting ? size : nil
+                try? await Task.sleep(for: .seconds(3))
+            }
+            guard let self else { return }
             RoomSnapshot.capture(self.webView, for: url, style: self.view.traitCollection.userInterfaceStyle)
         }
     }
