@@ -339,6 +339,100 @@ const LANDING_SPREAD_NORMAL_AGREEMENT = 0.857;
  */
 const LANDING_SPREAD_RADIUS = 0.03;
 
+type VertexAttribute =
+  | THREE.BufferAttribute
+  | THREE.InterleavedBufferAttribute;
+
+/** Goes up each time the vertices are changed in place (`needsUpdate`). */
+function vertexVersion(attribute: VertexAttribute | null | undefined) {
+  if (!attribute) return -1;
+  return attribute instanceof THREE.InterleavedBufferAttribute
+    ? attribute.data.version
+    : attribute.version;
+}
+
+/** The last displaced contact found on a Perch, and everything it was found
+ * from. An approaching or resting insect asks for the same one every frame. */
+type SpreadContact = {
+  surface: THREE.Mesh;
+  geometry: THREE.BufferGeometry;
+  position: VertexAttribute | undefined;
+  positionVersion: number;
+  index: THREE.BufferAttribute | null;
+  indexVersion: number;
+  material: THREE.Mesh["material"];
+  matrix: THREE.Matrix4;
+  spread: number;
+  from: THREE.Vector3;
+  normal: THREE.Vector3;
+  point: THREE.Vector3;
+};
+const SPREAD_CONTACTS = new WeakMap<InsectPerch, SpreadContact>();
+
+/** `projectSpreadContact`, skipped while the prop has not moved: the ray tests
+ * every triangle of the prop, and its answer cannot change until an input does. */
+function spreadLandingContact(
+  perch: InsectPerch,
+  spread: number,
+  point: THREE.Vector3,
+  normal: THREE.Vector3,
+) {
+  const surface = perch.resolvedSurface;
+  if (!surface || spread <= 0) return;
+  const geometry = surface.geometry;
+  const position = geometry.getAttribute("position") as
+    | VertexAttribute
+    | undefined;
+  const positionVersion = vertexVersion(position);
+  const index = geometry.index;
+  const indexVersion = vertexVersion(index);
+  const last = SPREAD_CONTACTS.get(perch);
+  if (
+    last?.surface === surface &&
+    last.geometry === geometry &&
+    last.position === position &&
+    last.positionVersion === positionVersion &&
+    last.index === index &&
+    last.indexVersion === indexVersion &&
+    last.material === surface.material &&
+    last.spread === spread &&
+    last.from.equals(point) &&
+    last.normal.equals(normal) &&
+    last.matrix.equals(surface.matrixWorld)
+  ) {
+    point.copy(last.point);
+    return;
+  }
+  const next = last ?? {
+    surface,
+    geometry,
+    position,
+    positionVersion,
+    index,
+    indexVersion,
+    material: surface.material,
+    matrix: new THREE.Matrix4(),
+    spread,
+    from: new THREE.Vector3(),
+    normal: new THREE.Vector3(),
+    point: new THREE.Vector3(),
+  };
+  next.surface = surface;
+  next.geometry = geometry;
+  next.position = position;
+  next.positionVersion = positionVersion;
+  next.index = index;
+  next.indexVersion = indexVersion;
+  next.material = surface.material;
+  next.matrix.copy(surface.matrixWorld);
+  next.spread = spread;
+  next.from.copy(point);
+  next.normal.copy(normal);
+  projectSpreadContact(surface, spread, point, normal);
+  next.point.copy(point);
+  SPREAD_CONTACTS.set(perch, next);
+}
+
 /**
  * Displace a contact across the support and RE-PROJECT it onto the real
  * triangles.
@@ -351,14 +445,12 @@ const LANDING_SPREAD_RADIUS = 0.03;
  * resolved point whenever the ray misses, which is what makes this safe to
  * apply everywhere rather than only where it was checked.
  */
-function spreadLandingContact(
-  perch: InsectPerch,
+function projectSpreadContact(
+  surface: THREE.Mesh,
   spread: number,
   point: THREE.Vector3,
   normal: THREE.Vector3,
 ) {
-  const surface = perch.resolvedSurface;
-  if (!surface || spread <= 0) return;
   // Two decorrelated values out of one: a golden-angle turn so successive
   // attempts spiral around the site rather than clustering, and √r so the
   // offsets are spread evenly over the disc instead of bunching at the centre.
