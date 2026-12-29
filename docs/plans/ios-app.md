@@ -709,7 +709,7 @@ card is the one fit, and it waits until the full app is on the App Store.
 
 ## iPhone Duo (2026-12-29)
 
-Every screen but Home was photographed on the simulator's Duo closed, open
+Every screen but Home, the Weight Log included, was photographed on the simulator's Duo closed, open
 and open turned tall (`DuoScreensTests`; the layout facts are in
 `docs/facts.md`). Home has its own change. What was wrong, and what holds it:
 
@@ -725,6 +725,8 @@ and open turned tall (`DuoScreensTests`; the layout facts are in
 - Lifts' and Systems' titles rested on the glass (`clearsScreenEdge`).
 - Reading Stats kept room for the column its card covers, which broke
   "116,892" over two lines.
+- The Weight Log's table ran on under the side buttons, hiding the weekend.
+  It clips there now (`WeekGrid`).
 
 `testBookStaysClear`, `testMeetStaysClear` and `testTitlesStayClear` hold the
 layout. They need Xcode 27.3 and skip on any other phone.

@@ -294,6 +294,7 @@ final class BookPageContainer: UIView {
     /// (`BookChrome.rise`).
     private static let wide: CGFloat = 500
     private var tabBarEdge: TabBarEdge?
+    private var pageColor: NSKeyValueObservation?
     var barChanged: ((CGFloat) -> Void)?
     var isCovered = false {
         didSet {
@@ -313,6 +314,11 @@ final class BookPageContainer: UIView {
         band.isHidden = !banded
         addSubview(band)
         tabBarEdge = TabBarEdge(scrollView: webView.scrollView, in: self)
+        // The column beside the page takes the page's color once it has one,
+        // so no edge shows between them.
+        pageColor = webView.observe(\.underPageBackgroundColor) { [weak self] webView, _ in
+            Task { @MainActor in self?.backgroundColor = webView.underPageBackgroundColor }
+        }
     }
 
     required init?(coder: NSCoder) { fatalError() }
