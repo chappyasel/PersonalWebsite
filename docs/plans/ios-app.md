@@ -578,7 +578,8 @@ natively later, one at a time.
   scroll view to its controller for it (`TabBarEdge`), except while a
   book's saved notes cover it offline. iOS alone sometimes
   leaves the bar small at the top, so the page also opens it there
-  (`opensTabBarAtTop`).
+  (`followsTabBar`). The blur at the bottom fades out as the bar shrinks and
+  back in as it opens (Owner, 2026-12-29), on web pages through `TabBarEdge`.
   `MiniTabBarTests` checks it with real taps; run it on each new iOS.
 - The room page leaves its own sheet out when `<html>` has
   `data-native-card`, which only this build sets (`HomeCard.script`). Older

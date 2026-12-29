@@ -322,7 +322,7 @@ enum SiteAppearance {
 /// band over the bar's height takes the scroll view's bottom edge effect,
 /// as Home's card does for its own edges (`EdgeBand`). The page's controller
 /// is told of the scroll view too, so the bar shrinks as the page scrolls,
-/// and opens at its top.
+/// and opens at its top. The blur is hidden while the bar is shrunk.
 @MainActor
 final class TabBarEdge {
     private let band = EdgeBand()
@@ -342,6 +342,7 @@ final class TabBarEdge {
         self.scrollView = scrollView
         offset = scrollView.observe(\.contentOffset) { [weak self] scroll, _ in
             MainActor.assumeIsolated {
+                if scroll.window != nil { MiniTabBar.shared.follow() }
                 let top = scroll.contentOffset.y <= 1 - scroll.adjustedContentInset.top
                 guard let self, top != self.atTop else { return }
                 self.atTop = top
@@ -362,6 +363,11 @@ final class TabBarEdge {
         let height = container.safeAreaInsets.bottom
         band.frame = CGRect(x: 0, y: container.bounds.height - height, width: container.bounds.width, height: height)
         container.bringSubviewToFront(band)
+        // Read during layout, so UIKit lays out again when the bar changes.
+        let shrunk = MiniTabBar.shared.isShrunk
+        if let edge = scrollView?.bottomEdgeEffect, edge.isHidden != shrunk {
+            UIView.animate(withDuration: MiniTabBar.fade) { edge.isHidden = shrunk }
+        }
         guard container.window != nil else { return }
         var responder = container.next
         while let next = responder, !(next is UIViewController) { responder = next.next }
