@@ -348,7 +348,8 @@ async function render() {
         });
         await page.waitForFunction(
           () =>
-            window.__chappyBoot === "live" || window.__chappyBoot === "fallback",
+            window.__chappyBoot === "live" ||
+            window.__chappyBoot === "fallback",
           null,
           { timeout: 180000, polling: 250 },
         );

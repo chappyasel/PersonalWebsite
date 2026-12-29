@@ -86,6 +86,10 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   `--render`, which tells the page where the card is and hides what the app
   hides, so the two frame alike); other room pages show
   the site's background color (`LaunchBackground`).
+  An iPhone Duo's screens have their own bundled pictures (`RoomCoverDuoClosed`,
+  `RoomCoverDuoOpen`, `RoomCoverDuoTall`), and `RoomShape` picks the one nearest
+  the screen's width and height. Folding the phone while Home loads swaps the
+  picture and keeps the number's count.
   Home's snapshot counts only for the build that took it, so an update opens
   on its own bundled picture and not on a photo the site has since changed.
   A blank snapshot is never saved or shown: the Owner's phone had kept an

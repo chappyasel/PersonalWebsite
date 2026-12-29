@@ -29,7 +29,12 @@ export function useNativeCardFraming({ peek, vh, away }: Geometry) {
       away
         ? null
         : {
-            coverage: nativeCardCoverage(last.covered, peek, vh),
+            coverage: nativeCardCoverage(
+              last.covered,
+              peek,
+              vh,
+              window.innerWidth,
+            ),
             expansion: Math.min(1, Math.max(0, last.expansion)),
           },
     );

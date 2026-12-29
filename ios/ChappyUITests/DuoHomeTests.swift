@@ -57,19 +57,15 @@ final class DuoHomeTests: XCTestCase {
         try? upright.pngData()?.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
     }
 
-    /// The Search tab is the outermost one, on its own circle, whichever
-    /// edge the bar is on. Two frames and no more: each asks for the app's
-    /// whole tree, which is slow on a busy Mac.
+    /// The bar runs from the Home tab to Search, down a side or along the
+    /// bottom. Three frames and no more: each asks for the app's whole tree,
+    /// which takes minutes on a busy Mac.
     @MainActor
-    private func assertClearOfTabBar(_ app: XCUIApplication, _ where_: String) {
-        let card = app.buttons["homeCardClose"].frame
-        let tab = app.buttons["Search"].firstMatch.frame
-        let sideBar = tab.minY < card.maxY + 400 && tab.minX > card.minX
-        let across = card.minX < tab.maxX && tab.minX < card.maxX
-        XCTAssertFalse(
-            sideBar && across && isSide(tab, in: app),
-            "\(where_): the tab bar at \(tab) is over the close button at \(card)"
-        )
+    private func assertClearOfTabBar(_ app: XCUIApplication, _ pose: String) {
+        let bar = app.buttons["Home"].firstMatch.frame.union(app.buttons["Search"].firstMatch.frame)
+        let close = app.buttons["homeCardClose"].frame
+        XCTAssertFalse(close.isEmpty, "\(pose): the card's close button")
+        XCTAssertFalse(bar.intersects(close), "\(pose): the tab bar at \(bar) covers the close button at \(close)")
     }
 
     /// The launch cover, held up by `-ChappyCoverLimit`, in each pose.
