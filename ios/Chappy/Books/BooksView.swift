@@ -156,6 +156,7 @@ private struct ShelfView: View {
                 // blur softly into the tab bar at the bottom.
                 .scrollEdgeEffectHidden(true, for: .top)
                 .scrollEdgeEffectStyle(.soft, for: .bottom)
+                .opensTabBarAtTop()
             }
             .navigationTitle(Self.title(width: geometry.size.width))
         }

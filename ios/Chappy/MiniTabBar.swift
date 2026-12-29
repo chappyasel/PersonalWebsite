@@ -8,15 +8,19 @@ import UIKit.UIGestureRecognizerSubclass
 /// 2026-12-27: "when it's collapsed the tab bar collapses into the mini view
 /// like the new Peer tab bar does").
 ///
-/// iOS shrinks the bar only as a finger scrolls the page
-/// (`tabBarMinimizeBehavior`), and the room never scrolls. So an empty scroll
-/// view sits behind the room as Home's content scroll view, and one short
-/// drag is played on it: its pan recognizer begins, the offset moves down
-/// while `isTracking` is true, and the pan ends. Under `.onScrollDown` that
-/// shrinks the bar, and changing to `.onScrollUp` brings it back, both with
-/// the system's own animation. Changing to `.never` also brings it back, but
-/// in one frame on iOS 27. Everything here is public API. If a later iOS ignores
-/// the drag, the bar stays full and the pill stays above it.
+/// The other tabs shrink it as they scroll down (Owner, 2026-12-28: "kind of
+/// nice to in general have it collapse like that"), which is iOS's own
+/// `tabBarMinimizeBehavior`.
+///
+/// iOS shrinks the bar only as a finger scrolls the page, and the room never
+/// scrolls. So an empty scroll view sits behind the room as Home's content
+/// scroll view, and one short drag is played on it: its pan recognizer
+/// begins, the offset moves down while `isTracking` is true, and the pan
+/// ends. Under `.onScrollDown` that shrinks the bar, and changing to
+/// `.onScrollUp` brings it back, both with the system's own animation.
+/// Changing to `.never` also brings it back, but in one frame on iOS 27.
+/// Everything here is public API. If a later iOS ignores the drag, the bar
+/// stays full and the pill stays above it.
 @MainActor
 @Observable
 final class MiniTabBar {
@@ -25,8 +29,8 @@ final class MiniTabBar {
     /// What the tab view is told (`RootView`). SwiftUI writes its own value
     /// over one set on the tab bar controller, so it has to come from here.
     /// On Home it's `.onScrollDown` ahead of any dismissal, since UIKit takes
-    /// a moment to act on a change. Off Home the bar never shrinks.
-    private(set) var behavior = TabBarMinimizeBehavior.never
+    /// a moment to act on a change.
+    private(set) var behavior: TabBarMinimizeBehavior = MiniTabBar.staysFull ? .never : .onScrollDown
 
     /// The bar changed size.
     @ObservationIgnored var changed: (() -> Void)?
@@ -60,8 +64,8 @@ final class MiniTabBar {
         update()
     }
 
-    /// Home came on screen or left. The other tabs keep the full bar as they
-    /// scroll.
+    /// Home came on screen or left. A bar shrunk with the card opens on the
+    /// way out, so the next page starts with the full bar.
     func home(onScreen: Bool) {
         onHome = onScreen
         if onScreen {
@@ -69,14 +73,52 @@ final class MiniTabBar {
         } else {
             change += 1
             allow(.never)
+            let this = change
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                guard let self, this == change else { return }
+                allowScrolling()
+            }
         }
     }
+
+    /// A page came back to its top. iOS opens the bar there, but not always:
+    /// one that stops just short of the top and is then pulled the rest of
+    /// the way keeps it small, in a bare test app too (iOS 26.5 and 27.3).
+    ///
+    /// A swipe down during `.onScrollUp` can't shrink the bar, so a full bar
+    /// is left alone and a shrunk one gets it only until it opens.
+    func reachedTop() {
+        // A link into another tab can skip Home, which finds the bar itself.
+        if tabs == nil { tabs = TabCrossfade.tabs }
+        guard !onHome, behavior == .onScrollDown, shrunkFrame != nil else { return }
+        change += 1
+        allow(.onScrollUp)
+        allowScrolling(after: change, tries: 6)
+    }
+
+    private func allowScrolling(after this: Int, tries: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            guard let self, this == change else { return }
+            if tries > 1, shrunkFrame != nil {
+                allowScrolling(after: this, tries: tries - 1)
+            } else {
+                allowScrolling()
+            }
+        }
+    }
+
+    /// Off Home a scroll moves the bar.
+    private func allowScrolling() { allow(Self.staysFull ? .never : .onScrollDown) }
 
     /// With VoiceOver or Switch Control on, the bar stays full. On iOS 27.3
     /// the accessibility tree has none of a shrunk bar's buttons, even when a
     /// finger shrank it.
+    private static var staysFull: Bool {
+        UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+    }
+
     private func update(again: Bool = false) {
-        let mini = asked && !UIAccessibility.isVoiceOverRunning && !UIAccessibility.isSwitchControlRunning
+        let mini = asked && !Self.staysFull
         guard onHome, again || mini != wanted else { return }
         wanted = mini
         arrived = false
@@ -88,7 +130,10 @@ final class MiniTabBar {
         for name in [UIAccessibility.voiceOverStatusDidChangeNotification,
                      UIAccessibility.switchControlStatusDidChangeNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { MiniTabBar.shared.update() }
+                MainActor.assumeIsolated {
+                    let bar = MiniTabBar.shared
+                    if bar.onHome { bar.update() } else { bar.allowScrolling() }
+                }
             }
         }
     }
@@ -114,12 +159,18 @@ final class MiniTabBar {
     }
 
     /// The shrunk bar's center line in `view`, or nil while the bar is full.
-    /// Shrunk, every item reports the open tab's one circle.
     func centerY(in view: UIView) -> CGFloat? {
-        guard onHome, let bar = tabs?.tabBar, bar.window != nil, let items = bar.items, items.count > 1,
+        guard onHome, let frame = shrunkFrame else { return nil }
+        return view.convert(CGPoint(x: 0, y: frame.midY), from: tabs?.tabBar).y
+    }
+
+    /// The open tab's circle in the shrunk bar, which every item reports as
+    /// its own frame. Nil while the bar is full.
+    private var shrunkFrame: CGRect? {
+        guard let bar = tabs?.tabBar, bar.window != nil, let items = bar.items, items.count > 1,
               let first = items[0].frame(in: bar), let second = items[1].frame(in: bar),
               first.width > 0, first == second else { return nil }
-        return view.convert(CGPoint(x: 0, y: first.midY), from: bar).y
+        return first
     }
 
     private var isMini: Bool { centerY(in: scroll) != nil }
@@ -170,6 +221,15 @@ final class MiniTabBar {
             controller = current.parent
         }
         return false
+    }
+}
+
+extension View {
+    /// Opens the shrunk tab bar when this scroll view is back at its top.
+    func opensTabBarAtTop() -> some View {
+        onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y <= 1 - $0.contentInsets.top } action: { _, top in
+            if top { MiniTabBar.shared.reachedTop() }
+        }
     }
 }
 

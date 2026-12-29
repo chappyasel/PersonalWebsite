@@ -320,12 +320,26 @@ enum SiteAppearance {
 /// tab bar never finds a web view's scroll view, so a page's text passed
 /// under it sharp, bent by the glass (Owner, 2026-12-10: "broken blur"). A
 /// band over the bar's height takes the scroll view's bottom edge effect,
-/// as Home's card does for its own edges (`EdgeBand`).
+/// as Home's card does for its own edges (`EdgeBand`). The page's controller
+/// is told of the scroll view too, so the bar shrinks as the page scrolls,
+/// and opens at its top.
 @MainActor
 final class TabBarEdge {
     private let band = EdgeBand()
+    private weak var scrollView: UIScrollView?
+    private var offset: NSKeyValueObservation?
+    private var atTop = true
 
     init(scrollView: UIScrollView, in container: UIView) {
+        self.scrollView = scrollView
+        offset = scrollView.observe(\.contentOffset) { [weak self] scroll, _ in
+            MainActor.assumeIsolated {
+                let top = scroll.contentOffset.y <= 1 - scroll.adjustedContentInset.top
+                guard let self, top != self.atTop else { return }
+                self.atTop = top
+                if top, scroll.window != nil { MiniTabBar.shared.reachedTop() }
+            }
+        }
         scrollView.bottomEdgeEffect.style = .soft
         let interaction = UIScrollEdgeElementContainerInteraction()
         interaction.scrollView = scrollView
@@ -340,5 +354,11 @@ final class TabBarEdge {
         let height = container.safeAreaInsets.bottom
         band.frame = CGRect(x: 0, y: container.bounds.height - height, width: container.bounds.width, height: height)
         container.bringSubviewToFront(band)
+        guard container.window != nil else { return }
+        var responder = container.next
+        while let next = responder, !(next is UIViewController) { responder = next.next }
+        if let page = responder as? UIViewController, page.contentScrollView(for: .bottom) !== scrollView {
+            page.setContentScrollView(scrollView, for: .bottom)
+        }
     }
 }
