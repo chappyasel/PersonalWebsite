@@ -84,16 +84,30 @@ final class MiniTabBar {
     /// A page came back to its top. iOS opens the bar there, but not always:
     /// one that stops just short of the top and is then pulled the rest of
     /// the way keeps it small, in a bare test app too (iOS 26.5 and 27.3).
+    ///
+    /// A swipe down during `.onScrollUp` can't shrink the bar, so a full bar
+    /// is left alone and a shrunk one gets it only until it opens.
     func reachedTop() {
-        guard !onHome, behavior == .onScrollDown else { return }
+        guard !onHome, behavior == .onScrollDown, maybeShrunk else { return }
         change += 1
         allow(.onScrollUp)
-        let this = change
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+        allowScrolling(after: change, tries: 6)
+    }
+
+    private func allowScrolling(after this: Int, tries: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             guard let self, this == change else { return }
-            allowScrolling()
+            if tries > 1, maybeShrunk {
+                allowScrolling(after: this, tries: tries - 1)
+            } else {
+                allowScrolling()
+            }
         }
     }
+
+    /// The tab bar is known only once Home has been on screen, which a link
+    /// into another tab can skip.
+    private var maybeShrunk: Bool { tabs == nil || shrunkFrame != nil }
 
     /// Off Home a scroll moves the bar.
     private func allowScrolling() { allow(Self.staysFull ? .never : .onScrollDown) }
@@ -147,12 +161,18 @@ final class MiniTabBar {
     }
 
     /// The shrunk bar's center line in `view`, or nil while the bar is full.
-    /// Shrunk, every item reports the open tab's one circle.
     func centerY(in view: UIView) -> CGFloat? {
-        guard onHome, let bar = tabs?.tabBar, bar.window != nil, let items = bar.items, items.count > 1,
+        guard onHome, let frame = shrunkFrame else { return nil }
+        return view.convert(CGPoint(x: 0, y: frame.midY), from: tabs?.tabBar).y
+    }
+
+    /// The open tab's circle in the shrunk bar, which every item reports as
+    /// its own frame. Nil while the bar is full.
+    private var shrunkFrame: CGRect? {
+        guard let bar = tabs?.tabBar, bar.window != nil, let items = bar.items, items.count > 1,
               let first = items[0].frame(in: bar), let second = items[1].frame(in: bar),
               first.width > 0, first == second else { return nil }
-        return view.convert(CGPoint(x: 0, y: first.midY), from: bar).y
+        return first
     }
 
     private var isMini: Bool { centerY(in: scroll) != nil }

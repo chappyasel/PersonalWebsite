@@ -139,9 +139,10 @@ final class MiniTabBarTests: XCTestCase {
             app.swipeUp()
             app.swipeUp()
             Thread.sleep(forTimeInterval: 1)
-            // Swipes that stop short of the top, and a pull from there: iOS
-            // alone can leave the bar small.
-            for _ in 0..<6 where !tab(app, "Home").exists {
+            // More swipes than the way down took, so the page is at its top.
+            // One that stops just short of it and a pull from there is where
+            // iOS alone can leave the bar small.
+            for _ in 0..<6 {
                 app.swipeDown()
                 Thread.sleep(forTimeInterval: 1.5)
             }
@@ -172,6 +173,7 @@ final class MiniTabBarTests: XCTestCase {
 
         // A book's page is a web view, which the bar has to be told about.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.45)).tap()
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 15), "no book page opened")
         Thread.sleep(forTimeInterval: 6)
         scroll("book-page")
     }
