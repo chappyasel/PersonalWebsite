@@ -69,10 +69,13 @@ struct HomeCardSizeTests {
         }
     }
 
-    /// The card is never empty on a first launch, on a phone or an open Duo.
+    /// The card is never empty on a first launch, on a phone or either Duo display.
     @Test func aFreshInstallHasACardStillForEachWidth() throws {
         for style in [UIUserInterfaceStyle.light, .dark] {
-            for name in ["HomeCardAbout", "HomeCardAboutWide"] {
+            for (width, name) in [
+                (440, "HomeCardAbout"), (466, "HomeCardAboutClosed"), (669, "HomeCardAboutWide"), (951, "HomeCardAboutWide"),
+            ] {
+                #expect(CardSnapshot.bundledName(screenWidth: CGFloat(width)) == name)
                 #expect(UIImage(named: name, in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: style)) != nil, "\(name)")
             }
         }
