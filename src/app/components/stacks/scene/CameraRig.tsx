@@ -117,7 +117,7 @@ import {
   type SceneArtifactCameraLockState,
   sceneArtifactCameraLockFrame,
 } from "./sceneArtifactCameraLock";
-import { roomFrameDelta } from "./sceneClock";
+import { createCameraDelta } from "./sceneClock";
 import { sceneLayoutEditorController } from "./sceneLayoutEditor";
 import {
   screenshotModeController,
@@ -299,6 +299,7 @@ export default function CameraRig() {
   const focusBounds = useRef(new THREE.Box3());
   const focusCenter = useRef(new THREE.Vector3());
   const previousScenePosition = useRef(0);
+  const cameraDelta = useRef(createCameraDelta());
   const wasBlockingTravel = useRef(false);
   const settledFor = useRef(0);
   // Travel height, integrated separately from camera.position.y. The seat
@@ -666,7 +667,8 @@ export default function CameraRig() {
     const foreground =
       roomEdgeMotion.getSnapshot().active ||
       (handoff && handoff.phase !== "inspecting");
-    if (!foreground) delta = roomFrameDelta(clock, delta);
+    const roomDelta = cameraDelta.current(clock, delta, scroll.offset);
+    if (!foreground) delta = roomDelta;
     if (
       !foreground &&
       delta === 0 &&

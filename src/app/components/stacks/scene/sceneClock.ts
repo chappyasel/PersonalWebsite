@@ -10,6 +10,23 @@ export function roomFrameDelta(clock: RootState["clock"], delta: number) {
   return delta * (frameScales.get(clock) ?? overlayBackgroundMotion.getSpeed());
 }
 
+/** The camera's delta. Its sway eases back with the room, but the shelf scroll
+ * runs in real time, so a scroll that wakes the room takes the camera's aim to
+ * real time too. Otherwise the view swings wide while its aim catches up. */
+export function createCameraDelta() {
+  let previousOffset: number | null = null;
+  let travelling = false;
+  return (clock: RootState["clock"], delta: number, scrollOffset: number) => {
+    const moved =
+      previousOffset !== null && Math.abs(scrollOffset - previousOffset) > 1e-5;
+    previousOffset = scrollOffset;
+    // Held until full speed, since the aim settles after the scroll does.
+    travelling =
+      overlayBackgroundMotion.isResuming() && (travelling || moved);
+    return travelling ? delta : roomFrameDelta(clock, delta);
+  };
+}
+
 /** R3F resets elapsedTime when changing frameloop. Modal and route pauses
  * should stop animation without restarting clouds, birds, or camera sway. */
 export function preserveSceneClock(

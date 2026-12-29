@@ -45,6 +45,8 @@ export function createOverlayBackgroundMotion() {
   return {
     getSnapshot: () => snapshot,
     getSpeed: () => speed,
+    /** Easing back up to full speed after a pause. */
+    isResuming: () => snapshot.active && target === 1,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {
