@@ -92,17 +92,32 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   `--render`, which tells the page where the card is and hides what the app
   hides, so the two frame alike); other room pages show
   the site's background color (`LaunchBackground`).
+  An iPhone Duo's screens have their own bundled pictures (`RoomCoverDuoClosed`,
+  `RoomCoverDuoOpen`, `RoomCoverDuoTall`), and `RoomShape` picks the one nearest
+  the screen's width and height. Folding the phone while Home loads swaps the
+  picture and keeps the number's count. A page with no picture for the new
+  screen trades the number for the "Loading the room" pill. Saved frames are
+  kept per side of the tab bar (`RoomScreen`), because the shelf stands clear
+  of it. The bundled ones are drawn for the right side only, so a first launch
+  with the bar on the left, possible in a tent, starts about 84 pt off.
   Home's snapshot counts only for the build that took it, so an update opens
   on its own bundled picture and not on a photo the site has since changed.
+  It's taken 20 seconds or more after the room goes live, once the card has
+  rested at one screen size for 3 seconds: a frame from behind an open card
+  opened the next launch on half a shelf (seen 2026-12-29).
   A blank snapshot is never saved or shown: the Owner's phone had kept an
   all-black dark cover (seen 2026-12-12).
 - The launch screen (`LaunchScreen.storyboard`) is the same picture out of
   focus (`LaunchRoom`, which `pnpm ios:room-cover` also writes), 5% larger than
-  the screen because the cover's drift starts there. The cover's first frame
+  the screen because the cover's drift starts there. The storyboard holds one
+  picture per `RoomShape` and pushes the wrong ones off screen with constraints
+  on the width and height, because a closed Duo has a phone's size classes.
+  The cover's first frame
   repeats it and sharpens, and the number fades in. iOS draws a launch
   storyboard only from a signed app, so an unsigned simulator build opens on
   black until `codesign --force --deep --sign -` runs on it. After an update
-  iOS can keep the old launch picture until the phone restarts. In the
+  iOS can keep the old launch picture until the phone restarts, and a deleted
+  and reinstalled app kept it in the simulator too (seen 2026-12-29). In the
   simulator its colors are more saturated than the app's (seen 2026-12-27).
 - Each tab's web view lives for the app's life and is created when SwiftUI
   first shows the tab. Creating Home's in `ChappyApp.init` (the first cut of
@@ -210,7 +225,8 @@ on cellular earlier that evening.
   `Library/Caches/home-card/<slug>-<theme>-<screen width>.png`). A fresh install
   has About's, `HomeCardAbout` in the asset catalog, copied from an iPhone 17 Pro
   simulator's cache (402 pt wide, like the iPhone 18 Pro) in both themes after
-  opening the app; recopy it when About's text changes. The snapshot hides the
+  opening the app, and `HomeCardAboutWide` from an open iPhone Duo's (951 pt);
+  recopy both when About's text changes. The snapshot hides the
   scroll view's soft bottom edge for its one frame, since a live blur comes
   out as a dark band.
 - A fresh install's Books tab starts on the shelf the app ships with

@@ -5224,11 +5224,11 @@
     },
     {
       "path": "src/app/components/stacks/scene/worldLayout.ts",
-      "sha256": "5e41f2e18542d5a746b50a25d679799a948158877940ff3dff1e597018c82384",
+      "sha256": "e545bbbce9b5480fe2e070cb8d1a04dd4e7c52162db8c2492e1e65b4b8c41206",
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "d712566cd1cdf37d912ea9c27c60ceea85b792243c4d34609828767e374c0816",
+  "sourceFingerprint": "ad62728b69a9a484ece20a22dd9349586cacb7890e554fb31e5fc586f0fd2c21",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6599,6 +6599,18 @@
           "path": "src/app/components/stacks/scene/portraitFrameGeometry.ts",
           "previousSha256": "7cdf756bfb34b208823872d6745dbddbd19d0e2bdf11fcf29fa545527aa7a6e5",
           "sha256": "2edccf394a7fd18130c9eecbff88b7605bca1db494c58e8778a362cf436bc786"
+        }
+      ]
+    },
+    {
+      "reason": "Camera framing only: the portrait overview distance and composition take the strips a side tab bar covers (iPhone Duo), zero by default; unit geometry, poses, camera constants and capture composition are unchanged",
+      "previousFingerprint": "d712566cd1cdf37d912ea9c27c60ceea85b792243c4d34609828767e374c0816",
+      "sourceFingerprint": "ad62728b69a9a484ece20a22dd9349586cacb7890e554fb31e5fc586f0fd2c21",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/worldLayout.ts",
+          "previousSha256": "5e41f2e18542d5a746b50a25d679799a948158877940ff3dff1e597018c82384",
+          "sha256": "e545bbbce9b5480fe2e070cb8d1a04dd4e7c52162db8c2492e1e65b4b8c41206"
         }
       ]
     }

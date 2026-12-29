@@ -93,14 +93,19 @@ export function postToAppCard(message: AppCardMessage): void {
 }
 
 /** The room sheet's camera coverage (`mobileSheetCameraCoverage`) for a card
- * whose top stands `covered` px above its resting bottom. */
+ * whose top stands `covered` px above its resting bottom. Half the resting card
+ * covers floor the room wasn't using, but only on a tall phone: on a squarer
+ * screen, as all of an iPhone Duo's are, the shelf's feet stand where the card
+ * is, so there all of the card counts. */
 export function nativeCardCoverage(
   covered: number,
   peek: number,
   viewportHeight: number,
+  viewportWidth: number,
 ): number {
   if (viewportHeight <= 0) return 0;
-  return Math.min(1, Math.max(0, (covered - peek * 0.5) / viewportHeight));
+  const emptyFloor = viewportHeight < viewportWidth * 1.5 ? 0 : peek * 0.5;
+  return Math.min(1, Math.max(0, (covered - emptyFloor) / viewportHeight));
 }
 
 /** The room hides its sheet while one of these marks <html> (StacksHome's

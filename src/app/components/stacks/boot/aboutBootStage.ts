@@ -52,6 +52,13 @@ import {
 
 import { ROOM_SECTION_PATHNAMES } from "~/lib/site/roomRoutes";
 
+import {
+  SIDE_INSET_VARS,
+  type SideInsets,
+  readSideInsets,
+  sideInsetsFromDocument,
+} from "./sideInsets";
+
 export type AboutBootStage = {
   /** Screen x of unit 0's origin, CSS px from the viewport's left edge. */
   originX: number;
@@ -67,6 +74,8 @@ export type AboutBootStage = {
     aim: [number, number, number];
     fov: number;
     imageShiftUp: number;
+    /** How far the image moves left to clear a tab bar on one side. */
+    imageShiftLeft: number;
   };
 };
 
@@ -259,6 +268,7 @@ export function aboutBootStageForViewport(
   railRightPx: number,
   g: AboutBootStageGeometry,
   unitIndex = 0,
+  side: SideInsets = { left: 0, right: 0 },
 ): AboutBootStage {
   const clamp = (value: number, low: number, high: number) =>
     Math.min(high, Math.max(low, value));
@@ -329,8 +339,9 @@ export function aboutBootStageForViewport(
   // cameraCompositionForViewport at the selected stop.
   let overview = cam.z;
   if (portrait) {
+    const clearAspect = (vw - side.left - side.right) / safeHeight;
     const halfHorizontalFov =
-      Math.tan(radians(g.portraitFov / 2)) * Math.max(0.01, aspect);
+      Math.tan(radians(g.portraitFov / 2)) * Math.max(0.01, clearAspect);
     overview = clamp(
       (g.shelfWidth * g.overviewMargin) / (2 * halfHorizontalFov),
       g.overviewMinDistance,
@@ -398,6 +409,10 @@ export function aboutBootStageForViewport(
     imageShiftUp = (safeHeight * coverage) / 2;
   }
 
+  // The same offset, sideways, centres the shelf beside a tab bar that
+  // stands on one side (an iPhone Duo).
+  const imageShiftLeft = narrow ? (side.right - side.left) / 2 : 0;
+
   // lookAt projection of unit 0's origin. The camera and its target share an
   // x, so the view basis is a pure pitch: right = +x, and up/forward live in
   // the y–z plane.
@@ -411,7 +426,7 @@ export function aboutBootStageForViewport(
   const focal = safeHeight / 2 / Math.tan(radians(fov / 2));
   const unitPx = focal / depth;
   return {
-    originX: vw / 2 - (shift + lateral) * unitPx,
+    originX: vw / 2 - (shift + lateral) * unitPx - imageShiftLeft,
     eyeX: shift + lateral,
     originY: safeHeight / 2 - up * unitPx - imageShiftUp,
     unitPx,
@@ -420,6 +435,7 @@ export function aboutBootStageForViewport(
       aim: [unitIndex * g.unitSpacing + shift + lateral, lookY, lookZ],
       fov,
       imageShiftUp,
+      imageShiftLeft,
     },
   };
 }
@@ -583,6 +599,8 @@ export function publishAboutBootStage(railRightPx?: number): boolean {
     window.innerHeight,
     knownRailRightPx || RAIL_RIGHT_PX_FALLBACK,
     ABOUT_BOOT_STAGE_GEOMETRY,
+    0,
+    readSideInsets(),
   );
   const layout = aboutBootStageLayout(
     window.innerWidth,
@@ -667,7 +685,9 @@ ${clearSource}
       window.innerWidth,
       window.innerHeight,
       ${q(railRightPx)},
-      ${JSON.stringify(geometry)}
+      ${JSON.stringify(geometry)},
+      0,
+      (${sideInsetsFromDocument.toString()})(${JSON.stringify(SIDE_INSET_VARS)})
     );
     var layout = (${aboutBootStageLayout.toString()})(
       window.innerWidth,

@@ -11,6 +11,7 @@ import {
   ABOUT_BOOT_CAMERA,
   aboutBootRestCamera,
 } from "../scene/aboutBootPerspective";
+import { SHELF_GEOMETRY } from "../scene/shelfGeometry";
 import {
   RAIL_RIGHT_PX_FALLBACK,
   STACKS_DESKTOP_MIN_WIDTH,
@@ -36,11 +37,21 @@ import {
   publishAboutBootStage,
   setAboutBootStagePhase,
 } from "./aboutBootStage";
+import {
+  NO_SIDE_INSETS,
+  type SideInsets,
+  sideInsetShift,
+} from "./sideInsets";
 
 /** CameraRig's rest pose, assembled from the exported camera helpers exactly
  * the way the frame loop assembles it (no pointer, no idle bob, no zoom), then
  * a textbook lookAt projection of unit 0's origin. */
-function referenceStage(vw: number, vh: number, railRightPx: number) {
+function referenceStage(
+  vw: number,
+  vh: number,
+  railRightPx: number,
+  side: SideInsets = NO_SIDE_INSETS,
+) {
   const offset = scrollOffsetForUnit(0);
   const scenePosition = unitProgressForScrollOffset(offset) * (UNIT_COUNT - 1);
   // With the same rail and dock composition the rig uses at every stop.
@@ -49,6 +60,7 @@ function referenceStage(vw: number, vh: number, railRightPx: number) {
     vh,
     scenePosition,
     railRightPx,
+    side,
   );
   const depth = cameraDepthOffsetsForViewport(
     vw,
@@ -95,7 +107,8 @@ function referenceStage(vw: number, vh: number, railRightPx: number) {
   const distance = -dot(p, zAxis);
   const focal = vh / 2 / Math.tan((composition.fov * Math.PI) / 360);
   return {
-    originX: vw / 2 + (dot(p, xAxis) / distance) * focal,
+    originX:
+      vw / 2 + (dot(p, xAxis) / distance) * focal - sideInsetShift(side),
     originY: vh / 2 - (dot(p, yAxis) / distance) * focal - imageShiftUp,
     unitPx: focal / distance,
     eyeX,
@@ -146,6 +159,32 @@ describe("aboutBootStageForViewport", () => {
           referenceStage(vw, vh, rail),
         );
       }
+    }
+  });
+
+  // iPhone Duo: closed and open wide with the tab bar down one side, the same
+  // on the other side (a tent), and open tall with it along the bottom.
+  it("centres the shelf in what a side tab bar leaves", () => {
+    const duo: Array<[number, number, SideInsets]> = [
+      [466, 678, { left: 0, right: 84 }],
+      [466, 678, { left: 84, right: 0 }],
+      [951, 669, { left: 0, right: 84 }],
+      [669, 951, NO_SIDE_INSETS],
+    ];
+    for (const [vw, vh, side] of duo) {
+      const stage = aboutBootStageForViewport(
+        vw,
+        vh,
+        0,
+        ABOUT_BOOT_STAGE_GEOMETRY,
+        0,
+        side,
+      );
+      expectStageClose(stage, referenceStage(vw, vh, 0, side));
+      expect(stage.originX).toBeCloseTo((side.left + vw - side.right) / 2, 6);
+      const half = (SHELF_GEOMETRY.width / 2) * stage.unitPx;
+      expect(stage.originX - half).toBeGreaterThan(side.left);
+      expect(stage.originX + half).toBeLessThan(vw - side.right);
     }
   });
 

@@ -2,6 +2,7 @@ import {
   ABOUT_BOOT_STAGE_GEOMETRY,
   aboutBootStageForViewport,
 } from "../boot/aboutBootStage";
+import { NO_SIDE_INSETS, type SideInsets } from "../boot/sideInsets";
 import { UNIT_COUNT } from "../data";
 import { STACKS_DESKTOP_MIN_WIDTH, unitPose } from "../scene/worldLayout";
 
@@ -22,6 +23,7 @@ export function illustrationTravelStops(
   railRight: number,
   theme: RoomArtworkTheme,
   viewport: RoomArtworkViewport,
+  side: SideInsets = NO_SIDE_INSETS,
 ) {
   const gap = Math.min(96, Math.max(48, width / 15));
   const stages = ILLUSTRATION_POSITIONS.map((unit) =>
@@ -31,6 +33,7 @@ export function illustrationTravelStops(
       railRight,
       ABOUT_BOOT_STAGE_GEOMETRY,
       unit,
+      side,
     ),
   );
   const frames = stages.map((stage, unit) =>

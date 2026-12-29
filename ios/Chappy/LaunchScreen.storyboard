@@ -7,7 +7,11 @@
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
     <scenes>
-        <!--The room out of focus, 5% larger than the screen, as the cover's drift starts (CoverMotion).-->
+        <!--The room out of focus, 5% larger than the screen, as the cover's drift starts (CoverMotion).
+            One picture per RoomShape, each over the last. A closed iPhone Duo has a phone's size
+            classes, so those can't choose. A picture stays only where its rule's left edge is right of the screen's:
+            closed where width > 0.62 height, tall where width > 560, open where width > height. Elsewhere
+            the edge, times 40, pushes it off the left. LaunchScreenTests lays it out at every size.-->
         <scene sceneID="launch-scene">
             <objects>
                 <viewController id="launch-controller" sceneMemberID="viewController">
@@ -15,16 +19,67 @@
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
+                            <view hidden="YES" userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="rule-closed" userLabel="width - 0.62 height">
+                                <rect key="frame" x="0.0" y="0.0" width="0.0" height="0.0"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="1" id="rule-closed-h"/>
+                                </constraints>
+                            </view>
+                            <view hidden="YES" userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="rule-tall" userLabel="width - 560">
+                                <rect key="frame" x="0.0" y="0.0" width="0.0" height="0.0"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="1" id="rule-tall-h"/>
+                                    <constraint firstAttribute="width" constant="560" id="rule-tall-w"/>
+                                </constraints>
+                            </view>
+                            <view hidden="YES" userInteractionEnabled="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="rule-open" userLabel="width - height">
+                                <rect key="frame" x="0.0" y="0.0" width="0.0" height="0.0"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="1" id="rule-open-h"/>
+                                </constraints>
+                            </view>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" image="LaunchRoom" translatesAutoresizingMaskIntoConstraints="NO" id="launch-room">
                                 <rect key="frame" x="-10" y="-21" width="413" height="894"/>
+                            </imageView>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" image="LaunchRoomDuoClosed" translatesAutoresizingMaskIntoConstraints="NO" id="launch-closed">
+                                <rect key="frame" x="-1000" y="-21" width="413" height="894"/>
+                            </imageView>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" image="LaunchRoomDuoTall" translatesAutoresizingMaskIntoConstraints="NO" id="launch-tall">
+                                <rect key="frame" x="-1000" y="-21" width="413" height="894"/>
+                            </imageView>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" image="LaunchRoomDuoOpen" translatesAutoresizingMaskIntoConstraints="NO" id="launch-open">
+                                <rect key="frame" x="-1000" y="-21" width="413" height="894"/>
                             </imageView>
                         </subviews>
                         <color key="backgroundColor" name="LaunchBackground"/>
                         <constraints>
-                            <constraint firstItem="launch-room" firstAttribute="centerX" secondItem="launch-view" secondAttribute="centerX" id="launch-x"/>
-                            <constraint firstItem="launch-room" firstAttribute="centerY" secondItem="launch-view" secondAttribute="centerY" id="launch-y"/>
-                            <constraint firstItem="launch-room" firstAttribute="width" secondItem="launch-view" secondAttribute="width" multiplier="1.05" id="launch-w"/>
-                            <constraint firstItem="launch-room" firstAttribute="height" secondItem="launch-view" secondAttribute="height" multiplier="1.05" id="launch-h"/>
+                            <constraint firstItem="launch-room" firstAttribute="centerX" secondItem="launch-view" secondAttribute="centerX" id="room-x"/>
+                            <constraint firstItem="launch-room" firstAttribute="centerY" secondItem="launch-view" secondAttribute="centerY" id="room-y"/>
+                            <constraint firstItem="launch-room" firstAttribute="width" secondItem="launch-view" secondAttribute="width" multiplier="1.05" id="room-w"/>
+                            <constraint firstItem="launch-room" firstAttribute="height" secondItem="launch-view" secondAttribute="height" multiplier="1.05" id="room-h"/>
+                            <constraint firstItem="launch-closed" firstAttribute="centerX" secondItem="launch-view" secondAttribute="centerX" priority="500" id="closed-x"/>
+                            <constraint firstItem="launch-closed" firstAttribute="centerY" secondItem="launch-view" secondAttribute="centerY" id="closed-y"/>
+                            <constraint firstItem="launch-closed" firstAttribute="width" secondItem="launch-view" secondAttribute="width" multiplier="1.05" id="closed-w"/>
+                            <constraint firstItem="launch-closed" firstAttribute="height" secondItem="launch-view" secondAttribute="height" multiplier="1.05" id="closed-h"/>
+                            <constraint firstItem="launch-closed" firstAttribute="right" relation="lessThanOrEqual" secondItem="rule-closed" secondAttribute="left" multiplier="40" id="closed-off"/>
+                            <constraint firstItem="launch-tall" firstAttribute="centerX" secondItem="launch-view" secondAttribute="centerX" priority="500" id="tall-x"/>
+                            <constraint firstItem="launch-tall" firstAttribute="centerY" secondItem="launch-view" secondAttribute="centerY" id="tall-y"/>
+                            <constraint firstItem="launch-tall" firstAttribute="width" secondItem="launch-view" secondAttribute="width" multiplier="1.05" id="tall-w"/>
+                            <constraint firstItem="launch-tall" firstAttribute="height" secondItem="launch-view" secondAttribute="height" multiplier="1.05" id="tall-h"/>
+                            <constraint firstItem="launch-tall" firstAttribute="right" relation="lessThanOrEqual" secondItem="rule-tall" secondAttribute="left" multiplier="40" id="tall-off"/>
+                            <constraint firstItem="launch-open" firstAttribute="centerX" secondItem="launch-view" secondAttribute="centerX" priority="500" id="open-x"/>
+                            <constraint firstItem="launch-open" firstAttribute="centerY" secondItem="launch-view" secondAttribute="centerY" id="open-y"/>
+                            <constraint firstItem="launch-open" firstAttribute="width" secondItem="launch-view" secondAttribute="width" multiplier="1.05" id="open-w"/>
+                            <constraint firstItem="launch-open" firstAttribute="height" secondItem="launch-view" secondAttribute="height" multiplier="1.05" id="open-h"/>
+                            <constraint firstItem="launch-open" firstAttribute="right" relation="lessThanOrEqual" secondItem="rule-open" secondAttribute="left" multiplier="40" id="open-off"/>
+                            <constraint firstItem="rule-closed" firstAttribute="width" secondItem="launch-view" secondAttribute="height" multiplier="0.62" id="rule-closed-w"/>
+                            <constraint firstItem="rule-open" firstAttribute="width" secondItem="launch-view" secondAttribute="height" id="rule-open-w"/>
+                            <constraint firstItem="rule-closed" firstAttribute="right" secondItem="launch-view" secondAttribute="right" id="rule-closed-r"/>
+                            <constraint firstItem="rule-closed" firstAttribute="top" secondItem="launch-view" secondAttribute="top" id="rule-closed-t"/>
+                            <constraint firstItem="rule-tall" firstAttribute="right" secondItem="launch-view" secondAttribute="right" id="rule-tall-r"/>
+                            <constraint firstItem="rule-tall" firstAttribute="top" secondItem="launch-view" secondAttribute="top" id="rule-tall-t"/>
+                            <constraint firstItem="rule-open" firstAttribute="right" secondItem="launch-view" secondAttribute="right" id="rule-open-r"/>
+                            <constraint firstItem="rule-open" firstAttribute="top" secondItem="launch-view" secondAttribute="top" id="rule-open-t"/>
                         </constraints>
                     </view>
                 </viewController>
@@ -34,6 +89,9 @@
     </scenes>
     <resources>
         <image name="LaunchRoom" width="201" height="437"/>
+        <image name="LaunchRoomDuoClosed" width="233" height="339"/>
+        <image name="LaunchRoomDuoOpen" width="476" height="335"/>
+        <image name="LaunchRoomDuoTall" width="335" height="476"/>
         <namedColor name="LaunchBackground"/>
     </resources>
 </document>

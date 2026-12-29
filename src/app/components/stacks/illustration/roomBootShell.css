@@ -75,6 +75,11 @@ html:not([data-scenery-arrived]) .room-first-paint .room-scenery {
   inherits: true;
   initial-value: transparent;
 }
+/* The safe areas, for script (boot/sideInsets.ts). */
+:root {
+  --room-inset-left: env(safe-area-inset-left, 0px);
+  --room-inset-right: env(safe-area-inset-right, 0px);
+}
 html[data-room-view] {
   --room-name-left: max(1.25rem, env(safe-area-inset-left, 0px));
   --room-name-top: max(0.75rem, env(safe-area-inset-top, 0px));

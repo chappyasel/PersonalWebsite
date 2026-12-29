@@ -48,7 +48,7 @@ struct NumberClimbTests {
     @MainActor @Test func aReportFromBeforeTheNumberShowsStands() {
         let number = CoverNumber(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
         number.report(stage: "firstFrame", loaded: 1)
-        number.start(picture: UIImage(), ground: 540, dark: false)
+        number.start(picture: UIImage(), foot: CGPoint(x: 201, y: 540), dark: false)
         #expect(number.stage == "firstFrame")
         number.stop()
         #expect(number.stage == "starting")
