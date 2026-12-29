@@ -58,7 +58,7 @@ print(deployment.get("meta", {}).get("githubCommitSha") or "UNKNOWN")') || servi
       # Fetch only for a commit this checkout hasn't seen, and give up on a
       # stalled fetch after 20 slow seconds.
       git cat-file -e "$serving^{commit}" 2>/dev/null ||
-        GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20 git fetch -q origin main 2>/dev/null || true
+        GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20 git fetch -q --no-write-fetch-head origin main 2>/dev/null || true
       if git merge-base --is-ancestor "$commit" "$serving" 2>/dev/null; then
         print "www.chappyasel.com serves ${serving[1,8]}, which includes ${commit[1,8]}"
         return 0
