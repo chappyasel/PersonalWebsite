@@ -176,7 +176,7 @@ struct OfflineBookView: View {
         .refreshable { retry() }
         // The text blurs softly into the tab bar, as on the native tabs.
         .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .opensTabBarAtTop()
+        .followsTabBar()
         // The shelf's 640 px copy, which the shelf keeps on disk, so a
         // cover it has drawn shows here offline.
         .task {

@@ -578,7 +578,8 @@ natively later, one at a time.
   scroll view to its controller for it (`TabBarEdge`), except while a
   book's saved notes cover it offline. iOS alone sometimes
   leaves the bar small at the top, so the page also opens it there
-  (`opensTabBarAtTop`).
+  (`followsTabBar`). The blur at the bottom fades out as the bar shrinks and
+  back in as it opens (Owner, 2026-12-29), on web pages through `TabBarEdge`.
   `MiniTabBarTests` checks it with real taps; run it on each new iOS.
 - The room page leaves its own sheet out when `<html>` has
   `data-native-card`, which only this build sets (`HomeCard.script`). Older
@@ -727,8 +728,8 @@ In the repo:
   words, and Settings opens it (guideline 5.1.1 wants it inside the app).
   Change the page and the manifest together.
 - `ITSAppUsesNonExemptEncryption` is NO and the version comes from
-  `MARKETING_VERSION` (1.2 since 2026-12-14; 1.0 shipped as build 688,
-  1.1 as build 702);
+  `MARKETING_VERSION` (1.3 since 2026-12-29; 1.0 shipped as build 688,
+  1.1 as build 702, 1.2 as build 705);
   the build number is main's commit count, as on the phone.
 - `pnpm ios:app-store` archives origin/main without OWNER and exports
   `Chappy.ipa`; `--upload` sends it to App Store Connect. It signs with the
@@ -819,10 +820,11 @@ first.
   `CREATIVE_ASSETS` image placed as `PRODUCT_PAGE_HEADER_ASSET` in
   `DEFAULT_PROFILE`. A new version starts with copies of the last version's
   placements, so delete those from the draft first.
-- Version 1.3 is a draft (2026-12-28) with the new frames and header and
-  no build. Before it can go to review it needs `MARKETING_VERSION` 1.3, a
-  build from `pnpm ios:app-store --upload`, its own What's New text (it
-  still has 1.2's), and the Owner's yes.
+- Version 1.3 (Owner, 2026-12-29, "submit") carries the new frames, the
+  header and the new icon, and goes live by itself once approved. Its What's
+  New: "Home now opens with a soft picture that fades into the 3D room.
+  There's a new app icon too." A new version starts with the last one's
+  What's New, so write it each time.
 
 Description:
 
