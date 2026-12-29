@@ -804,6 +804,18 @@ first.
      Apple's product art by way of the Weightlifting App's light copy;
      `dark-bezel.py` darkens it.
 
+  Upload them to an unsubmitted version through the App Asset Library API,
+  since the live version's pictures can't change: frames are
+  `APP_SCREENSHOTS_AND_PREVIEWS` images placed as `APP_SCREENSHOT` in
+  `IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE`, and the header is a
+  `CREATIVE_ASSETS` image placed as `PRODUCT_PAGE_HEADER_ASSET` in
+  `DEFAULT_PROFILE`. A new version starts with copies of the last version's
+  placements, so delete those from the draft first.
+- Version 1.3 is a draft (2026-12-28) with the new frames and header and
+  no build. Before it can go to review it needs `MARKETING_VERSION` 1.3, a
+  build from `pnpm ios:app-store --upload`, its own What's New text (it
+  still has 1.2's), and the Owner's yes.
+
 Description:
 
 ```text
