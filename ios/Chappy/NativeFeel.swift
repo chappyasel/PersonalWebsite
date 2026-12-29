@@ -340,7 +340,7 @@ final class TabBarEdge {
                 let top = scroll.contentOffset.y <= 1 - scroll.adjustedContentInset.top
                 guard let self, top != self.atTop else { return }
                 self.atTop = top
-                if top, scroll.window != nil { MiniTabBar.shared.reachedTop() }
+                if top, !self.isCovered, scroll.window != nil { MiniTabBar.shared.reachedTop() }
             }
         }
         scrollView.bottomEdgeEffect.style = .soft
