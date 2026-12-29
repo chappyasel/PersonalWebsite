@@ -45,6 +45,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     private var coverTimeout: Task<Void, Never>?
     /// The covered page said it will report (`starting`, from its inline script).
     private var roomAnnounced = false
+    /// The covered page's navigation has committed. Until then the page it
+    /// replaces can still post.
+    private var roomCommitted = false
     /// The covered page has posted how far its boot has come.
     private var roomReporting = false
     /// Home's section card, in native glass over the room (`HomeCard`).
@@ -385,6 +388,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     private func coverIfRoom(_ url: URL) {
         guard isRoom(url) else { return }
         roomAnnounced = false
+        roomCommitted = false
         roomReporting = false
         if !Self.launchCovered {
             Self.launchCovered = true
@@ -395,7 +399,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         coverTimeout = Task { [weak self] in
             try? await Task.sleep(for: Self.coverLimit)
             guard !Task.isCancelled else { return }
-            if self?.roomReporting == true, !Self.coverHeldToLimit {
+            // The retry of a failed room keeps the short limit: its first try may
+            // already have held the cover for 40 s.
+            if let self, roomReporting, !retryingFailedRoom, !Self.coverHeldToLimit {
                 try? await Task.sleep(for: Self.reportingCoverLimit - Self.coverLimit)
                 guard !Task.isCancelled else { return }
             }
@@ -409,6 +415,9 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// A second failure this soon after a reload stays on the flat page, so a
     /// slow network or a broken deploy can't reload the room in a loop.
     private static let failedRoomRetryGap: Duration = .seconds(120)
+    private var retryingFailedRoom: Bool {
+        failedRoomReloadedAt.map { ContinuousClock.now - $0 < Self.failedRoomRetryGap } ?? false
+    }
 
     /// The room's boot hung, threw, or lost its GPU for good, and the page fell
     /// back to its flat document. Loads it again behind the cover (Owner,
@@ -417,9 +426,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// failure and isn't reloaded.
     private func reloadFailedRoom() -> Bool {
         guard let url = webView.url, isRoom(url), !(Self.coverHeldToLimit && coverTimeout != nil) else { return false }
-        let now = ContinuousClock.now
-        if let last = failedRoomReloadedAt, now - last < Self.failedRoomRetryGap { return false }
-        failedRoomReloadedAt = now
+        if retryingFailedRoom { return false }
+        failedRoomReloadedAt = ContinuousClock.now
         coverIfRoom(url)
         webView.reload()
         return true
@@ -564,7 +572,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         }
         if let stage = body["loading"] as? String {
             guard message.frameInfo.isMainFrame else { return }
-            roomReporting = true
+            if roomCommitted { roomReporting = true }
             view.roomLoading(stage: stage, loaded: (body["loaded"] as? NSNumber)?.doubleValue ?? 0)
             return
         }
@@ -611,6 +619,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         if tab == .home { LaunchBenchmark.mark("commit") }
+        roomCommitted = true
         card?.roomNavigated()
         glass.navigated()
         // Before the page measures its sheet, or the card grows by the tab
