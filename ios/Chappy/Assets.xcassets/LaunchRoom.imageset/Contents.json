@@ -13,22 +13,6 @@
       ],
       "filename": "launch-room-dark.jpg",
       "idiom": "universal"
-    },
-    {
-      "filename": "launch-room-wide-light.jpg",
-      "idiom": "universal",
-      "width-class": "regular"
-    },
-    {
-      "appearances": [
-        {
-          "appearance": "luminosity",
-          "value": "dark"
-        }
-      ],
-      "filename": "launch-room-wide-dark.jpg",
-      "idiom": "universal",
-      "width-class": "regular"
     }
   ],
   "info": {

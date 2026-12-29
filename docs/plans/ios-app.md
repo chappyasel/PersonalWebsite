@@ -109,7 +109,11 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   all-black dark cover (seen 2026-12-12).
 - The launch screen (`LaunchScreen.storyboard`) is the same picture out of
   focus (`LaunchRoom`, which `pnpm ios:room-cover` also writes), 5% larger than
-  the screen because the cover's drift starts there. The cover's first frame
+  the screen because the cover's drift starts there. The storyboard holds one
+  picture per `RoomShape` and pushes the wrong ones off screen with constraints
+  on the width and height, because iOS draws an open Duo's launch screen as
+  compact width while the app's own window is regular, so an asset's width
+  class is ignored (seen 2026-12-29). The cover's first frame
   repeats it and sharpens, and the number fades in. iOS draws a launch
   storyboard only from a signed app, so an unsigned simulator build opens on
   black until `codesign --force --deep --sign -` runs on it. After an update

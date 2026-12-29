@@ -78,13 +78,12 @@ else if (args.includes("--simulator")) fromSimulator();
 else fromPhone();
 await soften();
 
-const images = (nameFor, more = {}) => [
-  { filename: nameFor("light"), idiom: "universal", ...more },
+const images = (nameFor) => [
+  { filename: nameFor("light"), idiom: "universal" },
   {
     appearances: [{ appearance: "luminosity", value: "dark" }],
     filename: nameFor("dark"),
     idiom: "universal",
-    ...more,
   },
 ];
 const contents = (list) =>
@@ -99,24 +98,6 @@ for (const shape of wantedShapes) {
     contents(images(softFor)),
   );
 }
-// The launch screen can only name one picture, `LaunchRoom`, so that set also
-// holds an open Duo's for screens iOS calls wide.
-const wideFor = (theme) => `launch-room-wide-${theme}.jpg`;
-const [phone, wide] = ["phone", "DuoOpen"].map((name) =>
-  shapes.find((shape) => shape.name === name),
-);
-for (const theme of themes)
-  copyFileSync(
-    join(softDir(wide), softFor(theme)),
-    join(softDir(phone), wideFor(theme)),
-  );
-writeFileSync(
-  join(softDir(phone), "Contents.json"),
-  contents([
-    ...images(softFor),
-    ...images(wideFor, { "width-class": "regular" }),
-  ]),
-);
 console.log(
   `Wrote ${wantedShapes.map(({ name }) => name).join(", ")} in ${assets}`,
 );
@@ -263,9 +244,12 @@ function importFrames(listing, copy) {
     }
 }
 
-/** The newest build's `home-b<build>-<theme>` frame named in `listing`. */
-function newestFrame(listing, theme, { width, height }) {
-  const size = `${width}x${height}`;
+/**
+ * The newest build's `home-b<build>-<theme>` frame named in `listing`, from
+ * the side of the tab bar the bundled pictures are drawn for (`RoomScreen`).
+ */
+function newestFrame(listing, theme, { width, height, right }) {
+  const size = `${width}x${height}${right ? "-right" : ""}`;
   const builds = [
     ...listing.matchAll(new RegExp(`home-b(\\d+)-${theme}-${size}\\.jpg`, "g")),
   ].map((match) => Number(match[1]));
