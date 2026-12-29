@@ -92,6 +92,7 @@ struct SettingsView: View {
                 .tint(.primary)
             }
         }
+        .opensTabBarAtTop()
         .navigationTitle("Settings")
         .task { await read() }
         .onReceive(NotificationCenter.default.publisher(for: SiteAppearance.changed)) { _ in

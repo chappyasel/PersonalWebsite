@@ -17,7 +17,7 @@ struct BookPageView: View {
         // taking the web view away would close the browser, and a retry
         // would load a page whose links no longer reach the app.
         ZStack {
-            BookWebView(browser: browser)
+            BookWebView(browser: browser, isCovered: browser.state.savedNotes != nil)
                 .ignoresSafeArea()
             if let saved = browser.state.savedNotes {
                 OfflineBookView(book: saved, retry: browser.retryOnline)
@@ -283,6 +283,13 @@ final class BookPageContainer: UIView {
     private var bar: CGFloat = -1
     private var tabBarEdge: TabBarEdge?
     var barChanged: ((CGFloat) -> Void)?
+    var isCovered = false {
+        didSet {
+            guard isCovered != oldValue else { return }
+            tabBarEdge?.isCovered = isCovered
+            setNeedsLayout()
+        }
+    }
 
     init(webView: WKWebView, banded: Bool) {
         self.webView = webView
@@ -338,6 +345,8 @@ final class BookPageContainer: UIView {
 
 private struct BookWebView: UIViewRepresentable {
     let browser: BookPageBrowser
+    /// The saved notes are over the web view.
+    let isCovered: Bool
 
     func makeCoordinator() -> BookPageBrowser { browser }
 
@@ -348,7 +357,9 @@ private struct BookWebView: UIViewRepresentable {
         return container
     }
 
-    func updateUIView(_ container: BookPageContainer, context: Context) {}
+    func updateUIView(_ container: BookPageContainer, context: Context) {
+        container.isCovered = isCovered
+    }
 
     static func dismantleUIView(_ container: BookPageContainer, coordinator: BookPageBrowser) {
         coordinator.close()

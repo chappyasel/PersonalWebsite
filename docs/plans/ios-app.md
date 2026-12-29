@@ -575,7 +575,8 @@ natively later, one at a time.
   down and open it back at the top (Owner, 2026-12-28: "kind of nice to in
   general have it collapse like that"). That's iOS's own behavior for a
   native scroll view. A web page (a book, the manual, Musings) names its
-  scroll view to its controller for it (`TabBarEdge`). iOS alone sometimes
+  scroll view to its controller for it (`TabBarEdge`), except while a
+  book's saved notes cover it offline. iOS alone sometimes
   leaves the bar small at the top, so the page also opens it there
   (`opensTabBarAtTop`).
   `MiniTabBarTests` checks it with real taps; run it on each new iOS.

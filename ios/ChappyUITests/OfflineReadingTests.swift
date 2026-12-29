@@ -60,5 +60,11 @@ final class OfflineReadingTests: XCTestCase {
         offline.swipeUp(velocity: .slow)
         Thread.sleep(forTimeInterval: 1)
         keep(offline, "offline-book-toggles")
+        XCTAssertFalse(offline.tabBars.buttons["Home"].exists, "the saved notes didn't shrink the tab bar")
+        for _ in 0..<5 {
+            offline.swipeDown()
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        XCTAssertTrue(offline.tabBars.buttons["Home"].exists, "the top of the notes didn't open the tab bar")
     }
 }

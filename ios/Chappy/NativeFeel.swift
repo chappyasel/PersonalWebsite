@@ -329,6 +329,9 @@ final class TabBarEdge {
     private weak var scrollView: UIScrollView?
     private var offset: NSKeyValueObservation?
     private var atTop = true
+    /// A native view is drawn over the page, so the bar follows that one's
+    /// scroll view instead, which iOS finds itself.
+    var isCovered = false
 
     init(scrollView: UIScrollView, in container: UIView) {
         self.scrollView = scrollView
@@ -357,7 +360,11 @@ final class TabBarEdge {
         guard container.window != nil else { return }
         var responder = container.next
         while let next = responder, !(next is UIViewController) { responder = next.next }
-        if let page = responder as? UIViewController, page.contentScrollView(for: .bottom) !== scrollView {
+        guard let page = responder as? UIViewController else { return }
+        let named = page.contentScrollView(for: .bottom) === scrollView
+        if isCovered, named {
+            page.setContentScrollView(nil, for: .bottom)
+        } else if !isCovered, !named {
             page.setContentScrollView(scrollView, for: .bottom)
         }
     }
