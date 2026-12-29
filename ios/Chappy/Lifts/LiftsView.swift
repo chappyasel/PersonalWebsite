@@ -121,6 +121,7 @@ private struct LiftsDashboardView: View {
             .scrollEdgeEffectHidden(true, for: .top)
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .followsTabBar()
+            .clearsScreenEdge()
         }
         .background(LiftsInk.background.ignoresSafeArea())
         // The title names the screen in Back's history. The page draws its

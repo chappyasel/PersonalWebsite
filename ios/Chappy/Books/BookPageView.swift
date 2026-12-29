@@ -185,6 +185,7 @@ private enum BookChrome {
           sheet.replaceSync(`
             button.sheet-control[aria-label="Close"],
             [data-mobile-book-segment="identity"] > nav,
+            [data-book-header-row] nav[aria-label="Breadcrumb"],
             [data-mobile-book-segment="actions"],
             div:has(> [role="group"][aria-label="Reading settings"]) { display: none !important; }
           `);
@@ -201,7 +202,9 @@ private enum BookChrome {
     /// bar while it folds and its title passes under; then it keeps
     /// scrolling up with the notes until it sits in the bar's line between
     /// Back and the menu, and pins there, its sides drawing in as it rises
-    /// to clear the two buttons. The
+    /// to clear the two buttons. Where the bar's line isn't the header's to
+    /// rise into, the bar counts as covered instead, its height here is 0,
+    /// and the header pins below it (`BookPageContainer.layoutSubviews`). The
     /// site's close button reserves room beside the title; with that button
     /// hidden, the room goes back to the title.
     static let rise = WKUserScript(
@@ -219,8 +222,8 @@ private enum BookChrome {
                 padding-left: calc(24px + var(--chappy-risen, 0) * 44px) !important;
                 padding-right: calc(24px + var(--chappy-risen, 0) * 44px) !important;
               }
-              :is(${row}) > :last-child { padding-right: 0 !important; }
             }
+            :is(${row}) > :last-child { padding-right: 0 !important; }
           `);
           document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 
@@ -231,7 +234,7 @@ private enum BookChrome {
             root.style.setProperty("--chappy-bar", String(bar));
             const box = document.querySelector(header);
             const spacer = document.querySelector("[data-book-header-spacer]");
-            if (!box || !spacer || !narrow.matches) {
+            if (!box || !spacer || !narrow.matches || !bar) {
               root.style.removeProperty("--chappy-rise");
               root.style.removeProperty("--chappy-risen");
               return;
@@ -276,12 +279,22 @@ private enum BookChrome {
 /// the page pads itself by the bar's height to rest below it. A band of the
 /// page's own color backs the clock, so the notes that pass the header go on
 /// under it unseen. Other site pages keep the usual insets.
+///
+/// An iPhone Duo has no such line. Closed or open wide, its buttons, clock
+/// and tab bar stand along one side; open tall, the clock shares the bar's
+/// line and the page is too wide to fold as a phone's does. There the whole
+/// top inset counts as covered, and so do the sides, so the page keeps clear
+/// of the buttons.
 final class BookPageContainer: UIView {
     let webView: WKWebView
     private let band = UIView()
     private let banded: Bool
     private var bar: CGFloat = -1
+    /// Where the site's page leaves its narrow layout, whose header rises
+    /// (`BookChrome.rise`).
+    private static let wide: CGFloat = 500
     private var tabBarEdge: TabBarEdge?
+    private var pageColor: NSKeyValueObservation?
     var barChanged: ((CGFloat) -> Void)?
     var isCovered = false {
         didSet {
@@ -301,6 +314,13 @@ final class BookPageContainer: UIView {
         band.isHidden = !banded
         addSubview(band)
         tabBarEdge = TabBarEdge(scrollView: webView.scrollView, in: self)
+        // The column beside the page takes the page's color, so no edge shows
+        // between them. The site keeps `theme-color` on its background
+        // (`THEME_COLOR`); a see-through web view has no
+        // `underPageBackgroundColor` to read.
+        pageColor = webView.observe(\.themeColor) { [weak self] webView, _ in
+            Task { @MainActor in self?.backgroundColor = webView.themeColor }
+        }
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -318,12 +338,19 @@ final class BookPageContainer: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        webView.frame = bounds
+        // Beside the buttons that stand along a side, not under them.
+        webView.frame = CGRect(
+            x: safeAreaInsets.left, y: 0,
+            width: bounds.width - safeAreaInsets.left - safeAreaInsets.right, height: bounds.height
+        )
         tabBarEdge?.layout(in: self)
         guard banded else { return }
-        let top = window?.safeAreaInsets.top ?? 0
+        // A view off screen has no insets to read.
+        guard let window else { return }
+        let insets = safeAreaInsets
+        let rises = bounds.width < Self.wide && insets.left == 0 && insets.right == 0
+        let top = rises ? window.safeAreaInsets.top : insets.top
         band.frame = CGRect(x: 0, y: 0, width: bounds.width, height: top)
-        let insets = webView.safeAreaInsets
         let scroll = webView.scrollView
         let content = UIEdgeInsets(top: top, left: 0, bottom: insets.bottom, right: 0)
         if scroll.contentInset != content {
@@ -336,7 +363,8 @@ final class BookPageContainer: UIView {
             if atTop { scroll.contentOffset.y = -top }
         }
         let height = insets.top - top
-        if height > 0, height != bar {
+        // On its way in the page has the status bar's inset alone.
+        if height > 0 || !rises, height != bar {
             bar = height
             barChanged?(height)
         }
@@ -704,6 +732,8 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         committed = true
+        // Before it draws: a page rests a bar lower until it's told.
+        if let bar { BookChrome.setBar(bar, on: webView) }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

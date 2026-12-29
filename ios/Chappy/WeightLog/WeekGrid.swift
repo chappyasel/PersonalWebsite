@@ -73,6 +73,8 @@ struct WeekGrid: View {
                 .padding(.trailing, compact ? 0 : 12)
             }
         }
+        // Else iOS draws the columns on under an iPhone Duo's side buttons.
+        .clipped()
     }
 
     private var divider: some View { Rectangle().fill(.separator).frame(width: 0.5) }
