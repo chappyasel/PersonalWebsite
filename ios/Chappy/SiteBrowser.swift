@@ -28,8 +28,15 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// The tab's browser if SwiftUI or `loadOtherTabs` has made it.
     static func existing(_ tab: SiteTab) -> SiteBrowser? { browsers[tab] }
 
-    /// Past this the page shows its own boot screen or fallback.
+    /// Past this a page that hasn't reported its boot's progress shows its own
+    /// boot screen or fallback.
     private static let coverLimit: Duration = .seconds(debugSeconds("ChappyCoverLimit") ?? 10)
+    /// The limit for a page that has. The first launches after an install can
+    /// take over 20 s while WebKit compiles the room's shaders, and lifting the
+    /// cover then swaps the picture for the page's drawing and its number
+    /// counts from 2.00 again. The page gives up by itself at 40 s
+    /// (`hangBackstopMs` in `worldBootPolicy.ts`) and says so.
+    private static let reportingCoverLimit: Duration = .seconds(45)
 
     let tab: SiteTab
     let view: BrowserView
@@ -38,6 +45,8 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     private var coverTimeout: Task<Void, Never>?
     /// The covered page said it will report (`starting`, from its inline script).
     private var roomAnnounced = false
+    /// The covered page has posted how far its boot has come.
+    private var roomReporting = false
     /// Home's section card, in native glass over the room (`HomeCard`).
     private var card: HomeCard?
     /// The page's glass controls, drawn natively above it (`NativeGlass`).
@@ -376,6 +385,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     private func coverIfRoom(_ url: URL) {
         guard isRoom(url) else { return }
         roomAnnounced = false
+        roomReporting = false
         if !Self.launchCovered {
             Self.launchCovered = true
             view.sharpensFromLaunch = tab == .home && (url.path == "/" || url.path.isEmpty)
@@ -385,6 +395,10 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         coverTimeout = Task { [weak self] in
             try? await Task.sleep(for: Self.coverLimit)
             guard !Task.isCancelled else { return }
+            if self?.roomReporting == true, !Self.coverHeldToLimit {
+                try? await Task.sleep(for: Self.reportingCoverLimit - Self.coverLimit)
+                guard !Task.isCancelled else { return }
+            }
             if self?.tab == .home { LaunchBenchmark.mark("coverTimeout") }
             self?.liftCover(atLimit: true)
         }
@@ -550,6 +564,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         }
         if let stage = body["loading"] as? String {
             guard message.frameInfo.isMainFrame else { return }
+            roomReporting = true
             view.roomLoading(stage: stage, loaded: (body["loaded"] as? NSNumber)?.doubleValue ?? 0)
             return
         }
