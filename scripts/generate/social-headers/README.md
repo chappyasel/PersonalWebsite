@@ -40,7 +40,7 @@ The scripts need Google Chrome, which Playwright drives through `channel: "chrom
 ## Changing the look
 
 - **Haze:** `--fog` and `--far-fog` on the capture. Lower is crisper.
-- **Contrast and color:** `TONE["contrast"]` and `TONE["chroma"]`. `SKYLINE["gain"]` sets how far the bridge and the city stand out.
+- **Contrast and color:** `TONE["contrast"]` and `TONE["chroma"]`. `SKYLINE["red"]` sets how far the bridge stands out, and `SKYLINE["gain"]` the city.
 - **Vignette:** `VIGNETTE["amount"]` is the share of light lost at the very corners, and `VIGNETTE["start"]` is where the falloff begins, from 0 at the center to 1 at the corner.
 - **Framing:** if the camera, the viewport or the room's layout changes, update `X_CROP` and `LI_CROP`. Each is a zoom plus a top edge in CSS pixels. `SKYLINE["fade"]` is where the sky ends, in the same pixels.
 

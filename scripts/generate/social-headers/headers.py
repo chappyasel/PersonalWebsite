@@ -38,9 +38,10 @@ CSS_W = 1500  # render viewport width in CSS px
 X_CROP = dict(zoom=1.45, top=82.4, size=(1500, 500))
 LI_CROP = dict(zoom=1.16, top=135.3, size=(1584, 396))
 
-# How far the bridge and the city are pulled from the sky behind them, and the CSS px
-# rows of the render over which that fades out into the grass.
-SKYLINE = dict(gain=2.2, fade=(182, 192))
+# How far the bridge (red) and the city are pulled from the sky behind them, and the CSS
+# px rows of the render over which that fades out into the grass. The city's bases sit in
+# mist, so as much contrast as the bridge gets splits its buildings into two tones.
+SKYLINE = dict(red=2.4, gain=1.25, fade=(182, 192))
 TONE = dict(contrast=0.5, pivot=0.6, chroma=1.1)
 # Light lost at the very corners, and where the falloff starts (0 center, 1 corner).
 VIGNETTE = dict(amount=0.18, start=0.5)
@@ -69,16 +70,17 @@ def crop(render_path, zoom, top, size):
     return np.asarray(im.crop(box).resize(size, Image.LANCZOS), dtype=np.float32) / 255
 
 
-def skyline(lab, crop_spec, gain, fade):
+def skyline(lab, crop_spec, red, gain, fade):
     """Contrast around each row's median color, in the sky only."""
     h, w = lab.shape[:2]
     y = crop_spec["top"] + np.arange(h) * (CSS_W / crop_spec["zoom"] / w)
     sky = np.clip((fade[1] - y) / (fade[1] - fade[0]), 0, 1)
-    k = (1 + (gain - 1) * sky)[:, None, None]
     row = np.median(lab, axis=1, keepdims=True)
+    redness = np.clip(((lab - row)[..., 1] - 6) / 8, 0, 1)[..., None]
+    boost = (gain - 1 + (red - gain) * redness) * sky[:, None, None]
     # Only what is darker or redder than the sky: scaling clouds up would blow them out.
     below = np.clip((row[..., 0] - lab[..., 0]) / 4, 0, 1)[..., None]
-    return lab + (lab - row) * (k - 1) * below
+    return lab + (lab - row) * boost * below
 
 
 def tone(lab, contrast, pivot, chroma):
