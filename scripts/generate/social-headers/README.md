@@ -26,7 +26,7 @@ The scripts need Google Chrome, which Playwright drives through `channel: "chrom
 - **tilt 0:** lowers the horizon, so the bridge clears the iPhone status bar. Tilt moves the horizon but not the shelf, because screenshot mode re-aims at the shelf.
 - **dolly 6:** a positive dolly moves the camera back.
 - **grass-patches 0:** evens out the lawn's light and dark color patches. A dark one sits where the Books shelf would stand, and in a header it looks like that hidden shelf's shadow.
-- **fog 0.3:** `--fog` keeps that share of the room's fog. At full strength, the fog between the camera and the shelf turns the grass teal and the props grey, because this camera stands much farther back than a visitor does. No grade removed that cleanly. The room has no parameter for it, so `capture.mjs` patches the shaders in its own browser and stops with an error when it can't find them. The live site doesn't change.
+- **fog 0.25, far-fog 0.5:** `--fog` keeps that share of the room's fog near the shelf, and `--far-fog` at the horizon. At full strength, the fog between the camera and the shelf turns the grass teal and the props grey, because this camera stands much farther back than a visitor does. No grade removed that cleanly. With as little at the horizon, the farthest grass shows as dark stripes. The room has no parameter for it, so `capture.mjs` patches the shaders in its own browser and stops with an error when it can't find them. The live site doesn't change.
 - **Other options:** `--origin http://localhost:3000`, `--theme dark`, `--params` and `--settle-ms`.
 
 `headers.py build` gives both crops the same light grade:
@@ -39,7 +39,7 @@ The scripts need Google Chrome, which Playwright drives through `channel: "chrom
 
 ## Changing the look
 
-- **Haze:** `--fog` on the capture. 0.15 is crisper and 0.55 is mistier.
+- **Haze:** `--fog` and `--far-fog` on the capture. Lower is crisper.
 - **Contrast and color:** `TONE["contrast"]` and `TONE["chroma"]`. `SKYLINE["gain"]` sets how far the bridge and the city stand out.
 - **Vignette:** `VIGNETTE["amount"]` is the share of light lost at the very corners, and `VIGNETTE["start"]` is where the falloff begins, from 0 at the center to 1 at the corner.
 - **Framing:** if the camera, the viewport or the room's layout changes, update `X_CROP` and `LI_CROP`. Each is a zoom plus a top edge in CSS pixels. `SKYLINE["fade"]` is where the sky ends, in the same pixels.
