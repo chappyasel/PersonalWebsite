@@ -117,7 +117,7 @@ final class MiniTabBar {
     private func look() {
         if tabs == nil { tabs = TabCrossfade.tabs }
         let shrunk = shrunkFrame != nil
-        if isShrunk != shrunk { isShrunk = shrunk }
+        if isShrunk != shrunk { withAnimation(.easeOut(duration: Self.fade)) { isShrunk = shrunk } }
         guard Date() < followUntil else {
             following = false
             return
@@ -264,9 +264,10 @@ extension View {
 
 private struct TabBarFollower: ViewModifier {
     func body(content: Content) -> some View {
-        let shrunk = MiniTabBar.shared.isShrunk
         content
-            .animation(.easeOut(duration: MiniTabBar.fade)) { $0.scrollEdgeEffectHidden(shrunk, for: .bottom) }
+            // `look` animates this. Inside `.animation(_:body:)` iOS 27.3
+            // drops the change when the page sets its edge style first.
+            .scrollEdgeEffectHidden(MiniTabBar.shared.isShrunk, for: .bottom)
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y <= 1 - $0.contentInsets.top } action: { _, top in
                 if top { MiniTabBar.shared.reachedTop() }
             }
