@@ -362,19 +362,16 @@ const CACHED_QUATERNION = new THREE.Quaternion();
 const CACHED_AUTHORED_POSITION = new THREE.Vector3();
 const CACHED_AUTHORED_NORMAL = new THREE.Vector3();
 
-function isVisibleContact(hit: THREE.Intersection) {
-  if (!(hit.object instanceof THREE.Mesh) || !hit.face) return false;
+/** Whether an insect may stand on this mesh as it is drawn right now. The whole
+ * answer comes from the mesh, so it is asked once per mesh and not per hit. */
+function isVisibleSurface(mesh: THREE.Mesh) {
   for (
-    let object: THREE.Object3D | null = hit.object;
+    let object: THREE.Object3D | null = mesh;
     object;
     object = object.parent
   ) {
     if (!object.visible) return false;
   }
-  const mesh = hit.object as THREE.Mesh<
-    THREE.BufferGeometry,
-    THREE.Material | THREE.Material[]
-  >;
   const materials: THREE.Material[] = Array.isArray(mesh.material)
     ? mesh.material
     : [mesh.material];
@@ -562,6 +559,30 @@ export function resolveInsectPerch(
     CONTACT_AUTHORED_POSITION,
     CONTACT_AUTHORED_NORMAL,
   );
+  // Deduped: the parts are often NESTED — the trigger group sits inside the
+  // grab handle — so a plain traverse of both would raycast every mesh twice.
+  CONTACT_SURFACES.length = 0;
+  CONTACT_SEEN.clear();
+  let hasVertices = false;
+  for (const node of measured)
+    node.traverse((object) => {
+      if (!(object instanceof THREE.Mesh) || CONTACT_SEEN.has(object)) return;
+      const mesh = object as THREE.Mesh;
+      CONTACT_SEEN.add(mesh);
+      if (isVisibleSurface(mesh)) CONTACT_SURFACES.push(mesh);
+      if (
+        !(mesh instanceof THREE.InstancedMesh) &&
+        (mesh.geometry.getAttribute("position")?.count ?? 0) > 0
+      )
+        hasVertices = true;
+    });
+  // Nothing here can be stood on, so skip the bounds and the 26 rays. A shelf
+  // off screen has its whole root hidden, while butterflies two shelves away
+  // keep trying to land on it: searching every triangle there could only end in
+  // this same answer, and it cost a 60 to 140 ms frame about every 2.5 s.
+  // Without vertices the owner is mid-rebuild, and the empty box below decides.
+  if (hasVertices && CONTACT_SURFACES.length === 0)
+    return { ok: false, rejectionCode: "no-visible-contact" };
   CONTACT_BOX.makeEmpty();
   for (const node of measured) {
     CONTACT_PART_BOX.setFromObject(node, true);
@@ -569,19 +590,10 @@ export function resolveInsectPerch(
   }
   if (CONTACT_BOX.isEmpty())
     return keepCached() ?? { ok: false, rejectionCode: "owner-empty" };
-  // Deduped: the parts are often NESTED — the trigger group sits inside the
-  // grab handle — so a plain traverse of both would raycast every mesh twice.
-  CONTACT_SURFACES.length = 0;
-  CONTACT_SEEN.clear();
-  for (const node of measured)
-    node.traverse((object) => {
-      if (object instanceof THREE.Mesh && !CONTACT_SEEN.has(object)) {
-        CONTACT_SEEN.add(object);
-        CONTACT_SURFACES.push(object);
-      }
-    });
-  if (CONTACT_SURFACES.length === 0)
+  if (CONTACT_SEEN.size === 0)
     return { ok: false, rejectionCode: "no-triangle-surface" };
+  if (CONTACT_SURFACES.length === 0)
+    return { ok: false, rejectionCode: "no-visible-contact" };
   const ownerDiagonal = CONTACT_BOX.getSize(CONTACT_ORIGIN).length();
   const maximumAnchorDistance =
     perch.contactDistanceTolerance ??
@@ -612,9 +624,9 @@ export function resolveInsectPerch(
     // requires a camera and is not a meaningful physical contact anyway.
     CONTACT_RAY.intersectObjects(CONTACT_SURFACES, false, CONTACT_HITS);
     for (const hit of CONTACT_HITS) {
-      if (!isVisibleContact(hit)) continue;
+      if (!hit.face) continue;
       CONTACT_NORMAL_MATRIX.getNormalMatrix(hit.object.matrixWorld);
-      CONTACT_CANDIDATE_NORMAL.copy(hit.face!.normal)
+      CONTACT_CANDIDATE_NORMAL.copy(hit.face.normal)
         .applyMatrix3(CONTACT_NORMAL_MATRIX)
         .normalize();
       if (CONTACT_CANDIDATE_NORMAL.y < 0) {

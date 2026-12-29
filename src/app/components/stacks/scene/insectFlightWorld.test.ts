@@ -1,10 +1,11 @@
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   ThreeInsectFlightWorld,
   diagnoseInsectPerch,
   insectCollisionIndexRevision,
+  prepareInsectLandingTarget,
   registerInsectCollisionRoot,
 } from "./insectFlightWorld";
 import { type InsectPerch, registerInsectPerch } from "./insectPerches";
@@ -105,6 +106,80 @@ describe("Three insect flight world", () => {
       }
     },
   );
+
+  it("finds a spread contact again only once the prop has moved", () => {
+    const root = new THREE.Group();
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 0.1, 1),
+      new THREE.MeshBasicMaterial(),
+    );
+    root.add(mesh);
+    const anchor = new THREE.Object3D();
+    anchor.position.y = 0.05;
+    root.add(anchor);
+    // `readInsectPerchWorld` treats an owner without a parent as gone.
+    new THREE.Scene().add(root);
+    const ownerId = "test:spread-owner";
+    const unregisterOwner = registerSceneInteraction({
+      id: ownerId,
+      root,
+      activeUnits: [93],
+    });
+    const perch: InsectPerch = {
+      id: "test:spread-perch",
+      unitIndex: 93,
+      kind: "perch",
+      ownerId,
+      ownerPrefix: null,
+      lampId: null,
+      clearance: 0.12,
+      tangent: null,
+      contactDistanceTolerance: null,
+      normalTolerance: 0.9,
+      anchor,
+      normal: [0, 1, 0],
+      resolvedRoot: null,
+      resolvedSurface: null,
+      resolvedOwnerId: null,
+      localPosition: new THREE.Vector3(),
+      localNormal: new THREE.Vector3(),
+    };
+    const unregisterPerch = registerInsectPerch(perch);
+    const contact = (spread: number) => {
+      const target = {
+        id: "",
+        point: { x: 0, y: 0, z: 0 },
+        normal: { x: 0, y: 0, z: 0 },
+        tangent: { x: 0, y: 0, z: 0 },
+        clearance: 0,
+      };
+      expect(
+        prepareInsectLandingTarget(perch.id, "butterfly", target, spread),
+      ).toBe(true);
+      return target.point;
+    };
+    try {
+      const first = contact(0.4);
+      const raycast = vi.spyOn(mesh, "raycast");
+      expect(contact(0.4)).toEqual(first);
+      expect(raycast).not.toHaveBeenCalled();
+
+      root.position.x = 2;
+      const moved = contact(0.4);
+      expect(raycast).toHaveBeenCalledTimes(1);
+      expect(moved.x).toBeCloseTo(first.x + 2, 6);
+      expect(moved.z).toBeCloseTo(first.z, 6);
+
+      // Another landing on the same Perch still gets its own spot.
+      expect(contact(0.7)).not.toEqual(moved);
+      expect(raycast).toHaveBeenCalledTimes(2);
+    } finally {
+      unregisterPerch();
+      unregisterOwner();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  });
 
   it("builds continuous collision from visible unit meshes and refreshes revisions", () => {
     const scene = new THREE.Scene();
