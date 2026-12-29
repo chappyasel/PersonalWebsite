@@ -53,7 +53,7 @@ export function artworkFrame(
     return {
       from,
       to: [
-        width / 2 + (x * focal) / depth,
+        width / 2 + (x * focal) / depth - camera.imageShiftLeft,
         height / 2 - ((y * zz - z * zy) * focal) / depth - camera.imageShiftUp,
       ],
     };

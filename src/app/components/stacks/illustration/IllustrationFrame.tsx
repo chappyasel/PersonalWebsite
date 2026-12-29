@@ -5,6 +5,7 @@ import {
   ABOUT_BOOT_STAGE_LAYOUT_GEOMETRY,
   aboutBootStageForViewport,
 } from "../boot/aboutBootStage";
+import { readSideInsets } from "../boot/sideInsets";
 import { SCENE_TO_BOOT_SVG } from "../dom/bootVignette";
 import type { AboutBootCamera } from "../scene/aboutBootPerspective";
 import { SHELF_GEOMETRY, SHELF_PLANKS } from "../scene/shelfGeometry";
@@ -100,6 +101,7 @@ export function IllustrationFrame({
         railRightPxRef.current || RAIL_RIGHT_PX_FALLBACK,
         ABOUT_BOOT_STAGE_GEOMETRY,
         unitIndex,
+        readSideInsets(),
       );
       const about =
         unitIndex === 0

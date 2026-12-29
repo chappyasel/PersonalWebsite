@@ -1,3 +1,4 @@
+import type { SideInsets } from "../boot/sideInsets";
 import { GOLF_STOP_POSITION } from "../data";
 
 import {
@@ -243,12 +244,14 @@ export function golfStopViewPose(
   width: number,
   height: number,
   railRightPx?: number,
+  side?: SideInsets,
 ): GolfViewPose {
   const composition = cameraCompositionForViewport(
     width,
     height,
     GOLF_STOP_POSITION,
     railRightPx,
+    side,
   );
   const eyeX =
     cameraXForScrollOffset(scrollOffsetForUnit(GOLF_STOP_POSITION)) +

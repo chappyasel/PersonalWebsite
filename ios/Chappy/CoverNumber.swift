@@ -134,13 +134,13 @@ final class CoverNumber: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    /// Lays the number in `picture`'s grass with its feet on `ground`.
-    func start(picture: UIImage, ground: CGFloat, dark: Bool) {
+    /// Lays the number in `picture`'s grass with its feet on `foot`.
+    /// `keepingCount` moves a number already climbing to a new picture.
+    func start(picture: UIImage, foot: CGPoint, dark: Bool, keepingCount: Bool = false) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
         em = min(76, max(44, bounds.height * 0.0735))
-        let foot = CGPoint(x: bounds.midX, y: ground)
 
         // The web's box: 4.4em by 2.4em, its foot 0.07em under the ground,
         // seen from 3.5em up and 10.8em away.
@@ -181,7 +181,7 @@ final class CoverNumber: UIView {
         grassBlades.frame = grass.bounds
         grassBlades.path = NumberClimb.blades(in: grass.bounds)
 
-        state = (0, 0)
+        if !keepingCount { state = (0, 0) }
         ready = false
         left = nil
         shown = ""

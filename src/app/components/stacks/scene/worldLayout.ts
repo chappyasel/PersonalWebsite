@@ -1,5 +1,6 @@
 // World-space layout for the homepage 3D scene — spacing, camera, and unit poses.
 // No three.js imports so DOM-side modules can share the math.
+import { NO_SIDE_INSETS, type SideInsets } from "../boot/sideInsets";
 import {
   GOLF_FOCUS_END,
   GOLF_FOCUS_START,
@@ -344,10 +345,15 @@ export const SHELF_OVERVIEW_MIN_DISTANCE = 6.4;
  * composition merely to preserve empty horizontal margins. */
 export const SHELF_OVERVIEW_MAX_DISTANCE = 10.25;
 
-/** Distance that leaves the complete shelf just inside a portrait frame.
+/** Distance that leaves the complete shelf just inside a portrait frame, or
+ * inside what a tab bar on one side leaves of it.
  * The minimum keeps tablet framing from becoming tighter than phone framing. */
-export function portraitShelfOverviewDistance(width: number, height: number) {
-  const aspect = width / Math.max(1, height);
+export function portraitShelfOverviewDistance(
+  width: number,
+  height: number,
+  side: SideInsets = NO_SIDE_INSETS,
+) {
+  const aspect = (width - side.left - side.right) / Math.max(1, height);
   const halfHorizontalFov =
     Math.tan((PORTRAIT_FOV * Math.PI) / 360) * Math.max(0.01, aspect);
   const horizontalFit =
@@ -388,11 +394,12 @@ export function cameraCompositionForViewport(
   height: number,
   scenePosition: number,
   railRightPx?: number,
+  side: SideInsets = NO_SIDE_INSETS,
 ): CameraComposition {
   const fallback = cameraForAspect(width / Math.max(1, height));
   const portrait = presentationProfileForViewport(width, height) === "portrait";
   const overviewDistance = portrait
-    ? portraitShelfOverviewDistance(width, height)
+    ? portraitShelfOverviewDistance(width, height, side)
     : fallback.z;
   const framing =
     railRightPx === undefined

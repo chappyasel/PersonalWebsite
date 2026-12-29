@@ -4,6 +4,11 @@
 // to the transient ref, flips activeUnit only on unit-boundary crosses, and
 // registers the scroll element with the store for the DOM bridges.
 import { isNativeShell } from "../boot/nativeShell";
+import {
+  NO_SIDE_INSETS,
+  readSideInsets,
+  sideInsetShift,
+} from "../boot/sideInsets";
 import { worldBoot } from "../boot/worldBootSession";
 import {
   GOLF_STOP_POSITION,
@@ -250,6 +255,17 @@ export default function CameraRig() {
   const ambientMotion = useRef(1);
   // Damped copy of the sheet's screen coverage, driving the frustum offset.
   const framing = useRef(0);
+  // The same offset sideways, clear of a tab bar on one side (sideInsets.ts).
+  const sideInsets = useRef(NO_SIDE_INSETS);
+  const sideFraming = useRef(0);
+  useEffect(() => {
+    const measure = () => {
+      sideInsets.current = readSideInsets();
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
   const focusAmount = useRef(0);
   const focusX = useRef(0);
   const focusY = useRef(0);
@@ -275,6 +291,7 @@ export default function CameraRig() {
     width: 0,
     height: 0,
     rail: undefined as number | undefined,
+    side: NO_SIDE_INSETS,
     occluders: true,
     pose: golfStopViewPose(1440, 900),
     coverage: 1,
@@ -875,6 +892,7 @@ export default function CameraRig() {
       size.height,
       scenePosition,
       currentRailRightPx(),
+      sideInsets.current,
     );
     // The boot screen hands off with the bookcase on the exact live shelf,
     // projected with no pointer in it. Rest the pointer at the parallax
@@ -1179,12 +1197,20 @@ export default function CameraRig() {
       FRAMING_LAMBDA,
       dt,
     );
+    sideFraming.current = THREE.MathUtils.damp(
+      sideFraming.current,
+      size.width < STACKS_DESKTOP_MIN_WIDTH
+        ? sideInsetShift(sideInsets.current)
+        : 0,
+      FRAMING_LAMBDA,
+      dt,
+    );
     const persp = camera as THREE.PerspectiveCamera;
-    if (framing.current > 0.002) {
+    if (framing.current > 0.002 || Math.abs(sideFraming.current) > 0.25) {
       persp.setViewOffset(
         size.width,
         size.height,
-        0,
+        sideFraming.current,
         (size.height * framing.current) / 2,
         size.width,
         size.height,
@@ -1441,16 +1467,19 @@ export default function CameraRig() {
           reference.width !== size.width ||
           reference.height !== size.height ||
           reference.rail !== railRightPx ||
+          reference.side !== sideInsets.current ||
           reference.occluders !== golfTuning.occluders
         ) {
           reference.width = size.width;
           reference.height = size.height;
           reference.rail = railRightPx;
+          reference.side = sideInsets.current;
           reference.occluders = golfTuning.occluders;
           reference.pose = golfStopViewPose(
             size.width,
             size.height,
             railRightPx,
+            sideInsets.current,
           );
           reference.coverage = golfGreenCoverage(reference.pose, golfTuning);
         }

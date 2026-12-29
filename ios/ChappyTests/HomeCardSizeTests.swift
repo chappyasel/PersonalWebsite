@@ -25,4 +25,44 @@ struct HomeCardSizeTests {
         #expect(short < expected)
         #expect(card.view.card.frame.height == expected)
     }
+
+    /// An iPhone Duo keeps 84 points for the tab bar on one side when it's
+    /// closed or open wide. The card ran under it, close button and all.
+    @Test func theCardStopsShortOfASideTabBar() {
+        let right = HomeCard.span(in: 466, safeArea: UIEdgeInsets(top: 0, left: 0, bottom: 34, right: 84))
+        #expect(right.minX == 20)
+        #expect(right.minX + right.width == 466 - 84 - 8)
+        // In a tent the bar can stand on the left.
+        let left = HomeCard.span(in: 466, safeArea: UIEdgeInsets(top: 0, left: 84, bottom: 34, right: 0))
+        #expect(left.minX == 84 + 8)
+        #expect(left.minX + left.width == 466 - 20)
+        // Open wide it keeps its widest and centres in what the bar leaves.
+        let wide = HomeCard.span(in: 951, safeArea: UIEdgeInsets(top: 0, left: 0, bottom: 34, right: 84))
+        #expect(wide.width == 700)
+        #expect(wide.minX + 350 == wide.midX)
+        #expect(wide.minX + wide.width < 951 - 84)
+        // Other phones are as they were.
+        let phone = HomeCard.span(in: 402, safeArea: UIEdgeInsets(top: 62, left: 0, bottom: 83, right: 0))
+        #expect(phone.minX == 20)
+        #expect(phone.width == 362)
+    }
+
+    /// One portrait picture filled every screen, so an open Duo showed its
+    /// blown-up middle with the shelf's top cut off.
+    @Test func everyScreenHasACoverOfItsOwnShape() throws {
+        #expect(RoomShape.nearest(to: CGSize(width: 402, height: 874)) == .phone)
+        #expect(RoomShape.nearest(to: CGSize(width: 440, height: 956)) == .phone)
+        #expect(RoomShape.nearest(to: CGSize(width: 466, height: 678)) == .duoClosed)
+        #expect(RoomShape.nearest(to: CGSize(width: 951, height: 669)) == .duoOpen)
+        #expect(RoomShape.nearest(to: CGSize(width: 669, height: 951)) == .duoTall)
+        for shape in RoomShape.allCases {
+            for style in [UIUserInterfaceStyle.light, .dark] {
+                for name in ["RoomCover", "LaunchRoom"] {
+                    let image = try #require(shape.image(name, style: style), "\(name)\(shape.rawValue)")
+                    let ratio = image.size.width / image.size.height
+                    #expect(abs(ratio - shape.size.width / shape.size.height) < 0.01, "\(name)\(shape.rawValue)")
+                }
+            }
+        }
+    }
 }

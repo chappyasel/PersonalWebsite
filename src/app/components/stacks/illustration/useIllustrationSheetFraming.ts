@@ -4,6 +4,7 @@ import {
   ABOUT_BOOT_STAGE_GEOMETRY,
   aboutBootStageForViewport,
 } from "../boot/aboutBootStage";
+import { readSideInsets } from "../boot/sideInsets";
 import { clampCameraZoom } from "../scene/cameraZoom";
 import {
   RAIL_RIGHT_PX_FALLBACK,
@@ -50,6 +51,7 @@ export function useIllustrationSheetFraming(
         railRightPxRef.current || RAIL_RIGHT_PX_FALLBACK,
         ABOUT_BOOT_STAGE_GEOMETRY,
         unit,
+        readSideInsets(),
       );
       const camera = stage.camera!;
       restShift = camera.imageShiftUp;

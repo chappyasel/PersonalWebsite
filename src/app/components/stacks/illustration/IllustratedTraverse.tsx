@@ -1,5 +1,6 @@
 "use client";
 
+import { readSideInsets } from "../boot/sideInsets";
 import { UNIT_COUNT } from "../data";
 import { navigateRoom, useRoomNavigationReady } from "../input/RoomNavigation";
 import {
@@ -197,6 +198,7 @@ export function IllustratedTraverse({
         railRightPxRef.current || RAIL_RIGHT_PX_FALLBACK,
         theme,
         viewport,
+        readSideInsets(),
       );
       const previous = stops.current;
       if (

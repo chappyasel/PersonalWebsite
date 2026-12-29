@@ -578,7 +578,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     /// The tab bar's room plus a gap, which the room's sheet keeps clear
     /// (`--app-bottom-inset` in PlacardLayer); the page re-measures on resize.
-    private var bottomInset: CGFloat = 0
+    private var bottomInset: CGFloat?
 
     private func setBottomInset(_ inset: CGFloat) {
         bottomInset = inset
@@ -586,7 +586,10 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     }
 
     private func applyBottomInset() {
-        guard bottomInset > 0 else { return }
+        // Unknown until the view is on screen. Zero is an answer: a Duo opened
+        // wide has its tab bar at the side, and a page left with the taller
+        // screen's inset framed the room too high.
+        guard let bottomInset else { return }
         let px = Int((bottomInset + 8).rounded())
         webView.evaluateJavaScript("""
         document.documentElement.style.setProperty("--app-bottom-inset", "\(px)px");
@@ -754,6 +757,8 @@ final class BrowserView: UIView {
     /// The cover goes up when the first page loads, before this view has a
     /// window, a size or an appearance, so its image is looked up at layout.
     private var coverImage: ((CGSize, UIUserInterfaceStyle) -> UIImage?)?
+    /// The size the picture on the cover was chosen for.
+    private var coverSize: CGSize?
     /// Says the room is still coming on a page with no picture yet, where the
     /// number has nothing to stand in (Owner, 2026-12-14: nobody should take
     /// the cover for the room).
@@ -772,7 +777,7 @@ final class BrowserView: UIView {
     private(set) var holdCount = 0
     /// Called with the room the floating tab bar takes at the bottom.
     var bottomInsetChanged: ((CGFloat) -> Void)?
-    private var bottomInset: CGFloat = -1
+    private var reportedInsets: UIEdgeInsets?
     /// The tab bar's soft blur over the page, on every tab but Home, whose
     /// room and card sit under a dark bar of their own.
     var tabBarEdge: TabBarEdge?
@@ -820,19 +825,27 @@ final class BrowserView: UIView {
         let pillSize = loadingPill.sizeThatFits(bounds.size)
         // In the sky, under the room's title and above the shelf.
         loadingPill.frame = CGRect(
-            x: (bounds.width - pillSize.width) / 2,
+            x: HomeCard.span(in: bounds.width, safeArea: safeAreaInsets).midX - pillSize.width / 2,
             y: safeAreaInsets.top + 44,
             width: pillSize.width, height: pillSize.height
         )
         tabBarEdge?.layout(in: self)
-        if safeAreaInsets.bottom != bottomInset, window != nil {
-            bottomInset = safeAreaInsets.bottom
-            bottomInsetChanged?(bottomInset)
+        if window != nil, safeAreaInsets != reportedInsets {
+            // The sides count too: the page reads them itself, and measures
+            // again when it hears from the app.
+            reportedInsets = safeAreaInsets
+            bottomInsetChanged?(safeAreaInsets.bottom)
         }
-        if let coverImage, window != nil, bounds.size != .zero {
-            self.coverImage = nil
+        if let coverImage, window != nil, bounds.size != .zero, coverSize != bounds.size {
+            // A Duo can be opened while the room loads: the cover takes the
+            // new screen's picture and the number keeps its count.
+            let reshaped = coverSize != nil
+            coverSize = bounds.size
             coverPicture.image = coverImage(bounds.size, traitCollection.userInterfaceStyle)
-            if let picture = coverPicture.image {
+            if reshaped {
+                coverBlur.image = nil
+                if let picture = coverPicture.image { startNumber(over: picture, keepingCount: true) }
+            } else if let picture = coverPicture.image {
                 coverMotion.start()
                 // The pill's timer may have run while this view had no window.
                 loadingPill.hide(animated: false)
@@ -848,7 +861,7 @@ final class BrowserView: UIView {
     private func sharpenFromLaunch() {
         guard sharpensFromLaunch else { return }
         sharpensFromLaunch = false
-        coverBlur.image = UIImage(named: "LaunchRoom", in: nil, compatibleWith: traitCollection)
+        coverBlur.image = RoomShape.nearest(to: bounds.size).image("LaunchRoom", style: traitCollection.userInterfaceStyle)
         coverBlur.alpha = 1
         coverNumber.alpha = 0
         UIView.animate(withDuration: 0.4, delay: 0.15, options: [.curveEaseOut]) { self.coverNumber.alpha = 1 }
@@ -861,14 +874,17 @@ final class BrowserView: UIView {
 
     /// Between the shelf's feet and the resting card, as on the site's phone
     /// page, whose card rests on the tab bar's inset plus 8.
-    private func startNumber(over picture: UIImage) {
+    private func startNumber(over picture: UIImage, keepingCount: Bool = false) {
         let inset = safeAreaInsets.bottom
         let cardTop = bounds.height - inset - 8 - HomeCard.sitePeek(height: bounds.height, bottomInset: inset)
         coverPicture.addSubview(coverNumber)
         coverNumber.transform = .identity
         coverNumber.frame = coverPicture.bounds
         coverNumber.start(
-            picture: picture, ground: cardTop - 8, dark: traitCollection.userInterfaceStyle == .dark
+            picture: picture,
+            foot: CGPoint(x: HomeCard.span(in: bounds.width, safeArea: safeAreaInsets).midX, y: cardTop - 8),
+            dark: traitCollection.userInterfaceStyle == .dark,
+            keepingCount: keepingCount
         )
     }
 
@@ -924,6 +940,7 @@ final class BrowserView: UIView {
         coverBlur.image = nil
         coverPicture.image = nil
         coverImage = image
+        coverSize = nil
         cover.alpha = 1
         cover.isHidden = false
         loadingPill.hide(animated: false)
@@ -1164,6 +1181,42 @@ final class CoverMotion {
     }
 }
 
+/// The screens the app ships a first cover for: `RoomCover` in focus and
+/// `LaunchRoom` out of it, each with this suffix (`pnpm ios:room-cover`). One
+/// portrait picture filled an open iPhone Duo with a blurred middle strip, the
+/// shelf's top cut off and the number up on the shelf.
+enum RoomShape: String, CaseIterable {
+    case phone = ""
+    case duoClosed = "DuoClosed"
+    /// Upright, a Duo opens wider than it is tall.
+    case duoOpen = "DuoOpen"
+    case duoTall = "DuoTall"
+
+    var size: CGSize {
+        switch self {
+        case .phone: CGSize(width: 402, height: 874)
+        case .duoClosed: CGSize(width: 466, height: 678)
+        case .duoOpen: CGSize(width: 951, height: 669)
+        case .duoTall: CGSize(width: 669, height: 951)
+        }
+    }
+
+    /// By both sides, not the ratio: closed and open tall share one, and only
+    /// closed has the tab bar at the side.
+    static func nearest(to size: CGSize) -> RoomShape {
+        func distance(_ shape: RoomShape) -> CGFloat {
+            abs(log(size.width / shape.size.width)) + abs(log(size.height / shape.size.height))
+        }
+        guard size.width > 0, size.height > 0 else { return .phone }
+        return allCases.min { distance($0) < distance($1) } ?? .phone
+    }
+
+    @MainActor
+    func image(_ name: String, style: UIUserInterfaceStyle) -> UIImage? {
+        UIImage(named: name + rawValue, in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: style))
+    }
+}
+
 /// The last live frame of each room page, per appearance and screen size.
 /// Before Home has one, as on the first launch after install, the cover is
 /// the `RoomCover` picture the app ships with (`pnpm ios:room-cover`).
@@ -1193,7 +1246,7 @@ enum RoomSnapshot {
               let data = try? Data(contentsOf: file(for: url, size: size, style: style)),
               let pixels = UIImage(data: data)?.cgImage, !isBlank(pixels) else {
             let home = url.path == "/" || url.path.isEmpty
-            return home ? UIImage(named: "RoomCover", in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: style)) : nil
+            return home ? RoomShape.nearest(to: size).image("RoomCover", style: style) : nil
         }
         // Saved at the screen's scale; recover it from the pixel width.
         return UIImage(cgImage: pixels, scale: CGFloat(pixels.width) / size.width, orientation: .up)

@@ -204,6 +204,18 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         min(280, max(168, roomHeight(height: height, bottomInset: bottomInset) * 0.3)).rounded()
     }
 
+    /// The card's left and right edges: 20 points in from the screen, and as
+    /// far from a tab bar that stands on one side, as on an iPhone Duo that is
+    /// closed or open wide. iOS keeps 84 points for that bar, of which the
+    /// last 12 are clear.
+    static func span(in width: CGFloat, safeArea: UIEdgeInsets) -> (minX: CGFloat, width: CGFloat, midX: CGFloat) {
+        let left = safeArea.left > 0 ? safeArea.left + 8 : 20
+        let right = width - (safeArea.right > 0 ? safeArea.right + 8 : 20)
+        let card = min(max(0, right - left), 700)
+        let midX = (left + right) / 2
+        return (midX - card / 2, card, midX)
+    }
+
     /// The room's height leaves out `--app-bottom-inset` (the tab bar's inset
     /// plus 8, `SiteBrowser.applyBottomInset`).
     static func roomHeight(height: CGFloat, bottomInset: CGFloat) -> CGFloat {
@@ -752,12 +764,12 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     private func layout() {
         guard bounds.width > 0 else { return }
-        let width = min(bounds.width - 40, 700)
+        let span = Self.span(in: bounds.width, safeArea: view.safeAreaInsets)
         let height = max(top, peekHeight)
         view.card.frame = CGRect(
-            x: (bounds.width - width) / 2 + view.cardShift,
+            x: span.minX + view.cardShift,
             y: restingBottom - top,
-            width: width,
+            width: span.width,
             height: height
         )
         view.layoutCard(header: Self.header, corner: Self.corner)
@@ -769,7 +781,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     /// On the shrunk bar's row, between its circles. Above the bar while it's full.
     private var pillCenter: CGPoint {
-        CGPoint(x: bounds.midX, y: bar.centerY(in: view) ?? restingBottom - view.pill.bounds.height / 2)
+        CGPoint(x: Self.span(in: bounds.width, safeArea: view.safeAreaInsets).midX, y: bar.centerY(in: view) ?? restingBottom - view.pill.bounds.height / 2)
     }
 
     private func placePill() {
@@ -1121,7 +1133,7 @@ final class HomeCardView: UIView {
         let caret: CGFloat = 14
         // The shrunk tab bar's circles are this tall.
         let height: CGFloat = 48
-        let width = min(16 + icon + 8 + pillLabel.bounds.width + 8 + caret + 16, max(height, bounds.width - 2 * Self.circle))
+        let width = min(16 + icon + 8 + pillLabel.bounds.width + 8 + caret + 16, max(height, bounds.width - safeAreaInsets.left - safeAreaInsets.right - 2 * Self.circle))
         pill.bounds.size = CGSize(width: width, height: height)
         pillGlass.frame = pill.bounds
         pillIcon.frame = CGRect(x: 16, y: (height - icon) / 2, width: icon, height: icon)
@@ -1297,7 +1309,10 @@ enum CardSnapshot {
             return image
         }
         guard slug == "about" else { return nil }
-        return UIImage(named: "HomeCardAbout", in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: style))
+        // Drawn for a phone's card and for one 700 points wide, on a Duo's
+        // inner display.
+        let name = screenWidth > 600 ? "HomeCardAboutWide" : "HomeCardAbout"
+        return UIImage(named: name, in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: style))
     }
 
     @MainActor
