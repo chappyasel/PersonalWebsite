@@ -196,4 +196,41 @@ final class MiniTabBarTests: XCTestCase {
             expectBar(app, mini: false, "round \(round) opens it at the top", other: "Home")
         }
     }
+
+    /// The Systems cards, and pages under Search: Settings barely scrolls, so
+    /// only its top is checked, and Musings is a web page.
+    func testBarFollowsScrollingElsewhere() throws {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(tab(app, "Systems").waitForExistence(timeout: 30))
+        Thread.sleep(forTimeInterval: 4)
+
+        func scroll(_ page: String, shrinks: Bool = true) {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1.5)
+            if shrinks { expectBar(app, mini: true, "\(page) shrinks the bar", other: "Lifts") }
+            keep(app, "\(page)-down")
+            for _ in 0..<4 {
+                app.swipeDown()
+                Thread.sleep(forTimeInterval: 1.5)
+            }
+            expectBar(app, mini: false, "\(page) opens it at the top", other: "Lifts")
+            keep(app, "\(page)-up")
+        }
+
+        tab(app, "Systems").tap()
+        Thread.sleep(forTimeInterval: 3)
+        scroll("cards")
+
+        tab(app, "Search").tap()
+        let settings = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Settings'")).firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 10), "Search doesn't list Settings")
+        settings.tap()
+        Thread.sleep(forTimeInterval: 3)
+        scroll("settings", shrinks: false)
+
+        app.open(try XCTUnwrap(URL(string: "https://www.chappyasel.com/musings")))
+        Thread.sleep(forTimeInterval: 6)
+        scroll("musings")
+    }
 }
