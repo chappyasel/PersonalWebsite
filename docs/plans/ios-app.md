@@ -225,10 +225,10 @@ on cellular earlier that evening.
   `Library/Caches/home-card/<slug>-<theme>-<screen width>.png`). A fresh install
   has About's, `HomeCardAbout` in the asset catalog, copied from an iPhone 17 Pro
   simulator's cache (402 pt wide, like the iPhone 18 Pro) in both themes after
-  opening the app, and `HomeCardAboutWide` from an open iPhone Duo's (951 pt);
-  recopy both when About's text changes. The snapshot hides the
-  scroll view's soft bottom edge for its one frame, since a live blur comes
-  out as a dark band.
+  opening the app, `HomeCardAboutClosed` from a closed iPhone Duo's (466 pt),
+  and `HomeCardAboutWide` from an open one's (951 pt); recopy all three when
+  About's text changes. The snapshot hides the scroll view's soft bottom edge
+  for its one frame, since a live blur comes out as a dark band.
 - A fresh install's Books tab starts on the shelf the app ships with
   (`ios/Chappy/Books/BundledShelf.json`, `pnpm ios:books-shelf`) and
   refreshes on open. Covers still load from the network.

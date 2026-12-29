@@ -1308,6 +1308,13 @@ enum CardSnapshot {
         directory.appending(path: key(slug: slug, screenWidth: screenWidth, style: style) + ".png")
     }
 
+    /// Drawn for a phone's card, for a closed Duo's shorter one beside the tab
+    /// bar (466 points), and for one 700 points wide on its inner display.
+    static func bundledName(screenWidth: CGFloat) -> String {
+        if screenWidth > 600 { return "HomeCardAboutWide" }
+        return screenWidth > 450 ? "HomeCardAboutClosed" : "HomeCardAbout"
+    }
+
     @MainActor
     static func image(slug: String, screenWidth: CGFloat, style: UIUserInterfaceStyle) -> UIImage? {
         guard screenWidth > 0 else { return nil }
@@ -1317,10 +1324,7 @@ enum CardSnapshot {
             return image
         }
         guard slug == "about" else { return nil }
-        // Drawn for a phone's card and for one 700 points wide, on a Duo's
-        // inner display.
-        let name = screenWidth > 600 ? "HomeCardAboutWide" : "HomeCardAbout"
-        return UIImage(named: name, in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: style))
+        return UIImage(named: bundledName(screenWidth: screenWidth), in: nil, compatibleWith: UITraitCollection(userInterfaceStyle: style))
     }
 
     @MainActor
