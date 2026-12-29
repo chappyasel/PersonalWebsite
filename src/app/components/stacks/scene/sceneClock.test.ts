@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { overlayBackgroundMotion } from "~/lib/overlays/backgroundMotion";
 
 import {
+  createCameraDelta,
   preserveSceneClock,
   repaintFrozenScene,
   roomFrameDelta,
@@ -173,4 +174,34 @@ it("cancels a queued automatic frame when a modal freezes the room", () => {
     state.internal.active = false;
     vi.unstubAllGlobals();
   }
+});
+
+it("aims the camera in real time once a scroll wakes the room", () => {
+  let now = 10_000;
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  const cameraDelta = createCameraDelta();
+  const frame = (offset: number) => {
+    now += 100;
+    return cameraDelta(state.clock, state.clock.getDelta(), offset);
+  };
+  state.get().setFrameloop("always");
+  overlayBackgroundMotion.setPaused(true);
+  // Slowing down, the camera slows with the room, scrolled or not.
+  frame(0.1);
+  expect(frame(0.11)).toBeLessThan(0.1);
+  for (let i = 0; i < 20; i++) frame(0.11);
+
+  // Waking without a scroll eases the camera back in with the room.
+  overlayBackgroundMotion.setPaused(false);
+  expect(frame(0.11)).toBeLessThan(0.05);
+  // The first scrolled frame, and the settling after it, run in real time.
+  expect(frame(0.12)).toBeCloseTo(0.1);
+  expect(frame(0.12)).toBeCloseTo(0.1);
+  expect(overlayBackgroundMotion.getSpeed()).toBeLessThan(0.5);
+
+  // The next pause starts over.
+  overlayBackgroundMotion.setPaused(true);
+  expect(frame(0.12)).toBeLessThan(0.05);
+  overlayBackgroundMotion.setPaused(false);
+  expect(frame(0.12)).toBeLessThan(0.05);
 });
