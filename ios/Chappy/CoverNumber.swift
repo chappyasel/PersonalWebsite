@@ -216,10 +216,16 @@ final class CoverNumber: UIView {
         left = done
     }
 
-    func stop() {
+    /// Off screen until the next `start`, with the page's last report and the
+    /// count kept: a fold can reach a screen with no picture to stand in.
+    func pause() {
         link?.invalidate()
         link = nil
         isHidden = true
+    }
+
+    func stop() {
+        pause()
         grassPicture.contents = nil
         stage = "starting"
         loaded = 0

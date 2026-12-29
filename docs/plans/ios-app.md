@@ -95,7 +95,11 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   An iPhone Duo's screens have their own bundled pictures (`RoomCoverDuoClosed`,
   `RoomCoverDuoOpen`, `RoomCoverDuoTall`), and `RoomShape` picks the one nearest
   the screen's width and height. Folding the phone while Home loads swaps the
-  picture and keeps the number's count.
+  picture and keeps the number's count. A page with no picture for the new
+  screen trades the number for the "Loading the room" pill. Saved frames are
+  kept per side of the tab bar (`RoomScreen`), because the shelf stands clear
+  of it. The bundled ones are drawn for the right side only, so a first launch
+  with the bar on the left, possible in a tent, starts about 84 pt off.
   Home's snapshot counts only for the build that took it, so an update opens
   on its own bundled picture and not on a photo the site has since changed.
   It's taken 20 seconds or more after the room goes live, once the card has

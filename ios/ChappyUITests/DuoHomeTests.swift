@@ -15,10 +15,11 @@ final class DuoHomeTests: XCTestCase {
         let degrees: CGFloat
         /// A phone held upright opens wide: its hinge is on its side.
         let held: UIDeviceOrientation
+        let size: CGSize
 
-        static let closed = Pose(name: "closed", degrees: 0, held: .portrait)
-        static let open = Pose(name: "open", degrees: 180, held: .portrait)
-        static let tall = Pose(name: "tall", degrees: 180, held: .landscapeLeft)
+        static let closed = Pose(name: "closed", degrees: 0, held: .portrait, size: CGSize(width: 466, height: 678))
+        static let open = Pose(name: "open", degrees: 180, held: .portrait, size: CGSize(width: 951, height: 669))
+        static let tall = Pose(name: "tall", degrees: 180, held: .landscapeLeft, size: CGSize(width: 669, height: 951))
         static let all = [closed, open, tall]
     }
 
@@ -37,6 +38,14 @@ final class DuoHomeTests: XCTestCase {
         XCUIDevice.shared.hinge?.angle = pose.degrees * .pi / 180
         XCUIDevice.shared.orientation = pose.held
         Thread.sleep(forTimeInterval: 4)
+    }
+
+    /// Every other check could pass on a display that never folded.
+    @MainActor
+    private func assertFolded(_ app: XCUIApplication, to pose: Pose) {
+        let window = app.windows.firstMatch
+        for _ in 0..<10 where window.frame.size != pose.size { Thread.sleep(forTimeInterval: 1) }
+        XCTAssertEqual(window.frame.size, pose.size, "\(pose.name): the app's window")
     }
 
     @MainActor
@@ -78,6 +87,7 @@ final class DuoHomeTests: XCTestCase {
             app.launchArguments = home + ["-ChappyCoverLimit", "20"]
             app.launch()
             XCTAssertTrue(app.otherElements["coverNumber"].waitForExistence(timeout: 15), "\(pose.name): the loading number")
+            assertFolded(app, to: pose)
             Thread.sleep(forTimeInterval: 4)
             keep("cover-\(pose.name)")
             assertClearOfTabBar(app, "cover \(pose.name)")
@@ -102,6 +112,7 @@ final class DuoHomeTests: XCTestCase {
         Thread.sleep(forTimeInterval: 6)
         for pose in Pose.all {
             fold(to: pose)
+            assertFolded(app, to: pose)
             keep("peek-\(pose.name)")
             assertClearOfTabBar(app, "peek \(pose.name)")
             title.tap()

@@ -397,7 +397,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             Self.launchCovered = true
             view.sharpensFromLaunch = tab == .home && (url.path == "/" || url.path.isEmpty)
         }
-        view.showCover { size, style in RoomSnapshot.image(for: url, size: size, style: style) }
+        view.showCover { screen, style in RoomSnapshot.image(for: url, screen: screen, style: style) }
         startCoverTimeout(extends: !retry)
     }
 
@@ -548,7 +548,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
                 try? await Task.sleep(for: .seconds(1))
             }
             guard let self else { return }
-            RoomSnapshot.capture(self.webView, for: url, style: self.view.traitCollection.userInterfaceStyle)
+            RoomSnapshot.capture(self.webView, for: url, screen: self.view.screen, style: self.view.traitCollection.userInterfaceStyle)
         }
     }
 
@@ -805,9 +805,9 @@ final class BrowserView: UIView {
     private let coverNumber = CoverNumber()
     /// The cover goes up when the first page loads, before this view has a
     /// window, a size or an appearance, so its image is looked up at layout.
-    private var coverImage: ((CGSize, UIUserInterfaceStyle) -> UIImage?)?
-    /// The size the picture on the cover was chosen for.
-    private var coverSize: CGSize?
+    private var coverImage: ((RoomScreen, UIUserInterfaceStyle) -> UIImage?)?
+    /// The screen the picture on the cover was chosen for.
+    private var coverScreen: RoomScreen?
     /// Says the room is still coming on a page with no picture yet, where the
     /// number has nothing to stand in (Owner, 2026-12-14: nobody should take
     /// the cover for the room).
@@ -827,9 +827,13 @@ final class BrowserView: UIView {
     /// Called with the room the floating tab bar takes at the bottom.
     var bottomInsetChanged: ((CGFloat) -> Void)?
     private var reportedInsets: UIEdgeInsets?
-    /// The insets the loading number was last placed by.
+    /// The insets the loading number was last placed by, nil until this cover
+    /// has shown one.
     private var numberInsets: UIEdgeInsets?
-    /// When this view last changed size (`SiteBrowser.snapshotLater`).
+    /// The size this view has, and the side its tab bar is on.
+    var screen: RoomScreen { RoomScreen(size: bounds.size, safeArea: safeAreaInsets) }
+    private var lastScreen: RoomScreen?
+    /// When `screen` last changed (`SiteBrowser.snapshotLater`).
     private(set) var reshapedAt: CFTimeInterval = 0
     /// The tab bar's soft blur over the page, on every tab but Home, whose
     /// room and card sit under a dark bar of their own.
@@ -867,7 +871,10 @@ final class BrowserView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if webView.frame.size != bounds.size { reshapedAt = CACurrentMediaTime() }
+        if lastScreen != screen {
+            lastScreen = screen
+            reshapedAt = CACurrentMediaTime()
+        }
         webView.frame = bounds
         card?.frame = bounds
         glass?.frame = bounds
@@ -890,27 +897,32 @@ final class BrowserView: UIView {
             reportedInsets = safeAreaInsets
             bottomInsetChanged?(safeAreaInsets.bottom)
         }
-        if let coverImage, window != nil, bounds.size != .zero, coverSize != bounds.size {
-            // A Duo can be opened while the room loads: the cover takes the
-            // new screen's picture and the number keeps its count.
-            let reshaped = coverSize != nil
-            coverSize = bounds.size
-            coverPicture.image = coverImage(bounds.size, traitCollection.userInterfaceStyle)
-            if reshaped {
-                coverBlur.image = nil
-                if let picture = coverPicture.image { startNumber(over: picture, keepingCount: true) }
-            } else if let picture = coverPicture.image {
-                coverMotion.start()
-                // The pill's timer may have run while this view had no window.
-                loadingPill.hide(animated: false)
+        if let coverImage, window != nil, bounds.size != .zero, coverScreen != screen {
+            // A Duo can be opened or turned over while the room loads: the
+            // cover takes that screen's picture and the number keeps its count.
+            let hadPicture = coverPicture.image != nil
+            if let coverScreen, coverScreen.size != bounds.size { coverBlur.image = nil }
+            coverScreen = screen
+            let picture = coverImage(screen, traitCollection.userInterfaceStyle)
+            coverPicture.image = picture
+            if let picture {
                 startNumber(over: picture)
-                sharpenFromLaunch()
+                if !hadPicture {
+                    coverMotion.start()
+                    // The pill's timer may have run while this view had no
+                    // window, or on a screen with no picture.
+                    loadingPill.hide(animated: false)
+                    sharpenFromLaunch()
+                }
+            } else if hadPicture {
+                // Only a page's visited screens have one: the pill takes over.
+                coverMotion.stop()
+                coverNumber.pause()
+                showPill()
             }
         } else if coverImage != nil, let insets = numberInsets, insets != safeAreaInsets,
                   let picture = coverPicture.image {
-            // Turned over, a Duo keeps its size and moves the tab bar to the
-            // other side.
-            startNumber(over: picture, keepingCount: true)
+            startNumber(over: picture)
         }
     }
 
@@ -932,9 +944,11 @@ final class BrowserView: UIView {
     }
 
     /// Between the shelf's feet and the resting card, as on the site's phone
-    /// page, whose card rests on the tab bar's inset plus 8.
-    private func startNumber(over picture: UIImage, keepingCount: Bool = false) {
+    /// page, whose card rests on the tab bar's inset plus 8. One cover's
+    /// number never counts from 2.00 twice.
+    private func startNumber(over picture: UIImage) {
         let inset = safeAreaInsets.bottom
+        let keepingCount = numberInsets != nil
         numberInsets = safeAreaInsets
         let cardTop = bounds.height - inset - 8 - HomeCard.sitePeek(height: bounds.height, bottomInset: inset)
         coverPicture.addSubview(coverNumber)
@@ -993,14 +1007,15 @@ final class BrowserView: UIView {
         insertSubview(glass, belowSubview: cover)
     }
 
-    func showCover(_ image: @escaping (CGSize, UIUserInterfaceStyle) -> UIImage?) {
+    func showCover(_ image: @escaping (RoomScreen, UIUserInterfaceStyle) -> UIImage?) {
         cover.layer.removeAllAnimations()
         coverMotion.stop()
         coverNumber.stop()
         coverBlur.image = nil
         coverPicture.image = nil
         coverImage = image
-        coverSize = nil
+        coverScreen = nil
+        numberInsets = nil
         cover.alpha = 1
         cover.isHidden = false
         loadingPill.hide(animated: false)
@@ -1279,7 +1294,21 @@ enum RoomShape: String, CaseIterable {
     }
 }
 
-/// The last live frame of each room page, per appearance and screen size.
+/// What a room's picture is framed for: a size, and the side an iPhone Duo's
+/// tab bar is on, which the shelf stands clear of (`sideInsets.ts`).
+struct RoomScreen: Equatable {
+    enum Bar: String { case none = "", left = "-left", right = "-right" }
+
+    let size: CGSize
+    let bar: Bar
+
+    init(size: CGSize, safeArea: UIEdgeInsets) {
+        self.size = size
+        bar = safeArea.left == safeArea.right ? .none : safeArea.left > safeArea.right ? .left : .right
+    }
+}
+
+/// The last live frame of each room page, per appearance and `RoomScreen`.
 /// Before Home has one, as on the first launch after install, the cover is
 /// the `RoomCover` picture the app ships with (`pnpm ios:room-cover`).
 enum RoomSnapshot {
@@ -1293,19 +1322,20 @@ enum RoomSnapshot {
     /// old photo and then swap it.
     private static let home = "home-b\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0")"
 
-    private static func file(for url: URL, size: CGSize, style: UIUserInterfaceStyle) -> URL {
+    private static func file(for url: URL, screen: RoomScreen, style: UIUserInterfaceStyle) -> URL {
         let page = url.path == "/" || url.path.isEmpty ? home : url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         let theme = style == .dark ? "dark" : "light"
-        return directory.appending(path: "\(page)-\(theme)-\(Int(size.width))x\(Int(size.height)).jpg")
+        return directory.appending(path: "\(page)-\(theme)-\(Int(screen.size.width))x\(Int(screen.size.height))\(screen.bar.rawValue).jpg")
     }
 
     @MainActor
-    static func image(for url: URL, size: CGSize, style: UIUserInterfaceStyle) -> UIImage? {
+    static func image(for url: URL, screen: RoomScreen, style: UIUserInterfaceStyle) -> UIImage? {
+        let size = screen.size
         guard size.width > 0 else { return nil }
         // A blank one saved before `isBlank` guarded `capture` is passed over,
         // and a cold benchmark run shows what a fresh install would.
         guard !LaunchBenchmark.cold,
-              let data = try? Data(contentsOf: file(for: url, size: size, style: style)),
+              let data = try? Data(contentsOf: file(for: url, screen: screen, style: style)),
               let pixels = UIImage(data: data)?.cgImage, !isBlank(pixels) else {
             let home = url.path == "/" || url.path.isEmpty
             return home ? RoomShape.nearest(to: size).image("RoomCover", style: style) : nil
@@ -1337,10 +1367,9 @@ enum RoomSnapshot {
     }
 
     @MainActor
-    static func capture(_ webView: WKWebView, for url: URL, style: UIUserInterfaceStyle) {
-        let size = webView.bounds.size
-        guard size != .zero else { return }
-        let target = file(for: url, size: size, style: style)
+    static func capture(_ webView: WKWebView, for url: URL, screen: RoomScreen, style: UIUserInterfaceStyle) {
+        guard screen.size != .zero else { return }
+        let target = file(for: url, screen: screen, style: style)
         let folder = directory
         webView.takeSnapshot(with: nil) { image, _ in
             guard let image else { return }
