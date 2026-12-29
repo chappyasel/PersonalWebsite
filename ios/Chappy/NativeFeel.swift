@@ -331,7 +331,12 @@ final class TabBarEdge {
     private var atTop = true
     /// A native view is drawn over the page, so the bar follows that one's
     /// scroll view instead, which iOS finds itself.
-    var isCovered = false
+    var isCovered = false {
+        didSet {
+            // Back in view at its top, which it may have reached unseen.
+            if oldValue, !isCovered, atTop { MiniTabBar.shared.reachedTop() }
+        }
+    }
 
     init(scrollView: UIScrollView, in container: UIView) {
         self.scrollView = scrollView
