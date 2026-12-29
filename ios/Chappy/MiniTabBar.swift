@@ -25,12 +25,18 @@ import UIKit.UIGestureRecognizerSubclass
 @Observable
 final class MiniTabBar {
     static let shared = MiniTabBar()
+    /// How long the blur under the bar takes to go or come back.
+    static let fade: TimeInterval = 0.3
 
     /// What the tab view is told (`RootView`). SwiftUI writes its own value
     /// over one set on the tab bar controller, so it has to come from here.
     /// On Home it's `.onScrollDown` ahead of any dismissal, since UIKit takes
     /// a moment to act on a change.
     private(set) var behavior: TabBarMinimizeBehavior = MiniTabBar.staysFull ? .never : .onScrollDown
+
+    /// The bar is down to its circles. The blur the full bar needs under it
+    /// goes with it (Owner, 2026-12-29).
+    private(set) var isShrunk = false
 
     /// The bar changed size.
     @ObservationIgnored var changed: (() -> Void)?
@@ -49,6 +55,8 @@ final class MiniTabBar {
     @ObservationIgnored private var arrived = false
     /// Counts the changes asked for, so a late step of an older one stops.
     @ObservationIgnored private var change = 0
+    @ObservationIgnored private var followUntil = Date.distantPast
+    @ObservationIgnored private var following = false
 
     /// Puts the stand-in behind the room.
     func install(in view: UIView) {
@@ -96,6 +104,27 @@ final class MiniTabBar {
         allowScrolling(after: change, tries: 6)
     }
 
+    /// Something that can move the bar happened: a scroll, a touch on the
+    /// bar, or a page coming on screen. iOS reports no change of size, so
+    /// this looks at the bar each frame until it has had time to move.
+    func follow() {
+        followUntil = Date().addingTimeInterval(0.6)
+        guard !following else { return }
+        following = true
+        look()
+    }
+
+    private func look() {
+        if tabs == nil { tabs = TabCrossfade.tabs }
+        let shrunk = shrunkFrame != nil
+        if isShrunk != shrunk { withAnimation(.easeOut(duration: Self.fade)) { isShrunk = shrunk } }
+        guard Date() < followUntil else {
+            following = false
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.016) { [weak self] in self?.look() }
+    }
+
     private func allowScrolling(after this: Int, tries: Int) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             guard let self, this == change else { return }
@@ -141,6 +170,7 @@ final class MiniTabBar {
     /// A finger lifted off the tab bar (`TabTouches`). The bar takes a moment
     /// to open for it, and `ifOpened` runs once it has.
     func touchEnded(ifOpened: @escaping () -> Void) {
+        follow()
         guard onHome, wanted, arrived else { return }
         watch(change, tries: 30, ifOpened)
     }
@@ -176,7 +206,9 @@ final class MiniTabBar {
     private var isMini: Bool { centerY(in: scroll) != nil }
 
     private func allow(_ next: TabBarMinimizeBehavior) {
-        if behavior != next { behavior = next }
+        guard behavior != next else { return }
+        behavior = next
+        follow()
     }
 
     /// Moves the bar until it has the size asked for. A try can miss: Home
@@ -225,11 +257,24 @@ final class MiniTabBar {
 }
 
 extension View {
-    /// Opens the shrunk tab bar when this scroll view is back at its top.
-    func opensTabBarAtTop() -> some View {
-        onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y <= 1 - $0.contentInsets.top } action: { _, top in
-            if top { MiniTabBar.shared.reachedTop() }
-        }
+    /// For a tab's scroll view: opens the shrunk tab bar back at the top, and
+    /// fades the blur at the bottom out while the bar is shrunk.
+    func followsTabBar() -> some View { modifier(TabBarFollower()) }
+}
+
+private struct TabBarFollower: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            // `look` animates this. Inside `.animation(_:body:)` iOS 27.3
+            // drops the change when the page sets its edge style first.
+            .scrollEdgeEffectHidden(MiniTabBar.shared.isShrunk, for: .bottom)
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y <= 1 - $0.contentInsets.top } action: { _, top in
+                if top { MiniTabBar.shared.reachedTop() }
+            }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, _ in
+                MiniTabBar.shared.follow()
+            }
+            .onAppear { MiniTabBar.shared.follow() }
     }
 }
 
