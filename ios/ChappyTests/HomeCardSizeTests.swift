@@ -52,6 +52,9 @@ struct HomeCardSizeTests {
     @Test func everyScreenHasACoverOfItsOwnShape() throws {
         #expect(RoomShape.nearest(to: CGSize(width: 402, height: 874)) == .phone)
         #expect(RoomShape.nearest(to: CGSize(width: 440, height: 956)) == .phone)
+        // An iPhone SE is nearer a closed Duo in points.
+        #expect(RoomShape.nearest(to: CGSize(width: 375, height: 667)) == .phone)
+        #expect(RoomShape.nearest(to: CGSize(width: 320, height: 568)) == .phone)
         #expect(RoomShape.nearest(to: CGSize(width: 466, height: 678)) == .duoClosed)
         #expect(RoomShape.nearest(to: CGSize(width: 951, height: 669)) == .duoOpen)
         #expect(RoomShape.nearest(to: CGSize(width: 669, height: 951)) == .duoTall)

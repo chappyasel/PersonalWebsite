@@ -506,15 +506,12 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         guard !LaunchBenchmark.enabled else { return }
         snapshotTask?.cancel()
         snapshotTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(17))
-            var settled: CGSize?
+            try? await Task.sleep(for: .seconds(20))
             while true {
                 guard let self, !Task.isCancelled, self.webView.url == url else { return }
-                let size = self.webView.bounds.size
-                let resting = self.view.window != nil && self.card?.atPeek ?? true
-                if resting, settled == size { break }
-                settled = resting ? size : nil
-                try? await Task.sleep(for: .seconds(3))
+                let still = CACurrentMediaTime() - max(self.view.reshapedAt, self.card?.movedAt ?? 0)
+                if self.view.window != nil, self.card?.atPeek ?? true, still >= 3 { break }
+                try? await Task.sleep(for: .seconds(1))
             }
             guard let self else { return }
             RoomSnapshot.capture(self.webView, for: url, style: self.view.traitCollection.userInterfaceStyle)
@@ -789,6 +786,10 @@ final class BrowserView: UIView {
     /// Called with the room the floating tab bar takes at the bottom.
     var bottomInsetChanged: ((CGFloat) -> Void)?
     private var reportedInsets: UIEdgeInsets?
+    /// The insets the loading number was last placed by.
+    private var numberInsets: UIEdgeInsets?
+    /// When this view last changed size (`SiteBrowser.snapshotLater`).
+    private(set) var reshapedAt: CFTimeInterval = 0
     /// The tab bar's soft blur over the page, on every tab but Home, whose
     /// room and card sit under a dark bar of their own.
     var tabBarEdge: TabBarEdge?
@@ -825,6 +826,7 @@ final class BrowserView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        if webView.frame.size != bounds.size { reshapedAt = CACurrentMediaTime() }
         webView.frame = bounds
         card?.frame = bounds
         glass?.frame = bounds
@@ -863,6 +865,11 @@ final class BrowserView: UIView {
                 startNumber(over: picture)
                 sharpenFromLaunch()
             }
+        } else if coverImage != nil, let insets = numberInsets, insets != safeAreaInsets,
+                  let picture = coverPicture.image {
+            // Turned over, a Duo keeps its size and moves the tab bar to the
+            // other side.
+            startNumber(over: picture, keepingCount: true)
         }
     }
 
@@ -887,6 +894,7 @@ final class BrowserView: UIView {
     /// page, whose card rests on the tab bar's inset plus 8.
     private func startNumber(over picture: UIImage, keepingCount: Bool = false) {
         let inset = safeAreaInsets.bottom
+        numberInsets = safeAreaInsets
         let cardTop = bounds.height - inset - 8 - HomeCard.sitePeek(height: bounds.height, bottomInset: inset)
         coverPicture.addSubview(coverNumber)
         coverNumber.transform = .identity
@@ -1212,14 +1220,16 @@ enum RoomShape: String, CaseIterable {
         }
     }
 
-    /// By both sides, not the ratio: closed and open tall share one, and only
-    /// closed has the tab bar at the side.
+    /// Every iPhone but a Duo is a good deal taller than it is wide, down to
+    /// the SE at 0.56, and takes the phone's picture. The Duo's go by both
+    /// sides, not the ratio: closed and open tall share one, and only closed
+    /// has the tab bar at the side.
     static func nearest(to size: CGSize) -> RoomShape {
         func distance(_ shape: RoomShape) -> CGFloat {
             abs(log(size.width / shape.size.width)) + abs(log(size.height / shape.size.height))
         }
-        guard size.width > 0, size.height > 0 else { return .phone }
-        return allCases.min { distance($0) < distance($1) } ?? .phone
+        guard size.width > 0, size.height > 0, size.width / size.height > 0.62 else { return .phone }
+        return [.duoClosed, .duoOpen, .duoTall].min { distance($0) < distance($1) } ?? .phone
     }
 
     @MainActor

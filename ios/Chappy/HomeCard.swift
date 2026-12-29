@@ -76,7 +76,11 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     /// The card's top edge above its resting bottom, in points. Negative while
     /// it slides off screen.
-    private var top: CGFloat = 0
+    private var top: CGFloat = 0 {
+        didSet { if top != oldValue { movedAt = CACurrentMediaTime() } }
+    }
+    /// When the card's top last moved (`SiteBrowser.snapshotLater`).
+    private(set) var movedAt: CFTimeInterval = 0
     private var velocity: CGFloat = 0
     private var target: CGFloat?
     private var link: CADisplayLink?

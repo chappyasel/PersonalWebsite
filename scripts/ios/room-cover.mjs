@@ -28,6 +28,7 @@
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -223,7 +224,8 @@ function fromSimulator() {
     { encoding: "utf8" },
   ).trim();
   const folder = join(container, "Library/Caches/room-cover");
-  importFrames(readdirSync(folder).join("\n"), (saved, local) =>
+  const names = existsSync(folder) ? readdirSync(folder) : [];
+  importFrames(names.join("\n"), (saved, local) =>
     copyFileSync(join(folder, saved), local),
   );
 }
