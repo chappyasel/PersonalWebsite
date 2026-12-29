@@ -76,7 +76,13 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   inline script in `RoomHomePage`, then `live` or `fallback` when the boot
   settles. `SiteBrowser` covers Home's room pages until then. With no
   `starting` by the load event, the cover lifts, which covers pages without
-  the room and deploys from before this change. A 10-second limit backs both.
+  the room and deploys from before this change. A 10-second limit backs both,
+  or 45 seconds once the page has posted its loading steps, since the page
+  gives up by itself at 40. The retry of a failed room keeps 10. The first launch after an install waits for WebKit
+  to compile the room's shaders: on 2026-12-29 three launches in a row on a
+  fresh simulator went live after more than 24 s, 8.7 s and 2.7 s, and a launch
+  on the Owner's iPhone 18 Pro passed 10 s. The cover lifted too early there,
+  onto the page's drawing with its number back near 2.30.
 - The cover shows the room as it looked the last time it went live
   (`Library/Caches/room-cover/<page>-<theme>-<w>x<h>.jpg`, with Home's page
   named `home-b<build>`). Before Home has

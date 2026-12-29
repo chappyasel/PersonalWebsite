@@ -283,6 +283,61 @@ describe("authored insect Perches", () => {
     fallback.material.dispose();
   });
 
+  it("refuses a hidden shelf's prop without testing its triangles", () => {
+    const shelf = new THREE.Group();
+    const root = new THREE.Group();
+    shelf.add(root);
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshBasicMaterial(),
+    );
+    root.add(mesh);
+    const anchor = new THREE.Object3D();
+    anchor.position.y = 0.5;
+    shelf.add(anchor);
+    const unregister = registerSceneInteraction({
+      id: "test:hidden-owner",
+      root,
+      activeUnits: [0],
+    });
+    const perch: InsectPerch = {
+      id: "test:hidden-perch",
+      unitIndex: 0,
+      kind: "perch",
+      ownerId: "test:hidden-owner",
+      ownerPrefix: null,
+      lampId: null,
+      clearance: 0.12,
+      tangent: null,
+      contactDistanceTolerance: null,
+      normalTolerance: 0.3,
+      anchor,
+      normal: [0, 1, 0],
+      resolvedRoot: null,
+      resolvedSurface: null,
+      resolvedOwnerId: null,
+      localPosition: new THREE.Vector3(),
+      localNormal: new THREE.Vector3(),
+    };
+    const raycast = vi.spyOn(mesh, "raycast");
+    try {
+      shelf.visible = false;
+      expect(resolveInsectPerch(perch)).toEqual({
+        ok: false,
+        rejectionCode: "no-visible-contact",
+      });
+      expect(raycast).not.toHaveBeenCalled();
+
+      shelf.visible = true;
+      expect(resolveInsectPerch(perch).ok).toBe(true);
+      expect(raycast).toHaveBeenCalled();
+    } finally {
+      unregister();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  });
+
   it("ignores decorative sprites while resolving a mesh contact", () => {
     const scene = new THREE.Scene();
     const root = new THREE.Group();
