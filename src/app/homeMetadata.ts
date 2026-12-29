@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 export const HOMEPAGE_TITLE = "Chappy Asel";
 export const HOMEPAGE_DESCRIPTION =
-  "Chappy Asel is a serial entrepreneur, engineer, and investor focused on AI. Founder of The AI Collective. Previously at Apple.";
+  "Chappy Asel is a serial entrepreneur, engineer, and investor focused on AI. Founder and CEO of Coordination Research. Founder and Chairman of The AI Collective. Previously at Apple.";
 
 const HOMEPAGE_URL = "https://www.chappyasel.com/";
 const PROFILE_IMAGE_URL = `${HOMEPAGE_URL}images/about/profile.jpg`;
