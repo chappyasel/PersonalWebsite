@@ -111,13 +111,13 @@ refreshes on open; App Intents replace the Log Weight Shortcut. The bar is
   focus (`LaunchRoom`, which `pnpm ios:room-cover` also writes), 5% larger than
   the screen because the cover's drift starts there. The storyboard holds one
   picture per `RoomShape` and pushes the wrong ones off screen with constraints
-  on the width and height, because iOS draws an open Duo's launch screen as
-  compact width while the app's own window is regular, so an asset's width
-  class is ignored (seen 2026-12-29). The cover's first frame
+  on the width and height, because a closed Duo has a phone's size classes.
+  The cover's first frame
   repeats it and sharpens, and the number fades in. iOS draws a launch
   storyboard only from a signed app, so an unsigned simulator build opens on
   black until `codesign --force --deep --sign -` runs on it. After an update
-  iOS can keep the old launch picture until the phone restarts. In the
+  iOS can keep the old launch picture until the phone restarts, and a deleted
+  and reinstalled app kept it in the simulator too (seen 2026-12-29). In the
   simulator its colors are more saturated than the app's (seen 2026-12-27).
 - Each tab's web view lives for the app's life and is created when SwiftUI
   first shows the tab. Creating Home's in `ChappyApp.init` (the first cut of

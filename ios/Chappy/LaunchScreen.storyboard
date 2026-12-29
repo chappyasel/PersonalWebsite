@@ -8,8 +8,8 @@
     </dependencies>
     <scenes>
         <!--The room out of focus, 5% larger than the screen, as the cover's drift starts (CoverMotion).
-            One picture per RoomShape, each over the last. iOS calls an open iPhone Duo compact here, so size
-            classes can't choose. A picture stays only where its rule's left edge is right of the screen's:
+            One picture per RoomShape, each over the last. A closed iPhone Duo has a phone's size
+            classes, so those can't choose. A picture stays only where its rule's left edge is right of the screen's:
             closed where width > 0.62 height, tall where width > 560, open where width > height. Elsewhere
             the edge, times 40, pushes it off the left. LaunchScreenTests lays it out at every size.-->
         <scene sceneID="launch-scene">
