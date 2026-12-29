@@ -10,6 +10,7 @@ import {
 
 import { bookCardVisualEffects } from "~/lib/books/cardVisualEffects";
 import { overlayBackgroundMotion } from "~/lib/overlays/backgroundMotion";
+import { windowRest } from "~/lib/overlays/windowRest";
 import { universalSearchVisualEffects } from "~/lib/universal-search/visualEffects";
 
 import { artifactPreviewVisualEffects } from "./artifactPreviewVisualEffects";
@@ -1183,6 +1184,28 @@ const descriptors: readonly MutableDescriptor[] = Object.freeze([
       activeValues: [true],
       enabled:
         "Integrates scene speed during a 1.5-second transition. Rendering sleeps once the scene and foreground transitions settle.",
+      offPath: {
+        renderTargetAllocations: 0,
+        textureSamples: 0,
+        perFrameWork: false,
+      },
+    },
+  }),
+  booleanDescriptor({
+    id: "camera.window-rest",
+    panel: "simulate",
+    group: "simulate.camera",
+    label: "Rest in an unfocused window",
+    help: "Ease the room to a stop 2 seconds after its window loses focus. Clicking, scrolling or moving the pointer over it starts it again. Mouse-driven devices only. Reload restores the enabled default.",
+    defaultValue: true,
+    experimental: false,
+    store: windowRest,
+    read: () => windowRest.getSnapshot().enabled,
+    update: (value) => windowRest.setEnabled(Boolean(value)),
+    productionCost: {
+      activeValues: [true],
+      enabled:
+        "Listens for input and focus, with at most one timer pending. Rendering sleeps while the window rests.",
       offPath: {
         renderTargetAllocations: 0,
         textureSamples: 0,
