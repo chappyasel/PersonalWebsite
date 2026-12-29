@@ -33,6 +33,8 @@ wait_for_deploy() {
     print -u2 "The Vercel login on this Mac has no token, so installing without waiting for the deploy"
     return 0
   fi
+  # main() has moved to the exported source by now, which is not this repository.
+  local -x GIT_DIR=$repo
   local end=$(( $(date +%s) + 900 ))
   while true; do
     # Ask which commit www.chappyasel.com serves, not whether a deploy is
@@ -82,7 +84,8 @@ main() {
   zsystem flock "$cache/lock"
 
   git fetch -q origin main
-  local commit number
+  local commit number repo
+  repo=$(git rev-parse --absolute-git-dir)
   commit=$(git rev-parse FETCH_HEAD)
   number=$(git rev-list --count "$commit")
   print "Building main at ${commit[1,8]} as build $number"
