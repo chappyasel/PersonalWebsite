@@ -211,7 +211,8 @@ on cellular earlier that evening.
   `Library/Caches/home-card/<slug>-<theme>-<screen width>.png`). A fresh install
   has About's, `HomeCardAbout` in the asset catalog, copied from an iPhone 17 Pro
   simulator's cache (402 pt wide, like the iPhone 18 Pro) in both themes after
-  opening the app; recopy it when About's text changes. The snapshot hides the
+  opening the app, and `HomeCardAboutWide` from an open iPhone Duo's (951 pt);
+  recopy both when About's text changes. The snapshot hides the
   scroll view's soft bottom edge for its one frame, since a live blur comes
   out as a dark band.
 - A fresh install's Books tab starts on the shelf the app ships with
