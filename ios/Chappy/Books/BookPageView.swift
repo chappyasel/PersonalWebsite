@@ -314,10 +314,12 @@ final class BookPageContainer: UIView {
         band.isHidden = !banded
         addSubview(band)
         tabBarEdge = TabBarEdge(scrollView: webView.scrollView, in: self)
-        // The column beside the page takes the page's color once it has one,
-        // so no edge shows between them.
-        pageColor = webView.observe(\.underPageBackgroundColor) { [weak self] webView, _ in
-            Task { @MainActor in self?.backgroundColor = webView.underPageBackgroundColor }
+        // The column beside the page takes the page's color, so no edge shows
+        // between them. The site keeps `theme-color` on its background
+        // (`THEME_COLOR`); a see-through web view has no
+        // `underPageBackgroundColor` to read.
+        pageColor = webView.observe(\.themeColor) { [weak self] webView, _ in
+            Task { @MainActor in self?.backgroundColor = webView.themeColor }
         }
     }
 
