@@ -43,15 +43,20 @@ final class DuoScreensTests: XCTestCase {
         let upright = UIGraphicsImageRenderer(size: shot.image.size, format: format).image { _ in
             shot.image.draw(at: .zero)
         }
-        try? upright.pngData()?.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+        let file = URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")
+        XCTAssertNoThrow(try XCTUnwrap(upright.pngData()).write(to: file), name)
     }
 
-    @MainActor private func audit(_ name: String, _ arguments: [String], wait: TimeInterval = 8, swipes: Int = 2,
-                       prepare: ((XCUIApplication) -> Void)? = nil) throws {
+    private func needsFolder() throws {
         try XCTSkipIf(
             ProcessInfo.processInfo.environment["CHAPPY_DUO_DIR"] == nil,
             "photographs the screens, and has no folder to write to"
         )
+    }
+
+    @MainActor private func audit(_ name: String, _ arguments: [String], wait: TimeInterval = 8, swipes: Int = 2,
+                       prepare: ((XCUIApplication) -> Void)? = nil) throws {
+        try needsFolder()
         let app = XCUIApplication()
         app.launchArguments = arguments
         for pose in Pose.all {
@@ -83,8 +88,17 @@ final class DuoScreensTests: XCTestCase {
         let screen = app.windows.firstMatch.frame
         guard pose.name != "tall" else { return screen.maxX }
         // Search has its own button at the foot of the column.
-        return app.buttons.matching(identifier: "Search").allElementsBoundByIndex
-            .map(\.frame.minX).max() ?? screen.maxX
+        let search = app.buttons.matching(identifier: "Search")
+        // A page scrolled down shrinks the tab bar, and scrolling back up
+        // brings the button back.
+        if search.count == 0 {
+            app.swipeDown()
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        let edge = search.allElementsBoundByIndex.map(\.frame.minX).max()
+        // With no column to measure, nothing would count as clear of it.
+        XCTAssertNotNil(edge, "\(pose.name): no Search button to measure the column by")
+        return edge ?? 0
     }
 
     @MainActor private func openPage(_ url: String) -> (XCUIApplication, XCUIElement) {
@@ -160,6 +174,7 @@ final class DuoScreensTests: XCTestCase {
 
     @MainActor func testBook() throws { try audit("book", ["-ChappyOpenURL", books + "/when-everyone-knows-that-everyone-knows"], wait: 14, swipes: 3) }
     @MainActor func testBookOffline() throws {
+        try needsFolder()
         // The saved notes need one launch that saves them.
         let app = XCUIApplication()
         app.launch()
