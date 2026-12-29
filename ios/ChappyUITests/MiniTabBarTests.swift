@@ -1,8 +1,9 @@
 import XCTest
 
-/// Home's tab bar shrinks to its two circles while the card is dismissed
-/// (`MiniTabBar`), under real touches. Like `HomeCardTests`, it runs only
-/// when `CHAPPY_HOME_ROOT` names a site with the native card. It's also the
+/// The tab bar shrinks to its two circles as a page scrolls down, and on
+/// Home while the card is dismissed (`MiniTabBar`), under real touches. Like
+/// `HomeCardTests`, Home's runs only when `CHAPPY_HOME_ROOT` names a site
+/// with the native card. It's also the
 /// check that a new iOS still takes the drag `MiniTabBar` plays.
 final class MiniTabBarTests: XCTestCase {
     override func setUp() {
@@ -26,12 +27,15 @@ final class MiniTabBarTests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: row)).tap()
     }
 
-    /// The full bar shows Books; the shrunk one has no room for it.
-    private func expectBar(_ app: XCUIApplication, mini: Bool, _ why: String, line: UInt = #line) {
-        let books = tab(app, "Books")
+    /// The full bar shows every tab; the shrunk one has room only for the
+    /// open one, so `other` is any tab but that.
+    private func expectBar(
+        _ app: XCUIApplication, mini: Bool, _ why: String, other: String = "Books", line: UInt = #line
+    ) {
+        let button = tab(app, other)
         let deadline = Date().addingTimeInterval(4)
-        while (books.exists && books.isHittable) == mini, Date() < deadline { usleep(200_000) }
-        XCTAssertEqual(books.exists && books.isHittable, !mini, why, line: line)
+        while (button.exists && button.isHittable) == mini, Date() < deadline { usleep(200_000) }
+        XCTAssertEqual(button.exists && button.isHittable, !mini, why, line: line)
     }
 
     func testBarFollowsCard() throws {
@@ -94,15 +98,81 @@ final class MiniTabBarTests: XCTestCase {
         keep(app, "6-back-home")
         expectBar(app, mini: true, "Home comes back with the bar still shrunk")
 
-        // Another tab keeps the full bar as it scrolls.
+        // Search with the bar shrunk on Home, then a page of another tab.
+        tapCircle(app, x: searchX, row: row)
+        let books = app.buttons.matching(NSPredicate(format: "label CONTAINS 'My reading collection'")).firstMatch
+        XCTAssertTrue(books.waitForExistence(timeout: 8), "Search lists Book Notes")
+        books.tap()
+        expectBar(app, mini: false, "Books opens with the full bar", other: "Lifts")
+        Thread.sleep(forTimeInterval: 2)
+        keep(app, "7-books-from-search")
+        app.swipeUp()
+        expectBar(app, mini: true, "Books shrinks it as it scrolls down", other: "Lifts")
+        tapCircle(app, x: 52, row: row)
+        expectBar(app, mini: false, "a tap on the circle opens it", other: "Lifts")
+        tab(app, "Home").tap()
+        Thread.sleep(forTimeInterval: 2)
+        expectBar(app, mini: true, "Home comes back as it was left")
+        XCTAssertTrue(pill.exists)
         pill.tap()
+        expectBar(app, mini: false, "the pill still works after Books")
         Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertEqual(title.frame.minY, cardTop, accuracy: 4, "the pill still works after Search")
-        tab(app, "Books").tap()
+        XCTAssertEqual(title.frame.minY, cardTop, accuracy: 4, "and brings the card back")
+        keep(app, "8-home-after-books")
+    }
+
+    /// Down shrinks the bar and the top brings it back, on each page that scrolls.
+    func testBarFollowsScrolling() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(tab(app, "Books").waitForExistence(timeout: 30))
+        Thread.sleep(forTimeInterval: 4)
+        let row = tab(app, "Search").frame.midY
+
+        func scroll(_ page: String) {
+            Thread.sleep(forTimeInterval: 1.5)
+            expectBar(app, mini: false, "\(page) starts with the full bar", other: "Home")
+            app.swipeUp()
+            expectBar(app, mini: true, "\(page) shrinks the bar on the way down", other: "Home")
+            Thread.sleep(forTimeInterval: 1)
+            keep(app, "\(page)-down")
+            app.swipeUp()
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            // Swipes that stop short of the top, and a pull from there: iOS
+            // alone can leave the bar small.
+            for _ in 0..<6 where !tab(app, "Home").exists {
+                app.swipeDown()
+                Thread.sleep(forTimeInterval: 1.5)
+            }
+            expectBar(app, mini: false, "\(page) opens the bar at the top", other: "Home")
+            Thread.sleep(forTimeInterval: 1)
+            keep(app, "\(page)-up")
+        }
+
+        tab(app, "Lifts").tap()
         Thread.sleep(forTimeInterval: 3)
+        scroll("lifts")
+
+        tab(app, "Systems").tap()
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'seven layers I use'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 15), "the Systems cards never showed")
+        card.tap()
+        Thread.sleep(forTimeInterval: 2)
+        scroll("systems")
+
+        tab(app, "Books").tap()
+        Thread.sleep(forTimeInterval: 4)
+        scroll("books")
         app.swipeUp()
-        app.swipeUp()
-        expectBar(app, mini: false, "Books keeps the full bar as it scrolls")
-        keep(app, "7-books-scrolled")
+        expectBar(app, mini: true, "books shrinks it again", other: "Home")
+        tapCircle(app, x: 52, row: row)
+        expectBar(app, mini: false, "a tap on the circle opens the bar", other: "Home")
+        XCTAssertTrue(tab(app, "Books").isSelected, "and stays on Books")
+
+        // A book's page is a web view, which the bar has to be told about.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.45)).tap()
+        Thread.sleep(forTimeInterval: 6)
+        scroll("book-page")
     }
 }

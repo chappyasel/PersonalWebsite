@@ -568,9 +568,16 @@ natively later, one at a time.
   the room. The card and the bar move together: the pill, or a tap on the
   shrunk Home button, brings both back. The pill fades out before the opening bar
   reaches it, and the tab crossfade's still goes at once, since it would
-  hide the card for half a second. The other tabs keep the full bar,
-  and so does Home with VoiceOver or Switch Control on, since iOS 27.3
-  leaves a shrunk bar's buttons out of the accessibility tree.
+  hide the card for half a second. Every tab keeps the full bar with
+  VoiceOver or Switch Control on, since iOS 27.3 leaves a shrunk bar's
+  buttons out of the accessibility tree.
+- Books, Lifts, Systems and the pages they open shrink the bar on the way
+  down and open it back at the top (Owner, 2026-12-28: "kind of nice to in
+  general have it collapse like that"). That's iOS's own behavior for a
+  native scroll view. A web page (a book, the manual, Musings) names its
+  scroll view to its controller for it (`TabBarEdge`). iOS alone sometimes
+  leaves the bar small at the top, so the page also opens it there
+  (`opensTabBarAtTop`).
   `MiniTabBarTests` checks it with real taps; run it on each new iOS.
 - The room page leaves its own sheet out when `<html>` has
   `data-native-card`, which only this build sets (`HomeCard.script`). Older

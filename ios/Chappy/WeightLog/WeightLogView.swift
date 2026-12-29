@@ -72,6 +72,7 @@ private struct WeightLogContent: View {
                 .padding(.bottom, editing == nil ? 0 : 90)
             }
             .refreshable { await store.refresh() }
+            .opensTabBarAtTop()
             .onChange(of: store.openAfterLoad) { _, cell in
                 guard let cell, store.sheet?.day(cellDate(cell) ?? "") != nil else { return }
                 store.openAfterLoad = nil

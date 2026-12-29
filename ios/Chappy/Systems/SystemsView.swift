@@ -86,6 +86,7 @@ struct DaylightPageView: View {
             // fade"); text blurs softly into the tab bar at the bottom.
             .scrollEdgeEffectHidden(true, for: .top)
             .scrollEdgeEffectStyle(.soft, for: .bottom)
+            .opensTabBarAtTop()
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, now in
                 topInset = now
             }

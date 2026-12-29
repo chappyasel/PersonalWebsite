@@ -199,6 +199,7 @@ struct SystemsCardsView: View {
                 .padding(.bottom, 32)
                 .id(Self.top)
             }
+            .opensTabBarAtTop()
             .onChange(of: navigation.cardsToTopRequests) {
                 withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
             }
