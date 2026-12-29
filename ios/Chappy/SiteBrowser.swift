@@ -28,8 +28,15 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     /// The tab's browser if SwiftUI or `loadOtherTabs` has made it.
     static func existing(_ tab: SiteTab) -> SiteBrowser? { browsers[tab] }
 
-    /// Past this the page shows its own boot screen or fallback.
+    /// Past this a page that hasn't reported its boot's progress shows its own
+    /// boot screen or fallback.
     private static let coverLimit: Duration = .seconds(debugSeconds("ChappyCoverLimit") ?? 10)
+    /// The limit for a page that has. The first launches after an install can
+    /// take over 20 s while WebKit compiles the room's shaders, and lifting the
+    /// cover then swaps the picture for the page's drawing and its number
+    /// counts from 2.00 again. The page gives up by itself at 40 s
+    /// (`hangBackstopMs` in `worldBootPolicy.ts`) and says so.
+    private static let reportingCoverLimit: Duration = .seconds(45)
 
     let tab: SiteTab
     let view: BrowserView
@@ -38,6 +45,11 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     private var coverTimeout: Task<Void, Never>?
     /// The covered page said it will report (`starting`, from its inline script).
     private var roomAnnounced = false
+    /// The covered page's navigation has committed. Until then the page it
+    /// replaces can still post.
+    private var roomCommitted = false
+    /// The covered page has posted how far its boot has come.
+    private var roomReporting = false
     /// Home's section card, in native glass over the room (`HomeCard`).
     private var card: HomeCard?
     /// The page's glass controls, drawn natively above it (`NativeGlass`).
@@ -74,7 +86,10 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         webView.navigationDelegate = self
         webView.uiDelegate = self
         urlObservation = webView.observe(\.url, options: [.new]) { [weak self] _, _ in
-            Task { @MainActor in self?.leavePrivatePage() }
+            Task { @MainActor in
+                self?.uncoverIfLeftRoom()
+                self?.leavePrivatePage()
+            }
         }
         webView.allowsBackForwardNavigationGestures = true
         webView.isInspectable = true
@@ -373,21 +388,40 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     private static var launchCovered = false
 
-    private func coverIfRoom(_ url: URL) {
+    private func coverIfRoom(_ url: URL, retry: Bool = false) {
         guard isRoom(url) else { return }
         roomAnnounced = false
+        roomCommitted = false
+        roomReporting = false
         if !Self.launchCovered {
             Self.launchCovered = true
             view.sharpensFromLaunch = tab == .home && (url.path == "/" || url.path.isEmpty)
         }
         view.showCover { size, style in RoomSnapshot.image(for: url, size: size, style: style) }
+        startCoverTimeout(extends: !retry)
+    }
+
+    /// The retry of a failed room doesn't extend: its first try may already
+    /// have held the cover for 40 s.
+    private func startCoverTimeout(extends: Bool = true) {
         coverTimeout?.cancel()
         coverTimeout = Task { [weak self] in
             try? await Task.sleep(for: Self.coverLimit)
             guard !Task.isCancelled else { return }
+            if extends, self?.roomReporting == true, !Self.coverHeldToLimit {
+                try? await Task.sleep(for: Self.reportingCoverLimit - Self.coverLimit)
+                guard !Task.isCancelled else { return }
+            }
             if self?.tab == .home { LaunchBenchmark.mark("coverTimeout") }
             self?.liftCover(atLimit: true)
         }
+    }
+
+    /// Back inside one document (a `popstate`) commits nothing, and the boot it
+    /// leaves posts nothing, so the cover would wait out its limit.
+    private func uncoverIfLeftRoom() {
+        guard roomCommitted, coverTimeout != nil, let url = webView.url, !isRoom(url) else { return }
+        liftCover()
     }
 
     /// When the room's boot last failed and reloaded.
@@ -406,7 +440,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         let now = ContinuousClock.now
         if let last = failedRoomReloadedAt, now - last < Self.failedRoomRetryGap { return false }
         failedRoomReloadedAt = now
-        coverIfRoom(url)
+        coverIfRoom(url, retry: true)
         webView.reload()
         return true
     }
@@ -550,6 +584,7 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         }
         if let stage = body["loading"] as? String {
             guard message.frameInfo.isMainFrame else { return }
+            if roomCommitted { roomReporting = true }
             view.roomLoading(stage: stage, loaded: (body["loaded"] as? NSNumber)?.doubleValue ?? 0)
             return
         }
@@ -596,6 +631,12 @@ final class SiteBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         if tab == .home { LaunchBenchmark.mark("commit") }
+        // What the last page said isn't this one's. A second commit under one
+        // cover is a page that came without `coverIfRoom`, by a Back swipe.
+        roomAnnounced = false
+        roomReporting = false
+        if roomCommitted, coverTimeout != nil, !Self.coverHeldToLimit { startCoverTimeout() }
+        roomCommitted = true
         card?.roomNavigated()
         glass.navigated()
         // Before the page measures its sheet, or the card grows by the tab
