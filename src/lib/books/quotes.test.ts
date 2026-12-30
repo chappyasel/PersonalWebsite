@@ -44,12 +44,14 @@ describe("the quotes a book's notes hold", () => {
   it("finds a generated section under any heading", () => {
     const under = `# A Book\n\n## Summary\n\n> ${LINE}`;
     expect(texts(under, true)).toEqual([]);
+    expect(texts(under.replace("Summary", "Summary ##"), true)).toEqual([]);
     expect(texts(`${under}\n\n### More\n\n> ${LINE}`, true)).toEqual([]);
     expect(texts(`${under}\n\n## Quotes\n\n> ${LINE}`, true)).toEqual([LINE]);
   });
 
   it("leaves out an example in a fenced block", () => {
     expect(texts(`\`\`\`md\n> ${LINE}\n\`\`\``)).toEqual([]);
+    expect(texts(`~~~\n\`\`\`\n> ${LINE}\n~~~`)).toEqual([]);
     expect(texts(`\`\`\`\ncode\n\`\`\`\n> ${LINE}`)).toEqual([LINE]);
   });
 
@@ -71,6 +73,8 @@ describe("the quotes a book's notes hold", () => {
     expect(texts(`> ${LINE} ~ Ada Lovelace`)).toEqual([]);
     expect(texts(`> ${LINE}<br>Ada Lovelace`)).toEqual([]);
     expect(texts(`> ${LINE}\n> Ada Lovelace`)).toEqual([]);
+    expect(texts(`> ${LINE}\n\u2014 Ada Lovelace`)).toEqual([]);
+    expect(texts(`> ${LINE}\n- The next point`)).toEqual([LINE]);
   });
 
   it("keeps a dash inside a sentence", () => {
@@ -92,6 +96,8 @@ describe("the quotes a book's notes hold", () => {
   it("shows words quoted in two readings once", () => {
     const again = { ...book(`> "${LINE}"`), id: "a-book-again" };
     expect(collectQuotes([book(`> ${LINE}`), again])).toHaveLength(1);
+    const bare = book(`> ${LINE.slice(0, -1)}`);
+    expect(collectQuotes([bare, again])).toHaveLength(1);
   });
 
   it("answers in the shape the app decodes in its own tests", () => {

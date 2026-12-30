@@ -54,7 +54,10 @@ function unwrapped(text: string): string {
 }
 
 const wordsOf = (text: string) =>
-  text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 
 /** A dash with a short name after it, or anything after the closing mark. */
 const CREDIT =
@@ -73,7 +76,8 @@ export function bookQuotes(book: QuotableBook): BookQuote[] {
   const quotes: BookQuote[] = [];
   // The level of the generated section's heading, or 0 outside one.
   let generated = 0;
-  let fenced = false;
+  // The marks that opened a fenced block, or "" outside one.
+  let fence = "";
   let block: string[] = [];
 
   const take = () => {
@@ -98,20 +102,35 @@ export function bookQuotes(book: QuotableBook): BookQuote[] {
   };
 
   for (const line of (book.notes ?? "").split("\n")) {
-    if (/^\s*(?:```|~~~)/.test(line)) {
-      take();
-      fenced = !fenced;
+    const marks = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      // Only the same mark, as long or longer and alone, closes it.
+      if (marks?.[1]!.startsWith(fence) && !marks[2]!.trim()) fence = "";
       continue;
     }
-    if (fenced) continue;
+    if (marks) {
+      take();
+      fence = marks[1]!;
+      continue;
+    }
     const quoted = /^\s*(?:[-*]\s+)?>\s?(.*)$/.exec(line);
     if (quoted) {
       if (quoted[1]!.trim()) block.push(quoted[1]!.trim());
       continue;
     }
+    // Markdown runs a quote on into the next line of plain words, which here
+    // is its speaker or the rest of a passage.
+    if (
+      block.length &&
+      line.trim() &&
+      !/^\s*(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|<|\|)/.test(line)
+    ) {
+      block.push(line.trim());
+      continue;
+    }
     take();
     // The notice on these pages says both sections were generated.
-    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
+    const heading = /^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(line);
     if (!heading) continue;
     const level = heading[1]!.length;
     // A deeper heading is still inside the generated section.
