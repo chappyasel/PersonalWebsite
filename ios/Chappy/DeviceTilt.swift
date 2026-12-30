@@ -30,7 +30,11 @@ final class DeviceTilt {
     /// for one the app has left (the page's stale limit is 400 ms).
     private static let keepAlive = 0.2
 
-    private let motion = CMMotionManager()
+    /// The app's one motion manager, as Core Motion asks. `Tent` reads the
+    /// accelerometer from it.
+    let motion = CMMotionManager()
+    /// Something covers the pages (`Tent`), so nobody sees them tilt.
+    var covered = false { didSet { refresh() } }
     private let pages = NSHashTable<WKWebView>.weakObjects()
     private var angle = (x: 0.0, y: 0.0)
     private var lastTimestamp: TimeInterval?
@@ -103,6 +107,7 @@ final class DeviceTilt {
         let wanted = isEnabled
             && !UIAccessibility.isReduceMotionEnabled
             && appActive
+            && !covered
             && motion.isDeviceMotionAvailable
             && (!visiblePages.isEmpty || nativeViewers > 0)
         if wanted == running { return }

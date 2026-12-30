@@ -63,6 +63,11 @@ enum BooksAPI {
         try await query("books.getById", BookInput(bookId: id))
     }
 
+    /// Lines from finished books' notes, for a standing iPhone Duo (`TentQuotes`).
+    static func quotes() async throws -> [BookQuote] {
+        try await query("books.getQuotes", NoInput())
+    }
+
     private struct NotesInput: Encodable { let query: String }
 
     static func searchNotes(_ text: String) async throws -> [NoteMatch] {
