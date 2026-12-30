@@ -11,9 +11,9 @@
 // 0.28-deep piece would foreshorten to five centimetres of nothing.
 import Grabbable from "../Grabbable";
 import HeldFacing from "../HeldFacing";
+import { RoundedBox } from "../RoundedBox";
 import { MUSINGS_LOWER_LAYOUT } from "../musingsShelfGeometry";
 import { WoodMaterial } from "../primitives";
-import { RoundedBox } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 

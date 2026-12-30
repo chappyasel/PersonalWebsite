@@ -380,6 +380,27 @@ after the first copy is sent in full.
 - An `!important` opacity transition runs on Chrome's main thread, where the
   room's setup freezes it. Keep the desktop card and menu fades unimportant.
 
+## Cheaper rounded boxes (2026-12-30)
+
+Every plank, frame, book and stand is a rounded box. Smoothing its normals with
+three-stdlib's `toCreasedNormals` was the largest single cost of mounting the
+room: it groups vertices by position rounded to 0.01, and the room's bevels are
+smaller than that, so it compared every vertex of a corner with every face of it.
+`applyCreasedNormals` compares each pair of faces once. Three props that still
+used drei's `RoundedBox` now share geometry through ours.
+
+Main-thread CPU on Portable (M5 Max), Node 24 with a stub WebGL, median of 5
+paired runs unless noted:
+
+| Part                                             | Before   | After  |
+| ------------------------------------------------ | -------- | ------ |
+| Creased normals, all 124 builds (3 runs)         | 344 ms   | 36 ms  |
+| Mounting the arrival shelf and its neighbour     | 609 ms   | 490 ms |
+| Mounting all seven shelves                       | 1,067 ms | 718 ms |
+
+All 1,705 meshes have the same positions, indices and placement, and normals
+that match to five decimals. Not measured: a browser, a phone, or the reveal time.
+
 ## Not in scope
 
 - Bundle size. 2.2 MB of JS in 97 files matters for parse time, but the probe

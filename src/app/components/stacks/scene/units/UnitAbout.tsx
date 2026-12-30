@@ -61,6 +61,7 @@ import {
   ABOUT_GLOBE_STAND_ATLAS,
 } from "../aboutTravel";
 import { proxiedBookCover } from "../bookCoverTexture";
+import { applyCreasedNormals } from "../creasedNormals";
 import { EggLamp, SpinProp } from "../eggs";
 import {
   beginGlobeDrag,
@@ -85,7 +86,6 @@ import { useUnitLod } from "../useUnitLod";
 import { useLoader } from "@react-three/fiber";
 import React from "react";
 import * as THREE from "three";
-import { toCreasedNormals } from "three-stdlib";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 
 import {
@@ -160,9 +160,7 @@ function CollectiveLogo({
     // facet. Creased normals smooth only across rim walls that meet under 30
     // degrees, which is every step of an arc and none of the arrow tips, and
     // the 90 degree edge between a face and the rim stays hard.
-    const creased = toCreasedNormals(geometry, THREE.MathUtils.degToRad(30));
-    geometry.dispose();
-    return creased;
+    return applyCreasedNormals(geometry, THREE.MathUtils.degToRad(30));
   }, [svg]);
   React.useEffect(() => () => mark.dispose(), [mark]);
   const shimmerMark = React.useMemo(() => {
