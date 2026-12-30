@@ -1,5 +1,6 @@
 import { ExtrudeGeometry, Shape } from "three";
-import { toCreasedNormals } from "three-stdlib";
+
+import { applyCreasedNormals } from "./creasedNormals";
 
 /**
  * Shared, cached geometry for drei's `RoundedBox`.
@@ -12,10 +13,9 @@ import { toCreasedNormals } from "three-stdlib";
  * profile of a production build at 6x throttle, across the scene's 35 call
  * sites.
  *
- * Almost none of those are unique. Book covers, shelf planks, boards and
- * risers repeat the same handful of dimensions, so the same geometry is being
- * derived from scratch dozens of times. Keying it by its parameters turns
- * that into one build per distinct box.
+ * Keying it by its parameters turns that into one build per distinct box. The
+ * room still has about 90 distinct boxes, so `applyCreasedNormals` does the
+ * pass itself in about a tenth of the time (2026-12-30).
  *
  * The room already does exactly this for the bumper plates
  * (`plateGeometryCache` in primitives.tsx); this is the same trick where the
@@ -115,12 +115,9 @@ export function roundedBoxGeometry(spec: RoundedBoxSpec): ExtrudeGeometry {
     curveSegments: smoothness,
   });
   geometry.center();
-  // ExtrudeGeometry is non-indexed, so this mutates in place and returns the
-  // same object — which is why drei discarding its return value was never a
-  // bug. Assigning is still correct, and stays correct if that changes.
-  const creased = toCreasedNormals(geometry, creaseAngle) as ExtrudeGeometry;
-  cache.set(key, creased);
-  return creased;
+  applyCreasedNormals(geometry, creaseAngle);
+  cache.set(key, geometry);
+  return geometry;
 }
 
 /** Distinct geometries currently held. Exposed for the diagnostics overlay

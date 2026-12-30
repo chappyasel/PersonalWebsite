@@ -13,10 +13,11 @@
 import { type Palette } from "../../theme";
 import Grabbable from "../Grabbable";
 import HeldFacing from "../HeldFacing";
+import { RoundedBox } from "../RoundedBox";
 import { MUSINGS_TRUST_ESSAY } from "../musingsShelfGeometry";
 import { WoodMaterial } from "../primitives";
 import { preloadWithUnit } from "../unitContentResidencyStore";
-import { RoundedBox, useTexture } from "@react-three/drei";
+import { useTexture } from "@react-three/drei";
 import { useEffect } from "react";
 import * as THREE from "three";
 

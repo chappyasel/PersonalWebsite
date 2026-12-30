@@ -4499,7 +4499,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/PillOrganizer.tsx",
-      "sha256": "f667123690457a564298ce5abbc811d7183a7a6cb1ba5be30c3b4d1cacbe85ac",
+      "sha256": "aa8e540514e49c951c3e36d22c5756c3527b392c25f370c7b1299348914d6870",
       "archivedSha256": "6e3f849686ff567abc45dcb992f99e8966fc1be3011f40ab4b8890ab7c2687aa"
     },
     {
@@ -4616,6 +4616,11 @@
       "path": "src/app/components/stacks/scene/coordinationGlobeGeometry.ts",
       "sha256": "d9eb425d3c2263b5c904fbe6b715994b45e8c38e5e0c70997bc3da03764ecc3d",
       "archivedSha256": "d9eb425d3c2263b5c904fbe6b715994b45e8c38e5e0c70997bc3da03764ecc3d"
+    },
+    {
+      "path": "src/app/components/stacks/scene/creasedNormals.ts",
+      "sha256": "f081c91d776ee14546ed74d328f784e90a46361bf8f9f014ee6416ebff15f451",
+      "archivedSha256": "f081c91d776ee14546ed74d328f784e90a46361bf8f9f014ee6416ebff15f451"
     },
     {
       "path": "src/app/components/stacks/scene/deskLampHead.ts",
@@ -4964,7 +4969,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/roundedBoxGeometry.ts",
-      "sha256": "3d6712292db1eeac024abbff133b52b4baa1243bf612c2377671d7b294b7aa15",
+      "sha256": "65a53c6e65b9a7e001198daf615b8266cb3d1b0f40fe110ae4eeb08496507fb2",
       "archivedSha256": "3d6712292db1eeac024abbff133b52b4baa1243bf612c2377671d7b294b7aa15"
     },
     {
@@ -5099,7 +5104,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/TrustEssay.tsx",
-      "sha256": "74cb0dc180798273342bd77c10e07aee164df795e4f756166496506e39064559",
+      "sha256": "a563dc9fca627ca4d34526b2c92b19b6bff7a23c12354a7d7bbd34117d67cc62",
       "archivedSha256": "3d54bfa11b54616f55d5a7105964b64c61f63830139b429c0eb6a410b72ccfd8"
     },
     {
@@ -5134,7 +5139,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/units/VineyardCutout.tsx",
-      "sha256": "4a54bd9e339984db23fbc46b487a1756f6ebb9064636cf3b93e0e6dbb8d05b29",
+      "sha256": "7a79b41ec165cec1161d531d5880a5700c6e209516c3912a9ac3bc3519a41605",
       "archivedSha256": "4a54bd9e339984db23fbc46b487a1756f6ebb9064636cf3b93e0e6dbb8d05b29"
     },
     {
@@ -5228,7 +5233,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "15a2d3bd408fa9fbca3c9bb23d0c103a58e85a002dac814ceb2313557ed1f09f",
+  "sourceFingerprint": "afe48ba8e2e02f7d46bf9779315e50b4d56fee6bea36feaeb527e3148a116246",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6623,6 +6628,38 @@
           "path": "src/app/components/stacks/scene/worldLayout.ts",
           "previousSha256": "e545bbbce9b5480fe2e070cb8d1a04dd4e7c52162db8c2492e1e65b4b8c41206",
           "sha256": "731690f82a421a42329bb8caf7502a390de951f54907147e0df5d7dc4787d580"
+        }
+      ]
+    },
+    {
+      "reason": "Rounded boxes get their normals from the new applyCreasedNormals, which matches three-stdlib's toCreasedNormals to rounding error, and three props use the shared RoundedBox instead of drei's. Every mesh's positions, indices and placement are identical, so no drawing changes. creasedNormals.ts joins the lock because roundedBoxGeometry.ts depends on it.",
+      "previousFingerprint": "15a2d3bd408fa9fbca3c9bb23d0c103a58e85a002dac814ceb2313557ed1f09f",
+      "sourceFingerprint": "afe48ba8e2e02f7d46bf9779315e50b4d56fee6bea36feaeb527e3148a116246",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/PillOrganizer.tsx",
+          "previousSha256": "f667123690457a564298ce5abbc811d7183a7a6cb1ba5be30c3b4d1cacbe85ac",
+          "sha256": "aa8e540514e49c951c3e36d22c5756c3527b392c25f370c7b1299348914d6870"
+        },
+        {
+          "path": "src/app/components/stacks/scene/creasedNormals.ts",
+          "previousSha256": null,
+          "sha256": "f081c91d776ee14546ed74d328f784e90a46361bf8f9f014ee6416ebff15f451"
+        },
+        {
+          "path": "src/app/components/stacks/scene/roundedBoxGeometry.ts",
+          "previousSha256": "3d6712292db1eeac024abbff133b52b4baa1243bf612c2377671d7b294b7aa15",
+          "sha256": "65a53c6e65b9a7e001198daf615b8266cb3d1b0f40fe110ae4eeb08496507fb2"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/TrustEssay.tsx",
+          "previousSha256": "74cb0dc180798273342bd77c10e07aee164df795e4f756166496506e39064559",
+          "sha256": "a563dc9fca627ca4d34526b2c92b19b6bff7a23c12354a7d7bbd34117d67cc62"
+        },
+        {
+          "path": "src/app/components/stacks/scene/units/VineyardCutout.tsx",
+          "previousSha256": "4a54bd9e339984db23fbc46b487a1756f6ebb9064636cf3b93e0e6dbb8d05b29",
+          "sha256": "7a79b41ec165cec1161d531d5880a5700c6e209516c3912a9ac3bc3519a41605"
         }
       ]
     }
