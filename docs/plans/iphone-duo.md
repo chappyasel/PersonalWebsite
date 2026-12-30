@@ -395,10 +395,13 @@ Changes:
   end.
 - `ios/Chappy/Tent/TentQuotes.swift` (new): fetches and saves the list, shuffles
   it, remembers the place, and moves on every 4 minutes.
-- `ios/Chappy/Tent/TentWindow.swift` (new): the quote in its own window above the
-  app, so sheets and pages stay as they are underneath.
-- `ios/Chappy/ChappyApp.swift`: an app delegate, and `onHingeChange` behind
-  `if #available(iOS 27.1, *)`.
+- `ios/Chappy/Tent/Tent.swift` (new): the quote in its own window above the app,
+  so sheets and pages stay as they are underneath, and `AppTurns`, the app
+  delegate. It hears the hinge from a `UIHingeInteraction` behind
+  `if #available(iOS 27.1, *)`, and takes the side from gravity, which Rotation
+  Lock doesn't hide. The simulator has no accelerometer, so there it uses the
+  device's orientation.
+- `ios/Chappy/ChappyApp.swift`: the delegate and the hinge.
 
 Turning. The app stays portrait in `project.yml`. The app delegate's
 `application(_:supportedInterfaceOrientationsFor:)` answers landscape only while
@@ -409,11 +412,9 @@ Duo lying on its side, and none is laid out for that. iOS 27 marks this method
 deprecated in favor of `UIWindowSceneDelegate`, but the app still supports iOS 26
 and Cloudbar's test shows it works on 27.3.
 
-Unverified: whether iOS turns the app when the answer changes while it runs, and
-whether Rotation Lock stops it. Try the first before building the rest. If iOS
-won't turn, the quote is drawn turned a quarter inside the portrait window. The
-Owner would then notice that a pressed book opens on its side until the phone is
-picked up.
+iOS does turn the app when the answer changes while it runs (27.3 simulator,
+2026-12-30). Unverified, since neither can be tried without the phone: whether
+Rotation Lock stops the turn, and which side gravity reads as.
 
 Pressing the quote calls `BooksNavigation.open` and shows the Books tab, as a
 widget press does. The book is upright on the standing phone. The quote returns
