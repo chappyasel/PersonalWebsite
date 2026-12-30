@@ -15,6 +15,10 @@ import WebKit
 /// and every move of the card's top edge calls `frame`, so the camera keeps
 /// framing the room above the card as it did above the sheet.
 ///
+/// On an iPhone Duo that is open wide the card stands beside the room instead,
+/// and on one half folded on a table it fills the part below the fold. Both
+/// are a `held` frame: the contents scroll inside and nothing drags it.
+///
 /// Three rests, as the sheet had: peek (the room's floor void, measured by
 /// the page), expanded (the unit's height, up to the safe area), and
 /// dismissed (off screen, leaving a pill between the shrunk tab bar's two
@@ -43,7 +47,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     /// Marks the room page before its scripts run, so it leaves its own sheet
     /// out. A site from before the native card ignores it and keeps its sheet.
     static let script = WKUserScript(
-        source: #"document.documentElement.setAttribute("data-native-card", "");"#,
+        source: #"document.documentElement.setAttribute("data-native-card", "panel");"#,
         injectionTime: .atDocumentStart,
         forMainFrameOnly: true,
         in: .page
@@ -91,7 +95,11 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     /// The card stands still at its first height, which is how the next launch
     /// opens (`SiteBrowser.snapshotLater`).
-    var atPeek: Bool { !away && rest == .peek && target == nil }
+    var atPeek: Bool {
+        // Half folded, the room is framed above the fold, which no launch opens to.
+        guard !away, target == nil, held == nil || panel != nil else { return false }
+        return panel == nil ? rest == .peek : rest != .dismissed
+    }
 
     private static let header: CGFloat = 56
     private static let corner: CGFloat = 30
@@ -222,6 +230,46 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         let card = min(max(0, right - left), 700)
         let midX = (left + right) / 2
         return (midX - card / 2, card, midX)
+    }
+
+    /// The panel's gap to the screen's edges (`CARD_BESIDE_GAP_PX`).
+    private static let panelGap: CGFloat = 16
+
+    /// The card's frame beside the room, or nil where it goes under it. The
+    /// room page makes the same choice for its camera from the same numbers
+    /// (`cardBesideRoom` and `cardBesideWidthPx` in `mobile/presentation.ts`,
+    /// `roomBootShell.css`), so change them together. Of the iPhones only a
+    /// Duo that is open wide is this shape.
+    static func panel(in size: CGSize, safeArea: UIEdgeInsets) -> CGRect? {
+        guard size.width >= 800, size.width < 1200, size.height >= 500, size.width > size.height else { return nil }
+        let top = safeArea.top + panelGap
+        return CGRect(
+            x: safeArea.left + panelGap, y: top,
+            width: min(400, max(320, size.width * 0.39)), height: size.height - panelGap - top
+        )
+    }
+
+    /// The card's frame below the fold of an iPhone Duo half folded on a
+    /// table, where `strip` is what the fold takes across the screen.
+    static func belowFold(_ strip: CGRect, in size: CGSize, safeArea: UIEdgeInsets) -> CGRect? {
+        let span = Self.span(in: size.width, safeArea: safeArea)
+        let height = size.height - safeArea.bottom - 8 - strip.maxY
+        // Too short to hold the title and a few lines.
+        guard height >= 168 else { return nil }
+        return CGRect(x: span.minX, y: strip.maxY, width: span.width, height: height)
+    }
+
+    /// The bottom middle of the part of the room no card covers, where the
+    /// loading number and pill stand on a launch.
+    static func roomFoot(in size: CGSize, safeArea: UIEdgeInsets) -> CGPoint {
+        let bottom = size.height - safeArea.bottom - 8
+        if let panel = Self.panel(in: size, safeArea: safeArea) {
+            return CGPoint(x: (panel.maxX + size.width - safeArea.right) / 2, y: bottom)
+        }
+        return CGPoint(
+            x: Self.span(in: size.width, safeArea: safeArea).midX,
+            y: bottom - sitePeek(height: size.height, bottomInset: safeArea.bottom)
+        )
     }
 
     /// The room's height leaves out `--app-bottom-inset` (the tab bar's inset
@@ -381,11 +429,15 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         "typeof window.chappyCardShow === 'function' ? (window.chappyCardShow(\(jsString(slug))), true) : false"
     }
 
+    /// Stills are kept by the screen's width. A panel's goes by its own, which
+    /// is near an ordinary iPhone's card, so a fresh install shows that one.
+    private var stillWidth: CGFloat { panel?.width ?? bounds.width }
+
     private func showPlaceholder(_ slug: String) {
         placeholder.layer.removeAllAnimations()
         placeholder.alpha = 1
         placeholder.image = CardSnapshot.image(
-            slug: slug, screenWidth: bounds.width, style: content.traitCollection.userInterfaceStyle
+            slug: slug, screenWidth: stillWidth, style: content.traitCollection.userInterfaceStyle
         )
         // The page stays hidden under its still until they swap, so the two
         // translucent panels never stack.
@@ -411,15 +463,15 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             }
         }
         let style = content.traitCollection.userInterfaceStyle
-        let key = CardSnapshot.key(slug: slug, screenWidth: bounds.width, style: style)
+        let key = CardSnapshot.key(slug: slug, screenWidth: stillWidth, style: style)
         guard !savedThisLaunch.contains(key) else { return }
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.5))
-            guard let self, self.pageReady, self.unit?.slug == slug, self.rest == .peek, !self.away,
+            guard let self, self.pageReady, self.unit?.slug == slug, self.atPeek,
                   self.placeholder.image == nil,
                   self.content.scrollView.contentOffset.y <= 1 else { return }
             guard self.content.traitCollection.userInterfaceStyle == style else { return }
-            CardSnapshot.capture(self.content, slug: slug, screenWidth: self.bounds.width, style: style) { saved in
+            CardSnapshot.capture(self.content, slug: slug, screenWidth: self.stillWidth, style: style) { saved in
                 if saved { self.savedThisLaunch.insert(key) }
             }
         }
@@ -503,11 +555,22 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     // MARK: Rests
 
     private var bounds: CGRect { view.bounds }
+    private var panel: CGRect? { Self.panel(in: bounds.size, safeArea: view.safeAreaInsets) }
+    /// The frame the card keeps where it isn't dragged: beside the room, or
+    /// below the fold. Nil on every other screen.
+    private var held: CGRect? {
+        panel ?? view.foldStrip.flatMap { Self.belowFold($0, in: bounds.size, safeArea: view.safeAreaInsets) }
+    }
+    private var lastHeld: CGRect?
+    /// Only a sideways swipe moves the card, and its contents always scroll.
+    private var still: Bool { Self.pinned || held != nil }
+
     /// The card's resting bottom: above the tab bar, with the site's 8pt gap.
-    private var restingBottom: CGFloat { bounds.height - view.safeAreaInsets.bottom - 8 }
+    private var restingBottom: CGFloat { held?.maxY ?? bounds.height - view.safeAreaInsets.bottom - 8 }
     private var tallest: CGFloat { restingBottom - view.safeAreaInsets.top - 20 }
-    private var peekHeight: CGFloat { min(unit?.peek ?? 0, tallest) }
+    private var peekHeight: CGFloat { held?.height ?? min(unit?.peek ?? 0, tallest) }
     private var expandedHeight: CGFloat {
+        if let held { return held.height }
         // The page's height includes the bleed's padding, which sits up
         // inside the header.
         let natural = Self.header - HomeCardView.bleed + (unit.flatMap { contentHeights[$0.slug] } ?? 0)
@@ -516,7 +579,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         return height >= tallest - 44 ? tallest : height
     }
     /// Past the bottom of the screen, behind the tab bar and gone.
-    private var offScreen: CGFloat { -(view.safeAreaInsets.bottom + 8 + 12) }
+    private var offScreen: CGFloat { restingBottom - bounds.height - 12 }
 
     private func restingTop(for rest: Rest) -> CGFloat {
         switch rest {
@@ -528,6 +591,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
 
     /// 0 at peek, 1 at expanded.
     private var expansion: CGFloat {
+        guard held == nil else { return 0 }
         let span = expandedHeight - peekHeight
         guard span > 1 else { return rest == .expanded ? 1 : 0 }
         return min(1, max(0, (top - peekHeight) / span))
@@ -549,10 +613,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
                 "window.chappyNativeCard?.setDismissed(\(next == .dismissed)); null"
             ) { _, _ in }
         }
-        // Pinned, the card's contents scroll inside it at its resting height.
-        content.scrollView.isScrollEnabled = Self.pinned ? next != .dismissed : next == .expanded
+        matchScrolling()
         if next != .expanded || was != .expanded { scrolledSinceExpand = false }
-        if Self.pinned ? next == .dismissed : next != .expanded {
+        if still ? next == .dismissed : next != .expanded {
             content.scrollView.setContentOffset(.zero, animated: was == .expanded)
         }
         if next == .dismissed {
@@ -563,11 +626,36 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
                 if !self.away { self.view.card.alpha = 1 }
             }
         }
-        view.titleButton.accessibilityLabel = Self.pinned
-            ? unit?.label ?? "Section"
-            : "\(next == .expanded ? "Collapse" : "Expand") \(unit?.label ?? "section") section panel"
+        describeTitle()
         animate(to: restingTop(for: next))
         tellBar()
+    }
+
+    /// A card that keeps its height scrolls its contents at that height.
+    private func matchScrolling() {
+        content.scrollView.isScrollEnabled = still ? rest != .dismissed : rest == .expanded
+    }
+
+    private func describeTitle() {
+        view.titleButton.accessibilityLabel = still
+            ? unit?.label ?? "Section"
+            : "\(rest == .expanded ? "Collapse" : "Expand") \(unit?.label ?? "section") section panel"
+        view.titleButton.accessibilityTraits = held == nil ? .button : .header
+    }
+
+    /// The phone folded or turned, so the card is held where it wasn't, or the
+    /// other way round. Its rest stays: a card that was low or open goes back
+    /// to that, and a dismissed one stays dismissed.
+    private func heldChanged() {
+        if dragging, let pan {
+            // Ends the drag, whose course was for the other shape.
+            pan.isEnabled = false
+            pan.isEnabled = true
+        }
+        view.isHeld = held != nil
+        matchScrolling()
+        describeTitle()
+        if !still, rest != .expanded { content.scrollView.setContentOffset(.zero, animated: false) }
     }
 
     /// Late enough that the bar has shrunk and the pill is on its row.
@@ -594,7 +682,10 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         if rest == .dismissed { restore() }
     }
 
-    @objc private func toggle() { settle(to: rest == .expanded ? .peek : .expanded) }
+    @objc private func toggle() {
+        guard held == nil else { return }
+        settle(to: rest == .expanded ? .peek : .expanded)
+    }
     @objc private func collapse() { if rest == .expanded { settle(to: .peek) } }
     @objc private func dismiss() { settle(to: .dismissed) }
     @objc private func restore() {
@@ -664,7 +755,7 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         // The card holds still above the tab bar (Owner, 2026-12-08, PR #182):
         // only a sideways swipe moves it, to travel the room; a vertical drag
         // scrolls its contents.
-        if Self.pinned { return abs(v.x) > abs(v.y) * 1.5 }
+        if still { return abs(v.x) > abs(v.y) * 1.5 }
         if abs(v.x) > abs(v.y) * 1.5 { return true }
         // Expanded, the contents scroll; a pull down from their top moves the card.
         guard rest == .expanded else { return true }
@@ -764,6 +855,11 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         if bounds.height > 0 {
             unit?.peek = Self.sitePeek(height: bounds.height, bottomInset: view.safeAreaInsets.bottom)
         }
+        if held != lastHeld {
+            let switched = (held == nil) != (lastHeld == nil)
+            lastHeld = held
+            if switched { heldChanged() }
+        }
         if !dragging, !away {
             if link == nil { top = restingTop(for: rest) } else { target = restingTop(for: rest) }
         }
@@ -775,15 +871,15 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
         let span = Self.span(in: bounds.width, safeArea: view.safeAreaInsets)
         let height = max(top, peekHeight)
         view.card.frame = CGRect(
-            x: span.minX + view.cardShift,
+            x: (held?.minX ?? span.minX) + view.cardShift,
             y: restingBottom - top,
-            width: span.width,
+            width: held?.width ?? span.width,
             height: height
         )
         view.layoutCard(header: Self.header, corner: Self.corner)
         placePill()
         if !away { view.dim.alpha = dimAlpha }
-        view.dim.isUserInteractionEnabled = rest == .expanded && !away
+        view.dim.isUserInteractionEnabled = rest == .expanded && !away && held == nil
         publish()
     }
 
@@ -803,7 +899,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
     /// WebKit grows it past the safe areas without always saying so.
     private func publish(force: Bool = false) {
         guard let room else { return }
-        let covered = away ? 0 : max(0, top)
+        // Beside the room it covers no floor. The page takes the panel's width
+        // off the room's left itself (`--room-inset-card`).
+        let covered = away || panel != nil ? 0 : max(0, top)
         let expansion = away ? 0 : self.expansion
         let height = Self.roomHeight(height: bounds.height, bottomInset: view.safeAreaInsets.bottom)
         guard force || abs(covered - lastPublished.0) >= 0.5 || abs(expansion - lastPublished.1) >= 0.005
@@ -967,6 +1065,13 @@ final class HomeCardView: UIView {
             }
         }
     }
+
+    /// The card keeps one height, so it shows no handle.
+    var isHeld = false {
+        didSet { grabber.isHidden = isHeld || HomeCard.pinned }
+    }
+    /// The strip the fold takes across the screen, as of the last layout.
+    private(set) var foldStrip: CGRect?
 
     private let glass = UIVisualEffectView()
     private let grabber = UIView()
@@ -1210,6 +1315,8 @@ final class HomeCardView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         dim.frame = bounds
+        // iOS lays the view out again when this changes, because it was read here.
+        foldStrip = foldAcross
         layoutPill()
         onLayout?()
     }
@@ -1226,6 +1333,20 @@ final class HomeCardView: UIView {
         if hit === pill || hit.isDescendant(of: pill) { return pill.alpha > 0.01 ? pill : nil }
         if hit.isDescendant(of: card), card.alpha < 0.01 { return nil }
         return hit
+    }
+}
+
+extension UIView {
+    /// The strip an iPhone Duo's fold takes across this view while the phone is
+    /// half folded on a table. Nil flat, closed, and with the fold running down.
+    var foldAcross: CGRect? {
+        #if compiler(>=6.4.4)
+        if #available(iOS 27.1, *) {
+            return reservedRegions(kind: .division)
+                .first { $0.isActive && $0.frame.width > $0.frame.height }?.frame
+        }
+        #endif
+        return nil
     }
 }
 

@@ -47,6 +47,65 @@ struct HomeCardSizeTests {
         #expect(phone.width == 362)
     }
 
+    /// The numbers `presentation.test.ts` holds the site to. The room's camera
+    /// takes the panel's width off its left from the site's copy.
+    @Test func onlyADuoOpenWideStandsTheCardBesideTheRoom() throws {
+        let column = UIEdgeInsets(top: 0, left: 0, bottom: 34, right: 84)
+        let panel = try #require(HomeCard.panel(in: CGSize(width: 951, height: 669), safeArea: column))
+        #expect(panel.minX == 16)
+        #expect(panel.minY == 16)
+        #expect(abs(panel.width - 370.89) < 0.01)
+        #expect(panel.maxY == 653)
+        for size in [
+            CGSize(width: 669, height: 951), CGSize(width: 466, height: 678), CGSize(width: 678, height: 466),
+            CGSize(width: 402, height: 874), CGSize(width: 440, height: 956), CGSize(width: 956, height: 440),
+        ] {
+            #expect(HomeCard.panel(in: size, safeArea: .zero) == nil, "\(size)")
+        }
+        // The loading number stands in the middle of the room that's left.
+        let foot = HomeCard.roomFoot(in: CGSize(width: 951, height: 669), safeArea: column)
+        #expect(abs(foot.x - (panel.maxX + 867) / 2) < 0.01)
+        // An ordinary iPhone's is where it was.
+        let phone = UIEdgeInsets(top: 62, left: 0, bottom: 83, right: 0)
+        let was = 874 - 83 - 8 - HomeCard.sitePeek(height: 874, bottomInset: 83)
+        #expect(HomeCard.roomFoot(in: CGSize(width: 402, height: 874), safeArea: phone) == CGPoint(x: 201, y: was))
+    }
+
+    @Test func openingThePhoneStandsTheCardUpAndClosingPutsItBack() {
+        let room = WKWebView()
+        let card = HomeCard(room: room, origin: { nil })
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 466, height: 678))
+        card.view.frame = window.bounds
+        window.addSubview(card.view)
+        card.showBeforeRoom()
+        card.view.layoutIfNeeded()
+        let low = card.view.card.frame
+
+        card.view.frame = CGRect(x: 0, y: 0, width: 951, height: 669)
+        card.view.layoutIfNeeded()
+        #expect(card.view.card.frame == HomeCard.panel(in: CGSize(width: 951, height: 669), safeArea: card.view.safeAreaInsets))
+        #expect(card.view.isHeld)
+        #expect(card.view.dim.alpha == 0)
+
+        card.view.frame = CGRect(x: 0, y: 0, width: 466, height: 678)
+        card.view.layoutIfNeeded()
+        #expect(card.view.card.frame == low)
+        #expect(!card.view.isHeld)
+    }
+
+    @Test func halfFoldedTheCardFillsThePartBelowTheFold() throws {
+        let tall = CGSize(width: 669, height: 951)
+        let bars = UIEdgeInsets(top: 82, left: 0, bottom: 83, right: 0)
+        let strip = CGRect(x: 0, y: 456, width: 669, height: 40)
+        let card = try #require(HomeCard.belowFold(strip, in: tall, safeArea: bars))
+        #expect(card.minY == 496)
+        #expect(card.maxY == 951 - 83 - 8)
+        #expect(card.minX == 20)
+        #expect(card.width == 629)
+        // A fold near the bottom leaves too little to read in.
+        #expect(HomeCard.belowFold(strip.offsetBy(dx: 0, dy: 240), in: tall, safeArea: bars) == nil)
+    }
+
     /// One portrait picture filled every screen, so an open Duo showed its
     /// blown-up middle with the shelf's top cut off.
     @Test func everyScreenHasACoverOfItsOwnShape() throws {

@@ -20,6 +20,8 @@ final class DuoHomeTests: XCTestCase {
         static let closed = Pose(name: "closed", degrees: 0, held: .portrait, size: CGSize(width: 466, height: 678))
         static let open = Pose(name: "open", degrees: 180, held: .portrait, size: CGSize(width: 951, height: 669))
         static let tall = Pose(name: "tall", degrees: 180, held: .landscapeLeft, size: CGSize(width: 669, height: 951))
+        /// Half folded on a table, with the fold across the middle.
+        static let half = Pose(name: "half", degrees: 100, held: .landscapeLeft, size: CGSize(width: 669, height: 951))
         static let all = [closed, open, tall]
     }
 
@@ -115,10 +117,19 @@ final class DuoHomeTests: XCTestCase {
             assertFolded(app, to: pose)
             keep("peek-\(pose.name)")
             assertClearOfTabBar(app, "peek \(pose.name)")
+            let low = app.buttons["homeCardClose"].frame
             title.tap()
             Thread.sleep(forTimeInterval: 2)
             keep("expanded-\(pose.name)")
             assertClearOfTabBar(app, "expanded \(pose.name)")
+            if pose.name == Pose.open.name {
+                // Beside the room it's as tall as it gets, so its title does nothing.
+                XCTAssertEqual(app.buttons["homeCardClose"].frame, low, "the panel moved")
+                XCTAssertLessThan(low.maxX, 951 * 0.45, "the card isn't beside the room")
+                XCTAssertLessThan(low.minY, 60, "the panel doesn't reach the top")
+            } else {
+                XCTAssertLessThan(app.buttons["homeCardClose"].frame.minY, low.minY, "\(pose.name): the card didn't open")
+            }
             title.tap()
             Thread.sleep(forTimeInterval: 1.5)
             app.buttons["homeCardClose"].tap()
@@ -130,6 +141,66 @@ final class DuoHomeTests: XCTestCase {
             Thread.sleep(forTimeInterval: 1.5)
             XCTAssertTrue(title.exists, "\(pose.name): the card is back")
         }
+        app.terminate()
+        fold(to: .closed)
+    }
+
+    /// The card is low, then beside the room, then low again, and a dismissed
+    /// one stays away through both folds.
+    @MainActor
+    func testFoldingPutsTheCardBack() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        fold(to: .closed)
+        app.launchArguments = home
+        app.launch()
+        let close = app.buttons["homeCardClose"]
+        XCTAssertTrue(close.waitForExistence(timeout: 60))
+        Thread.sleep(forTimeInterval: 10)
+        let low = close.frame
+        fold(to: .open)
+        assertFolded(app, to: .open)
+        XCTAssertLessThan(close.frame.minY, 60, "open: the panel")
+        fold(to: .closed)
+        assertFolded(app, to: .closed)
+        XCTAssertEqual(close.frame.minY, low.minY, accuracy: 1, "closed again: where it was")
+        close.tap()
+        let pill = app.buttons["homeCardPill"]
+        XCTAssertTrue(pill.waitForExistence(timeout: 5))
+        fold(to: .open)
+        assertFolded(app, to: .open)
+        keep("dismissed-then-open")
+        XCTAssertTrue(pill.exists, "open: still dismissed")
+        fold(to: .closed)
+    }
+
+    /// Half folded on a table: the room above the fold, the card below it.
+    @MainActor
+    func testHalfFolded() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        fold(to: .tall)
+        app.launchArguments = home
+        app.launch()
+        let title = app.buttons["homeCardTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 60))
+        Thread.sleep(forTimeInterval: 10)
+        let flat = title.frame
+        fold(to: .half)
+        assertFolded(app, to: .half)
+        keep("half")
+        XCTAssertGreaterThanOrEqual(title.frame.minY, 490, "the title is in the fold or above it")
+        XCTAssertLessThan(title.frame.minY, 520, "the card doesn't start at the fold")
+        assertClearOfTabBar(app, "half")
+        app.buttons["homeCardClose"].tap()
+        XCTAssertTrue(app.buttons["homeCardPill"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 2)
+        keep("half-dismissed")
+        fold(to: .tall)
+        XCTAssertTrue(app.buttons["homeCardPill"].exists, "flat again: still dismissed")
+        app.buttons["homeCardPill"].tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(title.frame.minY, flat.minY, accuracy: 1, "flat again: where it was")
         app.terminate()
         fold(to: .closed)
     }
