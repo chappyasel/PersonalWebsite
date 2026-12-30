@@ -209,7 +209,12 @@ final class Tent {
         main?.rootViewController?.dismiss(animated: false)
         BooksNavigation.shared.open(BooksLink.bookURL(quote.bookId))
         AppNavigation.shared.show(.books)
-        hide()
+        window?.isUserInteractionEnabled = false
+        // The tabs cross-fade, and a quote that left now would show the old one.
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            hide()
+        }
     }
 
     /// Looks again every few seconds, for a charger pulled out or Low Power
