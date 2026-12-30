@@ -122,13 +122,19 @@ final class DuoScreensTests: XCTestCase {
             fold(to: pose)
             XCTAssertLessThanOrEqual(page.frame.maxX, columnEdge(app, pose), pose.name)
             XCTAssertFalse(page.links["Chappy's Book Notes"].firstMatch.isHittable, pose.name)
+            // The header pins at the top, or under the bar's row when tall.
+            let limit: CGFloat = pose.name == "tall" ? 130 : 60
+            func checkPinned(_ when: String) {
+                let frames = titles.allElementsBoundByIndex.map(\.frame)
+                XCTAssertTrue(frames.contains { (0..<limit).contains($0.minY) }, "\(pose.name), \(when): \(frames)")
+            }
+            // iOS gives the bar's empty line back only once it sees a scroll.
+            if pose.name != Pose.all[0].name { checkPinned("before a scroll") }
             app.swipeUp()
             app.swipeUp()
             Thread.sleep(forTimeInterval: 1.5)
-            // The header pins at the top, or under the bar's row when tall.
-            let limit: CGFloat = pose.name == "tall" ? 130 : 60
-            let pinned = titles.allElementsBoundByIndex.contains { (0..<limit).contains($0.frame.minY) }
-            XCTAssertTrue(pinned, "\(pose.name): \(titles.allElementsBoundByIndex.map(\.frame))")
+            checkPinned("scrolled")
+            keep("book-pinned-\(pose.name)")
         }
     }
 
