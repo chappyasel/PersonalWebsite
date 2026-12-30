@@ -124,7 +124,9 @@ struct BesideStack<List: View>: View {
 private struct BesideEdge: View {
     let list: CGFloat
     let resize: (CGFloat) -> Void
-    @State private var start: CGFloat?
+    /// The width the drag started from. SwiftUI clears it when iOS cancels the
+    /// drag too, or a second drag from the same spot would jump.
+    @GestureState private var start: CGFloat?
     private static let reach: CGFloat = 24
 
     var body: some View {
@@ -143,11 +145,8 @@ private struct BesideEdge: View {
             .offset(x: -Self.reach / 2)
             .gesture(
                 DragGesture(minimumDistance: 2, coordinateSpace: .global)
-                    .onChanged { drag in
-                        if start == nil { start = list }
-                        resize((start ?? list) + drag.translation.width)
-                    }
-                    .onEnded { _ in start = nil }
+                    .updating($start) { _, start, _ in start = start ?? list }
+                    .onChanged { drag in resize((start ?? list) + drag.translation.width) }
             )
             .sensoryFeedback(.selection, trigger: start == nil)
             .accessibilityElement()

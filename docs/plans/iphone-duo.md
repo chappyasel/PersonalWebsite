@@ -258,11 +258,10 @@ Tests:
   leaves the path is closed once, and a page still in the path is never closed.
 - `testAFoldKeepsThePage`: the three checks from the experiment.
 - Unit, `BesideWidthTests`: each number under "Widths", at 951, 669, 466 and 440.
-- `testShelfFillsTheScreenUntilABookIsPressed`: no page and no edge, and covers on
-  both halves.
-- `testABookOpensBesideTheShelf`: the shelf and page don't overlap, neither runs
-  under the column, and tall the shelf is the narrower one.
-- `testBackClosesTheBook`: after pressing three books, one Back leaves the shelf.
+- `testABookOpensBesideTheShelf`: no page and no edge before a press. After it the
+  shelf and page don't overlap, neither runs under the column, the pressed book is
+  marked, and tall the shelf is the narrower one. After pressing three books, one
+  Back leaves the shelf.
 - `testDraggingTheEdgeSizesTheShelf`: from a few points to each side of the edge,
   then turned and turned back to the same width.
 - `testALinkOpensBesideTheShelf`: launched with `-ChappyOpenURL`, open and closed.
@@ -280,9 +279,9 @@ is beside it.
 Systems keeps its push. Decision 2 names Books, Lifts and Home, and the Systems
 documents are for reading at full width.
 
-Tests: slice 3's tests on Lifts, plus `testLiftsRowsKeepTheirNumbers`, which
-checks at 300 pt that a row's name and numbers don't overlap. `LiftsTouchTests`
-still passes.
+Tests: `testALiftOpensBesideTheList` and `testDraggingTheEdgeSizesTheLifts`, and a
+picture at 300 pt to check that a row's name and numbers don't overlap.
+`LiftsTouchTests` still passes.
 
 ### 5. Home's card beside the room on the website
 
