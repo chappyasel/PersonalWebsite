@@ -50,10 +50,13 @@ final class TentQuotes {
         let cover: UIImage
     }
 
-    private(set) var shown: Shown?
+    private(set) var shown: Shown? {
+        didSet { counted = false }
+    }
 
     @ObservationIgnored private var quotes: [BookQuote] = []
     @ObservationIgnored private(set) var order = QuoteOrder()
+    @ObservationIgnored private var counted = false
     @ObservationIgnored private var fetchedAt: Date?
     @ObservationIgnored private var turning: Task<Void, Never>?
     @ObservationIgnored private var finding: Task<Void, Never>?
@@ -170,9 +173,11 @@ final class TentQuotes {
     }
 
     /// Only a quote on a standing phone counts as seen. One found ahead of time,
-    /// or as the phone was picked up, is still due.
+    /// or as the phone was picked up, is still due. It counts once, however often
+    /// the app leaves and comes back.
     private func saw() {
-        guard let shown else { return }
+        guard let shown, !counted else { return }
+        counted = true
         order.saw(shown.quote, of: quotes)
         if let data = try? JSONEncoder().encode(order) { defaults.set(data, forKey: Self.orderKey) }
     }

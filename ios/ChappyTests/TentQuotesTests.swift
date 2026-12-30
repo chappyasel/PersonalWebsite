@@ -205,6 +205,21 @@ struct TentQuotesTests {
         #expect(quotes.order.seen == [first.key])
     }
 
+    /// The phone locks and unlocks with the last quote of a round on show.
+    @MainActor
+    @Test func aQuoteCountsOnce() async {
+        let quotes = list(fetch: { [self.quote("a", "1"), self.quote("b", "2")] })
+        #expect(await quotes.ready())
+        quotes.start()
+        quotes.stop()
+        await quotes.moveOn()
+        for _ in 0..<2 {
+            quotes.start()
+            quotes.stop()
+        }
+        #expect(quotes.order.seen.count == 2)
+    }
+
     /// Stood up again while the last one faded.
     @MainActor
     @Test func aQuoteOnShowStays() async throws {
