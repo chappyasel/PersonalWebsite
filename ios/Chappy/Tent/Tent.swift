@@ -33,6 +33,13 @@ final class Tent {
         NotificationCenter.default.addObserver(
             self, selector: #selector(turned), name: UIDevice.orientationDidChangeNotification, object: nil
         )
+        // No sensor speaks up when the app comes back, leaves or loses its scene.
+        for name in [
+            UIApplication.didBecomeActiveNotification, UIApplication.didEnterBackgroundNotification,
+            UIScene.didDisconnectNotification,
+        ] {
+            NotificationCenter.default.addObserver(self, selector: #selector(update), name: name, object: nil)
+        }
         // The simulator has no accelerometer. Asked only once the hinge moves,
         // it wouldn't know a side the phone was already on.
         if !DeviceTilt.shared.motion.isAccelerometerAvailable {
@@ -88,12 +95,18 @@ final class Tent {
 
     private var main: UIWindow? {
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows).first { $0 !== window && $0.windowLevel == .normal && $0.rootViewController != nil }
+            .filter { $0.activationState != .unattached }.flatMap(\.windows)
+            .first { $0 !== window && $0.windowLevel == .normal && $0.rootViewController != nil }
     }
 
-    private func update() {
-        let rule = TentRule(degrees: degrees, window: main?.bounds.size ?? .zero, side: side)
-        guard rule.stands(already: standing != nil) else {
+    /// It starts only in the app in use. Once standing, it stays through a lock.
+    private var stands: Bool {
+        guard standing != nil || UIApplication.shared.applicationState == .active else { return false }
+        return TentRule(degrees: degrees, window: main?.bounds.size, side: side).stands(already: standing != nil)
+    }
+
+    @objc private func update() {
+        guard stands else {
             showing?.cancel()
             showing = nil
             if standing != nil { putDown() }
@@ -114,6 +127,7 @@ final class Tent {
             }
             guard let self, !Task.isCancelled else { return }
             showing = nil
+            guard stands else { return }
             pressed = false
             stand()
             show()
@@ -186,13 +200,15 @@ final class Tent {
     /// Looks again every few seconds, for a charger pulled out or Low Power
     /// Mode switched on.
     private func stayAwake() {
-        let since = Date()
         UIDevice.current.isBatteryMonitoringEnabled = true
         awake = Task {
+            var since = Date()
             while !Task.isCancelled {
+                let charging = [.charging, .full].contains(UIDevice.current.batteryState)
+                if charging { since = Date() }
                 UIApplication.shared.isIdleTimerDisabled = TentPower.staysAwake(
-                    shownFor: Date().timeIntervalSince(since),
-                    charging: [.charging, .full].contains(UIDevice.current.batteryState),
+                    onBatteryFor: Date().timeIntervalSince(since),
+                    charging: charging,
                     lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled
                 )
                 try? await Task.sleep(for: .seconds(10))

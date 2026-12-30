@@ -160,6 +160,36 @@ final class DuoTentTests: XCTestCase {
         pickUp()
     }
 
+    /// Stood up on the Home Screen, it waits for the app.
+    @MainActor
+    func testStandingStartsOnceTheAppIsBack() throws {
+        try needsHinge()
+        let app = launch()
+        XCUIDevice.shared.press(.home)
+        standUp()
+        app.activate()
+        assertUpright(app, "back")
+        keep("tent-back")
+        pickUp()
+    }
+
+    @MainActor
+    func testAPressedBookStaysThroughTheBackground() throws {
+        try needsHinge()
+        let app = launch()
+        standUp()
+        assertUpright(app, "press")
+        app.buttons["tentQuote"].tap()
+        let title = app.webViews.staticTexts["The War of Art"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 30), "its book")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        app.activate()
+        XCTAssertFalse(app.buttons["tentQuote"].waitForExistence(timeout: 5), "the quote covers the book again")
+        XCTAssertTrue(title.exists, "its book")
+        pickUp()
+    }
+
     /// Any iPhone without a hinge stays upright on its side.
     @MainActor
     func testAnOrdinaryIPhoneStaysUpright() throws {
