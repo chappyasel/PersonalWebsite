@@ -423,8 +423,10 @@ final class DuoScreensTests: XCTestCase {
         let edge = edge(app)
         XCTAssertTrue(edge.waitForExistence(timeout: 20))
         func drag(from offset: CGFloat, by distance: CGFloat) -> CGFloat {
-            let start = app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: edge.frame.midX + offset, dy: 330))
+            // From the edge, not the app: on an open Duo, a touch placed from
+            // the app's own corner never arrives.
+            let start = edge.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .withOffset(CGVector(dx: offset, dy: 0))
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: distance, dy: 0)))
             Thread.sleep(forTimeInterval: 1)
             return edge.frame.midX
