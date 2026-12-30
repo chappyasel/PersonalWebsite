@@ -7,10 +7,7 @@ struct BooksView: View {
     @State private var navigation = BooksNavigation.shared
 
     var body: some View {
-        NavigationStack(path: $navigation.path) {
-            ShelfView()
-                .navigationDestination(for: BooksPage.self) { BookPageView(page: $0) }
-        }
+        BesideStack("books", path: $navigation.path) { ShelfView() }
     }
 }
 
@@ -124,6 +121,7 @@ final class ShelfPlace {
     private var seen: [CGFloat: String] = [:]
     /// The book to scroll back to while the new width settles.
     private(set) var held: String?
+    private var shown: String?
     /// The book the last fold went back to. It stays the place until the shelf
     /// is scrolled: the first book of its row is often another, and each fold
     /// would drift by a row.
@@ -145,8 +143,11 @@ final class ShelfPlace {
     }
 
     /// The width changed. A second change before the first settles keeps the
-    /// book the first one held.
-    func widthChanged(from old: CGFloat) -> String? {
+    /// book the first one held. `opened` is the book whose page is beside the
+    /// shelf: when it opens, it's the one to keep in view.
+    func widthChanged(from old: CGFloat, for opened: String? = nil) -> String? {
+        if let opened, opened != shown { held = opened }
+        shown = opened
         if held == nil { held = seen[old] }
         return held
     }
@@ -174,6 +175,7 @@ private struct ShelfView: View {
     /// An iPhone Duo closed or open wide has the bar's buttons in a column
     /// down one side.
     @State private var barOnSide = false
+    @Environment(\.beside) private var beside
     @State private var place = ShelfPlace()
     @State private var settling: Task<Void, Never>?
     @Environment(\.scenePhase) private var scenePhase
@@ -197,7 +199,7 @@ private struct ShelfView: View {
                         // iOS drops the large title with the bar on the side,
                         // closed always and open only sometimes, so the page
                         // draws its own.
-                        if barOnSide {
+                        if barOnSide || beside.page != nil {
                             Text(title)
                                 .font(Font(BooksInk.largeTitleFont))
                                 .foregroundStyle(BooksInk.foreground)
@@ -219,7 +221,8 @@ private struct ShelfView: View {
                     if phase != .idle { place.moved() }
                 }
                 .onChange(of: geometry.size.width) { old, new in
-                    guard let book = place.widthChanged(from: old) else { return }
+                    let opened = beside.page.flatMap { BooksLink.bookID($0.url) }
+                    guard let book = place.widthChanged(from: old, for: opened) else { return }
                     settling?.cancel()
                     settling = Task {
                         // Covers above the place are laid out as they come,
@@ -227,7 +230,7 @@ private struct ShelfView: View {
                         for wait in [0, 60, 300] {
                             try? await Task.sleep(for: .milliseconds(wait))
                             guard !Task.isCancelled else { return }
-                            proxy.scrollTo(book, anchor: .top)
+                            proxy.scrollTo(book, anchor: book == opened ? .center : .top)
                         }
                         place.settled(at: new)
                     }
@@ -239,7 +242,7 @@ private struct ShelfView: View {
                 .followsTabBar()
             }
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(barOnSide ? .inline : .large)
+            .navigationBarTitleDisplayMode(barOnSide || beside.page != nil ? .inline : .large)
         }
         .onGeometryChange(for: Bool.self) {
             $0.safeAreaInsets.leading > 0 || $0.safeAreaInsets.trailing > 0
@@ -248,34 +251,37 @@ private struct ShelfView: View {
         .simultaneousGesture(pinch)
         .background(BooksInk.background.ignoresSafeArea())
         .toolbar {
-            if !barOnSide {
+            // The page beside the shelf has the bar.
+            if !barOnSide, beside.page == nil {
                 ToolbarItem(placement: .topBarLeading) { statsButton }
             }
             // The large title scrolls away and nothing takes its place: the
             // tab bar already says where you are (Owner, 2026-12-08).
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
-            if barOnSide {
-                // iOS moves only separate items into the column. The tab
-                // bar's Search stands at its foot, so the shelf's own would
-                // be a second one, and Reading Stats is under More (Owner,
-                // 2026-12-29).
-                if !store.zoomOut {
-                    ToolbarItem(placement: .topBarTrailing) { filtersMenu }
-                }
-                ToolbarItem(placement: .topBarTrailing) { sortMenu }
-                ToolbarItem(placement: .topBarTrailing) { viewMenu }
-            } else {
-                // One group, packed closer than the bar's default spacing.
-                ToolbarItem(placement: .topBarTrailing) {
-                    HStack(spacing: 2) {
-                        Button { searching = true } label: {
-                            Label("Search", image: Icon.bold("MagnifyingGlass"))
+            if beside.page == nil {
+                if barOnSide {
+                    // iOS moves only separate items into the column. The tab
+                    // bar's Search stands at its foot, so the shelf's own
+                    // would be a second one, and Reading Stats is under More
+                    // (Owner, 2026-12-29).
+                    if !store.zoomOut {
+                        ToolbarItem(placement: .topBarTrailing) { filtersMenu }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) { sortMenu }
+                    ToolbarItem(placement: .topBarTrailing) { viewMenu }
+                } else {
+                    // One group, packed closer than the bar's default spacing.
+                    ToolbarItem(placement: .topBarTrailing) {
+                        HStack(spacing: 2) {
+                            Button { searching = true } label: {
+                                Label("Search", image: Icon.bold("MagnifyingGlass"))
+                            }
+                            if !store.zoomOut {
+                                filtersMenu
+                            }
+                            sortMenu
+                            viewMenu
                         }
-                        if !store.zoomOut {
-                            filtersMenu
-                        }
-                        sortMenu
-                        viewMenu
                     }
                 }
             }
@@ -313,6 +319,9 @@ private struct ShelfView: View {
         ))
     }
 
+    /// The book open beside the shelf.
+    private var openBook: String? { beside.page.flatMap { BooksLink.bookID($0.url) } }
+
     @ViewBuilder private func content(viewport: CGSize, insets: EdgeInsets) -> some View {
         if store.books.isEmpty {
             if store.loadFailed {
@@ -347,12 +356,13 @@ private struct ShelfView: View {
                             ForEach(section.books) { book in
                                 Button {
                                     taps += 1
-                                    navigation.push(book.pageURL)
+                                    navigation.pick(book.pageURL)
                                 } label: {
-                                    ShelfCover(book: book, size: store.size, zoomOut: store.zoomOut)
+                                    ShelfCover(book: book, size: store.size, zoomOut: store.zoomOut,
+                                               isOpen: book.id == openBook)
                                 }
                                 .buttonStyle(PressedScale())
-                                .bookMenu(book) { navigation.push(book.pageURL) }
+                                .bookMenu(book) { navigation.pick(book.pageURL) }
                             }
                         }
                         .scrollTargetLayout()
@@ -388,6 +398,10 @@ private struct ShelfView: View {
                     fold: middle - insets.leading - 16
                 )
                 return Array(repeating: GridItem(.fixed(fit.width), spacing: ShelfFold.gap), count: fit.count)
+            }
+            // Beside a page, one Medium cover would fill a narrow shelf.
+            if beside.page != nil, viewport.width < 350 {
+                return Array(repeating: GridItem(.flexible(), spacing: 16), count: 2)
             }
             return [GridItem(.adaptive(minimum: store.size.minimumWidth), spacing: 16)]
         }
@@ -462,12 +476,12 @@ private struct ShelfView: View {
                     ForEach(store.noteRows) { row in
                         Button {
                             taps += 1
-                            navigation.push(noteURL(row))
+                            navigation.pick(noteURL(row))
                         } label: {
                             NoteMatchRow(row: row)
                         }
                         .buttonStyle(PressedScale())
-                        .bookMenu(row.book) { navigation.push(noteURL(row)) }
+                        .bookMenu(row.book) { navigation.pick(noteURL(row)) }
                     }
                 }
                 .padding(.horizontal, -8)
@@ -660,6 +674,8 @@ private struct ShelfCover: View {
     let book: ShelfBook
     var size: ShelfSize = .M
     var zoomOut = false
+    /// Its page is beside the shelf.
+    var isOpen = false
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -678,10 +694,17 @@ private struct ShelfCover: View {
                 if !zoomOut { badges.padding(size == .S ? 6 : 10) }
             }
             .shadow(color: .black.opacity(zoomOut ? 0.08 : 0.12), radius: zoomOut ? 2 : 10, y: zoomOut ? 1 : 5)
+            .overlay {
+                if isOpen {
+                    RoundedRectangle(cornerRadius: (zoomOut ? 3 : size == .S ? 8 : 12) + 5, style: .continuous)
+                        .strokeBorder(BooksInk.foreground, lineWidth: 3)
+                        .padding(-5)
+                }
+            }
             .contentShape(shape)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(book.title) by \(book.author)")
-            .accessibilityAddTraits(.isButton)
+            .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
     }
 
     private var placeholder: some View {

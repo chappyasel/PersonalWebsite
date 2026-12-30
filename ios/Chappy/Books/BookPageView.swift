@@ -9,6 +9,9 @@ import WebKit
 /// the site opens in a Safari sheet.
 struct BookPageView: View {
     let page: BooksPage
+    /// Closes the page when it stands beside its list, where no stack draws
+    /// a Back button (`BesideStack`).
+    var back: (() -> Void)?
     @State private var holder = BookPageHolder()
 
     var body: some View {
@@ -17,7 +20,7 @@ struct BookPageView: View {
         // taking the web view away would close the browser, and a retry
         // would load a page whose links no longer reach the app.
         ZStack {
-            BookWebView(browser: browser, isCovered: browser.state.savedNotes != nil)
+            BookWebView(browser: browser, isCovered: browser.state.savedNotes != nil, isBeside: back != nil)
                 .ignoresSafeArea()
             if let saved = browser.state.savedNotes {
                 OfflineBookView(book: saved, retry: browser.retryOnline)
@@ -30,6 +33,11 @@ struct BookPageView: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if let back {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(action: back) { Label("Back", image: Icon.bold("CaretLeft")) }
+                    }
+                }
                 ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     BookPageToolbar(browser: browser, state: browser.state)
@@ -47,14 +55,14 @@ struct BookPageView: View {
     }
 }
 
-/// Makes the screen's browser once, however often SwiftUI rebuilds the view.
+/// Gets the screen's browser once, however often SwiftUI rebuilds the view.
 @MainActor
 private final class BookPageHolder {
     private var made: BookPageBrowser?
 
     func browser(for page: BooksPage) -> BookPageBrowser {
         if let made { return made }
-        let browser = BookPageBrowser(url: page.url, stack: page.stack)
+        let browser = OpenPages.keeper.page(page.id) { BookPageBrowser(url: page.url, stack: page.stack) }
         made = browser
         return browser
     }
@@ -376,6 +384,11 @@ final class BookPageContainer: UIView {
     private var tabBarEdge: TabBarEdge?
     private var pageColor: NSKeyValueObservation?
     var barChanged: ((CGFloat) -> Void)?
+    /// Beside its list the page is as narrow as a phone's, but the bar's line
+    /// runs over both.
+    var isBeside = false {
+        didSet { if isBeside != oldValue { setNeedsLayout() } }
+    }
     var isCovered = false {
         didSet {
             guard isCovered != oldValue else { return }
@@ -418,6 +431,8 @@ final class BookPageContainer: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        // In a fold the page passes to another container (`PageKeeper`).
+        guard webView.superview === self else { return }
         // Beside the buttons that stand along a side, not under them.
         webView.frame = CGRect(
             x: safeAreaInsets.left, y: 0,
@@ -428,7 +443,7 @@ final class BookPageContainer: UIView {
         // A view off screen has no insets to read.
         guard let window else { return }
         let insets = safeAreaInsets
-        let rises = bounds.width < Self.wide && insets.left == 0 && insets.right == 0
+        let rises = !isBeside && bounds.width < Self.wide && insets.left == 0 && insets.right == 0
         let top = rises ? window.safeAreaInsets.top : insets.top
         band.frame = CGRect(x: 0, y: 0, width: bounds.width, height: top)
         let scroll = webView.scrollView
@@ -455,6 +470,7 @@ private struct BookWebView: UIViewRepresentable {
     let browser: BookPageBrowser
     /// The saved notes are over the web view.
     let isCovered: Bool
+    let isBeside: Bool
 
     func makeCoordinator() -> BookPageBrowser { browser }
 
@@ -467,10 +483,12 @@ private struct BookWebView: UIViewRepresentable {
 
     func updateUIView(_ container: BookPageContainer, context: Context) {
         container.isCovered = isCovered
+        container.isBeside = isBeside
     }
 
     static func dismantleUIView(_ container: BookPageContainer, coordinator: BookPageBrowser) {
-        coordinator.close()
+        if container.webView.superview === container { container.webView.removeFromSuperview() }
+        OpenPages.keeper.released(coordinator)
     }
 }
 
@@ -478,8 +496,9 @@ private struct BookWebView: UIViewRepresentable {
 /// a tab's: the app's look and haptics scripts, clear until the page paints,
 /// the phone's text size, and the last copy for offline.
 @MainActor
-final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+final class BookPageBrowser: NSObject, KeptPage, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     let webView: WKWebView
+    var isHeld: Bool { webView.superview != nil }
     let state = BookPageState()
     private let url: URL
     /// The native stack this page is on, where a page with no tab pushes.

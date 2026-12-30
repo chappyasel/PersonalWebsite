@@ -41,7 +41,7 @@ enum LiftsLink {
 final class LiftsNavigation {
     static let shared = LiftsNavigation()
 
-    var path: [BooksPage] = []
+    var path: [BooksPage] = [] { didSet { OpenPages.keeper.settle() } }
     /// Bumped to scroll the dashboard to its top (`LiftsView`).
     private(set) var scrollToTopRequests = 0
     /// Debug builds launched with `-ChappyLiftsSection <id>` scroll to that

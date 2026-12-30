@@ -264,9 +264,11 @@ extension View {
 
 private struct TabBarFollower: ViewModifier {
     /// An iPhone Duo closed or open wide has the tab bar along one side.
-    @State private var barOnSide = false
+    @State private var touchesSide = false
+    @Environment(\.beside) private var beside
 
     func body(content: Content) -> some View {
+        let barOnSide = touchesSide || beside.barOnSide
         content
             // With no bar at the bottom to blur into, the page stopped dead
             // at the glass. A short band there takes the same soft edge.
@@ -275,7 +277,7 @@ private struct TabBarFollower: ViewModifier {
             }
             .onGeometryChange(for: Bool.self) {
                 $0.safeAreaInsets.leading > 0 || $0.safeAreaInsets.trailing > 0
-            } action: { barOnSide = $0 }
+            } action: { touchesSide = $0 }
             // `look` animates this. Inside `.animation(_:body:)` iOS 27.3
             // drops the change when the page sets its edge style first.
             .scrollEdgeEffectHidden(MiniTabBar.shared.isShrunk && !barOnSide, for: .bottom)
