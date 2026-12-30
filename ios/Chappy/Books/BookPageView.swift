@@ -318,7 +318,8 @@ private enum PagePlace {
           };
           const note = () => {
             if (innerWidth !== width || settling) return;
-            if (rested !== null && Math.abs(scrollY - rested) < 2) return;
+            // A bar that comes or goes in a fold moves the page a little too.
+            if (rested !== null && Math.abs(scrollY - rested) < (moving ? 2 : 100)) return;
             rested = null;
             place = null;
             if (scrollY < 8) return;
@@ -368,12 +369,17 @@ private enum PagePlace {
           });
           // A finger on the page has a place of its own in mind.
           addEventListener("touchstart", () => {
+            width = innerWidth;
             if (!settling) return;
             clearTimeout(settling);
             settling = 0;
             rested = null;
-            width = innerWidth;
           }, { passive: true });
+          // Until the page's viewport tag is read, `innerWidth` is 980, and no
+          // resize event says that it changed.
+          addEventListener("DOMContentLoaded", () => {
+            if (!settling) width = innerWidth;
+          });
         })();
         """,
         injectionTime: .atDocumentStart,
