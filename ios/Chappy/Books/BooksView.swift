@@ -144,7 +144,7 @@ final class ShelfPlace {
         kept = nil
     }
 
-    /// He scrolled, or asked for the top, before a fold settled: that is the
+    /// The shelf was scrolled, or asked for the top, before a fold settled: that is the
     /// place now, and the shelf stops going back to the old one.
     func released() {
         held = nil
