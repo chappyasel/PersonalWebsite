@@ -126,10 +126,10 @@ final class TentQuotes {
         }
     }
 
-    /// True when a new list came.
+    /// True when a new list came. `age` is how old the last one has to be.
     @discardableResult
-    private func refresh() async -> Bool {
-        if let fetchedAt, Date().timeIntervalSince(fetchedAt) < Self.stale { return false }
+    private func refresh(after age: TimeInterval = stale) async -> Bool {
+        if let fetchedAt, Date().timeIntervalSince(fetchedAt) < age { return false }
         guard let fresh = try? await fetch().filter({ $0.coverUrl != nil }), !fresh.isEmpty else { return false }
         quotes = fresh
         fetchedAt = Date()
@@ -163,6 +163,12 @@ final class TentQuotes {
         turning = nil
     }
 
+    /// The quote is off the screen, so the next stand gets a new one.
+    func moveOn() async {
+        guard turning == nil else { return }
+        await turn()
+    }
+
     /// Only a quote on a standing phone counts as seen. One found ahead of time,
     /// or as the phone was picked up, is still due.
     private func saw() {
@@ -173,11 +179,12 @@ final class TentQuotes {
 
     /// One search at a time. A caller that arrives during one waits for its
     /// quote, since two would each pick from the same order. The saved list
-    /// comes first, so a slow connection doesn't hold up a quote it has.
+    /// comes first, so a slow connection doesn't hold up a quote it has. When
+    /// none of its covers load, a new list is worth asking for at any age.
     private func turn() async {
         if let finding { return await finding.value }
         let search = Task {
-            if await !find(), await refresh() { await find() }
+            if await !find(), await refresh(after: 0) { await find() }
             finding = nil
         }
         finding = search

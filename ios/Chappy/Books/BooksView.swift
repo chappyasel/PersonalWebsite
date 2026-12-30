@@ -232,7 +232,8 @@ private struct ShelfView: View {
                     if phase != .idle { place.moved() }
                 }
                 .onChange(of: geometry.size.width) { old, new in
-                    let opened = beside.page.flatMap { BooksLink.bookID($0.url) }
+                    // A filter can leave the open book off the shelf.
+                    let opened = beside.page.flatMap { BooksLink.bookID($0.url) }.flatMap { hasRow($0) ? $0 : nil }
                     guard let book = place.widthChanged(from: old, for: opened) else { return }
                     settling?.cancel()
                     settling = Task {
@@ -393,6 +394,11 @@ private struct ShelfView: View {
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: store.size)
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: store.zoomOut)
         }
+    }
+
+    private func hasRow(_ id: String) -> Bool {
+        store.sections.contains { $0.books.contains { $0.id == id } }
+            || store.showsNoteMatches && store.noteRows.contains { $0.id == id }
     }
 
     /// The first cover on screen, or the first note match under the covers, or

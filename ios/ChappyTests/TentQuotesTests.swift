@@ -179,6 +179,44 @@ struct TentQuotesTests {
         #expect(list(saved, fetch: fetch).order.seen == [key])
     }
 
+    /// Every cover in a list fetched a moment ago fails, then the site has new ones.
+    @MainActor
+    @Test func aFetchedListWithNoCoversIsFetchedAgain() async {
+        var address = "https://example.com/old.jpg"
+        let quotes = list(
+            fetch: { [self.quote("a", "1", cover: address)] },
+            cover: { $0.coverUrl == "https://example.com/new.jpg" ? UIImage() : nil }
+        )
+        #expect(await !quotes.ready())
+        address = "https://example.com/new.jpg"
+        #expect(await quotes.ready())
+    }
+
+    /// Picked up before the first quote's time is over.
+    @MainActor
+    @Test func theNextStandShowsAnotherQuote() async throws {
+        let quotes = list(fetch: { [self.quote("a", "1"), self.quote("b", "2")] })
+        #expect(await quotes.ready())
+        let first = try #require(quotes.shown).quote
+        quotes.start()
+        quotes.stop()
+        await quotes.moveOn()
+        #expect(quotes.shown?.quote != first)
+        #expect(quotes.order.seen == [first.key])
+    }
+
+    /// Stood up again while the last one faded.
+    @MainActor
+    @Test func aQuoteOnShowStays() async throws {
+        let quotes = list(fetch: { [self.quote("a", "1"), self.quote("b", "2")] })
+        #expect(await quotes.ready())
+        let first = try #require(quotes.shown).quote
+        quotes.start()
+        await quotes.moveOn()
+        #expect(quotes.shown?.quote == first)
+        quotes.stop()
+    }
+
     /// Picked up while the second quote's cover loads.
     @MainActor
     @Test func aQuoteFoundAfterPutDownStaysDue() async throws {

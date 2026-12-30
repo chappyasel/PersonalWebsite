@@ -34,11 +34,12 @@ final class Tent {
             self, selector: #selector(turned), name: UIDevice.orientationDidChangeNotification, object: nil
         )
         // No sensor speaks up when the app comes back, leaves or loses its scene.
-        for name in [
-            UIApplication.didBecomeActiveNotification, UIApplication.didEnterBackgroundNotification,
-            UIScene.didDisconnectNotification,
+        for (name, action) in [
+            (UIApplication.didBecomeActiveNotification, #selector(cameBack)),
+            (UIApplication.didEnterBackgroundNotification, #selector(left)),
+            (UIScene.didDisconnectNotification, #selector(update)),
         ] {
-            NotificationCenter.default.addObserver(self, selector: #selector(update), name: name, object: nil)
+            NotificationCenter.default.addObserver(self, selector: action, name: name, object: nil)
         }
         // The simulator has no accelerometer. Asked only once the hinge moves,
         // it wouldn't know a side the phone was already on.
@@ -103,6 +104,18 @@ final class Tent {
     private var stands: Bool {
         guard standing != nil || UIApplication.shared.applicationState == .active else { return false }
         return TentRule(degrees: degrees, window: main?.bounds.size, side: side).stands(already: standing != nil)
+    }
+
+    /// Nobody sees a quote that arrives while the phone is locked, so it counts
+    /// once the app is back.
+    @objc private func left() {
+        TentQuotes.shared.stop()
+        update()
+    }
+
+    @objc private func cameBack() {
+        update()
+        if window != nil { TentQuotes.shared.start() }
     }
 
     @objc private func update() {
@@ -185,6 +198,8 @@ final class Tent {
             window.alpha = 0
         } completion: { _ in
             window.isHidden = true
+            // Not before: the next quote would show as this one fades.
+            Task { await TentQuotes.shared.moveOn() }
         }
     }
 
