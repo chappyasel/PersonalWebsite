@@ -414,18 +414,20 @@ final class DuoScreensTests: XCTestCase {
     @MainActor func testDraggingTheEdgeSizesTheLifts() throws { try checkDragging(.lifts) }
 
     /// The page moves between the stack and the row without loading again. The
-    /// script runs once a launch, so what it adds is gone from a new page.
+    /// script runs once a launch, so what it adds is gone from a new page. It
+    /// waits for the site's own code to start, which redraws the page when it
+    /// finds something it didn't put there.
     @MainActor func testAFoldKeepsThePage() throws {
         let mark = "kept page"
-        let script = "document.body.insertAdjacentHTML('afterbegin',"
-            + "'<button style=\"position:fixed;top:40%;left:0;z-index:9;font-size:8px\">\(mark)</button>')"
+        let script = "setTimeout(() => document.body.insertAdjacentHTML('afterbegin',"
+            + "'<button style=\"position:fixed;top:40%;left:0;z-index:9;font-size:8px\">\(mark)</button>'), 10000)"
         let app = XCUIApplication()
         app.terminate()
         fold(to: Pose.all[0])
         app.launchArguments = ["-ChappyOpenURL", books + "/when-everyone-knows-that-everyone-knows", "-ChappyPageScript", script]
         app.launch()
         let kept = app.webViews.buttons[mark]
-        guard kept.waitForExistence(timeout: 40) else {
+        guard kept.waitForExistence(timeout: 60) else {
             keep("kept-no-mark")
             return XCTFail("the script didn't run: \(app.webViews.firstMatch.debugDescription.prefix(3000))")
         }
