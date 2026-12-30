@@ -367,6 +367,10 @@ private enum PagePlace {
             settling = 0;
             rested = null;
           }, { passive: true });
+          // A link to a chapter can move the page less than a bar does.
+          addEventListener("click", (event) => {
+            if (event.target instanceof Element && event.target.closest("a[href]")) rested = null;
+          }, { capture: true, passive: true });
           // Until the page's viewport tag is read, `innerWidth` is 980, and no
           // resize event says that it changed.
           addEventListener("DOMContentLoaded", () => {

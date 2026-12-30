@@ -289,6 +289,34 @@ final class DuoScreensTests: XCTestCase {
         }
     }
 
+    /// The passages a search finds are under the covers, and have no cover to
+    /// go back to. Only the open tall shelf has its own search button.
+    @MainActor func testAFoldKeepsThePlaceInTheNoteMatches() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-ChappyOpenURL", books + "/"]
+        fold(to: Pose.all[2])
+        app.launch()
+        XCTAssertTrue(app.scrollViews.buttons.firstMatch.waitForExistence(timeout: 20))
+        app.buttons["Search"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.typeText("trust\n")
+        let rows = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS ' \u{b7} '"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20))
+        for _ in 0..<3 { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 2)
+        let row = try read(rows, longerThan: 20)
+        for pose in [Pose.all[0], Pose.all[1], Pose.all[2]] {
+            fold(to: pose)
+            let match = rows.matching(NSPredicate(format: "label == %@", row)).firstMatch
+            keep("place-notes-\(pose.name)")
+            let frame = match.exists ? match.frame : .zero
+            let height = app.windows.firstMatch.frame.height
+            XCTAssertTrue(frame.midY > 0 && frame.midY < height, "\(pose.name): \(row) at \(frame)")
+        }
+        fold(to: Pose.all[0])
+    }
+
     @MainActor func testBook() throws { try audit("book", ["-ChappyOpenURL", books + "/when-everyone-knows-that-everyone-knows"], wait: 14, swipes: 3) }
     @MainActor func testBookOffline() throws {
         try needsFolder()
