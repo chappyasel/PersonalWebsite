@@ -9,6 +9,7 @@
 // revealed, the remaining documents become resident one at a time during
 // idle windows so travel never has to reconstruct them.
 import { requestBookPrefetch } from "../bookPrefetch";
+import { CARD_AWAY_ATTRIBUTE } from "../boot/sideInsets";
 import {
   type StacksData,
   type StacksSlots,
@@ -17,6 +18,12 @@ import {
   unitUrl,
 } from "../data";
 import { isEditableShortcutTarget } from "../input/editableShortcutTarget";
+import {
+  CARD_BESIDE_GAP_PX,
+  CARD_BESIDE_WIDTH,
+  cardBesideRoom,
+  cardBesideWidthPx,
+} from "../mobile/presentation";
 import { wheelStepGesture } from "../mobile/wheelStepGesture";
 import { PHOTO_SOURCES } from "../photoSources";
 import {
@@ -102,6 +109,7 @@ import { readFocusMode, writeFocusMode } from "./focusMode";
 import {
   MOBILE_SHEET_HORIZONTAL_DOMINANCE,
   MOBILE_SHEET_TITLE_CLAMP,
+  MOBILE_SHEET_TITLE_MIN_PX,
   MOBILE_SHEET_WHEEL_COOLDOWN_MS,
   type MobileSheetHeightMeasurement,
   type MobileSheetTopPull,
@@ -1009,7 +1017,14 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
   const panelState = useStacks((s) => s.panelState);
   const unit = UNITS[unitIndex]!;
   const metrics = useSheetMetrics();
-  const sheetGeometry = mobileSheetGeometry(panelState, metrics?.vw ?? 0);
+  // A tall panel beside the room rather than a sheet under it. An app that
+  // sets a tab bar's inset without drawing the card keeps its sheet.
+  const beside =
+    !!metrics && !metrics.inset && cardBesideRoom(metrics.vw, metrics.vh);
+  const sheetGeometry = mobileSheetGeometry(
+    panelState,
+    beside ? cardBesideWidthPx(metrics.vw) : (metrics?.vw ?? 0),
+  );
   const expanded = sheetGeometry.expanded;
   const reduceMotion = useStacksReducedMotion();
   const sheetHeaderPx = sheetGeometry.headerPx;
@@ -1038,8 +1053,10 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
   // second backdrop blur, and the sheet owns the scroll-edge dissolve.
   // In the iOS app the card holds still above the tab bar: it stays at its
   // resting height, its content scrolls inside it, and it takes the tab
-  // bar's dark glass in both themes (Owner, 2026-12-08).
-  const pinned = (metrics?.inset ?? 0) > 0;
+  // bar's dark glass in both themes (Owner, 2026-12-08). Beside the room it
+  // holds still too, at the window's height.
+  const inApp = (metrics?.inset ?? 0) > 0;
+  const pinned = inApp || beside;
   const scrollFade = useMobileSheetScrollFade(
     scrollRef,
     (expanded || pinned) && active,
@@ -1074,14 +1091,23 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
   // are paired with an immediate y correction in a layout effect below, so
   // the visible title window remains fixed even as the off-screen body swaps.
   const vh = metrics?.vh ?? 0;
-  const peek = metrics?.peek ?? 0;
+  const peek = beside ? vh - 2 * CARD_BESIDE_GAP_PX : (metrics?.peek ?? 0);
   // Above the app's tab bar the sheet is a floating card: rounded all round,
   // its material ending at its own bottom edge rather than past the screen's.
-  const bottomInset = metrics?.inset ?? 0;
-  const floating = bottomInset > 0;
+  const bottomInset = beside ? CARD_BESIDE_GAP_PX : (metrics?.inset ?? 0);
+  const floating = pinned;
   const materialOverscan = floating ? 0 : mobileSheetMaterialOverscan(vh);
-  const sheetCap = `100dvh - env(safe-area-inset-top, 0px) - 1.25rem - ${bottomInset}px`;
+  const sheetCap = `100dvh - env(safe-area-inset-top, 0px) - ${beside ? `${CARD_BESIDE_GAP_PX}px` : "1.25rem"} - ${bottomInset}px`;
   const sheetCorners = floating ? "rounded-[30px]" : "rounded-t-[30px]";
+  const sheetPlace = beside
+    ? ""
+    : "left-0 right-0 mx-auto w-[calc(100%-2.5rem)] max-w-[700px]";
+  const besidePlace = beside
+    ? {
+        left: `calc(env(safe-area-inset-left, 0px) + ${CARD_BESIDE_GAP_PX}px)`,
+        width: CARD_BESIDE_WIDTH,
+      }
+    : null;
   const [naturalHeight, setNaturalHeight] = useState(0);
   useLayoutEffect(() => {
     const content = contentRef.current;
@@ -1433,7 +1459,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
     if (!active) return;
     const publish = (value: number) => {
       const coverage = mobileSheetPublishedCoverage({
-        narrow,
+        narrow: narrow && !beside,
         viewportHeight: vh,
         renderedHeight,
         sheetY: value,
@@ -1443,7 +1469,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
       publishPanelFraming({
         coverage,
         expansion:
-          narrow && !modalOpen
+          narrow && !beside && !modalOpen
             ? mobileSheetDimOpacity(value, peekRestY, expanded)
             : 0,
       });
@@ -1456,6 +1482,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
     };
   }, [
     active,
+    beside,
     modalOpen,
     y,
     vh,
@@ -1472,6 +1499,12 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
   useEffect(() => {
     if (active && expanded) setDismissed(false);
   }, [active, expanded, setDismissed]);
+
+  // A window turned or widened with the sheet expanded has no expanded pose to
+  // show, and an open panel would hold the room still.
+  useEffect(() => {
+    if (active && expanded && beside) closeStacksPanel();
+  }, [active, expanded, beside]);
 
   // Any press in the exposed room collapses an expanded sheet. Only the
   // room: a press on a surface presented over the world (a document sheet,
@@ -2126,7 +2159,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           carrier opaque so it can continue sampling the room behind it. */}
       <div
         data-stacks-mobile-sheet-drift=""
-        data-app-card={pinned ? "" : undefined}
+        data-app-card={inApp ? "" : undefined}
         className="pointer-events-none fixed inset-0 z-40"
       >
         <motion.div
@@ -2135,11 +2168,13 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           data-stacks-sheet-material=""
           data-stacks-mobile-intro="sheet"
           data-home-glass="sheet"
-          data-app-card={pinned ? "" : undefined}
+          data-app-card={inApp ? "" : undefined}
+          data-card-beside={beside ? "" : undefined}
           data-sheet={expanded ? "expanded" : hidden ? "dismissed" : "peek"}
           data-stacks-panel-unit={shownSlug}
           style={
             {
+              ...besidePlace,
               bottom: bottomInset,
               height: visibleMaterialHeight,
               "--sheet-light-brightness": sheetLightBrightness,
@@ -2147,7 +2182,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
               "--sheet-white-fill": sheetWhiteFill,
             } as MotionStyle
           }
-          className={`stacks-sheet pointer-events-none fixed left-0 right-0 z-40 mx-auto w-[calc(100%-2.5rem)] max-w-[700px] overflow-hidden ${sheetCorners} shadow-[0px_-4px_18px_rgba(0,0,0,0.055)] ${
+          className={`stacks-sheet pointer-events-none fixed z-40 ${sheetPlace} overflow-hidden ${sheetCorners} shadow-[0px_-4px_18px_rgba(0,0,0,0.055)] ${
             active && !sheetParked ? "visible" : "invisible"
           }`}
         ></motion.div>
@@ -2157,7 +2192,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           continuously rendered glass above. */}
       <motion.div
         data-stacks-mobile-sheet-drift=""
-        data-app-card={pinned ? "" : undefined}
+        data-app-card={inApp ? "" : undefined}
         aria-hidden={!active}
         animate={{ opacity: active ? 1 : 0 }}
         transition={{ duration: reduceMotion ? 0 : active ? 0.22 : 0.12 }}
@@ -2167,7 +2202,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           ref={panelRef}
           data-stacks-mobile-panel=""
           data-stacks-mobile-intro="sheet"
-          data-app-card={pinned ? "" : undefined}
+          data-app-card={inApp ? "" : undefined}
           data-stacks-panel={active ? "" : undefined}
           data-stacks-panel-unit={shownSlug}
           data-sheet={expanded ? "expanded" : hidden ? "dismissed" : "peek"}
@@ -2187,6 +2222,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           // like the spring lives here when it does not.
           style={{
             y,
+            ...besidePlace,
             opacity: sheetOpacity,
             bottom: bottomInset - materialOverscan,
             height: requestedHeight + materialOverscan,
@@ -2211,7 +2247,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           //
           // The frosting is the sibling above. This layer owns interaction,
           // content geometry and the section crossfade, but no backdrop.
-          className={`fixed left-0 right-0 z-40 mx-auto w-[calc(100%-2.5rem)] max-w-[700px] ${sheetCorners} ${
+          className={`fixed z-40 ${sheetPlace} ${sheetCorners} ${
             interactive ? "pointer-events-auto" : "pointer-events-none"
           } ${sheetParked ? "invisible" : "visible"}`}
         >
@@ -2255,7 +2291,11 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
               // 20px on phones to 34px at the 700px sheet) and the padding
               // never changes. mobileSheetGeometry budgets the same growth.
               className="relative z-10 flex h-[calc(1.5em+22px)] translate-y-1 items-center justify-between px-2"
-              style={{ fontSize: MOBILE_SHEET_TITLE_CLAMP }}
+              style={{
+                fontSize: beside
+                  ? `${MOBILE_SHEET_TITLE_MIN_PX / 16}rem`
+                  : MOBILE_SHEET_TITLE_CLAMP,
+              }}
             >
               {/* Hoisted out of the body — see the effect above. It fades with
               the body it names, so a section change never shows one
@@ -2406,7 +2446,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
           visibility: chipVisibility,
           // Above the app's tab bar, like the sheet it stands in for, with
           // room enough that the two pills read as separate controls.
-          ...(floating ? { bottom: bottomInset + 8 } : null),
+          ...(inApp ? { bottom: bottomInset + 8 } : null),
         }}
         className={`stacks-chip fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex h-11 w-fit max-w-[80vw] items-center gap-2 overflow-hidden rounded-full border px-4 font-serif text-sm font-semibold text-foreground ${
           active && chipActive ? "pointer-events-auto" : "pointer-events-none"
@@ -2653,7 +2693,7 @@ export const PLACARD_LAYER_CSS = `
           backdrop-filter: blur(24px) saturate(1.5) brightness(0.62);
           -webkit-backdrop-filter: blur(24px) saturate(1.5) brightness(0.62);
         }
-        .stacks-sheet[data-app-card] {
+        .stacks-sheet:is([data-app-card], [data-card-beside]) {
           box-shadow:
             0 4px 14px -4px rgb(0 0 0 / 0.22),
             0 10px 32px -8px rgb(0 0 0 / 0.30) !important;
@@ -3282,6 +3322,16 @@ export default function PlacardLayer({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   useDesktopDetailsBoundary(desktopDockRef, detailsHidden || golfFocused);
+  // An app that sets a tab bar's inset without drawing the card keeps the
+  // sheet under the room (`beside` in MobileUnitPanel).
+  const sheetInApp = !!useSheetMetrics()?.inset && !nativeCard;
+  // A card beside the room gives its width back while it is away.
+  const cardAway = mobileDismissed || golfFocused || sheetInApp;
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute(CARD_AWAY_ATTRIBUTE, cardAway);
+    return () => root.removeAttribute(CARD_AWAY_ATTRIBUTE);
+  }, [cardAway]);
   // Resident cards own content, measurement and scroll position. Their
   // three-position sheet pose remains one global preference, so dismissing
   // Book Notes and travelling to Weightlifting yields a Weightlifting chip,

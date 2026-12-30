@@ -43,6 +43,10 @@ import { useUnitFrame } from "./unitActivity";
 const noHit = () => null;
 const STILL = new THREE.Vector3();
 const IGNORED = { physicsIgnore: true };
+// The ambient occlusion pass clears its shading behind anything see-through, by
+// alpha. This card's alpha is 1 out to its edge, so it left a pale disc on the
+// shelf. `treatAsOpaque` keeps it out of that mask.
+const LIGHT_ONLY = { ...IGNORED, treatAsOpaque: true };
 /** The drawn ball reaches a hair past the glass, so its edge can be smoothed. */
 const BALL_REACH = 1.012;
 const MARK_YAW = 0.2;
@@ -585,7 +589,7 @@ export function CoordinationSeaGlobe({
           onBeforeRender={drawSpill}
           renderOrder={10}
           raycast={noHit}
-          userData={IGNORED}
+          userData={LIGHT_ONLY}
         >
           <planeGeometry args={[2, 2]} />
         </mesh>

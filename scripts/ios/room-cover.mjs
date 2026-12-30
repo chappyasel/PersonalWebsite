@@ -285,7 +285,7 @@ async function render() {
   const appShell = (bottomInset) => {
     const mark = () => {
       const root = document.documentElement;
-      root.setAttribute("data-native-card", "");
+      root.setAttribute("data-native-card", "panel");
       root.setAttribute("data-native-glass", "");
       // The floating tab bar's safe area plus 8pt, as SiteBrowser sets it.
       root.style.setProperty("--app-bottom-inset", `${bottomInset + 8}px`);

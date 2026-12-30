@@ -1,6 +1,6 @@
 "use client";
 
-import { readSideInsets } from "../boot/sideInsets";
+import { readSideInsets, watchSideInsets } from "../boot/sideInsets";
 import { UNIT_COUNT } from "../data";
 import { navigateRoom, useRoomNavigationReady } from "../input/RoomNavigation";
 import {
@@ -243,12 +243,12 @@ export function IllustratedTraverse({
     observer.observe(el);
     const rail = document.querySelector(".stacks-unit-rail-desktop");
     if (rail) observer.observe(rail);
-    window.addEventListener("resize", update);
+    const unwatch = watchSideInsets(update);
     void document.fonts?.ready.then(update);
     return () => {
       disposed = true;
       observer.disconnect();
-      window.removeEventListener("resize", update);
+      unwatch();
     };
   }, [theme, viewport]);
 
