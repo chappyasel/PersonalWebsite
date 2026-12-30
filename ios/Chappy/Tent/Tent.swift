@@ -204,12 +204,13 @@ final class Tent {
     }
 
     private func open(_ quote: BookQuote) {
+        // A second tap while the quote is still up.
+        guard !pressed else { return }
         pressed = true
         // A sheet left open would stand over the book.
         main?.rootViewController?.dismiss(animated: false)
         BooksNavigation.shared.open(BooksLink.bookURL(quote.bookId))
         AppNavigation.shared.show(.books)
-        window?.isUserInteractionEnabled = false
         TentQuotes.shared.stop()
         // The tabs cross-fade, and a quote that left now would show the old one.
         Task {
