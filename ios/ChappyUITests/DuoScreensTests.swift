@@ -401,14 +401,17 @@ final class DuoScreensTests: XCTestCase {
     @MainActor func testAFoldKeepsThePage() throws {
         let mark = "kept page"
         let script = "document.body.insertAdjacentHTML('afterbegin',"
-            + "'<button style=\"position:fixed;top:40%;left:0;width:8px;height:8px;opacity:.02\">\(mark)</button>')"
+            + "'<button style=\"position:fixed;top:40%;left:0;z-index:9;font-size:8px\">\(mark)</button>')"
         let app = XCUIApplication()
         app.terminate()
         fold(to: Pose.all[0])
         app.launchArguments = ["-ChappyOpenURL", books + "/when-everyone-knows-that-everyone-knows", "-ChappyPageScript", script]
         app.launch()
         let kept = app.webViews.buttons[mark]
-        XCTAssertTrue(kept.waitForExistence(timeout: 40), "the script didn't run")
+        guard kept.waitForExistence(timeout: 40) else {
+            keep("kept-no-mark")
+            return XCTFail("the script didn't run: \(app.webViews.firstMatch.debugDescription.prefix(3000))")
+        }
         func check(_ how: String) {
             XCTAssertTrue(kept.waitForExistence(timeout: 10), "\(how): the page loaded again")
             for label in ["Back", "Book actions"] {

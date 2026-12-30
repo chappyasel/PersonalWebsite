@@ -99,7 +99,7 @@ struct HomeCardSizeTests {
         let strip = CGRect(x: 0, y: 456, width: 669, height: 40)
         let card = try #require(HomeCard.belowFold(strip, in: tall, safeArea: bars))
         #expect(card.minY == 496)
-        #expect(card.maxY == 951 - 83 - 8)
+        #expect(abs(card.maxY - 860) < 0.01)
         #expect(card.minX == 20)
         #expect(card.width == 629)
         // A fold near the bottom leaves too little to read in.

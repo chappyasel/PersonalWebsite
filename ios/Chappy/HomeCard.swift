@@ -652,6 +652,9 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             pan.isEnabled = false
             pan.isEnabled = true
         }
+        // A spring under way was for the other shape too.
+        if let target { top = target }
+        stopSpring()
         view.isHeld = held != nil
         matchScrolling()
         describeTitle()
