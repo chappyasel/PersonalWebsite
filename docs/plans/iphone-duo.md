@@ -195,13 +195,13 @@ page of the landed build. App slices run `phoneplan prepare` before the land and
 
 It carries out decision 1 and fixes what the audit found: two search buttons on
 the shelf, a cover on the fold open wide, no fade at the bottom of pages when the
-bar is at the side, Lifts rows running the full width, and the Systems and Musings
-sky ending in a hard line beside the column.
+bar is at the side, and Lifts rows running the full width.
 
 - `ShelfFold` sizes the covers so a gap falls on the fold. Medium shows five.
 - Lifts rows go in two columns when a card is at least 592 pt wide.
-- The website's sky pages ask for `viewport-fit=cover` only while there is a side
-  column (`src/lib/ios/sideColumn.ts`), so no other phone's page moves.
+- Closed, Safari ends the Systems and Musings sky in a hard line beside its side
+  column, and that stays: no page can draw there (`docs/facts.md`). In the app the
+  sky runs under the column.
 
 The audit's last item, Home's card in Safari open wide showing only its title, is
 fixed by slice 5. A taller card would have moved the camera, the boot picture and

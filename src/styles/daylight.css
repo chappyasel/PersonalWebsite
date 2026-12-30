@@ -1400,12 +1400,6 @@
   max-width: calc(var(--dl-column) + 2rem);
   margin-inline: auto;
 }
-/* While the page draws under an iPhone Duo's side column (sideColumn.ts), its
-   words keep clear of it and only the sky and ground go under. */
-.side-column-cover .dl-columns {
-  padding-left: calc(1rem + env(safe-area-inset-left, 0px));
-  padding-right: calc(1rem + env(safe-area-inset-right, 0px));
-}
 @media (min-width: 80rem) {
   .dl-columns {
     display: grid;
