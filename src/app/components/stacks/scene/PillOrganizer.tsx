@@ -21,7 +21,7 @@
 // So the seams are ribs, the lids are seven separate tiles, and the only
 // texture left is the day lettering, which on a real case genuinely is
 // printed flat on the lid.
-import { RoundedBox } from "@react-three/drei";
+import { RoundedBox } from "./RoundedBox";
 import { useMemo } from "react";
 import * as THREE from "three";
 
