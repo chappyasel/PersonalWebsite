@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 
 import { cn } from "~/lib/utils";
 
@@ -90,7 +90,8 @@ export function Collapse({
 }
 
 /** One of a list's blocks that come and go, under the list's own
- * AnimatePresence: Collapse's opening and closing, for each. */
+ * AnimatePresence: Collapse's opening and closing, for each. It carries
+ * `data-easing` while it moves, so the phone's card grows with it. */
 export function Opens({
   className,
   children,
@@ -99,11 +100,15 @@ export function Opens({
   children: ReactNode;
 }) {
   const reducedMotion = useReducedMotion();
+  const block = useRef<HTMLDivElement>(null);
   const hidden = reducedMotion
     ? { opacity: 0 }
     : { opacity: 0, height: 0, filter: "blur(3px)" };
   return (
     <motion.div
+      ref={block}
+      onAnimationStart={() => block.current?.setAttribute("data-easing", "")}
+      onAnimationComplete={() => block.current?.removeAttribute("data-easing")}
       className={cn("[clip-path:inset(-6px)]", className)}
       initial={hidden}
       animate={{ opacity: 1, height: "auto", filter: "blur(0px)" }}
