@@ -28,6 +28,7 @@ vi.mock("~/server/queries/relatedBooks", () => ({ getRelatedBooks: vi.fn() }));
 vi.mock("~/server/queries/bookBacklinks", () => ({
   getBookBacklinks: vi.fn(),
 }));
+vi.mock("~/server/queries/bookQuotes", () => ({ getBookQuotes: vi.fn() }));
 vi.mock("~/lib/books/linkPreview.server", () => ({
   linkPreviewsFor: vi.fn(() => Promise.resolve({})),
 }));

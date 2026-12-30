@@ -22,6 +22,7 @@ import { db } from "~/server/db";
 import { books, syncMetadata } from "~/server/db/schema";
 import { getBookBacklinks } from "~/server/queries/bookBacklinks";
 import { searchBookNotes } from "~/server/queries/bookNotesSearch";
+import { getBookQuotes } from "~/server/queries/bookQuotes";
 import {
   bookCollectionInputSchema,
   getBookStats,
@@ -49,6 +50,12 @@ export const booksRouter = createTRPCRouter({
       const query = noteSearchQuery(input.query);
       return query ? searchBookNotes(query) : [];
     }),
+
+  /**
+   * The quotes in the notes that read alone, for the app's quote screen on
+   * a standing iPhone Duo (docs/plans/iphone-duo.md).
+   */
+  getQuotes: publicProcedure.query(() => getBookQuotes()),
 
   /**
    * Get book by ID with full notes

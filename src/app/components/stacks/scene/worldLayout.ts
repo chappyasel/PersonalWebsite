@@ -364,6 +364,28 @@ export function portraitShelfOverviewDistance(
   );
 }
 
+/** The wide lens keeps its distance unless a strip at the side, a tab bar or
+ * the section card, leaves too little width for the whole shelf. */
+export function wideShelfOverviewDistance(
+  width: number,
+  height: number,
+  camera: { z: number; fov: number },
+  side: SideInsets,
+) {
+  const taken = side.left + side.right;
+  if (taken <= 0 || width >= STACKS_DESKTOP_MIN_WIDTH) return camera.z;
+  const aspect = (width - taken) / Math.max(1, height);
+  const halfHorizontalFov =
+    Math.tan((camera.fov * Math.PI) / 360) * Math.max(0.01, aspect);
+  return Math.min(
+    SHELF_OVERVIEW_MAX_DISTANCE,
+    Math.max(
+      camera.z,
+      (SHELF_GEOMETRY.width * SHELF_OVERVIEW_MARGIN) / (2 * halfHorizontalFov),
+    ),
+  );
+}
+
 function lerpComposition(
   from: CameraComposition,
   to: CameraComposition,
@@ -400,7 +422,7 @@ export function cameraCompositionForViewport(
   const portrait = presentationProfileForViewport(width, height) === "portrait";
   const overviewDistance = portrait
     ? portraitShelfOverviewDistance(width, height, side)
-    : fallback.z;
+    : wideShelfOverviewDistance(width, height, fallback, side);
   const framing =
     railRightPx === undefined
       ? null

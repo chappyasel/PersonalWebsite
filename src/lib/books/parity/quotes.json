@@ -1,0 +1,23 @@
+[
+  {
+    "bookId": "the-war-of-art",
+    "title": "The War of Art",
+    "author": "Steven Pressfield",
+    "coverUrl": "https://m.media-amazon.com/images/I/71jgxi5WW2L._UF1000,1000_QL80_.jpg",
+    "text": "Every sun casts a shadow, and genius’ shadow is resistance."
+  },
+  {
+    "bookId": "zero-to-one",
+    "title": "Zero to One",
+    "author": "Peter Thiel",
+    "coverUrl": "https://books.google.com/books/content?id=POOJDQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api",
+    "text": "The most contrarian thinking of all is not to oppose the crowd, but to think for yourself"
+  },
+  {
+    "bookId": "plurality",
+    "title": "Plurality",
+    "author": "E. Glen Weyl",
+    "coverUrl": null,
+    "text": "Trust those who seek truth, but fear those who’ve found it."
+  }
+]

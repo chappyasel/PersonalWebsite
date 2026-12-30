@@ -5224,11 +5224,11 @@
     },
     {
       "path": "src/app/components/stacks/scene/worldLayout.ts",
-      "sha256": "e545bbbce9b5480fe2e070cb8d1a04dd4e7c52162db8c2492e1e65b4b8c41206",
+      "sha256": "731690f82a421a42329bb8caf7502a390de951f54907147e0df5d7dc4787d580",
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "ad62728b69a9a484ece20a22dd9349586cacb7890e554fb31e5fc586f0fd2c21",
+  "sourceFingerprint": "15a2d3bd408fa9fbca3c9bb23d0c103a58e85a002dac814ceb2313557ed1f09f",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6611,6 +6611,18 @@
           "path": "src/app/components/stacks/scene/worldLayout.ts",
           "previousSha256": "5e41f2e18542d5a746b50a25d679799a948158877940ff3dff1e597018c82384",
           "sha256": "e545bbbce9b5480fe2e070cb8d1a04dd4e7c52162db8c2492e1e65b4b8c41206"
+        }
+      ]
+    },
+    {
+      "reason": "Home's card beside the room moves the wide camera back only when a side strip is taken. The drawings are captured with none, where the camera is the same.",
+      "previousFingerprint": "ad62728b69a9a484ece20a22dd9349586cacb7890e554fb31e5fc586f0fd2c21",
+      "sourceFingerprint": "15a2d3bd408fa9fbca3c9bb23d0c103a58e85a002dac814ceb2313557ed1f09f",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/worldLayout.ts",
+          "previousSha256": "e545bbbce9b5480fe2e070cb8d1a04dd4e7c52162db8c2492e1e65b4b8c41206",
+          "sha256": "731690f82a421a42329bb8caf7502a390de951f54907147e0df5d7dc4787d580"
         }
       ]
     }

@@ -347,6 +347,18 @@ export function aboutBootStageForViewport(
       g.overviewMinDistance,
       g.overviewMaxDistance,
     );
+  } else if (narrow && side.left + side.right > 0) {
+    // wideShelfOverviewDistance.
+    const clearAspect = (vw - side.left - side.right) / safeHeight;
+    const halfHorizontalFov =
+      Math.tan(radians(cam.fov / 2)) * Math.max(0.01, clearAspect);
+    overview = Math.min(
+      g.overviewMaxDistance,
+      Math.max(
+        cam.z,
+        (g.shelfWidth * g.overviewMargin) / (2 * halfHorizontalFov),
+      ),
+    );
   }
   const stopY = portrait ? 0.25 : cam.y;
   const fov = portrait ? g.portraitFov : cam.fov;
@@ -399,9 +411,10 @@ export function aboutBootStageForViewport(
   const lookY = eyeY + Math.tan(basePitch - radians(pitchDegrees)) * horizontal;
 
   // The resident Peek Sheet shifts the whole image up by half its discounted
-  // coverage (CameraRig's setViewOffset).
+  // coverage (CameraRig's setViewOffset). A card beside the room covers none
+  // of its floor.
   let imageShiftUp = 0;
-  if (narrow) {
+  if (narrow && !side.card) {
     const peek = shortLandscape
       ? g.peek.shortLandscape
       : Math.round(clamp(safeHeight * g.peek.fraction, g.peek.min, g.peek.max));
