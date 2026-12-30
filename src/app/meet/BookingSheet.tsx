@@ -127,6 +127,10 @@ export function BookingSheet({
     null,
   );
   const risen = useRef(false);
+  const sizeNow = useRef(size);
+  sizeNow.current = size;
+  // The card height a block's easing has already set (see measure).
+  const followed = useRef(0);
 
   // The bar's and the card's heights, kept up as the form changes.
   useLayoutEffect(() => {
@@ -171,6 +175,28 @@ export function BookingSheet({
       const whole = offset + inner.offsetHeight + dock;
       const card = Math.max(bar, Math.min(whole, room));
       const fits = whole <= room;
+      // A block easing open or shut in the form (Reveal's Opens) is its own
+      // motion, so the open card takes each height at once, in the frame
+      // that measured it. A spring after it fell behind, which left the
+      // notice under the Book button. A card still springing open moves by
+      // what the block grew, never below the bar, and springs the rest.
+      const last = followed.current || sizeNow.current.card;
+      if (
+        outer.dataset.state === "full" &&
+        card !== last &&
+        !drag.current?.moved &&
+        inner.querySelector("[data-easing]")
+      ) {
+        followed.current = card;
+        const opening = height.isAnimating();
+        const velocity = height.getVelocity();
+        const now = opening ? Math.max(bar, height.get() + card - last) : card;
+        height.stop();
+        height.set(now);
+        // As drawn below: less while the card still rises into view.
+        outer.style.height = `${now * Math.max(0, shown.get())}px`;
+        if (opening) void animate(height, card, { ...SNAP, velocity });
+      }
       setSize((was) =>
         was.bar === bar &&
         was.card === card &&
@@ -204,9 +230,7 @@ export function BookingSheet({
       window.visualViewport?.removeEventListener("scroll", measure);
     };
     // The keyboard changes the room above the card.
-  }, [lift]);
-  const sizeNow = useRef(size);
-  sizeNow.current = size;
+  }, [lift, height, shown]);
 
   const rest = (at: SheetState) => (at === "full" ? size.card : size.bar);
 
@@ -306,7 +330,9 @@ export function BookingSheet({
     // Not under a finger: a size that changes mid-drag, as the card widens,
     // would spring it back against the drag. Letting go settles it.
     if (drag.current?.moved) return;
-    settle(state);
+    const there = followed.current === size.card && state === "full";
+    followed.current = 0;
+    if (!there) settle(state);
     // Settles on a new state or size; `settle` reads both.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, size.bar, size.card]);
