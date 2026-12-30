@@ -86,8 +86,10 @@ def skyline(lab, crop_spec, red, gain, fade):
 def tone(lab, contrast, pivot, chroma):
     x = lab[..., 0] / 100
     out = lab * np.array([1, chroma, chroma])
-    # Zero at black, the pivot and white, so nothing clips.
-    out[..., 0] = np.clip((x + 4 * contrast * (x - pivot) * x * (1 - x)) * 100, 0, 100)
+    # Unchanged at black, the pivot and white. The curve dips below zero just above
+    # black, so a floor there keeps the darkest tones apart.
+    curve = np.maximum(x + 4 * contrast * (x - pivot) * x * (1 - x), 0.2 * x)
+    out[..., 0] = np.clip(curve * 100, 0, 100)
     return out
 
 
