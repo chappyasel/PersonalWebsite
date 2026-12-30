@@ -19,13 +19,16 @@ struct QuoteOrder: Codable, Equatable {
     private(set) var seen: Set<String> = []
     private(set) var lastBook: String?
 
-    mutating func next(from quotes: [BookQuote], using random: inout some RandomNumberGenerator) -> BookQuote? {
-        guard !quotes.isEmpty else { return nil }
-        var left = quotes.filter { !seen.contains($0.key) }
-        if left.isEmpty {
-            seen = []
-            left = quotes
-        }
+    /// `failed` holds the books whose cover didn't load. When only their quotes
+    /// are unseen, one already seen shows again and the unseen ones stay due.
+    mutating func next(
+        from quotes: [BookQuote], without failed: Set<String> = [], using random: inout some RandomNumberGenerator
+    ) -> BookQuote? {
+        let ready = quotes.filter { !failed.contains($0.bookId) }
+        guard !ready.isEmpty else { return nil }
+        if quotes.allSatisfy({ seen.contains($0.key) }) { seen = [] }
+        let unseen = ready.filter { !seen.contains($0.key) }
+        let left = unseen.isEmpty ? ready : unseen
         let others = left.filter { $0.bookId != lastBook }
         guard let pick = (others.isEmpty ? left : others).randomElement(using: &random) else { return nil }
         seen.insert(pick.key)
@@ -48,9 +51,15 @@ final class TentQuotes {
     private(set) var shown: Shown?
 
     @ObservationIgnored private var quotes: [BookQuote] = []
-    @ObservationIgnored private var order = QuoteOrder()
+    @ObservationIgnored private(set) var order = QuoteOrder()
     @ObservationIgnored private var fetchedAt: Date?
     @ObservationIgnored private var turning: Task<Void, Never>?
+    @ObservationIgnored private var finding: Task<Void, Never>?
+
+    @ObservationIgnored private let file: URL
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let fetch: () async throws -> [BookQuote]
+    @ObservationIgnored private let cover: (BookQuote) async -> UIImage?
 
     private static let orderKey = "tent-quote-order"
     private static let stale: TimeInterval = 24 * 60 * 60
@@ -65,7 +74,16 @@ final class TentQuotes {
         return .seconds(4 * 60)
     }
 
-    private init() {
+    /// A test hands in its own list, covers and places to save.
+    init(
+        file: URL = TentQuotes.file, defaults: UserDefaults = .standard,
+        fetch: @escaping () async throws -> [BookQuote] = { try await BooksAPI.quotes() },
+        cover: @escaping (BookQuote) async -> UIImage? = TentQuotes.savedCover
+    ) {
+        self.file = file
+        self.defaults = defaults
+        self.fetch = fetch
+        self.cover = cover
         #if DEBUG
         // A test hands in its own quotes, so the longest one can be checked.
         if let json = Self.argument("ChappyTentQuotes"),
@@ -75,16 +93,21 @@ final class TentQuotes {
             return
         }
         #endif
-        if let data = try? Data(contentsOf: Self.file), let saved = try? JSONDecoder().decode([BookQuote].self, from: data) {
+        if let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode([BookQuote].self, from: data) {
             quotes = saved
         }
-        if let data = UserDefaults.standard.data(forKey: Self.orderKey),
+        if let data = defaults.data(forKey: Self.orderKey),
            let saved = try? JSONDecoder().decode(QuoteOrder.self, from: data) {
             order = saved
         }
     }
 
-    private static var file: URL {
+    static func savedCover(_ quote: BookQuote) async -> UIImage? {
+        guard let url = CoverImages.url(for: quote.coverUrl, width: coverPixels) else { return nil }
+        return await CoverImages.image(url)
+    }
+
+    nonisolated static var file: URL {
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory.appending(path: "book-quotes.json")
@@ -101,20 +124,28 @@ final class TentQuotes {
 
     private func refresh() async {
         if let fetchedAt, Date().timeIntervalSince(fetchedAt) < Self.stale { return }
-        guard let fresh = try? await BooksAPI.quotes(), !fresh.isEmpty else { return }
+        guard let fresh = try? await fetch(), !fresh.isEmpty else { return }
         quotes = fresh.filter { $0.coverUrl != nil }
         fetchedAt = Date()
-        if let data = try? JSONEncoder().encode(quotes) { try? data.write(to: Self.file, options: .atomic) }
+        if let data = try? JSONEncoder().encode(quotes) { try? data.write(to: file, options: .atomic) }
+    }
+
+    /// Finds a first quote, and says whether there is one to show.
+    func ready() async -> Bool {
+        guard shown == nil else { return true }
+        if quotes.isEmpty { await refresh() }
+        if shown == nil { await turn() }
+        return shown != nil
     }
 
     /// Moves on every few minutes until `stop`.
     func start() {
         guard turning == nil else { return }
         turning = Task { [weak self] in
-            await self?.refresh()
-            if self?.shown == nil { await self?.turn() }
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.stay)
+                guard !Task.isCancelled else { return }
+                await self?.refresh()
                 guard !Task.isCancelled else { return }
                 await self?.turn()
             }
@@ -126,24 +157,34 @@ final class TentQuotes {
         turning = nil
     }
 
+    /// One search at a time. A caller that arrives during one waits for its
+    /// quote, since two would each pick from the same order.
+    private func turn() async {
+        if let finding { return await finding.value }
+        let search = Task {
+            await find()
+            finding = nil
+        }
+        finding = search
+        await search.value
+    }
+
     /// The next quote whose cover arrives. Offline that is one whose cover was
     /// saved, and with none of those the quote on show stays.
-    private func turn() async {
+    private func find() async {
         var random = SystemRandomNumberGenerator()
-        var left = quotes
-        while !left.isEmpty {
+        var failed: Set<String> = []
+        while true {
             var ahead = order
-            guard let quote = ahead.next(from: left, using: &random) else { return }
-            if let url = CoverImages.url(for: quote.coverUrl, width: Self.coverPixels),
-               let cover = await CoverImages.image(url) {
-                guard !Task.isCancelled else { return }
+            guard let quote = ahead.next(from: quotes, without: failed, using: &random) else { return }
+            if let cover = await cover(quote) {
                 shown = Shown(quote: quote, cover: cover)
                 order = ahead
-                if let data = try? JSONEncoder().encode(order) { UserDefaults.standard.set(data, forKey: Self.orderKey) }
+                if let data = try? JSONEncoder().encode(order) { defaults.set(data, forKey: Self.orderKey) }
                 return
             }
             // Its book's other quotes have the same cover.
-            left.removeAll { $0.bookId == quote.bookId }
+            failed.insert(quote.bookId)
         }
     }
 

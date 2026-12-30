@@ -463,15 +463,17 @@ final class HomeCard: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WK
             }
         }
         let style = content.traitCollection.userInterfaceStyle
-        let key = CardSnapshot.key(slug: slug, screenWidth: stillWidth, style: style)
+        let width = stillWidth
+        let key = CardSnapshot.key(slug: slug, screenWidth: width, style: style)
         guard !savedThisLaunch.contains(key) else { return }
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.5))
             guard let self, self.pageReady, self.unit?.slug == slug, self.atPeek,
                   self.placeholder.image == nil,
                   self.content.scrollView.contentOffset.y <= 1 else { return }
-            guard self.content.traitCollection.userInterfaceStyle == style else { return }
-            CardSnapshot.capture(self.content, slug: slug, screenWidth: self.stillWidth, style: style) { saved in
+            // Folded or switched to the other theme meanwhile, it is another still.
+            guard self.content.traitCollection.userInterfaceStyle == style, self.stillWidth == width else { return }
+            CardSnapshot.capture(self.content, slug: slug, screenWidth: width, style: style) { saved in
                 if saved { self.savedThisLaunch.insert(key) }
             }
         }

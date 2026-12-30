@@ -396,6 +396,8 @@ Changes:
   end.
 - `ios/Chappy/Tent/TentQuotes.swift` (new): fetches and saves the list, shuffles
   it, remembers the place, and moves on every 4 minutes.
+  Nothing turns or covers the app until it has a first quote, and it looks again
+  every 15 seconds while the phone stands.
 - `ios/Chappy/Tent/Tent.swift` (new): the quote in its own window above the app,
   so sheets and pages stay as they are underneath, and `AppTurns`, the app
   delegate. It hears the hinge from a `UIHingeInteraction` behind

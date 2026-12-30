@@ -37,11 +37,13 @@ final class DuoTentTests: XCTestCase {
     @MainActor private func pickUp() { fold(0, held: .portrait) }
 
     @MainActor
-    private func launch(_ arguments: [String] = [], text: String = "Every sun casts a shadow.") -> XCUIApplication {
+    private func launch(
+        _ arguments: [String] = [], text: String = "Every sun casts a shadow.", quotes given: String? = nil
+    ) -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
         pickUp()
-        app.launchArguments = arguments + ["-ChappyTentQuotes", quotes(text)]
+        app.launchArguments = arguments + ["-ChappyTentQuotes", given ?? quotes(text)]
         app.launch()
         return app
     }
@@ -118,6 +120,18 @@ final class DuoTentTests: XCTestCase {
         XCTAssertTrue(app.buttons["tentQuote"].waitForNonExistence(timeout: 5), "sheet: it stays")
         XCTAssertTrue(title.exists, "the sheet closed")
         keep("tent-sheet-after")
+    }
+
+    /// Offline on a first launch. The app has no layout for a phone on its side.
+    @MainActor
+    func testWithNoQuoteTheAppStaysAsItWas() throws {
+        try needsHinge()
+        let app = launch(quotes: "[]")
+        standUp()
+        XCTAssertFalse(app.buttons["tentQuote"].exists)
+        XCTAssertEqual(app.windows.firstMatch.frame.size, CGSize(width: 466, height: 678), "the app turned")
+        keep("tent-no-quote")
+        pickUp()
     }
 
     @MainActor

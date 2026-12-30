@@ -26,6 +26,8 @@ final class Tent {
     /// It has to stand still this long first, so opening the phone quickly on
     /// its side shows nothing.
     private static let settle: Duration = .milliseconds(500)
+    /// Between looks for a first quote.
+    private static let retry: Duration = .seconds(15)
 
     private init() {
         NotificationCenter.default.addObserver(
@@ -105,6 +107,11 @@ final class Tent {
         guard showing == nil else { return }
         showing = Task { [weak self] in
             try? await Task.sleep(for: Self.settle)
+            // Nothing turns or covers the app until there is a quote to show.
+            // With none saved and no connection, the phone stays as it was.
+            while !Task.isCancelled, await !TentQuotes.shared.ready() {
+                try? await Task.sleep(for: Self.retry)
+            }
             guard let self, !Task.isCancelled else { return }
             showing = nil
             pressed = false
@@ -146,22 +153,6 @@ final class Tent {
         self.window = window
         TentQuotes.shared.start()
         stayAwake()
-        awaitQuote(in: window)
-    }
-
-    /// Nothing covers the app until there is a quote to show. With none saved
-    /// and no connection, the phone stays as it was.
-    private func awaitQuote(in window: UIWindow) {
-        guard self.window === window else { return }
-        guard TentQuotes.shared.shown != nil else {
-            withObservationTracking { _ = TentQuotes.shared.shown } onChange: { [weak self, weak window] in
-                Task { @MainActor in
-                    guard let window else { return }
-                    self?.awaitQuote(in: window)
-                }
-            }
-            return
-        }
         UIView.animate(withDuration: 0.6) { window.alpha = 1 }
     }
 
