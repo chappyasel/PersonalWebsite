@@ -1322,9 +1322,17 @@ export function MeetBooking({
         />
       )}
 
-      {failure && recoveryFor(failure.code) !== "repick" && (
-        <Problem>{failure.message}</Problem>
-      )}
+      {/* It opens as the guests' block does, so the phone's card grows with
+        it: at its full height at once, it drew under the Book button until
+        the card had grown. */}
+      <Collapse
+        show={failure !== null && recoveryFor(failure.code) !== "repick"}
+        className="!mt-0"
+      >
+        <div className="pt-4">
+          <Problem>{failure?.message}</Problem>
+        </div>
+      </Collapse>
 
       {/* Said as soon as another time is picked, before it's asked for. */}
       {unconfirmed
