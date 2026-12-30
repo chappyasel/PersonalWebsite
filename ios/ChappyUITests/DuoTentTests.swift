@@ -110,7 +110,7 @@ final class DuoTentTests: XCTestCase {
         app.buttons["Books"].firstMatch.tap()
         app.buttons["View"].firstMatch.tap()
         app.buttons["Reading Stats"].firstMatch.tap()
-        let title = app.staticTexts["Reading Stats"].firstMatch
+        let title = app.staticTexts["All Time"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 20))
         keep("tent-sheet-before")
         standUp()
