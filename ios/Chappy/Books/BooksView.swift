@@ -115,6 +115,49 @@ private struct MenuChoice: Equatable {
     let hideHeaders: Bool
 }
 
+/// The shelf's place through a change of width, as an iPhone Duo folds: the
+/// columns change, and the same offset would show other books. It holds what
+/// was on screen at each width, since iOS reports the covers of the new width
+/// before it reports the width.
+@MainActor
+final class ShelfPlace {
+    private var seen: [CGFloat: String] = [:]
+    /// The book to scroll back to while the new width settles.
+    private(set) var held: String?
+    /// The book the last fold went back to. It stays the place until the shelf
+    /// is scrolled: the first book of its row is often another, and each fold
+    /// would drift by a row.
+    private var kept: String?
+
+    /// `books` are those on screen, in no order, and `first` is the first of
+    /// them, or nil with the shelf at its top.
+    func saw(_ first: String?, of books: [String], at width: CGFloat) {
+        guard held == nil else { return }
+        if let kept, books.contains(kept) { return }
+        kept = nil
+        seen[width] = first
+    }
+
+    /// The shelf was scrolled.
+    func moved() {
+        guard held == nil else { return }
+        kept = nil
+    }
+
+    /// The width changed. A second change before the first settles keeps the
+    /// book the first one held.
+    func widthChanged(from old: CGFloat) -> String? {
+        if held == nil { held = seen[old] }
+        return held
+    }
+
+    func settled(at width: CGFloat) {
+        seen = held.map { [width: $0] } ?? [:]
+        kept = held
+        held = nil
+    }
+}
+
 /// Which reading stats the sheet opens on: all time, or one year.
 private struct StatsScope: Identifiable {
     let id: String
@@ -131,6 +174,8 @@ private struct ShelfView: View {
     /// An iPhone Duo closed or open wide has the bar's buttons in a column
     /// down one side.
     @State private var barOnSide = false
+    @State private var place = ShelfPlace()
+    @State private var settling: Task<Void, Never>?
     @Environment(\.scenePhase) private var scenePhase
     @State private var showingTags = false
     private static let top = "shelf-top"
@@ -166,6 +211,26 @@ private struct ShelfView: View {
                 }
                 .onChange(of: navigation.scrollToTopRequests) {
                     withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
+                }
+                .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.5) { ids in
+                    place.saw(firstBook(of: ids), of: ids, at: geometry.size.width)
+                }
+                .onScrollPhaseChange { _, phase in
+                    if phase != .idle { place.moved() }
+                }
+                .onChange(of: geometry.size.width) { old, new in
+                    guard let book = place.widthChanged(from: old) else { return }
+                    settling?.cancel()
+                    settling = Task {
+                        // Covers above the place are laid out as they come,
+                        // so the first scroll can stop short.
+                        for wait in [0, 60, 300] {
+                            try? await Task.sleep(for: .milliseconds(wait))
+                            guard !Task.isCancelled else { return }
+                            proxy.scrollTo(book, anchor: .top)
+                        }
+                        place.settled(at: new)
+                    }
                 }
                 // No fade under the bar's buttons (Owner, 2026-12-08); covers
                 // blur softly into the tab bar at the bottom.
@@ -290,6 +355,7 @@ private struct ShelfView: View {
                                 .bookMenu(book) { navigation.push(book.pageURL) }
                             }
                         }
+                        .scrollTargetLayout()
                     }
                 }
                 if store.showsNoteMatches {
@@ -300,6 +366,14 @@ private struct ShelfView: View {
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: store.size)
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: store.zoomOut)
         }
+    }
+
+    /// The first of the covers on screen, or nil while the shelf's first book
+    /// is one of them: the shelf then stays at its top.
+    private func firstBook(of ids: [String]) -> String? {
+        let onScreen = Set(ids)
+        let first = store.sections.lazy.flatMap(\.books).first { onScreen.contains($0.id) }?.id
+        return first == store.sections.first?.books.first?.id ? nil : first
     }
 
     /// Covers as wide as the size allows, or, zoomed out, small enough to

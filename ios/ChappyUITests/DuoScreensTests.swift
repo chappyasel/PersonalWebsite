@@ -219,6 +219,55 @@ final class DuoScreensTests: XCTestCase {
         }
     }
 
+    /// The first of `elements` that starts a little way down the screen.
+    @MainActor private func read(_ elements: XCUIElementQuery, longerThan length: Int) throws -> String {
+        let shown = elements.allElementsBoundByIndex.filter {
+            (90..<420).contains($0.frame.minY) && $0.label.count > length
+        }
+        return try XCTUnwrap(shown.min { $0.frame.minY < $1.frame.minY }).label
+    }
+
+    /// The text wraps again as the phone opens, and the same offset showed
+    /// another chapter.
+    @MainActor func testAFoldKeepsThePlaceInABook() throws {
+        let (app, page) = openPage(books + "/when-everyone-knows-that-everyone-knows")
+        XCTAssertTrue(page.staticTexts.firstMatch.waitForExistence(timeout: 30))
+        Thread.sleep(forTimeInterval: 6)
+        for _ in 0..<5 { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 2)
+        let line = try read(page.staticTexts, longerThan: 24)
+        for pose in [Pose.all[1], Pose.all[2], Pose.all[0], Pose.all[1], Pose.all[0]] {
+            fold(to: pose)
+            let frame = page.staticTexts.matching(NSPredicate(format: "label == %@", line)).firstMatch.frame
+            let height = app.windows.firstMatch.frame.height
+            keep("place-book-\(pose.name)")
+            XCTAssertTrue(frame.maxY > 0 && frame.minY < height * 0.75, "\(pose.name): \(line) at \(frame)")
+        }
+    }
+
+    /// Three columns closed, five open: the same offset showed other books.
+    @MainActor func testAFoldKeepsTheShelfsPlace() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ChappyOpenURL", books + "/"]
+        fold(to: Pose.all[0])
+        app.launch()
+        let covers = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS ' by '"))
+        XCTAssertTrue(covers.firstMatch.waitForExistence(timeout: 20))
+        for _ in 0..<4 { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 2)
+        let book = try read(covers, longerThan: 4)
+        for pose in [Pose.all[1], Pose.all[2], Pose.all[0]] {
+            fold(to: pose)
+            let cover = covers.matching(NSPredicate(format: "label == %@", book)).firstMatch
+            keep("place-shelf-\(pose.name)")
+            // Not `isHittable`, which raises an error for a view that a fold
+            // moved off the screen.
+            let frame = cover.exists ? cover.frame : .zero
+            let height = app.windows.firstMatch.frame.height
+            XCTAssertTrue(frame.midY > 0 && frame.midY < height, "\(pose.name): \(book) at \(frame)")
+        }
+    }
+
     @MainActor func testBook() throws { try audit("book", ["-ChappyOpenURL", books + "/when-everyone-knows-that-everyone-knows"], wait: 14, swipes: 3) }
     @MainActor func testBookOffline() throws {
         try needsFolder()

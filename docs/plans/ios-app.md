@@ -728,8 +728,22 @@ and open turned tall (`DuoScreensTests`; the layout facts are in
 - The Weight Log's table ran on under the side buttons, hiding the weekend.
   It clips there now (`WeekGrid`).
 
-`testBookStaysClear`, `testMeetStaysClear` and `testTitlesStayClear` hold the
-layout. They need Xcode 27.3 and skip on any other phone.
+- The shelf's filter, sort and More stayed in the empty bar at the top. They are
+  separate toolbar items now, so iOS puts them in the column. Reading Stats is
+  under More there, and the tab bar's Search is the only one.
+- Open wide, the middle column of covers sat on the fold (`ShelfFold`), and
+  Lifts ran one list across 867 points (`RowColumns` makes two columns).
+- Systems' and Musings' sky stopped in a hard line at the column. It runs under
+  it in the app and in Safari (`SideColumnSky`).
+- A fold kept the scroll offset, which is another chapter or other books at the
+  new width. The page (`PagePlace`) and the shelf (`ShelfPlace`) go back to
+  what was on screen.
+
+`testBookStaysClear`, `testMeetStaysClear`, `testTitlesStayClear`,
+`testShelfButtonsStandInTheColumn`, `testNoCoverCrossesTheFold` and the two
+`testAFoldKeeps...` tests hold the layout. They need Xcode 27.3 and skip on any other phone.
+The rest of the Duo work, and what the Owner chose, is in
+`docs/plans/iphone-duo.md`.
 
 ## Known gaps
 

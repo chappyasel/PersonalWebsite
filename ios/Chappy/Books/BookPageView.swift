@@ -274,6 +274,86 @@ private enum BookChrome {
     }
 }
 
+/// Keeps the line being read when the page's width changes, as an iPhone Duo
+/// folds. The text wraps again at the new width, and the same offset would
+/// show another part of it. After each scroll this notes the block under the
+/// header and how far down that block the screen starts, and after a change of
+/// width it scrolls back there. Other iPhones never change a page's width.
+private enum PagePlace {
+    static let script = WKUserScript(
+        source: """
+        (() => {
+          const blocks = "p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, tr, summary, figure, img";
+          let width = innerWidth, place = null, noting = 0, settling = 0;
+          // Where a fold left the page. Until it moves from there, the next
+          // fold goes back to the same block, or each would drift a little.
+          let rested = null;
+          // The site's pinned header (`BookChrome.rise`) covers the top.
+          const top = () => {
+            const header = document.querySelector("[data-book-header], [data-book-font-scope] > div.sticky");
+            return Math.max(header ? header.getBoundingClientRect().bottom : 0, 0) + 8;
+          };
+          const note = () => {
+            if (innerWidth !== width || settling) return;
+            if (rested !== null && Math.abs(scrollY - rested) < 2) return;
+            rested = null;
+            place = null;
+            if (scrollY < 8) return;
+            const line = top();
+            for (let y = line; y < innerHeight; y += 24) {
+              const block = document.elementFromPoint(innerWidth / 2, y)?.closest(blocks);
+              if (!block) continue;
+              const box = block.getBoundingClientRect();
+              place = { block, part: Math.min((line - box.top) / box.height, 1) };
+              return;
+            }
+          };
+          const restore = () => {
+            if (!place?.block.isConnected) return;
+            const box = place.block.getBoundingClientRect();
+            if (!box.height) return;
+            // A block that started under the line keeps its distance.
+            const into = place.part > 0 ? place.part * box.height : 0;
+            scrollBy({ top: box.top + into - top(), behavior: "instant" });
+          };
+          // The bar's height and the side insets can arrive after the width,
+          // so the page goes back twice.
+          const settle = (last) => {
+            restore();
+            if (!last) {
+              settling = setTimeout(settle, 700, true);
+              return;
+            }
+            settling = 0;
+            width = innerWidth;
+            if (place) rested = scrollY;
+          };
+          addEventListener("scroll", () => {
+            clearTimeout(noting);
+            noting = setTimeout(note, 120);
+          }, { passive: true });
+          addEventListener("resize", () => {
+            if (innerWidth === width && !settling) return;
+            clearTimeout(settling);
+            settling = setTimeout(settle, 300, false);
+            requestAnimationFrame(restore);
+          });
+          // A finger on the page has a place of its own in mind.
+          addEventListener("touchstart", () => {
+            if (!settling) return;
+            clearTimeout(settling);
+            settling = 0;
+            rested = null;
+            width = innerWidth;
+          }, { passive: true });
+        })();
+        """,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .defaultClient
+    )
+}
+
 /// A book's web view, reaching up under the bar. Only the status bar counts
 /// as covered (its inset), so the page's header can pin in the bar's line;
 /// the page pads itself by the bar's height to rest below it. A band of the
@@ -430,6 +510,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         content.addUserScript(BookLinks.script)
         content.addUserScript(BookChrome.script)
         if isBook { content.addUserScript(BookChrome.rise) }
+        content.addUserScript(PagePlace.script)
         content.addUserScript(TextSize.script)
         if let font = SiteFont.script { content.addUserScript(font) }
         content.addUserScript(AnalyticsSetting.script)
