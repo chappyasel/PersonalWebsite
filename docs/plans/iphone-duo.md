@@ -6,7 +6,8 @@ Duo's Safari. AGENTS.md "iOS app parity" and "Reviews and merging" apply. The
 layout facts already found are in `docs/facts.md`, and what landed before this
 plan is in `docs/plans/ios-app.md` "iPhone Duo".
 
-Status: decided 2026-12-29. Slice 1 is being built. Nothing else has started.
+Status, 2026-12-30: slices 1 and 2 landed in #339, and 5 and 7 in #340. Slices 3,
+4, 6, 8 and 9 land together in one app PR.
 
 | Slice | What the Owner gets | Where | Needs |
 | --- | --- | --- | --- |

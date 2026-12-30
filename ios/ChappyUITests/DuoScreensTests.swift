@@ -455,8 +455,8 @@ final class DuoScreensTests: XCTestCase {
     /// adds it again whenever the site's own code redraws the page.
     @MainActor func testAFoldKeepsThePage() throws {
         let mark = "kept page"
-        let script = "setInterval(() => document.getElementById('kept') || document.body.insertAdjacentHTML('beforeend',"
-            + "'<button id=kept style=\"position:fixed;top:40%;left:0;z-index:99;font-size:8px\">\(mark)</button>'), 500)"
+        let script = "setInterval(() => document.getElementById(`kept`) || document.body.insertAdjacentHTML(`beforeend`,"
+            + "`<button id=kept style=\"position:fixed;top:40%;left:0;z-index:99;font-size:8px\">\(mark)</button>`), 500)"
         let app = XCUIApplication()
         app.terminate()
         fold(to: Pose.all[0])

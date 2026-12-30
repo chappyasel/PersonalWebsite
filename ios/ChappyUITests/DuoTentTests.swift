@@ -84,6 +84,42 @@ final class DuoTentTests: XCTestCase {
         }
     }
 
+    /// The Books tab is `testQuoteShowsUpright`'s.
+    @MainActor
+    func testQuoteShowsFromEveryTab() throws {
+        try needsHinge()
+        let app = launch()
+        for tab in ["Home", "Lifts", "Systems", "Search"] {
+            app.buttons[tab].firstMatch.tap()
+            standUp()
+            assertUpright(app, tab)
+            pickUp()
+            XCTAssertTrue(app.buttons["tentQuote"].waitForNonExistence(timeout: 5), "\(tab): it stays")
+            keep("tent-after-\(tab)")
+            // Search has the keyboard up, and its tab goes with the bar.
+            if tab != "Search" { XCTAssertTrue(app.buttons[tab].firstMatch.isSelected, "\(tab): the tab changed") }
+        }
+    }
+
+    @MainActor
+    func testQuoteShowsOverASheet() throws {
+        try needsHinge()
+        let app = launch()
+        app.buttons["Books"].firstMatch.tap()
+        app.buttons["View"].firstMatch.tap()
+        app.buttons["Reading Stats"].firstMatch.tap()
+        let title = app.staticTexts["Reading Stats"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        keep("tent-sheet-before")
+        standUp()
+        assertUpright(app, "sheet")
+        keep("tent-sheet")
+        pickUp()
+        XCTAssertTrue(app.buttons["tentQuote"].waitForNonExistence(timeout: 5), "sheet: it stays")
+        XCTAssertTrue(title.exists, "the sheet closed")
+        keep("tent-sheet-after")
+    }
+
     @MainActor
     func testTheLongestQuoteFitsAtTheLargestText() throws {
         try needsHinge()
