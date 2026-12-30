@@ -41,6 +41,31 @@ describe("the quotes a book's notes hold", () => {
     expect(texts(`${notes}\n\n# Quotes\n\n> ${LINE}`, true)).toEqual([LINE]);
   });
 
+  it("finds a generated section under any heading", () => {
+    const under = `# A Book\n\n## Summary\n\n> ${LINE}`;
+    expect(texts(under, true)).toEqual([]);
+    expect(texts(`${under}\n\n### More\n\n> ${LINE}`, true)).toEqual([]);
+    expect(texts(`${under}\n\n## Quotes\n\n> ${LINE}`, true)).toEqual([LINE]);
+  });
+
+  it("leaves out an example in a fenced block", () => {
+    expect(texts(`\`\`\`md\n> ${LINE}\n\`\`\``)).toEqual([]);
+    expect(texts(`\`\`\`\ncode\n\`\`\`\n> ${LINE}`)).toEqual([LINE]);
+  });
+
+  it("leaves out a credit with periods in or after the name", () => {
+    for (const name of [
+      "Ada Lovelace.",
+      "J. R. R. Tolkien",
+      "Ludwig van Beethoven.",
+      "Dr. Seuss",
+    ])
+      expect(texts(`> ${LINE} \u2014 ${name}`)).toEqual([]);
+    const sentence =
+      "One rule matters more than the others here - It is the first one.";
+    expect(texts(`> ${sentence}`)).toEqual([sentence]);
+  });
+
   it("leaves out a line credited to someone else", () => {
     expect(texts(`> "${LINE}" - Ada Lovelace`)).toEqual([]);
     expect(texts(`> ${LINE} ~ Ada Lovelace`)).toEqual([]);

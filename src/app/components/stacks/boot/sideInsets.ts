@@ -21,8 +21,8 @@ export const SIDE_INSET_VARS = {
   card: "--room-inset-card",
 } as const;
 
-/** On <html> while the card is dismissed or golf has the room, which gives the
- * card's width back to it. */
+/** On <html> while no card stands beside the room, which gives its width back:
+ * the card is dismissed, golf has the room, or an app keeps the sheet. */
 export const CARD_AWAY_ATTRIBUTE = "data-room-card-away";
 
 /** SELF-CONTAINED BY CONTRACT: the pre-paint script ships this function's

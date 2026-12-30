@@ -3322,8 +3322,11 @@ export default function PlacardLayer({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   useDesktopDetailsBoundary(desktopDockRef, detailsHidden || golfFocused);
+  // An app that sets a tab bar's inset without drawing the card keeps the
+  // sheet under the room (`beside` in MobileUnitPanel).
+  const sheetInApp = !!useSheetMetrics()?.inset && !nativeCard;
   // A card beside the room gives its width back while it is away.
-  const cardAway = mobileDismissed || golfFocused;
+  const cardAway = mobileDismissed || golfFocused || sheetInApp;
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.toggleAttribute(CARD_AWAY_ATTRIBUTE, cardAway);

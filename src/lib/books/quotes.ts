@@ -60,13 +60,20 @@ const wordsOf = (text: string) =>
 const CREDIT =
   /(?:^|["\u201d.!?]\s*|\s)[~\u2013\u2014-]+\s*[A-Z][^.!?"\u201d]{1,60}$|["\u201d]\s*(?:\(|[~\u2013\u2014-])/;
 
+/** The same with periods in or after the name: "- J. R. R. Tolkien.", "- Dr.
+ * Seuss". Each word is a name's, so a sentence after a dash stays. */
+const CREDIT_WITH_PERIODS =
+  /\s[~\u2013\u2014-]+\s*\p{Lu}[\p{L}.'\u2019-]*(?:,?\s+(?:(?:de|der|di|la|le|of|the|van|von)\s+)*\p{Lu}[\p{L}.'\u2019-]*){0,5}$/u;
+
 /** Shorthand, a line cut from the middle of a sentence, or two quotes in one
  * line: none reads alone on a screen. */
 const FRAGMENT = /^\p{Ll}|[<>\u2192=[\]]|^["\u201c]|["\u201d\u201c]$/u;
 
 export function bookQuotes(book: QuotableBook): BookQuote[] {
   const quotes: BookQuote[] = [];
-  let generated = false;
+  // The level of the generated section's heading, or 0 outside one.
+  let generated = 0;
+  let fenced = false;
   let block: string[] = [];
 
   const take = () => {
@@ -77,7 +84,7 @@ export function bookQuotes(book: QuotableBook): BookQuote[] {
     const line = lines[0]!;
     if (/<br|\]\(|https?:/i.test(line)) return;
     const words = plain(line);
-    if (CREDIT.test(words)) return;
+    if (CREDIT.test(words) || CREDIT_WITH_PERIODS.test(words)) return;
     const text = unwrapped(words);
     if (text.length < MIN_CHARS || text.length > MAX_CHARS) return;
     if (FRAGMENT.test(text)) return;
@@ -91,6 +98,12 @@ export function bookQuotes(book: QuotableBook): BookQuote[] {
   };
 
   for (const line of (book.notes ?? "").split("\n")) {
+    if (/^\s*(?:```|~~~)/.test(line)) {
+      take();
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) continue;
     const quoted = /^\s*(?:[-*]\s+)?>\s?(.*)$/.exec(line);
     if (quoted) {
       if (quoted[1]!.trim()) block.push(quoted[1]!.trim());
@@ -98,11 +111,16 @@ export function bookQuotes(book: QuotableBook): BookQuote[] {
     }
     take();
     // The notice on these pages says both sections were generated.
-    const heading = /^#\s+(.*)$/.exec(line);
-    if (heading)
-      generated =
-        book.isAutomated &&
-        /^(?:summary|key takeaways)$/i.test(plain(heading[1]!));
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
+    if (!heading) continue;
+    const level = heading[1]!.length;
+    // A deeper heading is still inside the generated section.
+    if (generated && level > generated) continue;
+    generated =
+      book.isAutomated &&
+      /^(?:summary|key takeaways)$/i.test(plain(heading[2]!))
+        ? level
+        : 0;
   }
   take();
   return quotes;
