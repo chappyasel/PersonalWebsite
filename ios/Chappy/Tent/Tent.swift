@@ -210,6 +210,7 @@ final class Tent {
         BooksNavigation.shared.open(BooksLink.bookURL(quote.bookId))
         AppNavigation.shared.show(.books)
         window?.isUserInteractionEnabled = false
+        TentQuotes.shared.stop()
         // The tabs cross-fade, and a quote that left now would show the old one.
         Task {
             try? await Task.sleep(for: .milliseconds(400))

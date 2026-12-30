@@ -59,7 +59,11 @@ export function useMobileSheetScrollFade(
     const update = () => {
       const room = Math.max(0, el.scrollHeight - el.clientHeight);
       const distance = Math.min(Math.max(0, el.scrollTop), room);
-      below.set(fadeBottom ? Math.min(room - distance, MOBILE_SCROLL_FADE_PX) : 0);
+      // `scrollTop` can stop a fraction short of the rounded heights.
+      const rest = room - distance;
+      below.set(
+        fadeBottom && rest > 1 ? Math.min(rest, MOBILE_SCROLL_FADE_PX) : 0,
+      );
       const t = Math.min(1, distance / MOBILE_SCROLL_FADE_PX);
       progress.set(t * t * (3 - 2 * t));
     };
