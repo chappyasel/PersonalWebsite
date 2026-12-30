@@ -4618,6 +4618,11 @@
       "archivedSha256": "d9eb425d3c2263b5c904fbe6b715994b45e8c38e5e0c70997bc3da03764ecc3d"
     },
     {
+      "path": "src/app/components/stacks/scene/creasedNormals.ts",
+      "sha256": "f081c91d776ee14546ed74d328f784e90a46361bf8f9f014ee6416ebff15f451",
+      "archivedSha256": "f081c91d776ee14546ed74d328f784e90a46361bf8f9f014ee6416ebff15f451"
+    },
+    {
       "path": "src/app/components/stacks/scene/deskLampHead.ts",
       "sha256": "03512143d192b0ed50a1f033d3ec9e7ce46baaab2c69468ed36b607d4c570903",
       "archivedSha256": "03512143d192b0ed50a1f033d3ec9e7ce46baaab2c69468ed36b607d4c570903"
@@ -5228,7 +5233,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "6687f7e3dacdac4bf5336ca962308c5a90bbc626c46e637e3bdf7c68f2f96795",
+  "sourceFingerprint": "afe48ba8e2e02f7d46bf9779315e50b4d56fee6bea36feaeb527e3148a116246",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6627,14 +6632,19 @@
       ]
     },
     {
-      "reason": "Rounded boxes get their normals from applyCreasedNormals, which matches three-stdlib's toCreasedNormals to rounding error, and three props use the shared RoundedBox instead of drei's. Every mesh's positions, indices and placement are identical, so no drawing changes.",
+      "reason": "Rounded boxes get their normals from the new applyCreasedNormals, which matches three-stdlib's toCreasedNormals to rounding error, and three props use the shared RoundedBox instead of drei's. Every mesh's positions, indices and placement are identical, so no drawing changes. creasedNormals.ts joins the lock because roundedBoxGeometry.ts depends on it.",
       "previousFingerprint": "15a2d3bd408fa9fbca3c9bb23d0c103a58e85a002dac814ceb2313557ed1f09f",
-      "sourceFingerprint": "6687f7e3dacdac4bf5336ca962308c5a90bbc626c46e637e3bdf7c68f2f96795",
+      "sourceFingerprint": "afe48ba8e2e02f7d46bf9779315e50b4d56fee6bea36feaeb527e3148a116246",
       "changes": [
         {
           "path": "src/app/components/stacks/scene/PillOrganizer.tsx",
           "previousSha256": "f667123690457a564298ce5abbc811d7183a7a6cb1ba5be30c3b4d1cacbe85ac",
           "sha256": "aa8e540514e49c951c3e36d22c5756c3527b392c25f370c7b1299348914d6870"
+        },
+        {
+          "path": "src/app/components/stacks/scene/creasedNormals.ts",
+          "previousSha256": null,
+          "sha256": "f081c91d776ee14546ed74d328f784e90a46361bf8f9f014ee6416ebff15f451"
         },
         {
           "path": "src/app/components/stacks/scene/roundedBoxGeometry.ts",

@@ -1,4 +1,11 @@
-import { BufferGeometry, ExtrudeGeometry, Path, Shape } from "three";
+import {
+  BufferGeometry,
+  ExtrudeGeometry,
+  InterleavedBuffer,
+  InterleavedBufferAttribute,
+  Path,
+  Shape,
+} from "three";
 import { toCreasedNormals } from "three-stdlib";
 import { describe, expect, it } from "vitest";
 
@@ -66,6 +73,24 @@ describe("applyCreasedNormals", () => {
 
   it("matches three-stdlib on a curved mark with hard edges", () => {
     expect(worstDifference(ring, Math.PI / 6)).toBeLessThan(1e-6);
+  });
+
+  it("reads interleaved positions", () => {
+    const interleaved = () => {
+      const source = roundedSlab(0.03, 0.24, 0.17, 0.004);
+      const position = source.getAttribute("position");
+      const data = new Float32Array(position.count * 5).fill(9);
+      for (let i = 0; i < position.count; i += 1)
+        data.set(
+          [position.getX(i), position.getY(i), position.getZ(i)],
+          i * 5,
+        );
+      return new BufferGeometry().setAttribute(
+        "position",
+        new InterleavedBufferAttribute(new InterleavedBuffer(data, 5), 3, 0),
+      );
+    };
+    expect(worstDifference(interleaved, 0.4)).toBeLessThan(1e-6);
   });
 
   it("refuses an indexed geometry instead of shading it wrongly", () => {

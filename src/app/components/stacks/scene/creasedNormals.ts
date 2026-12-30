@@ -23,8 +23,14 @@ export function applyCreasedNormals<T extends BufferGeometry>(
   if (geometry.index)
     throw new Error("applyCreasedNormals needs an unindexed geometry");
   const position = geometry.getAttribute("position");
-  const positions = position.array;
   const vertexCount = position.count;
+  // Read through the attribute, which may be interleaved or normalized.
+  const positions = new Float64Array(vertexCount * 3);
+  for (let v = 0; v < vertexCount; v += 1) {
+    positions[v * 3] = position.getX(v);
+    positions[v * 3 + 1] = position.getY(v);
+    positions[v * 3 + 2] = position.getZ(v);
+  }
   const faceCount = vertexCount / 3;
   const creaseDot = Math.cos(creaseAngle);
   // The original's rounding, tiny bias included.

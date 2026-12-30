@@ -396,7 +396,7 @@ paired runs unless noted:
 | ------------------------------------------------ | -------- | ------ |
 | Creased normals, all 124 builds (3 runs)         | 344 ms   | 36 ms  |
 | Mounting the arrival shelf and its neighbour     | 609 ms   | 490 ms |
-| Mounting all seven shelves                       | 1,067 ms | 714 ms |
+| Mounting all seven shelves                       | 1,067 ms | 718 ms |
 
 All 1,705 meshes have the same positions, indices and placement, and normals
 that match to five decimals. Not measured: a browser, a phone, or the reveal time.
