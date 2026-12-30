@@ -27,6 +27,8 @@ final class DuoTentTests: XCTestCase {
     @MainActor
     private func fold(_ degrees: CGFloat, held: UIDeviceOrientation) {
         XCUIDevice.shared.hinge?.angle = degrees * .pi / 180
+        // Opened on its side, iOS lights the inner screen and it isn't a tent.
+        Thread.sleep(forTimeInterval: 2)
         XCUIDevice.shared.orientation = held
         Thread.sleep(forTimeInterval: 4)
     }
