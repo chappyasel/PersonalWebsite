@@ -4,7 +4,10 @@
 // room then leaves its own sheet out and talks to the app here instead. A
 // build without it, and the website, keep the room's sheet.
 
-/** Set by the app's user script at document start. */
+/** Set by the app's user script at document start. Its value is "panel" from a
+ * build that stands the card beside the room where `cardBesideRoom` says to,
+ * and empty from an older one, whose card is always under the room
+ * (`roomBootShell.css`). */
 export const NATIVE_CARD_ATTRIBUTE = "data-native-card";
 
 export function hasNativeCard(): boolean {

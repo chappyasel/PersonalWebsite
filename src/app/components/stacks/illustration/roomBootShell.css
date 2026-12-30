@@ -80,8 +80,27 @@ html:not([data-scenery-arrived]) .room-first-paint .room-scenery {
   --room-inset-left: env(safe-area-inset-left, 0px);
   --room-inset-right: env(safe-area-inset-right, 0px);
 }
+/* The section card beside the room (cardBesideRoom in mobile/presentation.ts,
+   where the query and the width also live): its gap and its width. A length,
+   so script reads it in px. */
+@property --room-inset-card {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@media (min-width: 800px) and (max-width: 1199.98px) and (min-height: 500px) and (orientation: landscape) {
+  html:not(
+      [data-native-card=""],
+      [data-room-card-away],
+      [data-chrome-hidden]
+    ) {
+    --room-inset-card: calc(16px + clamp(320px, 39vw, 400px));
+  }
+}
 html[data-room-view] {
-  --room-name-left: max(1.25rem, env(safe-area-inset-left, 0px));
+  --room-name-left: calc(
+    var(--room-inset-card) + max(1.25rem, env(safe-area-inset-left, 0px))
+  );
   --room-name-top: max(0.75rem, env(safe-area-inset-top, 0px));
   --room-name-size: 1rem;
   --room-chrome-ink: hsl(var(--foreground));

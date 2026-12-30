@@ -37,11 +37,7 @@ import {
   publishAboutBootStage,
   setAboutBootStagePhase,
 } from "./aboutBootStage";
-import {
-  NO_SIDE_INSETS,
-  type SideInsets,
-  sideInsetShift,
-} from "./sideInsets";
+import { NO_SIDE_INSETS, type SideInsets, sideInsetShift } from "./sideInsets";
 
 /** CameraRig's rest pose, assembled from the exported camera helpers exactly
  * the way the frame loop assembles it (no pointer, no idle bob, no zoom), then
@@ -80,7 +76,7 @@ function referenceStage(
 
   const peek = mobileSheetPeekHeight(vw, vh);
   const coverage =
-    vw < STACKS_DESKTOP_MIN_WIDTH
+    vw < STACKS_DESKTOP_MIN_WIDTH && !side.card
       ? mobileSheetCameraCoverage(peek, 0, peek, vh)
       : 0;
   const imageShiftUp = (vh * coverage) / 2;
@@ -107,8 +103,7 @@ function referenceStage(
   const distance = -dot(p, zAxis);
   const focal = vh / 2 / Math.tan((composition.fov * Math.PI) / 360);
   return {
-    originX:
-      vw / 2 + (dot(p, xAxis) / distance) * focal - sideInsetShift(side),
+    originX: vw / 2 + (dot(p, xAxis) / distance) * focal - sideInsetShift(side),
     originY: vh / 2 - (dot(p, yAxis) / distance) * focal - imageShiftUp,
     unitPx: focal / distance,
     eyeX,
@@ -170,6 +165,12 @@ describe("aboutBootStageForViewport", () => {
       [466, 678, { left: 84, right: 0 }],
       [951, 669, { left: 0, right: 84 }],
       [669, 951, NO_SIDE_INSETS],
+      // Open wide with the section card beside the room: in Safari, in the app
+      // past its tab bar, and in the smallest and squarest windows with one.
+      [951, 584, { left: 387, right: 0, card: 387 }],
+      [951, 669, { left: 387, right: 84, card: 387 }],
+      [800, 799, { left: 336, right: 0, card: 336 }],
+      [1199, 1198, { left: 416, right: 0, card: 416 }],
     ];
     for (const [vw, vh, side] of duo) {
       const stage = aboutBootStageForViewport(

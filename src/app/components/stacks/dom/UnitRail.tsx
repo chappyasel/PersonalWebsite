@@ -303,7 +303,7 @@ export default function UnitRail() {
         @media (width < 1200px) {
           .stacks-unit-rail-mobile {
             top: calc(env(safe-area-inset-top, 0px) + 3.5rem);
-            padding-left: env(safe-area-inset-left, 0px);
+            padding-left: calc(var(--room-inset-card) + env(safe-area-inset-left, 0px));
             padding-right: env(safe-area-inset-right, 0px);
           }
           .stacks-unit-rail-mobile,
@@ -637,7 +637,7 @@ export default function UnitRail() {
           className="stacks-mobile-hud-drift pointer-events-auto flex"
           // Reserve the drift range plus 2px at each edge on narrow phones.
           style={{
-            fontSize: `min(${MOBILE_RAIL_FONT_CLAMP}, calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - ${2 * (HUD_MOBILE_TRAVEL_MAX_PX + 2)}px) / ${MOBILE_STEP_REM * (UNIT_COUNT + 1)}))`,
+            fontSize: `min(${MOBILE_RAIL_FONT_CLAMP}, calc((100vw - var(--room-inset-card) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - ${2 * (HUD_MOBILE_TRAVEL_MAX_PX + 2)}px) / ${MOBILE_STEP_REM * (UNIT_COUNT + 1)}))`,
           }}
         >
           <ChromeSearchButton mobile active={searchOpen} />

@@ -8,6 +8,7 @@ import {
   NO_SIDE_INSETS,
   readSideInsets,
   sideInsetShift,
+  watchSideInsets,
 } from "../boot/sideInsets";
 import { worldBoot } from "../boot/worldBootSession";
 import {
@@ -258,13 +259,17 @@ export default function CameraRig() {
   // The same offset sideways, clear of a tab bar on one side (sideInsets.ts).
   const sideInsets = useRef(NO_SIDE_INSETS);
   const sideFraming = useRef(0);
+  // Eased after the first measurement, so the camera's distance follows a card
+  // closing beside the room instead of jumping.
+  const easedInsets = useRef({ left: 0, right: 0 });
   useEffect(() => {
     const measure = () => {
       sideInsets.current = readSideInsets();
     };
     measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    easedInsets.current.left = sideInsets.current.left;
+    easedInsets.current.right = sideInsets.current.right;
+    return watchSideInsets(measure);
   }, []);
   const focusAmount = useRef(0);
   const focusX = useRef(0);
@@ -887,12 +892,20 @@ export default function CameraRig() {
     progressRef.current = progress;
     const targetX = cameraXForScrollOffset(offset);
     const scenePosition = progress * (UNIT_COUNT - 1);
+    const insets = easedInsets.current;
+    for (const edge of ["left", "right"] as const)
+      insets[edge] = THREE.MathUtils.damp(
+        insets[edge],
+        sideInsets.current[edge],
+        FRAMING_LAMBDA,
+        dt,
+      );
     const composition = cameraCompositionForViewport(
       size.width,
       size.height,
       scenePosition,
       currentRailRightPx(),
-      sideInsets.current,
+      insets,
     );
     // The boot screen hands off with the bookcase on the exact live shelf,
     // projected with no pointer in it. Rest the pointer at the parallax

@@ -4,7 +4,7 @@ import {
   ABOUT_BOOT_STAGE_GEOMETRY,
   aboutBootStageForViewport,
 } from "../boot/aboutBootStage";
-import { readSideInsets } from "../boot/sideInsets";
+import { readSideInsets, watchSideInsets } from "../boot/sideInsets";
 import { clampCameraZoom } from "../scene/cameraZoom";
 import {
   RAIL_RIGHT_PX_FALLBACK,
@@ -65,10 +65,10 @@ export function useIllustrationSheetFraming(
     };
     measure();
     const unsubscribe = subscribePanelFraming(publish);
-    window.addEventListener("resize", measure);
+    const unwatch = watchSideInsets(measure);
     return () => {
       unsubscribe();
-      window.removeEventListener("resize", measure);
+      unwatch();
       for (const property of [
         "--room-sheet-shift",
         "--room-sheet-scale",

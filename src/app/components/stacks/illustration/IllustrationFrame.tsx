@@ -5,7 +5,7 @@ import {
   ABOUT_BOOT_STAGE_LAYOUT_GEOMETRY,
   aboutBootStageForViewport,
 } from "../boot/aboutBootStage";
-import { readSideInsets } from "../boot/sideInsets";
+import { readSideInsets, watchSideInsets } from "../boot/sideInsets";
 import { SCENE_TO_BOOT_SVG } from "../dom/bootVignette";
 import type { AboutBootCamera } from "../scene/aboutBootPerspective";
 import { SHELF_GEOMETRY, SHELF_PLANKS } from "../scene/shelfGeometry";
@@ -140,11 +140,11 @@ export function IllustrationFrame({
     const observer = new ResizeObserver(update);
     if (rail) observer.observe(rail);
     void document.fonts?.ready.then(update);
-    window.addEventListener("resize", update);
+    const unwatch = watchSideInsets(update);
     return () => {
       disposed = true;
       observer.disconnect();
-      window.removeEventListener("resize", update);
+      unwatch();
     };
     // Variant metadata is immutable; viewport changes resolve through update.
     // eslint-disable-next-line react-hooks/exhaustive-deps
