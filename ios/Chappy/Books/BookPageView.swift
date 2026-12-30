@@ -177,7 +177,7 @@ private enum BookLinks {
 /// title (Chappy's Book Notes, back to the shelf). The row of controls
 /// under the title moves to the bar's menu (`BookPageToolbar`); it stays in
 /// the page, hidden, so its links still record the site's analytics events.
-private enum BookChrome {
+enum BookChrome {
     static let script = WKUserScript(
         source: """
         (() => {
@@ -204,8 +204,9 @@ private enum BookChrome {
     /// Back and the menu, and pins there, its sides drawing in as it rises
     /// to clear the two buttons. Where the bar's line isn't the header's to
     /// rise into, the bar counts as covered instead, its height here is 0,
-    /// and the header pins below it (`BookPageContainer.layoutSubviews`). The
-    /// site's close button reserves room beside the title; with that button
+    /// and the header pins below it (`BookPageContainer.layoutSubviews`). With
+    /// the bar's buttons along a side, its line is empty: the page rests below
+    /// it and the header scrolls up into it with nothing to clear. The site's close button reserves room beside the title; with that button
     /// hidden, the room goes back to the title.
     static let rise = WKUserScript(
         source: """
@@ -227,11 +228,16 @@ private enum BookChrome {
           `);
           document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 
-          let bar = 54;
+          let bar = 54, beside = false;
           const narrow = matchMedia("(max-width: 499px)");
           const place = () => {
             const root = document.documentElement;
             root.style.setProperty("--chappy-bar", String(bar));
+            if (beside) {
+              root.style.setProperty("--chappy-rise", String(bar));
+              root.style.removeProperty("--chappy-risen");
+              return;
+            }
             const box = document.querySelector(header);
             const spacer = document.querySelector("[data-book-header-spacer]");
             if (!box || !spacer || !narrow.matches || !bar) {
@@ -255,7 +261,7 @@ private enum BookChrome {
             // it reaches the button's height.
             root.style.setProperty("--chappy-risen", Math.min(2 * rise / distance, 1).toFixed(4));
           };
-          window.chappyBookBar = (height) => { bar = height; place(); };
+          window.chappyBookBar = (height, onSide) => { bar = height; beside = onSide; place(); };
           addEventListener("scroll", place, { passive: true });
           addEventListener("resize", place);
           addEventListener("load", place);
@@ -266,12 +272,116 @@ private enum BookChrome {
         in: .page
     )
 
-    /// Tells the page how tall the bar is.
-    static func setBar(_ height: CGFloat, on webView: WKWebView) {
+    /// The bar as the page sees it.
+    struct Bar: Equatable {
+        var height: CGFloat
+        /// Its buttons stand along a side, clear of the page.
+        var onSide: Bool
+    }
+
+    static func setBar(_ bar: Bar, on webView: WKWebView) {
         webView.evaluateJavaScript(
-            "window.chappyBookBar?.(\(height)); null", in: nil, in: .page, completionHandler: nil
+            "window.chappyBookBar?.(\(bar.height), \(bar.onSide)); null", in: nil, in: .page, completionHandler: nil
         )
     }
+}
+
+/// Keeps the line being read when the page's width changes, as an iPhone Duo
+/// folds. The text wraps again at the new width, and the same offset would
+/// show another part of it. After each scroll this notes the block under the
+/// header and how far down that block the screen starts, and after a change of
+/// width it scrolls back there. Other iPhones never change a page's width.
+private enum PagePlace {
+    static let script = WKUserScript(
+        source: """
+        (() => {
+          const blocks = "p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, tr, summary, figure, img";
+          let width = innerWidth, place = null, noting = 0, settling = 0;
+          // Where a fold left the page. Until it moves from there, the next
+          // fold goes back to the same block, or each would drift a little.
+          let rested = null;
+          // Whether a finger set the page moving. It then notes every frame,
+          // since a fold can come before the page is still.
+          let moving = false;
+          // The site's pinned header (`BookChrome.rise`) covers the top.
+          const top = () => {
+            const header = document.querySelector("[data-book-header], [data-book-font-scope] > div.sticky");
+            return Math.max(header ? header.getBoundingClientRect().bottom : 0, 0) + 8;
+          };
+          const note = () => {
+            if (innerWidth !== width || settling) return;
+            // A bar that comes or goes in a fold moves the page a little too.
+            if (rested !== null && Math.abs(scrollY - rested) < (moving ? 2 : 100)) return;
+            rested = null;
+            place = null;
+            if (scrollY < 8) return;
+            const line = top();
+            for (let y = line; y < innerHeight; y += 24) {
+              const block = document.elementFromPoint(innerWidth / 2, y)?.closest(blocks);
+              if (!block) continue;
+              const box = block.getBoundingClientRect();
+              place = { block, part: Math.min((line - box.top) / box.height, 1) };
+              return;
+            }
+          };
+          const restore = () => {
+            if (!place?.block.isConnected) return;
+            const box = place.block.getBoundingClientRect();
+            if (!box.height) return;
+            // A block that started under the line keeps its distance.
+            const into = place.part > 0 ? place.part * box.height : 0;
+            scrollBy({ top: box.top + into - top(), behavior: "instant" });
+          };
+          // The bar's height and the side insets can arrive after the width,
+          // so the page goes back twice.
+          const settle = (last) => {
+            restore();
+            if (!last) {
+              settling = setTimeout(settle, 700, true);
+              return;
+            }
+            settling = 0;
+            width = innerWidth;
+            if (place) rested = scrollY;
+          };
+          addEventListener("scroll", () => {
+            if (moving) note();
+            clearTimeout(noting);
+            noting = setTimeout(() => {
+              note();
+              moving = false;
+            }, 120);
+          }, { passive: true });
+          addEventListener("touchmove", () => { moving = true; }, { passive: true });
+          addEventListener("resize", () => {
+            if (innerWidth === width && !settling) return;
+            clearTimeout(settling);
+            settling = setTimeout(settle, 300, false);
+            requestAnimationFrame(restore);
+          });
+          // A finger on the page has a place of its own in mind.
+          addEventListener("touchstart", () => {
+            width = innerWidth;
+            if (!settling) return;
+            clearTimeout(settling);
+            settling = 0;
+            rested = null;
+          }, { passive: true });
+          // A link to a chapter can move the page less than a bar does.
+          addEventListener("click", (event) => {
+            if (event.target instanceof Element && event.target.closest("a[href]")) rested = null;
+          }, { capture: true, passive: true });
+          // Until the page's viewport tag is read, `innerWidth` is 980, and no
+          // resize event says that it changed.
+          addEventListener("DOMContentLoaded", () => {
+            if (!settling) width = innerWidth;
+          });
+        })();
+        """,
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true,
+        in: .defaultClient
+    )
 }
 
 /// A book's web view, reaching up under the bar. Only the status bar counts
@@ -281,21 +391,24 @@ private enum BookChrome {
 /// under it unseen. Other site pages keep the usual insets.
 ///
 /// An iPhone Duo has no such line. Closed or open wide, its buttons, clock
-/// and tab bar stand along one side; open tall, the clock shares the bar's
-/// line and the page is too wide to fold as a phone's does. There the whole
-/// top inset counts as covered, and so do the sides, so the page keeps clear
-/// of the buttons.
+/// and tab bar stand along one side, and the page keeps clear of them. iOS
+/// still keeps the bar's height free at the top until it sees the page scroll,
+/// which it misses after a fold, so the page pins its header there itself.
+/// Open tall, the clock shares the bar's line and the page is too wide to fold
+/// as a phone's does, so the whole top inset counts as covered.
 final class BookPageContainer: UIView {
     let webView: WKWebView
     private let band = UIView()
     private let banded: Bool
-    private var bar: CGFloat = -1
+    private var bar: BookChrome.Bar?
+    /// The empty line iOS keeps at the top while the buttons are at the side.
+    private static let emptyBar: CGFloat = 54
     /// Where the site's page leaves its narrow layout, whose header rises
     /// (`BookChrome.rise`).
     private static let wide: CGFloat = 500
     private var tabBarEdge: TabBarEdge?
     private var pageColor: NSKeyValueObservation?
-    var barChanged: ((CGFloat) -> Void)?
+    var barChanged: ((BookChrome.Bar) -> Void)?
     var isCovered = false {
         didSet {
             guard isCovered != oldValue else { return }
@@ -348,8 +461,13 @@ final class BookPageContainer: UIView {
         // A view off screen has no insets to read.
         guard let window else { return }
         let insets = safeAreaInsets
-        let rises = bounds.width < Self.wide && insets.left == 0 && insets.right == 0
-        let top = rises ? window.safeAreaInsets.top : insets.top
+        let onSide = insets.left > 0 || insets.right > 0
+        let rises = bounds.width < Self.wide && !onSide
+        let top = if onSide {
+            max(window.safeAreaInsets.top, ScreenEdge.margin)
+        } else {
+            rises ? window.safeAreaInsets.top : insets.top
+        }
         band.frame = CGRect(x: 0, y: 0, width: bounds.width, height: top)
         let scroll = webView.scrollView
         let content = UIEdgeInsets(top: top, left: 0, bottom: insets.bottom, right: 0)
@@ -358,15 +476,15 @@ final class BookPageContainer: UIView {
             scroll.contentInset = content
             webView.obscuredContentInsets = content
             scroll.verticalScrollIndicatorInsets = UIEdgeInsets(
-                top: insets.top, left: 0, bottom: insets.bottom, right: 0
+                top: onSide ? top : insets.top, left: 0, bottom: insets.bottom, right: 0
             )
             if atTop { scroll.contentOffset.y = -top }
         }
-        let height = insets.top - top
+        let now = BookChrome.Bar(height: onSide ? Self.emptyBar : insets.top - top, onSide: onSide)
         // On its way in the page has the status bar's inset alone.
-        if height > 0 || !rises, height != bar {
-            bar = height
-            barChanged?(height)
+        if now.height > 0 || !rises, now != bar {
+            bar = now
+            barChanged?(now)
         }
     }
 }
@@ -381,7 +499,7 @@ private struct BookWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> BookPageContainer {
         let browser = context.coordinator
         let container = BookPageContainer(webView: browser.webView, banded: browser.isBook)
-        container.barChanged = { [weak browser] height in browser?.barChanged(height) }
+        container.barChanged = { [weak browser] in browser?.barChanged($0) }
         return container
     }
 
@@ -430,6 +548,7 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         content.addUserScript(BookLinks.script)
         content.addUserScript(BookChrome.script)
         if isBook { content.addUserScript(BookChrome.rise) }
+        content.addUserScript(PagePlace.script)
         content.addUserScript(TextSize.script)
         if let font = SiteFont.script { content.addUserScript(font) }
         content.addUserScript(AnalyticsSetting.script)
@@ -532,11 +651,11 @@ final class BookPageBrowser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScr
         }
     }
 
-    private var bar: CGFloat?
+    private var bar: BookChrome.Bar?
 
-    func barChanged(_ height: CGFloat) {
-        bar = height
-        BookChrome.setBar(height, on: webView)
+    func barChanged(_ new: BookChrome.Bar) {
+        bar = new
+        BookChrome.setBar(new, on: webView)
     }
 
     @objc private func textSizeChanged() {

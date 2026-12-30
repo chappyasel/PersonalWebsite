@@ -528,6 +528,38 @@ enum ShelfLayout {
     }
 }
 
+/// The shelf's columns on an iPhone Duo open wide, whose screen folds down
+/// the middle. Equal covers fill from the leading edge, sized so a gap
+/// between two of them falls on the fold and no cover crosses it.
+enum ShelfFold {
+    static let gap = 16.0
+    /// Wider than any screen with a side column that doesn't fold in half.
+    static let openWidth = 600.0
+
+    /// `width` is the row's and `fold` the fold's place along it.
+    static func columns(minimum: Double, width: Double, fold: Double) -> (count: Int, width: Double) {
+        let left = ((fold + gap / 2) / (minimum + gap)).rounded()
+        return columns(left: left, gap: gap, width: width, fold: fold)
+    }
+
+    /// The full view's: no cover wider than `maximum`, so every book still
+    /// fits on the screen.
+    static func columns(maximum: Double, width: Double, fold: Double) -> (count: Int, width: Double) {
+        let gap = ShelfZoom.gap
+        let left = ((fold + gap / 2) / (maximum + gap)).rounded(.up)
+        return columns(left: left, gap: gap, width: width, fold: fold)
+    }
+
+    private static func columns(left: Double, gap: Double, width: Double, fold: Double) -> (count: Int, width: Double) {
+        let left = max(1, left)
+        let before = fold - gap / 2
+        let after = width - fold - gap / 2
+        let cover = (before - (left - 1) * gap) / left
+        let right = max(0, ((after + gap) / (cover + gap)).rounded(.down))
+        return (Int(left + right), cover)
+    }
+}
+
 /// The full view: every book on one screen when it fits, as the site's
 /// `ZoomOutButton` works it out for the window.
 enum ShelfZoom {

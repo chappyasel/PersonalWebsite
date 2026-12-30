@@ -42,6 +42,8 @@ struct DaylightPageView: View {
     /// The status bar and nav bar's height over the page, which the sky
     /// reaches up behind.
     @State private var topInset: CGFloat = 0
+    /// What an iPhone Duo's side column takes, which the sky reaches under.
+    @State private var sides = EdgeInsets()
     @State private var isVisible = false
     @Environment(\.scenePhase) private var scenePhase
     private static let top = "daylight-top"
@@ -62,7 +64,7 @@ struct DaylightPageView: View {
             ScrollView {
                 if let data {
                     VStack(spacing: 0) {
-                        Hero(doc: doc, data: data, topInset: topInset).id(Self.top)
+                        Hero(doc: doc, data: data, topInset: topInset, sides: sides).id(Self.top)
                         VStack(alignment: .leading, spacing: 56) {
                             ForEach(data.sections) { SectionView(section: $0) }
                         }
@@ -101,6 +103,9 @@ struct DaylightPageView: View {
             .onChange(of: folds.scrollToTopRequests) {
                 withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
             }
+        }
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets in
+            sides = EdgeInsets(top: 0, leading: insets.leading, bottom: 0, trailing: insets.trailing)
         }
         .background(GroundWash().ignoresSafeArea())
         .refreshable { await doc.refresh() }
@@ -155,6 +160,7 @@ private struct Hero: View {
     let doc: DaylightDoc
     let data: SystemsData
     let topInset: CGFloat
+    let sides: EdgeInsets
 
     @ScaledMetric(relativeTo: .title) private var glyph: CGFloat = 28
 
@@ -187,13 +193,20 @@ private struct Hero: View {
         .padding(.top, 4)
         .padding(.bottom, 160)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DaylightSky().padding(.top, -topInset))
+        .background(
+            DaylightSky()
+                .padding(.top, -topInset)
+                .padding(.leading, -sides.leading)
+                .padding(.trailing, -sides.trailing)
+        )
         // A bounce past the top shows more sky, never the paper behind it
         // (Owner, 2026-12-08: padding popped in over the top and vanished
         // once the bounce settled).
         .background(alignment: .top) {
             DaylightInk.token("dl-sky-top")
                 .frame(height: 2000)
+                .padding(.leading, -sides.leading)
+                .padding(.trailing, -sides.trailing)
                 .offset(y: -topInset - 2000 + 1)
         }
     }

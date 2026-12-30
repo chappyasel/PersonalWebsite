@@ -263,11 +263,22 @@ extension View {
 }
 
 private struct TabBarFollower: ViewModifier {
+    /// An iPhone Duo closed or open wide has the tab bar along one side.
+    @State private var barOnSide = false
+
     func body(content: Content) -> some View {
         content
+            // With no bar at the bottom to blur into, the page stopped dead
+            // at the glass. A short band there takes the same soft edge.
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                if barOnSide { SideBarFade().frame(height: SideBarFade.height) }
+            }
+            .onGeometryChange(for: Bool.self) {
+                $0.safeAreaInsets.leading > 0 || $0.safeAreaInsets.trailing > 0
+            } action: { barOnSide = $0 }
             // `look` animates this. Inside `.animation(_:body:)` iOS 27.3
             // drops the change when the page sets its edge style first.
-            .scrollEdgeEffectHidden(MiniTabBar.shared.isShrunk, for: .bottom)
+            .scrollEdgeEffectHidden(MiniTabBar.shared.isShrunk && !barOnSide, for: .bottom)
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y <= 1 - $0.contentInsets.top } action: { _, top in
                 if top { MiniTabBar.shared.reachedTop() }
             }
@@ -276,6 +287,17 @@ private struct TabBarFollower: ViewModifier {
             }
             .onAppear { MiniTabBar.shared.follow() }
     }
+}
+
+/// The band at the foot of a page whose tab bar stands on the side.
+struct SideBarFade: UIViewRepresentable {
+    /// Over the home indicator's own room, for a native page.
+    static let height: CGFloat = 12
+    /// The whole band, for a web page (`TabBarEdge`).
+    static let full: CGFloat = 40
+
+    func makeUIView(context: Context) -> EdgeBand { EdgeBand() }
+    func updateUIView(_ view: EdgeBand, context: Context) {}
 }
 
 /// An empty scroll view that only `MiniTabBar` moves.

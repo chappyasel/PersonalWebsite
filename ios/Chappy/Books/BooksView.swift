@@ -115,6 +115,57 @@ private struct MenuChoice: Equatable {
     let hideHeaders: Bool
 }
 
+/// The shelf's place through a change of width, as an iPhone Duo folds: the
+/// columns change, and the same offset would show other books. It holds what
+/// was on screen at each width, since iOS reports the covers of the new width
+/// before it reports the width.
+@MainActor
+final class ShelfPlace {
+    private var seen: [CGFloat: String] = [:]
+    /// The book to scroll back to while the new width settles.
+    private(set) var held: String?
+    /// The book the last fold went back to. It stays the place until the shelf
+    /// is scrolled: the first book of its row is often another, and each fold
+    /// would drift by a row.
+    private var kept: String?
+
+    /// `books` are those on screen, in no order, and `first` is the first of
+    /// them, or nil with the shelf at its top.
+    func saw(_ first: String?, of books: [String], at width: CGFloat) {
+        guard held == nil else { return }
+        if let kept, books.contains(kept) { return }
+        kept = nil
+        seen[width] = first
+    }
+
+    /// The shelf was scrolled.
+    func moved() {
+        guard held == nil else { return }
+        kept = nil
+    }
+
+    /// The shelf was scrolled, or asked for the top, before a fold settled: that is the
+    /// place now, and the shelf stops going back to the old one.
+    func released() {
+        held = nil
+        kept = nil
+        seen = [:]
+    }
+
+    /// The width changed. A second change before the first settles keeps the
+    /// book the first one held.
+    func widthChanged(from old: CGFloat) -> String? {
+        if held == nil { held = seen[old] }
+        return held
+    }
+
+    func settled(at width: CGFloat) {
+        seen = held.map { [width: $0] } ?? [:]
+        kept = held
+        held = nil
+    }
+}
+
 /// Which reading stats the sheet opens on: all time, or one year.
 private struct StatsScope: Identifiable {
     let id: String
@@ -128,6 +179,11 @@ private struct ShelfView: View {
     @State private var statsScope: StatsScope?
     @State private var isVisible = false
     @State private var searching = false
+    /// An iPhone Duo closed or open wide has the bar's buttons in a column
+    /// down one side.
+    @State private var barOnSide = false
+    @State private var place = ShelfPlace()
+    @State private var settling: Task<Void, Never>?
     @Environment(\.scenePhase) private var scenePhase
     @State private var showingTags = false
     private static let top = "shelf-top"
@@ -143,27 +199,49 @@ private struct ShelfView: View {
     var body: some View {
         GeometryReader { geometry in
             let title = Self.title(width: geometry.size.width)
-            // An iPhone Duo closed or open wide has the bar's buttons in a
-            // column down one side. iOS drops the large title there, closed
-            // always and open only sometimes, so the page draws its own.
-            let barOnSide = geometry.safeAreaInsets.leading > 0 || geometry.safeAreaInsets.trailing > 0
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        // iOS drops the large title with the bar on the side,
+                        // closed always and open only sometimes, so the page
+                        // draws its own.
                         if barOnSide {
                             Text(title)
                                 .font(Font(BooksInk.largeTitleFont))
                                 .foregroundStyle(BooksInk.foreground)
                                 .accessibilityAddTraits(.isHeader)
                         }
-                        content(viewport: geometry.size)
+                        content(viewport: geometry.size, insets: geometry.safeAreaInsets)
                     }
                     .padding(.horizontal)
                     .padding(.top, 8)
                     .id(Self.top)
                 }
                 .onChange(of: navigation.scrollToTopRequests) {
+                    stopSettling()
                     withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
+                }
+                .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.5) { ids in
+                    place.saw(firstRow(of: ids), of: ids, at: geometry.size.width)
+                }
+                .onScrollPhaseChange { _, phase in
+                    // Only a finger: the shelf's own scroll back is a phase too.
+                    if phase == .tracking || phase == .interacting { stopSettling() }
+                    if phase != .idle { place.moved() }
+                }
+                .onChange(of: geometry.size.width) { old, new in
+                    guard let book = place.widthChanged(from: old) else { return }
+                    settling?.cancel()
+                    settling = Task {
+                        // Covers above the place are laid out as they come,
+                        // so the first scroll can stop short.
+                        for wait in [0, 60, 300] {
+                            try? await Task.sleep(for: .milliseconds(wait))
+                            guard !Task.isCancelled else { return }
+                            proxy.scrollTo(book, anchor: .top)
+                        }
+                        place.settled(at: new)
+                    }
                 }
                 // No fade under the bar's buttons (Owner, 2026-12-08); covers
                 // blur softly into the tab bar at the bottom.
@@ -174,29 +252,42 @@ private struct ShelfView: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(barOnSide ? .inline : .large)
         }
+        .onGeometryChange(for: Bool.self) {
+            $0.safeAreaInsets.leading > 0 || $0.safeAreaInsets.trailing > 0
+        } action: { barOnSide = $0 }
         .modifier(ShelfSearch(active: $searching, query: $store.query))
         .simultaneousGesture(pinch)
         .background(BooksInk.background.ignoresSafeArea())
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { statsScope = StatsScope(id: "all") } label: {
-                    Label("Reading Stats", image: Icon.bold("ChartBar"))
-                }
+            if !barOnSide {
+                ToolbarItem(placement: .topBarLeading) { statsButton }
             }
             // The large title scrolls away and nothing takes its place: the
             // tab bar already says where you are (Owner, 2026-12-08).
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
-            // One group, packed closer than the bar's default spacing.
-            ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: 2) {
-                    Button { searching = true } label: {
-                        Label("Search", image: Icon.bold("MagnifyingGlass"))
+            if barOnSide {
+                // iOS moves only separate items into the column. The tab
+                // bar's Search stands at its foot, so the shelf's own would
+                // be a second one, and Reading Stats is under More (Owner,
+                // 2026-12-29).
+                if !store.zoomOut {
+                    ToolbarItem(placement: .topBarTrailing) { filtersMenu }
+                }
+                ToolbarItem(placement: .topBarTrailing) { sortMenu }
+                ToolbarItem(placement: .topBarTrailing) { viewMenu }
+            } else {
+                // One group, packed closer than the bar's default spacing.
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: 2) {
+                        Button { searching = true } label: {
+                            Label("Search", image: Icon.bold("MagnifyingGlass"))
+                        }
+                        if !store.zoomOut {
+                            filtersMenu
+                        }
+                        sortMenu
+                        viewMenu
                     }
-                    if !store.zoomOut {
-                        filtersMenu
-                    }
-                    sortMenu
-                    viewMenu
                 }
             }
         }
@@ -233,7 +324,13 @@ private struct ShelfView: View {
         ))
     }
 
-    @ViewBuilder private func content(viewport: CGSize) -> some View {
+    private func stopSettling() {
+        guard place.held != nil else { return }
+        settling?.cancel()
+        place.released()
+    }
+
+    @ViewBuilder private func content(viewport: CGSize, insets: EdgeInsets) -> some View {
         if store.books.isEmpty {
             if store.loadFailed {
                 ContentUnavailableView {
@@ -259,7 +356,11 @@ private struct ShelfView: View {
                 ForEach(store.sections) { section in
                     VStack(alignment: .leading, spacing: store.zoomOut ? 8 : 16) {
                         if !(store.zoomOut && store.hideHeaders) { heading(section) }
-                        LazyVGrid(columns: columns(viewport: viewport), spacing: store.zoomOut ? ShelfZoom.gap : 16) {
+                        LazyVGrid(
+                            columns: columns(viewport: viewport, insets: insets),
+                            alignment: store.zoomOut && !folds(viewport) ? .center : .leading,
+                            spacing: store.zoomOut ? ShelfZoom.gap : 16
+                        ) {
                             ForEach(section.books) { book in
                                 Button {
                                     taps += 1
@@ -271,6 +372,7 @@ private struct ShelfView: View {
                                 .bookMenu(book) { navigation.push(book.pageURL) }
                             }
                         }
+                        .scrollTargetLayout()
                     }
                 }
                 if store.showsNoteMatches {
@@ -283,10 +385,33 @@ private struct ShelfView: View {
         }
     }
 
+    /// The first cover on screen, or the first note match under the covers, or
+    /// nil while the shelf's first row is one of them: the shelf then stays at
+    /// its top.
+    private func firstRow(of ids: [String]) -> String? {
+        let onScreen = Set(ids)
+        let notes = store.showsNoteMatches ? store.noteRows.map(\.id) : []
+        let rows = store.sections.lazy.flatMap(\.books).map(\.id)
+        let first = rows.first(where: onScreen.contains) ?? notes.first(where: onScreen.contains)
+        return first == (rows.first ?? notes.first) ? nil : first
+    }
+
+    /// An iPhone Duo open wide folds down the middle of the screen.
+    private func folds(_ viewport: CGSize) -> Bool {
+        barOnSide && viewport.width > ShelfFold.openWidth
+    }
+
     /// Covers as wide as the size allows, or, zoomed out, small enough to
     /// put every book on one screen when they fit.
-    private func columns(viewport: CGSize) -> [GridItem] {
+    private func columns(viewport: CGSize, insets: EdgeInsets) -> [GridItem] {
+        let fold = (viewport.width + insets.trailing - insets.leading) / 2 - 16
         guard store.zoomOut else {
+            if folds(viewport) {
+                let fit = ShelfFold.columns(
+                    minimum: store.size.minimumWidth, width: viewport.width - 32, fold: fold
+                )
+                return Array(repeating: GridItem(.fixed(fit.width), spacing: ShelfFold.gap), count: fit.count)
+            }
             return [GridItem(.adaptive(minimum: store.size.minimumWidth), spacing: 16)]
         }
         let count = store.sections.reduce(0) { $0 + $1.books.count }
@@ -295,6 +420,10 @@ private struct ShelfView: View {
             width: viewport.width - 32,
             height: viewport.height - (store.hideHeaders ? 24 : 72)
         )
+        if folds(viewport) {
+            let fit = ShelfFold.columns(maximum: width, width: viewport.width - 32, fold: fold)
+            return Array(repeating: GridItem(.fixed(fit.width), spacing: ShelfZoom.gap), count: fit.count)
+        }
         return [GridItem(.adaptive(minimum: width, maximum: width), spacing: ShelfZoom.gap)]
     }
 
@@ -368,6 +497,7 @@ private struct ShelfView: View {
                         .bookMenu(row.book) { navigation.push(noteURL(row)) }
                     }
                 }
+                .scrollTargetLayout()
                 .padding(.horizontal, -8)
                 .opacity(store.isSearchingNotes ? 0.5 : 1)
                 .animation(.easeInOut(duration: 0.15), value: store.isSearchingNotes)
@@ -387,6 +517,12 @@ private struct ShelfView: View {
     }
 
     // MARK: Menus
+
+    private var statsButton: some View {
+        Button { statsScope = StatsScope(id: "all") } label: {
+            Label("Reading Stats", image: Icon.bold("ChartBar"))
+        }
+    }
 
     private var sortMenu: some View {
         Menu {
@@ -431,6 +567,9 @@ private struct ShelfView: View {
                         Label("One Seamless Grid", image: Icon.bold("SquaresFour"))
                     }
                 }
+            }
+            if barOnSide {
+                Section { statsButton }
             }
             Section {
                 ShareLink(item: store.shareURL) {

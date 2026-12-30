@@ -317,6 +317,42 @@ struct CategoryDot: View {
     }
 }
 
+// MARK: Rows
+
+/// A card's rows, in two columns when the card is wide, as on an iPhone Duo
+/// opened: one row across it left each name far from its numbers. They read
+/// across, so Show More adds rows below without moving any.
+private struct RowColumns<Item: Identifiable, Row: View, Heading: View>: View {
+    let items: [Item]
+    @ViewBuilder let row: (Item) -> Row
+    /// Stands over each column.
+    @ViewBuilder let heading: () -> Heading
+    @State private var width: CGFloat = 0
+    private static var gap: CGFloat { 32 }
+    /// The narrowest a row may get, close to an ordinary iPhone's.
+    private static var minimum: CGFloat { 280 }
+
+    var body: some View {
+        let perLine = width >= Self.minimum * 2 + Self.gap ? 2 : 1
+        VStack(spacing: 0) {
+            HStack(spacing: Self.gap) {
+                ForEach(0..<perLine, id: \.self) { _ in heading() }
+            }
+            ForEach(Array(stride(from: 0, to: items.count, by: perLine)), id: \.self) { start in
+                HStack(alignment: .top, spacing: Self.gap) {
+                    ForEach(items[start..<min(start + perLine, items.count)]) { item in
+                        row(item).frame(maxWidth: .infinity)
+                    }
+                    if start + perLine > items.count { Color.clear.frame(maxWidth: .infinity, maxHeight: 0) }
+                }
+                if start + perLine < items.count { Divider().overlay(LiftsInk.rule) }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+}
+
 // MARK: Featured Lifts
 
 private struct FeaturedLiftsCard: View {
@@ -331,19 +367,17 @@ private struct FeaturedLiftsCard: View {
                 .font(.subheadline)
                 .foregroundStyle(LiftsInk.muted)
         } else {
-            VStack(spacing: 0) {
-                HStack {
-                    Text(LiftsDashboard.FeaturedLabels.exercise)
-                    Spacer()
-                    Text(LiftsDashboard.FeaturedLabels.oneRM)
-                }
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(LiftsInk.muted)
-                .padding(.bottom, 8)
-                Divider().overlay(LiftsInk.edge)
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, record in
-                    row(record)
-                    if index < rows.count - 1 { Divider().overlay(LiftsInk.rule) }
+            RowColumns(items: rows, row: row) {
+                VStack(spacing: 0) {
+                    HStack {
+                        Text(LiftsDashboard.FeaturedLabels.exercise)
+                        Spacer()
+                        Text(LiftsDashboard.FeaturedLabels.oneRM)
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(LiftsInk.muted)
+                    .padding(.bottom, 8)
+                    Divider().overlay(LiftsInk.edge)
                 }
             }
         }
@@ -609,13 +643,7 @@ private struct AllExercisesCard: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 24)
                 } else {
-                    VStack(spacing: 0) {
-                        let shown = Array(filtered.prefix(store.directoryVisible))
-                        ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in
-                            row(entry)
-                            if index < shown.count - 1 { Divider().overlay(LiftsInk.rule) }
-                        }
-                    }
+                    RowColumns(items: Array(filtered.prefix(store.directoryVisible)), row: row) { EmptyView() }
                 }
                 if store.directoryVisible < filtered.count {
                     Button(LiftsDashboard.DirectoryLabels.showMore) {

@@ -122,13 +122,19 @@ final class DuoScreensTests: XCTestCase {
             fold(to: pose)
             XCTAssertLessThanOrEqual(page.frame.maxX, columnEdge(app, pose), pose.name)
             XCTAssertFalse(page.links["Chappy's Book Notes"].firstMatch.isHittable, pose.name)
+            // The header pins at the top, or under the bar's row when tall.
+            let limit: CGFloat = pose.name == "tall" ? 130 : 60
+            func checkPinned(_ when: String) {
+                let frames = titles.allElementsBoundByIndex.map(\.frame)
+                XCTAssertTrue(frames.contains { (0..<limit).contains($0.minY) }, "\(pose.name), \(when): \(frames)")
+            }
+            // iOS gives the bar's empty line back only once it sees a scroll.
+            if pose.name != Pose.all[0].name { checkPinned("before a scroll") }
             app.swipeUp()
             app.swipeUp()
             Thread.sleep(forTimeInterval: 1.5)
-            // The header pins at the top, or under the bar's row when tall.
-            let limit: CGFloat = pose.name == "tall" ? 130 : 60
-            let pinned = titles.allElementsBoundByIndex.contains { (0..<limit).contains($0.frame.minY) }
-            XCTAssertTrue(pinned, "\(pose.name): \(titles.allElementsBoundByIndex.map(\.frame))")
+            checkPinned("scrolled")
+            keep("book-pinned-\(pose.name)")
         }
     }
 
@@ -172,6 +178,150 @@ final class DuoScreensTests: XCTestCase {
         }
     }
 
+    /// The shelf's buttons stayed over the covers with the bar on the side,
+    /// and its search stood beside the tab bar's (Owner, 2026-12-29).
+    @MainActor func testShelfButtonsStandInTheColumn() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ChappyOpenURL", books + "/"]
+        app.launch()
+        for pose in Pose.all {
+            fold(to: pose)
+            XCTAssertTrue(app.buttons["Sort"].firstMatch.waitForExistence(timeout: 15), pose.name)
+            let stats = app.buttons["Reading Stats"].firstMatch
+            guard pose.name != "tall" else {
+                XCTAssertTrue(stats.exists, "tall: Reading Stats has its own button")
+                continue
+            }
+            let edge = columnEdge(app, pose)
+            let screen = app.windows.firstMatch.frame
+            XCTAssertGreaterThan(edge, screen.maxX - 90, pose.name)
+            for label in ["Filters", "Sort", "View"] {
+                let frame = app.buttons[label].firstMatch.frame
+                XCTAssertGreaterThan(frame.minX, screen.maxX - 90, "\(pose.name): \(label) \(frame)")
+            }
+            let searches = app.buttons.matching(identifier: "Search").allElementsBoundByIndex.map(\.frame)
+            XCTAssertEqual(Set(searches.map(\.debugDescription)).count, 1, "\(pose.name): \(searches)")
+            XCTAssertFalse(stats.exists, "\(pose.name): Reading Stats is under More")
+            app.buttons["View"].firstMatch.tap()
+            XCTAssertTrue(stats.waitForExistence(timeout: 5), "\(pose.name): Reading Stats in More")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.97)).tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+    }
+
+    /// Open wide, the middle column of covers sat on the fold.
+    @MainActor func testNoCoverCrossesTheFold() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ChappyOpenURL", books + "/"]
+        app.launch()
+        fold(to: Pose.all[1])
+        let covers = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS ' by '"))
+        XCTAssertTrue(covers.firstMatch.waitForExistence(timeout: 20))
+        try assertClearOfTheFold(app, atLeast: 5)
+        app.buttons["View"].firstMatch.tap()
+        app.buttons["View Entire Bookshelf"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 3)
+        keep("shelf-full")
+        try assertClearOfTheFold(app, atLeast: 100)
+    }
+
+    /// One snapshot, since the full view has hundreds of covers.
+    @MainActor private func assertClearOfTheFold(_ app: XCUIApplication, atLeast count: Int) throws {
+        let fold = app.windows.firstMatch.frame.midX
+        var frames: [CGRect] = []
+        func collect(_ element: XCUIElementSnapshot) {
+            if element.elementType == .button, element.label.contains(" by ") { frames.append(element.frame) }
+            element.children.forEach(collect)
+        }
+        collect(try app.snapshot())
+        XCTAssertGreaterThanOrEqual(frames.count, count)
+        for frame in frames {
+            XCTAssertFalse(frame.minX < fold && frame.maxX > fold, "\(frame) crosses \(fold)")
+        }
+    }
+
+    /// The first of `elements` that starts a little way down the screen.
+    @MainActor private func read(_ elements: XCUIElementQuery, longerThan length: Int) throws -> String {
+        let shown = elements.allElementsBoundByIndex.filter {
+            (90..<420).contains($0.frame.minY) && $0.label.count > length
+        }
+        return try XCTUnwrap(shown.min { $0.frame.minY < $1.frame.minY }).label
+    }
+
+    /// The text wraps again as the phone opens, and the same offset showed
+    /// another chapter.
+    @MainActor func testAFoldKeepsThePlaceInABook() throws {
+        let (app, page) = openPage(books + "/when-everyone-knows-that-everyone-knows")
+        XCTAssertTrue(page.staticTexts.firstMatch.waitForExistence(timeout: 30))
+        Thread.sleep(forTimeInterval: 6)
+        for _ in 0..<5 { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 2)
+        let line = try read(page.staticTexts, longerThan: 24)
+        for pose in [Pose.all[1], Pose.all[2], Pose.all[0], Pose.all[1], Pose.all[0]] {
+            fold(to: pose)
+            let frame = page.staticTexts.matching(NSPredicate(format: "label == %@", line)).firstMatch.frame
+            let height = app.windows.firstMatch.frame.height
+            keep("place-book-\(pose.name)")
+            XCTAssertTrue(frame.maxY > 0 && frame.minY < height * 0.75, "\(pose.name): \(line) at \(frame)")
+        }
+    }
+
+    /// Three columns closed, five open: the same offset showed other books.
+    @MainActor func testAFoldKeepsTheShelfsPlace() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ChappyOpenURL", books + "/"]
+        fold(to: Pose.all[0])
+        app.launch()
+        let covers = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS ' by '"))
+        XCTAssertTrue(covers.firstMatch.waitForExistence(timeout: 20))
+        for _ in 0..<4 { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 2)
+        let book = try read(covers, longerThan: 4)
+        for pose in [Pose.all[1], Pose.all[2], Pose.all[0]] {
+            fold(to: pose)
+            let cover = covers.matching(NSPredicate(format: "label == %@", book)).firstMatch
+            keep("place-shelf-\(pose.name)")
+            // Not `isHittable`, which raises an error for a view that a fold
+            // moved off the screen.
+            let frame = cover.exists ? cover.frame : .zero
+            let height = app.windows.firstMatch.frame.height
+            XCTAssertTrue(frame.midY > 0 && frame.midY < height, "\(pose.name): \(book) at \(frame)")
+        }
+    }
+
+    /// The passages a search finds are under the covers, and have no cover to
+    /// go back to. Only the open tall shelf has its own search button.
+    @MainActor func testAFoldKeepsThePlaceInTheNoteMatches() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = ["-ChappyOpenURL", books + "/"]
+        fold(to: Pose.all[2])
+        app.launch()
+        XCTAssertTrue(app.scrollViews.buttons.firstMatch.waitForExistence(timeout: 20))
+        // The tab bar has a Search of its own at the bottom. This word is
+        // in dozens of notes. The search skips words such as "because".
+        let searches = app.buttons.matching(identifier: "Search").allElementsBoundByIndex
+        try XCTUnwrap(searches.min { $0.frame.midY < $1.frame.midY }).tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.typeText("attention\n")
+        let rows = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS ' \u{b7} '"))
+        let found = rows.firstMatch.waitForExistence(timeout: 20)
+        keep("place-notes-found")
+        XCTAssertTrue(found)
+        for _ in 0..<3 { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 2)
+        let row = try read(rows, longerThan: 20)
+        for pose in [Pose.all[0], Pose.all[1], Pose.all[2]] {
+            fold(to: pose)
+            let match = rows.matching(NSPredicate(format: "label == %@", row)).firstMatch
+            keep("place-notes-\(pose.name)")
+            let frame = match.exists ? match.frame : .zero
+            let height = app.windows.firstMatch.frame.height
+            XCTAssertTrue(frame.midY > 0 && frame.midY < height, "\(pose.name): \(row) at \(frame)")
+        }
+        fold(to: Pose.all[0])
+    }
+
     @MainActor func testBook() throws { try audit("book", ["-ChappyOpenURL", books + "/when-everyone-knows-that-everyone-knows"], wait: 14, swipes: 3) }
     @MainActor func testBookOffline() throws {
         try needsFolder()
@@ -184,12 +334,19 @@ final class DuoScreensTests: XCTestCase {
     }
     @MainActor func testShelf() throws { try audit("shelf", ["-ChappyOpenURL", books + "/"]) }
     @MainActor func testStats() throws {
-        try audit("stats", ["-ChappyOpenURL", books + "/"], swipes: 0) { $0.buttons["Reading Stats"].tap(); Thread.sleep(forTimeInterval: 2) }
+        try audit("stats", ["-ChappyOpenURL", books + "/"], swipes: 0) { app in
+            let stats = app.buttons["Reading Stats"].firstMatch
+            if !stats.exists { app.buttons["View"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1) }
+            stats.tap()
+            Thread.sleep(forTimeInterval: 2)
+        }
     }
     @MainActor func testShelfSearch() throws {
         try audit("shelfsearch", ["-ChappyOpenURL", books + "/"], swipes: 1) { app in
             app.buttons["Search"].firstMatch.tap()
             Thread.sleep(forTimeInterval: 1)
+            // With the bar on the side this is the tab bar's Search.
+            if !app.keyboards.firstMatch.exists { app.textFields.firstMatch.tap() }
             app.typeText("knowledge\n")
             Thread.sleep(forTimeInterval: 3)
         }
