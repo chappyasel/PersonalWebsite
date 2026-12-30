@@ -288,6 +288,9 @@ private enum PagePlace {
           // Where a fold left the page. Until it moves from there, the next
           // fold goes back to the same block, or each would drift a little.
           let rested = null;
+          // Whether a finger set the page moving. It then notes every frame,
+          // since a fold can come before the page is still.
+          let moving = false;
           // The site's pinned header (`BookChrome.rise`) covers the top.
           const top = () => {
             const header = document.querySelector("[data-book-header], [data-book-font-scope] > div.sticky");
@@ -329,9 +332,14 @@ private enum PagePlace {
             if (place) rested = scrollY;
           };
           addEventListener("scroll", () => {
+            if (moving) note();
             clearTimeout(noting);
-            noting = setTimeout(note, 120);
+            noting = setTimeout(() => {
+              note();
+              moving = false;
+            }, 120);
           }, { passive: true });
+          addEventListener("touchmove", () => { moving = true; }, { passive: true });
           addEventListener("resize", () => {
             if (innerWidth === width && !settling) return;
             clearTimeout(settling);

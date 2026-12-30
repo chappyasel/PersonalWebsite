@@ -144,6 +144,14 @@ final class ShelfPlace {
         kept = nil
     }
 
+    /// He scrolled, or asked for the top, before a fold settled: that is the
+    /// place now, and the shelf stops going back to the old one.
+    func released() {
+        held = nil
+        kept = nil
+        seen = [:]
+    }
+
     /// The width changed. A second change before the first settles keeps the
     /// book the first one held.
     func widthChanged(from old: CGFloat) -> String? {
@@ -210,12 +218,15 @@ private struct ShelfView: View {
                     .id(Self.top)
                 }
                 .onChange(of: navigation.scrollToTopRequests) {
+                    stopSettling()
                     withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
                 }
                 .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.5) { ids in
                     place.saw(firstBook(of: ids), of: ids, at: geometry.size.width)
                 }
                 .onScrollPhaseChange { _, phase in
+                    // Only a finger: the shelf's own scroll back is a phase too.
+                    if phase == .tracking || phase == .interacting { stopSettling() }
                     if phase != .idle { place.moved() }
                 }
                 .onChange(of: geometry.size.width) { old, new in
@@ -313,6 +324,12 @@ private struct ShelfView: View {
         ))
     }
 
+    private func stopSettling() {
+        guard place.held != nil else { return }
+        settling?.cancel()
+        place.released()
+    }
+
     @ViewBuilder private func content(viewport: CGSize, insets: EdgeInsets) -> some View {
         if store.books.isEmpty {
             if store.loadFailed {
@@ -341,7 +358,7 @@ private struct ShelfView: View {
                         if !(store.zoomOut && store.hideHeaders) { heading(section) }
                         LazyVGrid(
                             columns: columns(viewport: viewport, insets: insets),
-                            alignment: store.zoomOut ? .center : .leading,
+                            alignment: store.zoomOut && !folds(viewport) ? .center : .leading,
                             spacing: store.zoomOut ? ShelfZoom.gap : 16
                         ) {
                             ForEach(section.books) { book in
@@ -376,16 +393,19 @@ private struct ShelfView: View {
         return first == store.sections.first?.books.first?.id ? nil : first
     }
 
+    /// An iPhone Duo open wide folds down the middle of the screen.
+    private func folds(_ viewport: CGSize) -> Bool {
+        barOnSide && viewport.width > ShelfFold.openWidth
+    }
+
     /// Covers as wide as the size allows, or, zoomed out, small enough to
     /// put every book on one screen when they fit.
     private func columns(viewport: CGSize, insets: EdgeInsets) -> [GridItem] {
+        let fold = (viewport.width + insets.trailing - insets.leading) / 2 - 16
         guard store.zoomOut else {
-            // An iPhone Duo open wide folds down the middle of the screen.
-            if barOnSide, viewport.width > ShelfFold.openWidth {
-                let middle = (viewport.width + insets.leading + insets.trailing) / 2
+            if folds(viewport) {
                 let fit = ShelfFold.columns(
-                    minimum: store.size.minimumWidth, width: viewport.width - 32,
-                    fold: middle - insets.leading - 16
+                    minimum: store.size.minimumWidth, width: viewport.width - 32, fold: fold
                 )
                 return Array(repeating: GridItem(.fixed(fit.width), spacing: ShelfFold.gap), count: fit.count)
             }
@@ -397,6 +417,10 @@ private struct ShelfView: View {
             width: viewport.width - 32,
             height: viewport.height - (store.hideHeaders ? 24 : 72)
         )
+        if folds(viewport) {
+            let fit = ShelfFold.columns(maximum: width, width: viewport.width - 32, fold: fold)
+            return Array(repeating: GridItem(.fixed(fit.width), spacing: ShelfZoom.gap), count: fit.count)
+        }
         return [GridItem(.adaptive(minimum: width, maximum: width), spacing: ShelfZoom.gap)]
     }
 

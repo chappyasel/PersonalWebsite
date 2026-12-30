@@ -538,9 +538,22 @@ enum ShelfFold {
 
     /// `width` is the row's and `fold` the fold's place along it.
     static func columns(minimum: Double, width: Double, fold: Double) -> (count: Int, width: Double) {
+        let left = ((fold + gap / 2) / (minimum + gap)).rounded()
+        return columns(left: left, gap: gap, width: width, fold: fold)
+    }
+
+    /// The full view's: no cover wider than `maximum`, so every book still
+    /// fits on the screen.
+    static func columns(maximum: Double, width: Double, fold: Double) -> (count: Int, width: Double) {
+        let gap = ShelfZoom.gap
+        let left = ((fold + gap / 2) / (maximum + gap)).rounded(.up)
+        return columns(left: left, gap: gap, width: width, fold: fold)
+    }
+
+    private static func columns(left: Double, gap: Double, width: Double, fold: Double) -> (count: Int, width: Double) {
+        let left = max(1, left)
         let before = fold - gap / 2
         let after = width - fold - gap / 2
-        let left = max(1, ((before + gap) / (minimum + gap)).rounded())
         let cover = (before - (left - 1) * gap) / left
         let right = max(0, ((after + gap) / (cover + gap)).rounded(.down))
         return (Int(left + right), cover)

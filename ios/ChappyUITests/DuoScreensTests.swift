@@ -204,16 +204,31 @@ final class DuoScreensTests: XCTestCase {
     }
 
     /// Open wide, the middle column of covers sat on the fold.
-    @MainActor func testNoCoverCrossesTheFold() {
+    @MainActor func testNoCoverCrossesTheFold() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-ChappyOpenURL", books + "/"]
         app.launch()
         fold(to: Pose.all[1])
         let covers = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS ' by '"))
         XCTAssertTrue(covers.firstMatch.waitForExistence(timeout: 20))
+        try assertClearOfTheFold(app, atLeast: 5)
+        app.buttons["View"].firstMatch.tap()
+        app.buttons["View Entire Bookshelf"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 3)
+        keep("shelf-full")
+        try assertClearOfTheFold(app, atLeast: 100)
+    }
+
+    /// One snapshot, since the full view has hundreds of covers.
+    @MainActor private func assertClearOfTheFold(_ app: XCUIApplication, atLeast count: Int) throws {
         let fold = app.windows.firstMatch.frame.midX
-        let frames = covers.allElementsBoundByIndex.map(\.frame)
-        XCTAssertGreaterThan(frames.count, 4)
+        var frames: [CGRect] = []
+        func collect(_ element: XCUIElementSnapshot) {
+            if element.elementType == .button, element.label.contains(" by ") { frames.append(element.frame) }
+            element.children.forEach(collect)
+        }
+        collect(try app.snapshot())
+        XCTAssertGreaterThanOrEqual(frames.count, count)
         for frame in frames {
             XCTAssertFalse(frame.minX < fold && frame.maxX > fold, "\(frame) crosses \(fold)")
         }

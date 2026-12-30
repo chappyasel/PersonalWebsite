@@ -23,4 +23,18 @@ struct ShelfFoldTests {
         #expect(fit.count == 4)
         #expect(fit.width > 150)
     }
+
+    /// The full view, whose covers never grow past what fits every book.
+    @Test(arguments: [18.0, 47, 100])
+    func aGapFallsOnTheFoldInTheFullView(maximum: Double) {
+        let fold = 459.5, width = 835.0
+        let fit = ShelfFold.columns(maximum: maximum, width: width, fold: fold)
+        #expect(fit.width <= maximum)
+        let step = fit.width + ShelfZoom.gap
+        #expect(Double(fit.count) * step - ShelfZoom.gap <= width)
+        for column in 0..<fit.count {
+            let left = Double(column) * step
+            #expect(left > fold || left + fit.width < fold, "column \(column)")
+        }
+    }
 }
