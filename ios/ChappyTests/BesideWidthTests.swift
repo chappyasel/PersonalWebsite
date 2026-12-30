@@ -29,6 +29,12 @@ struct BesideWidthTests {
         #expect(BesideWidth.split(tall, chosen: 900).list == 349)
     }
 
+    @Test func aLiftsRowKeepsRoomForItsNumbers() {
+        var row = tall
+        row.leastList = 300
+        #expect(BesideWidth.split(row, chosen: nil).list == 300)
+    }
+
     @Test func foldedLikeABookNeitherSideCrossesTheFold() {
         var row = wide
         row.strip = 456...496

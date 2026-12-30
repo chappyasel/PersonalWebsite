@@ -8,10 +8,7 @@ struct LiftsView: View {
     @State private var navigation = LiftsNavigation.shared
 
     var body: some View {
-        NavigationStack(path: $navigation.path) {
-            LiftsDashboardView()
-                .navigationDestination(for: BooksPage.self) { BookPageView(page: $0) }
-        }
+        BesideStack("lifts", path: $navigation.path, leastList: 300) { LiftsDashboardView() }
     }
 }
 
@@ -85,6 +82,7 @@ private struct LiftsDashboardView: View {
     @State private var store = LiftsStore.shared
     @State private var navigation = LiftsNavigation.shared
     @State private var isVisible = false
+    @Environment(\.beside) private var beside
     @Environment(\.scenePhase) private var scenePhase
     private static let top = "lifts-top"
 
@@ -131,7 +129,8 @@ private struct LiftsDashboardView: View {
         // Inline, though hidden: a hidden large title still holds room open
         // during a bounce, so the page hung low and then snapped up.
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .navigationBar)
+        // A page open beside the list needs it for Back (`BesideStack`).
+        .toolbar(beside.page == nil ? .hidden : .visible, for: .navigationBar)
         .refreshable { await store.refresh() }
         .task { if store.load == .idle { await store.refresh() } }
         .onAppear {
@@ -380,7 +379,7 @@ private struct FeaturedLiftsCard: View {
     private func row(_ record: PersonalRecord) -> some View {
         let text = LiftsDashboard.featuredText(record)
         return Button {
-            if let slug = record.slug { navigation.push(navigation.exerciseURL(slug)) }
+            if let slug = record.slug { navigation.pick(navigation.exerciseURL(slug)) }
         } label: {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -407,6 +406,7 @@ private struct FeaturedLiftsCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .modifier(OpenRow(url: record.slug.map { navigation.exerciseURL($0) }))
         .disabled(record.slug == nil)
         .liftLinkMenu(record.slug.map { navigation.exerciseURL($0) })
     }
@@ -447,7 +447,7 @@ private struct WorkoutCalendarCard: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 16, alignment: .top), GridItem(.flexible(), spacing: 16, alignment: .top)], spacing: 16) {
                     ForEach(0..<12, id: \.self) { month in
                         MonthGrid(year: store.year, month: month, days: days) { date in
-                            navigation.push(navigation.workoutURL(date))
+                            navigation.pick(navigation.workoutURL(date))
                         }
                     }
                 }
@@ -533,6 +533,7 @@ private struct DayView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 2)
+        .modifier(OpenRow(url: rows.isEmpty ? nil : LiftsNavigation.shared.workoutURL(cell.date), reach: 0))
         .contentShape(Rectangle())
         .onTapGesture { if !rows.isEmpty { open(cell.date) } }
         .modifier(DayMenu(date: cell.date, categories: categories, rows: rows, open: open))
@@ -707,7 +708,7 @@ private struct AllExercisesCard: View {
 
     private func row(_ entry: DirectoryEntry) -> some View {
         let url = navigation.exerciseURL(entry.slug)
-        return Button { navigation.push(url) } label: {
+        return Button { navigation.pick(url) } label: {
             HStack(spacing: 10) {
                 CategoryDot(category: entry.category)
                 VStack(alignment: .leading, spacing: 2) {
@@ -737,7 +738,29 @@ private struct AllExercisesCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .modifier(OpenRow(url: url))
         .liftLinkMenu(url)
+    }
+}
+
+/// Marks the row or day whose page is open beside the list.
+private struct OpenRow: ViewModifier {
+    let url: URL?
+    /// How far past its own sides a row's mark goes.
+    var reach: CGFloat = 8
+    @Environment(\.beside) private var beside
+
+    func body(content: Content) -> some View {
+        let isOpen = url != nil && beside.page?.url == url
+        content
+            .background {
+                if isOpen {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(LiftsInk.text.opacity(0.08))
+                        .padding(.horizontal, -reach)
+                }
+            }
+            .accessibilityAddTraits(isOpen ? .isSelected : [])
     }
 }
 
@@ -747,7 +770,7 @@ extension View {
     func liftLinkMenu(_ url: URL?) -> some View {
         contextMenu {
             if let url {
-                Button { LiftsNavigation.shared.push(url) } label: {
+                Button { LiftsNavigation.shared.pick(url) } label: {
                     Label("Open", image: Icon.bold("ArrowUpRight"))
                 }
                 ShareLink(item: url) { Label("Share\u{2026}", image: Icon.bold("Export")) }

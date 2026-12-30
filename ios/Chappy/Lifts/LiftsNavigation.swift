@@ -89,6 +89,13 @@ final class LiftsNavigation {
         path.append(BooksPage(url: url, stack: .lifts))
     }
 
+    /// A press on the dashboard, which takes the place of a page already open
+    /// beside it (`BooksNavigation.pick`).
+    func pick(_ url: URL) {
+        if path.last?.url == url { return }
+        path = [BooksPage(url: url, stack: .lifts)]
+    }
+
     func exerciseURL(_ slug: String) -> URL { URL(string: "\(LiftsDashboard.origin)/\(slug)")! }
 
     func workoutURL(_ date: String) -> URL { URL(string: "\(LiftsDashboard.origin)/workout/\(date)")! }

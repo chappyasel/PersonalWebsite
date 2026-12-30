@@ -23,7 +23,8 @@ extension EnvironmentValues {
 /// a page opens, and it makes its columns again in a fold.
 struct BesideStack<List: View>: View {
     @Binding var path: [BooksPage]
-    @ViewBuilder let list: () -> List
+    private let leastList: CGFloat
+    private let list: () -> List
 
     @AppStorage private var wideList: Double
     @AppStorage private var tallList: Double
@@ -36,8 +37,10 @@ struct BesideStack<List: View>: View {
     }
 
     /// `name` keeps each tab's widths apart, as each shape's are.
-    init(_ name: String, path: Binding<[BooksPage]>, @ViewBuilder list: @escaping () -> List) {
+    init(_ name: String, path: Binding<[BooksPage]>, leastList: CGFloat = 240,
+         @ViewBuilder list: @escaping () -> List) {
         _path = path
+        self.leastList = leastList
         self.list = list
         _wideList = AppStorage(wrappedValue: 0, "beside.\(name).wide")
         _tallList = AppStorage(wrappedValue: 0, "beside.\(name).tall")
@@ -103,7 +106,7 @@ struct BesideStack<List: View>: View {
                 width: proxy.size.width + insets.leading + insets.trailing,
                 height: proxy.size.height + insets.top + insets.bottom
             ),
-            leading: insets.leading, trailing: insets.trailing
+            leading: insets.leading, trailing: insets.trailing, leastList: leastList
         )
         #if compiler(>=6.4.4)
         if #available(iOS 27.1, *),

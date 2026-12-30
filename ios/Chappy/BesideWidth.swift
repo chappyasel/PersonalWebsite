@@ -4,7 +4,6 @@ import CoreGraphics
 /// opened from it. Pure, so the tests can check every shape
 /// (`docs/plans/iphone-duo.md`, "Widths").
 enum BesideWidth {
-    static let leastList: CGFloat = 240
     static let leastPage: CGFloat = 320
 
     /// The window's smaller side tells an open Duo from every other iPhone:
@@ -20,11 +19,14 @@ enum BesideWidth {
         /// The fold's strip across the window, while the phone is held partly
         /// folded like a book.
         var strip: ClosedRange<CGFloat>?
+        /// Two columns of covers fit in 240 points. A Lifts row holds a name
+        /// and its numbers, and needs more.
+        var leastList: CGFloat = 240
 
         var width: CGFloat { window.width - leading - trailing }
         var isWide: Bool { window.width > window.height }
         /// The most the list may take.
-        var mostList: CGFloat { max(width - BesideWidth.leastPage, BesideWidth.leastList) }
+        var mostList: CGFloat { max(width - BesideWidth.leastPage, leastList) }
     }
 
     struct Split: Equatable {
@@ -44,6 +46,6 @@ enum BesideWidth {
     }
 
     static func clamped(_ list: CGFloat, in row: Row) -> CGFloat {
-        min(max(list, leastList), row.mostList)
+        min(max(list, row.leastList), row.mostList)
     }
 }
