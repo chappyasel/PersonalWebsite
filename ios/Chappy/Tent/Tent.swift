@@ -31,6 +31,11 @@ final class Tent {
         NotificationCenter.default.addObserver(
             self, selector: #selector(turned), name: UIDevice.orientationDidChangeNotification, object: nil
         )
+        // The simulator has no accelerometer. Asked only once the hinge moves,
+        // it wouldn't know a side the phone was already on.
+        if !DeviceTilt.shared.motion.isAccelerometerAvailable {
+            UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+        }
     }
 
     // MARK: Standing
@@ -63,11 +68,8 @@ final class Tent {
                 }
             }
         } else if wanted {
-            // The simulator has no accelerometer.
-            UIDevice.current.beginGeneratingDeviceOrientationNotifications()
             turned()
         } else {
-            UIDevice.current.endGeneratingDeviceOrientationNotifications()
             side = nil
         }
     }

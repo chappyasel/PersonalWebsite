@@ -316,7 +316,9 @@ final class DuoScreensTests: XCTestCase {
             }
             // From inside the list, which may share the screen with a page.
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.75))
-            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.25)))
+            // Fast and without a hold, which would pick a bar in a chart.
+            from.press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.25)),
+                       withVelocity: .fast, thenHoldForDuration: 0)
             Thread.sleep(forTimeInterval: 1)
         }
         XCTFail("no row to press")

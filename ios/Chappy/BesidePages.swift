@@ -42,8 +42,10 @@ struct BesideStack<List: View>: View {
         _path = path
         self.leastList = leastList
         self.list = list
-        _wideList = AppStorage(wrappedValue: 0, "beside.\(name).wide")
-        _tallList = AppStorage(wrappedValue: 0, "beside.\(name).tall")
+        // No dots: SwiftUI hears nothing from a key with one, so the edge
+        // wouldn't move.
+        _wideList = AppStorage(wrappedValue: 0, "beside\(name)Wide")
+        _tallList = AppStorage(wrappedValue: 0, "beside\(name)Tall")
     }
 
     var body: some View {

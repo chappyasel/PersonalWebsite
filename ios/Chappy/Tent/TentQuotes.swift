@@ -148,8 +148,12 @@ final class TentQuotes {
     }
 
     #if DEBUG
+    /// From the process, since `UserDefaults` drops an argument that starts
+    /// like a list.
     static func argument(_ name: String) -> String? {
-        UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)[name] as? String
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let at = arguments.firstIndex(of: "-\(name)"), at + 1 < arguments.count else { return nil }
+        return arguments[at + 1]
     }
     #endif
 }
