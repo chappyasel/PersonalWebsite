@@ -361,14 +361,15 @@ final class TabBarEdge {
     /// Call from the container's `layoutSubviews`: the band covers what the
     /// tab bar and the home indicator take at the bottom. On an iPhone Duo
     /// closed or open wide the tab bar stands along one side, which insets
-    /// that side, and nothing blurs at the bottom, as in the native tabs.
+    /// that side, and a short band blurs the page's foot, as in the native
+    /// tabs.
     func layout(in container: UIView) {
         let onSide = container.safeAreaInsets.left > 0 || container.safeAreaInsets.right > 0
-        let height = onSide ? 0 : container.safeAreaInsets.bottom
+        let height = onSide ? SideBarFade.full : container.safeAreaInsets.bottom
         band.frame = CGRect(x: 0, y: container.bounds.height - height, width: container.bounds.width, height: height)
         container.bringSubviewToFront(band)
         // Read during layout, so UIKit lays out again when the bar changes.
-        let hidden = MiniTabBar.shared.isShrunk || onSide
+        let hidden = MiniTabBar.shared.isShrunk && !onSide
         if let edge = scrollView?.bottomEdgeEffect, edge.isHidden != hidden {
             UIView.animate(withDuration: MiniTabBar.fade) { edge.isHidden = hidden }
         }

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import DaylightSky from "./DaylightSky";
 import HeroParallax from "./HeroParallax";
+import SideColumnSky from "./SideColumnSky";
 
 /**
  * Full-bleed sky band shared by /routine, /manual, and /systems. Children
@@ -16,6 +17,7 @@ export default function SkyHero({ children }: { children: ReactNode }) {
     <header className="dl-hero" data-daylight-hero>
       <DaylightSky />
       <HeroParallax />
+      <SideColumnSky />
       <div className="dl-hero-inner dl-columns">
         <div className="dl-column">{children}</div>
       </div>

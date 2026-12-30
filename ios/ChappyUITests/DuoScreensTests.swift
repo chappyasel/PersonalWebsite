@@ -172,6 +172,53 @@ final class DuoScreensTests: XCTestCase {
         }
     }
 
+    /// The shelf's buttons stayed over the covers with the bar on the side,
+    /// and its search stood beside the tab bar's (Owner, 2026-12-29).
+    @MainActor func testShelfButtonsStandInTheColumn() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ChappyOpenURL", books + "/"]
+        app.launch()
+        for pose in Pose.all {
+            fold(to: pose)
+            XCTAssertTrue(app.buttons["Sort"].firstMatch.waitForExistence(timeout: 15), pose.name)
+            let stats = app.buttons["Reading Stats"].firstMatch
+            guard pose.name != "tall" else {
+                XCTAssertTrue(stats.exists, "tall: Reading Stats has its own button")
+                continue
+            }
+            let edge = columnEdge(app, pose)
+            let screen = app.windows.firstMatch.frame
+            XCTAssertGreaterThan(edge, screen.maxX - 90, pose.name)
+            for label in ["Filters", "Sort", "View"] {
+                let frame = app.buttons[label].firstMatch.frame
+                XCTAssertGreaterThan(frame.minX, screen.maxX - 90, "\(pose.name): \(label) \(frame)")
+            }
+            let searches = app.buttons.matching(identifier: "Search").allElementsBoundByIndex.map(\.frame)
+            XCTAssertEqual(Set(searches.map(\.debugDescription)).count, 1, "\(pose.name): \(searches)")
+            XCTAssertFalse(stats.exists, "\(pose.name): Reading Stats is under More")
+            app.buttons["View"].firstMatch.tap()
+            XCTAssertTrue(stats.waitForExistence(timeout: 5), "\(pose.name): Reading Stats in More")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.97)).tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+    }
+
+    /// Open wide, the middle column of covers sat on the fold.
+    @MainActor func testNoCoverCrossesTheFold() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ChappyOpenURL", books + "/"]
+        app.launch()
+        fold(to: Pose.all[1])
+        let covers = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS ' by '"))
+        XCTAssertTrue(covers.firstMatch.waitForExistence(timeout: 20))
+        let fold = app.windows.firstMatch.frame.midX
+        let frames = covers.allElementsBoundByIndex.map(\.frame)
+        XCTAssertGreaterThan(frames.count, 4)
+        for frame in frames {
+            XCTAssertFalse(frame.minX < fold && frame.maxX > fold, "\(frame) crosses \(fold)")
+        }
+    }
+
     @MainActor func testBook() throws { try audit("book", ["-ChappyOpenURL", books + "/when-everyone-knows-that-everyone-knows"], wait: 14, swipes: 3) }
     @MainActor func testBookOffline() throws {
         try needsFolder()
@@ -184,12 +231,19 @@ final class DuoScreensTests: XCTestCase {
     }
     @MainActor func testShelf() throws { try audit("shelf", ["-ChappyOpenURL", books + "/"]) }
     @MainActor func testStats() throws {
-        try audit("stats", ["-ChappyOpenURL", books + "/"], swipes: 0) { $0.buttons["Reading Stats"].tap(); Thread.sleep(forTimeInterval: 2) }
+        try audit("stats", ["-ChappyOpenURL", books + "/"], swipes: 0) { app in
+            let stats = app.buttons["Reading Stats"].firstMatch
+            if !stats.exists { app.buttons["View"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1) }
+            stats.tap()
+            Thread.sleep(forTimeInterval: 2)
+        }
     }
     @MainActor func testShelfSearch() throws {
         try audit("shelfsearch", ["-ChappyOpenURL", books + "/"], swipes: 1) { app in
             app.buttons["Search"].firstMatch.tap()
             Thread.sleep(forTimeInterval: 1)
+            // With the bar on the side this is the tab bar's Search.
+            if !app.keyboards.firstMatch.exists { app.textFields.firstMatch.tap() }
             app.typeText("knowledge\n")
             Thread.sleep(forTimeInterval: 3)
         }
