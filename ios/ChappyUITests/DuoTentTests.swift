@@ -35,11 +35,11 @@ final class DuoTentTests: XCTestCase {
     @MainActor private func pickUp() { fold(0, held: .portrait) }
 
     @MainActor
-    private func launch(_ arguments: [String] = [], text: String = "Every sun casts a shadow, and genius' shadow is resistance.") -> XCUIApplication {
+    private func launch(_ arguments: [String] = [], text: String = "Every sun casts a shadow.") -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
         pickUp()
-        app.launchArguments = ["-ChappyTentQuotes", quotes(text)] + arguments
+        app.launchArguments = arguments + ["-ChappyTentQuotes", quotes(text)]
         app.launch()
         return app
     }
@@ -59,6 +59,7 @@ final class DuoTentTests: XCTestCase {
     private func assertUpright(_ app: XCUIApplication, _ name: String) {
         let quote = app.buttons["tentQuote"]
         XCTAssertTrue(quote.waitForExistence(timeout: 30), "\(name): no quote")
+        XCTAssertTrue(quote.label.contains("The War of Art"), "\(name): another quote, \(quote.label)")
         let window = app.windows.firstMatch.frame.size
         XCTAssertEqual(window, CGSize(width: 678, height: 466), "\(name): the app didn't turn")
     }
