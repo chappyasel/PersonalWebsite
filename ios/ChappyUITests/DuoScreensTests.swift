@@ -298,11 +298,16 @@ final class DuoScreensTests: XCTestCase {
         fold(to: Pose.all[2])
         app.launch()
         XCTAssertTrue(app.scrollViews.buttons.firstMatch.waitForExistence(timeout: 20))
-        app.buttons["Search"].firstMatch.tap()
+        // The tab bar has a Search of its own at the bottom. This word is
+        // in dozens of notes. The search skips words such as "because".
+        let searches = app.buttons.matching(identifier: "Search").allElementsBoundByIndex
+        try XCTUnwrap(searches.min { $0.frame.midY < $1.frame.midY }).tap()
         Thread.sleep(forTimeInterval: 1)
-        app.typeText("trust\n")
+        app.typeText("attention\n")
         let rows = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS ' \u{b7} '"))
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20))
+        let found = rows.firstMatch.waitForExistence(timeout: 20)
+        keep("place-notes-found")
+        XCTAssertTrue(found)
         for _ in 0..<3 { app.swipeUp() }
         Thread.sleep(forTimeInterval: 2)
         let row = try read(rows, longerThan: 20)
