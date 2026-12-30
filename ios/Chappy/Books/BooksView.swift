@@ -224,7 +224,7 @@ private struct ShelfView: View {
                     withAnimation { proxy.scrollTo(Self.top, anchor: .top) }
                 }
                 .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.5) { ids in
-                    place.saw(firstBook(of: ids), of: ids, at: geometry.size.width)
+                    place.saw(firstRow(of: ids), of: ids, at: geometry.size.width)
                 }
                 .onScrollPhaseChange { _, phase in
                     // Only a finger: the shelf's own scroll back is a phase too.
@@ -395,12 +395,15 @@ private struct ShelfView: View {
         }
     }
 
-    /// The first of the covers on screen, or nil while the shelf's first book
-    /// is one of them: the shelf then stays at its top.
-    private func firstBook(of ids: [String]) -> String? {
+    /// The first cover on screen, or the first note match under the covers, or
+    /// nil while the shelf's first row is one of them: the shelf then stays at
+    /// its top.
+    private func firstRow(of ids: [String]) -> String? {
         let onScreen = Set(ids)
-        let first = store.sections.lazy.flatMap(\.books).first { onScreen.contains($0.id) }?.id
-        return first == store.sections.first?.books.first?.id ? nil : first
+        let notes = store.showsNoteMatches ? store.noteRows.map(\.id) : []
+        let rows = store.sections.lazy.flatMap(\.books).map(\.id)
+        let first = rows.first(where: onScreen.contains) ?? notes.first(where: onScreen.contains)
+        return first == (rows.first ?? notes.first) ? nil : first
     }
 
     /// An iPhone Duo open wide folds down the middle of the screen.
@@ -508,6 +511,7 @@ private struct ShelfView: View {
                         .bookMenu(row.book) { navigation.pick(noteURL(row)) }
                     }
                 }
+                .scrollTargetLayout()
                 .padding(.horizontal, -8)
                 .opacity(store.isSearchingNotes ? 0.5 : 1)
                 .animation(.easeInOut(duration: 0.15), value: store.isSearchingNotes)
