@@ -41,7 +41,7 @@ enum LiftsLink {
 final class LiftsNavigation {
     static let shared = LiftsNavigation()
 
-    var path: [BooksPage] = []
+    var path: [BooksPage] = [] { didSet { OpenPages.keeper.settle() } }
     /// Bumped to scroll the dashboard to its top (`LiftsView`).
     private(set) var scrollToTopRequests = 0
     /// Debug builds launched with `-ChappyLiftsSection <id>` scroll to that
@@ -87,6 +87,13 @@ final class LiftsNavigation {
     func push(_ url: URL) {
         if path.last?.url == url { return }
         path.append(BooksPage(url: url, stack: .lifts))
+    }
+
+    /// A press on the dashboard, which takes the place of a page already open
+    /// beside it (`BooksNavigation.pick`).
+    func pick(_ url: URL) {
+        if path.last?.url == url { return }
+        path = [BooksPage(url: url, stack: .lifts)]
     }
 
     func exerciseURL(_ slug: String) -> URL { URL(string: "\(LiftsDashboard.origin)/\(slug)")! }

@@ -20,6 +20,8 @@ final class DuoScreensTests: XCTestCase {
             Pose(name: "open", degrees: 180, held: .portrait),
             Pose(name: "tall", degrees: 180, held: .landscapeLeft),
         ]
+        /// Partly folded and held upright, with the fold down the middle.
+        static let book = Pose(name: "book", degrees: 110, held: .portrait)
     }
 
     override func setUp() async throws {
@@ -319,6 +321,209 @@ final class DuoScreensTests: XCTestCase {
             let height = app.windows.firstMatch.frame.height
             XCTAssertTrue(frame.midY > 0 && frame.midY < height, "\(pose.name): \(row) at \(frame)")
         }
+        fold(to: Pose.all[0])
+    }
+
+    // MARK: A page beside its list
+
+    /// A list and what its rows open, on the two tabs that show both at once.
+    private struct Beside {
+        let tab: String
+        let address: String
+        let rows: NSPredicate
+        /// The least the list is dragged to (`BesideWidth.Row.leastList`).
+        let least: CGFloat
+
+        static let books = Beside(
+            tab: "Books", address: "https://books.chappyasel.com/",
+            rows: NSPredicate(format: "label CONTAINS ' by '"), least: 240
+        )
+        static let lifts = Beside(
+            tab: "Lifts", address: "https://www.chappyasel.com/weightlifting",
+            rows: NSPredicate(format: "label CONTAINS 'Last '"), least: 300
+        )
+    }
+
+    @MainActor private func launch(_ beside: Beside, in pose: Pose, _ more: [String] = []) -> (XCUIApplication, XCUIElementQuery) {
+        let app = XCUIApplication()
+        app.terminate()
+        fold(to: pose)
+        app.launchArguments = ["-ChappyOpenURL", beside.address] + more
+        app.launch()
+        let rows = app.scrollViews.buttons.matching(beside.rows)
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 30), beside.tab)
+        Thread.sleep(forTimeInterval: 2)
+        return (app, rows)
+    }
+
+    /// Lifts keeps its exercises under charts, so the rows start off screen.
+    @MainActor private func press(_ rows: XCUIElementQuery, _ skip: Int = 0, in app: XCUIApplication) throws {
+        for _ in 0..<12 {
+            let screen = app.windows.firstMatch.frame
+            let shown = rows.allElementsBoundByIndex.filter {
+                $0.frame.midY > 90 && $0.frame.midY < screen.maxY - 120 && $0.frame.width > 20
+            }
+            if shown.count > skip {
+                shown[skip].coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+                Thread.sleep(forTimeInterval: 2)
+                return
+            }
+            // The list, which may share the screen with a page. A drag that
+            // starts slowly on a chart picks a bar in place of scrolling.
+            app.scrollViews.firstMatch.swipeUp(velocity: .fast)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTFail("no row to press")
+    }
+
+    @MainActor private func edge(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "beside-edge").firstMatch
+    }
+
+    @MainActor private func checkOpening(_ beside: Beside) throws {
+        for pose in [Pose.all[1], Pose.all[2]] {
+            let (app, rows) = launch(beside, in: pose)
+            let screen = app.windows.firstMatch.frame
+            XCTAssertFalse(edge(app).exists, "\(beside.tab) \(pose.name): an edge before anything is pressed")
+            XCTAssertFalse(app.webViews.firstMatch.exists, "\(beside.tab) \(pose.name): a page before anything is pressed")
+            keep("beside-\(beside.tab)-\(pose.name)-0")
+            try press(rows, in: app)
+            let page = app.webViews.firstMatch
+            XCTAssertTrue(page.waitForExistence(timeout: 20), "\(beside.tab) \(pose.name): no page")
+            Thread.sleep(forTimeInterval: 5)
+            keep("beside-\(beside.tab)-\(pose.name)-1")
+            let line = edge(app).frame.midX
+            XCTAssertGreaterThanOrEqual(line, beside.least - 1, pose.name)
+            XCTAssertGreaterThanOrEqual(page.frame.minX, line - 1, "\(pose.name): the page is under the list")
+            XCTAssertLessThanOrEqual(page.frame.maxX, columnEdge(app, pose), "\(pose.name): the page is under the column")
+            XCTAssertTrue(rows.allElementsBoundByIndex.contains { $0.isSelected }, "\(pose.name): no row is marked")
+            if pose.name == "tall" {
+                XCTAssertLessThan(line, screen.midX, "tall: the list is the wider side")
+            } else {
+                XCTAssertEqual(line, screen.midX, accuracy: 2, "wide: the edge isn't on the fold")
+            }
+            // Three presses are one page deep.
+            try press(rows, 1, in: app)
+            try press(rows, 0, in: app)
+            app.buttons["Back"].firstMatch.tap()
+            XCTAssertTrue(edge(app).waitForNonExistence(timeout: 5), "\(beside.tab) \(pose.name): Back didn't close it")
+            XCTAssertFalse(page.exists, pose.name)
+            app.terminate()
+        }
+        fold(to: Pose.all[0])
+    }
+
+    @MainActor func testABookOpensBesideTheShelf() throws { try checkOpening(.books) }
+    @MainActor func testALiftOpensBesideTheList() throws { try checkOpening(.lifts) }
+
+    /// Drags from each side of the edge, then turns the phone and turns it back.
+    @MainActor private func checkDragging(_ beside: Beside) throws {
+        let (app, rows) = launch(beside, in: Pose.all[1])
+        try press(rows, in: app)
+        let edge = edge(app)
+        XCTAssertTrue(edge.waitForExistence(timeout: 20))
+        func drag(from offset: CGFloat, by distance: CGFloat) -> CGFloat {
+            // From the edge, not the app: on an open Duo, a touch placed from
+            // the app's own corner never arrives.
+            let start = edge.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .withOffset(CGVector(dx: offset, dy: 0))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: distance, dy: 0)))
+            Thread.sleep(forTimeInterval: 1)
+            return edge.frame.midX
+        }
+        for (offset, distance) in [(CGFloat(-6), CGFloat(-90)), (6, 60)] {
+            let was = edge.frame.midX
+            XCTAssertEqual(drag(from: offset, by: distance), was + distance, accuracy: 14, beside.tab)
+        }
+        keep("beside-\(beside.tab)-dragged")
+        let chosen = edge.frame.midX
+        XCTAssertEqual(drag(from: 0, by: -800), beside.least, accuracy: 2, "\(beside.tab): the least")
+        _ = drag(from: 0, by: chosen - edge.frame.midX)
+        let kept = edge.frame.midX
+        fold(to: Pose.all[2])
+        fold(to: Pose.all[1])
+        XCTAssertEqual(edge.frame.midX, kept, accuracy: 1, "\(beside.tab): turned and turned back")
+        // The next test starts from the middle again.
+        _ = drag(from: 0, by: app.windows.firstMatch.frame.midX - edge.frame.midX)
+        app.terminate()
+        fold(to: Pose.all[0])
+    }
+
+    @MainActor func testDraggingTheEdgeSizesTheShelf() throws { try checkDragging(.books) }
+    @MainActor func testDraggingTheEdgeSizesTheLifts() throws { try checkDragging(.lifts) }
+
+    /// The page moves between the stack and the row without loading again. The
+    /// script runs once a launch, so what it adds is gone from a new page. It
+    /// adds it again whenever the site's own code redraws the page.
+    @MainActor func testAFoldKeepsThePage() throws {
+        let mark = "kept page"
+        let script = "setInterval(() => document.getElementById(`kept`) || document.body.insertAdjacentHTML(`beforeend`,"
+            + "`<button id=kept style=\"position:fixed;top:40%;left:0;z-index:99;font-size:8px\">\(mark)</button>`), 500)"
+        let app = XCUIApplication()
+        app.terminate()
+        fold(to: Pose.all[0])
+        app.launchArguments = ["-ChappyOpenURL", books + "/when-everyone-knows-that-everyone-knows", "-ChappyPageScript", script]
+        app.launch()
+        let kept = app.webViews.buttons[mark]
+        guard kept.waitForExistence(timeout: 60) else {
+            keep("kept-no-mark")
+            return XCTFail("the script didn't run: \(app.webViews.firstMatch.debugDescription.prefix(3000))")
+        }
+        func check(_ how: String) {
+            XCTAssertTrue(kept.waitForExistence(timeout: 10), "\(how): the page loaded again")
+            for label in ["Back", "Book actions"] {
+                let button = app.buttons[label].firstMatch
+                XCTAssertTrue(button.exists, "\(how): no \(label)")
+                XCTAssertGreaterThan(button.frame.width, 10, "\(how): \(label) has no size")
+            }
+        }
+        for pose in [Pose.all[1], Pose.all[2], Pose.all[0]] {
+            fold(to: pose)
+            check(pose.name)
+            keep("kept-\(pose.name)")
+        }
+        for turn in 0..<20 {
+            XCUIDevice.shared.hinge?.angle = turn.isMultiple(of: 2) ? .pi : 0
+            Thread.sleep(forTimeInterval: 0.7)
+        }
+        Thread.sleep(forTimeInterval: 3)
+        check("20 quick folds, closed")
+        fold(to: Pose.all[1])
+        check("20 quick folds, open")
+        keep("kept-after-20")
+        app.terminate()
+        fold(to: Pose.all[0])
+    }
+
+    /// A link stands beside the shelf when the phone is open.
+    @MainActor func testALinkOpensBesideTheShelf() {
+        let app = XCUIApplication()
+        app.terminate()
+        fold(to: Pose.all[1])
+        app.launchArguments = ["-ChappyOpenURL", books + "/when-everyone-knows-that-everyone-knows"]
+        app.launch()
+        XCTAssertTrue(edge(app).waitForExistence(timeout: 30), "open: the book isn't beside the shelf")
+        fold(to: Pose.all[0])
+        XCTAssertFalse(edge(app).exists, "closed: an edge")
+        XCTAssertTrue(app.webViews.firstMatch.exists, "closed: the book")
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Sort"].firstMatch.waitForExistence(timeout: 10), "closed: Back goes to the shelf")
+    }
+
+    /// Held like a book, the list and the page stand on either side of the fold.
+    @MainActor func testNothingCrossesTheFold() throws {
+        let (app, rows) = launch(.books, in: Pose.all[1])
+        try press(rows, in: app)
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20))
+        fold(to: Pose.book)
+        keep("beside-book")
+        let middle = app.windows.firstMatch.frame.midX
+        XCTAssertGreaterThanOrEqual(app.webViews.firstMatch.frame.minX, middle + 15)
+        for frame in rows.allElementsBoundByIndex.map(\.frame) where frame.width > 0 {
+            XCTAssertLessThanOrEqual(frame.maxX, middle - 15, "\(frame)")
+        }
+        XCTAssertFalse(edge(app).exists, "the fold is the edge")
+        app.terminate()
         fold(to: Pose.all[0])
     }
 

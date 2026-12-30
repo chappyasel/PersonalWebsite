@@ -6,7 +6,8 @@ Duo's Safari. AGENTS.md "iOS app parity" and "Reviews and merging" apply. The
 layout facts already found are in `docs/facts.md`, and what landed before this
 plan is in `docs/plans/ios-app.md` "iPhone Duo".
 
-Status: decided 2026-12-29. Slice 1 is being built. Nothing else has started.
+Status, 2026-12-30: slices 1 and 2 landed in #339, and 5 and 7 in #340. Slices 3,
+4, 6, 8 and 9 land together in one app PR.
 
 | Slice | What the Owner gets | Where | Needs |
 | --- | --- | --- | --- |
@@ -90,7 +91,7 @@ today.
 
 ## How a page sits beside its list
 
-Use one `NavigationStack`, as today, whose root is a small custom `Layout`
+Use one `NavigationStack`, as today, whose root is one row
 holding the shelf and the open page. Don't use `NavigationSplitView`.
 
 How it works:
@@ -150,7 +151,7 @@ message handlers and stops it loading. The same experiment shows whether emptyin
 the stack's path in a fold draws a pop animation, or leaves bar buttons drawn at
 no size, which iOS has done in Fleet after quick folds.
 
-Run it first in slice 2, on a throwaway branch, as one UI test on a Mac with the
+Run it first in slice 3, before the rest is reviewed, as one UI test on a Mac with the
 iOS 27.3 runtime:
 
 1. Open a long book, scroll it, and set `window.__kept = 1` in the page.
@@ -209,32 +210,22 @@ the CSS once for this slice and again for that one.
 
 ### 2. A page and the shelf keep their place
 
-The Owner notices: fold the phone with a book open and the page doesn't reload.
-The shelf stays at the same books.
+The Owner notices: fold the phone with a book open and the page stays at the same
+line. The shelf stays at the same books.
+
+A plain stack already keeps its web view through a fold, so the page keeper moved
+to slice 3, where the page first changes places.
 
 Changes:
 
-- `ios/Chappy/Books/PageKeeper.swift` (new) owns each `BookPageBrowser` by the
-  page's own id. `BooksPage` gets that id, because the same address can be in a
-  path twice.
-- `ios/Chappy/Books/BookPageView.swift`: the view asks the keeper for its browser.
-  `dismantleUIView` closes the browser only when its page has left the path and
-  this container still holds the web view. SwiftUI may make the new container
-  before it removes the old one.
-- `BookChrome` in the same file: when the width changes, the page's script notes
-  the block at the top and scrolls back to it.
-- `ios/Chappy/Books/BooksView.swift`: covers report through
-  `onScrollVisibilityChange` (iOS 18), and the shelf scrolls back to the first
-  visible book after its column count changes.
-- `ios/Chappy/Books/BooksNavigation.swift` and `ios/Chappy/Lifts/LiftsNavigation.swift`.
+- `ios/Chappy/Books/BookPageView.swift`: the page notes the block at its top, and
+  when its width changes it scrolls back to that block. A touch cancels it.
+- `ios/Chappy/Books/BooksView.swift`: `ShelfPlace` follows the visible books
+  through `onScrollTargetVisibilityChange` (iOS 18), and the shelf scrolls back to
+  the first of them after its column count changes.
 
-Tests:
-
-- Unit, `PageKeeperTests`: the same page twice gets two browsers, a page that
-  leaves the path is closed once, and a page still in the path is never closed.
-- `DuoScreensTests.testAFoldKeepsThePage` and `testAFoldKeepsTheShelfsPlace`, with
-  the three checks from the experiment.
-- `OfflineReadingTests` and `SwipeTests` still pass. A page swiped away is freed.
+Tests: `ShelfPlaceTests`, and `DuoScreensTests.testAFoldKeepsThePlaceInABook` and
+`testAFoldKeepsTheShelfsPlace`. `OfflineReadingTests` and `SwipeTests` still pass.
 
 ### 3. A book beside the shelf
 
@@ -243,8 +234,12 @@ between the two drags.
 
 Changes:
 
-- `ios/Chappy/BesidePages.swift` (new): the layout, the drawn edge, and the path
-  handed to the stack.
+- `ios/Chappy/BesidePages.swift` (new): the list and page in one row, the drawn
+  edge, and the path handed to the stack.
+- `ios/Chappy/Books/PageKeeper.swift` (new) owns each `BookPageBrowser` by the
+  page's own id, so a page can move between the stack and the side panel. The same
+  address can be in a path twice, so `BooksPage` gets an id. A browser is closed
+  only when its page has left the path and no container holds its web view.
 - `ios/Chappy/BesideWidth.swift` (new): pure functions for the starting width, the
   least and most, the fold strip, and the 600 pt rule.
 - `BooksView.swift`: the root, the ring, the shelf's buttons hidden while a book
@@ -260,12 +255,14 @@ stutters on the phone, it resizes when the drag ends.
 
 Tests:
 
+- Unit, `PageKeeperTests`: the same page twice gets two browsers, a page that
+  leaves the path is closed once, and a page still in the path is never closed.
+- `testAFoldKeepsThePage`: the three checks from the experiment.
 - Unit, `BesideWidthTests`: each number under "Widths", at 951, 669, 466 and 440.
-- `testShelfFillsTheScreenUntilABookIsPressed`: no page and no edge, and covers on
-  both halves.
-- `testABookOpensBesideTheShelf`: the shelf and page don't overlap, neither runs
-  under the column, and tall the shelf is the narrower one.
-- `testBackClosesTheBook`: after pressing three books, one Back leaves the shelf.
+- `testABookOpensBesideTheShelf`: no page and no edge before a press. After it the
+  shelf and page don't overlap, neither runs under the column, the pressed book is
+  marked, and tall the shelf is the narrower one. After pressing three books, one
+  Back leaves the shelf.
 - `testDraggingTheEdgeSizesTheShelf`: from a few points to each side of the edge,
   then turned and turned back to the same width.
 - `testALinkOpensBesideTheShelf`: launched with `-ChappyOpenURL`, open and closed.
@@ -283,9 +280,9 @@ is beside it.
 Systems keeps its push. Decision 2 names Books, Lifts and Home, and the Systems
 documents are for reading at full width.
 
-Tests: slice 3's tests on Lifts, plus `testLiftsRowsKeepTheirNumbers`, which
-checks at 300 pt that a row's name and numbers don't overlap. `LiftsTouchTests`
-still passes.
+Tests: `testALiftOpensBesideTheList` and `testDraggingTheEdgeSizesTheLifts`, and a
+picture at 300 pt to check that a row's name and numbers don't overlap.
+`LiftsTouchTests` still passes.
 
 ### 5. Home's card beside the room on the website
 
@@ -303,9 +300,11 @@ Changes:
   a panel 39% of the width, from 320 to 400 px, 16 px in from the edges. It scrolls
   inside, X dismisses it to the pill, and a sideways swipe still changes section.
   It doesn't drag up or down.
-- `boot/sideInsets.ts`: the panel's width counts as a left inset. The camera, the
-  boot stage and the still room read insets there already and shift the shelf to
-  the center of what is left.
+- `boot/sideInsets.ts`: the panel's width counts as a left inset, read from
+  `--room-inset-card`. The camera, the boot stage and the still room read insets
+  there already and shift the shelf to the center of what is left. They read it
+  again when the card is dismissed or golf takes the room, which give the width
+  back.
 - `scene/worldLayout.ts`: the camera also has to stand farther back.
   `cameraCompositionForViewport` fits the shelf between the insets only on a tall
   screen. Open wide it uses the whole window's shape, so the shelf would run
@@ -313,9 +312,10 @@ Changes:
   numbers and must agree with it.
 - `illustration/roomBootShell.css`: the same rule as a media query, for the first
   paint.
-- `dom/nativeCard.ts`: `frame` accepts an optional `beside` width from the app.
-  While the app draws the card, only that number moves the room. An older app
-  never sends it.
+- `dom/nativeCard.ts`: an app build that has the panel sets `data-native-card` to
+  "panel", and the page then takes the width off by the same rule. An older app
+  leaves it empty and gets the room as it is now. The page already knows its size,
+  a dismissal and golf, so the app sends no width.
 
 State: resizing across the rule keeps the section, the dismissed state and the
 card's scroll.
@@ -331,8 +331,8 @@ typed in, and a desktop window dragged through 800 and 1200 px.
 
 The Owner notices: the same panel in the app, open wide.
 
-Changes: `ios/Chappy/HomeCard.swift` gets a resting place beside the room, sized
-by slice 5's rule, and sends its width in `frame`. `ios/Chappy/SiteBrowser.swift`
+Changes: `ios/Chappy/HomeCard.swift` gets a frame beside the room, sized by slice
+5's rule (`HomeCard.panel`). `ios/Chappy/SiteBrowser.swift`
 and the bundled first pictures (`HomeCardAboutWide`, `RoomCover*` for the open
 shape) match the new framing, or a launch would jump. The site must be live
 first, or the room would sit behind the panel.
@@ -367,7 +367,11 @@ A quote is kept when all of these hold:
 
 - It is a blockquote line in the book's notes, 40 to 160 characters once Markdown
   marks, tags and its own quote marks are removed.
-- If the book has `isAutomated` set, the quote isn't under the `Summary` heading.
+- If the book has `isAutomated` set, the quote isn't under the `Summary` or `Key
+  Takeaways` heading, which are generated there.
+- It reads alone: it doesn't start mid-sentence, and it has no shorthand such as an
+  arrow or a bracketed word.
+- The book is finished.
 - It doesn't name another speaker, after a line break or a dash. The screen credits
   the book's author, so such a quote would be credited to the wrong person.
 - It has no link, and the same words weren't already kept from a re-read.
@@ -375,7 +379,8 @@ A quote is kept when all of these hold:
 Tests: unit tests with one example for each rule, taken from the public notes. A
 small saved answer (`src/lib/books/parity/quotes.json`) is checked against the
 route's output type. Slice 8 adds that file to the app's test resources in
-`ios/project.yml` and decodes it. The PR states the final count.
+`ios/project.yml` and decodes it. On the notes of
+2026-12-29 the rule keeps 144 quotes from 75 books.
 
 ### 8. The tent
 
@@ -391,10 +396,18 @@ Changes:
   end.
 - `ios/Chappy/Tent/TentQuotes.swift` (new): fetches and saves the list, shuffles
   it, remembers the place, and moves on every 4 minutes.
-- `ios/Chappy/Tent/TentWindow.swift` (new): the quote in its own window above the
-  app, so sheets and pages stay as they are underneath.
-- `ios/Chappy/ChappyApp.swift`: an app delegate, and `onHingeChange` behind
-  `if #available(iOS 27.1, *)`.
+  Nothing turns or covers the app until it has a first quote, and it looks again
+  every 15 seconds while the phone stands. The saved list comes first, then a
+  fetched one if none of its covers load. A quote counts as seen once it's on a
+  standing phone with the app in use. The tent starts only while the app is in use.
+  Each stand starts with a new quote.
+- `ios/Chappy/Tent/Tent.swift` (new): the quote in its own window above the app,
+  so sheets and pages stay as they are underneath, and `AppTurns`, the app
+  delegate. It hears the hinge from a `UIHingeInteraction` behind
+  `if #available(iOS 27.1, *)`, and takes the side from gravity, which Rotation
+  Lock doesn't hide. The simulator has no accelerometer, so there it uses the
+  device's orientation.
+- `ios/Chappy/ChappyApp.swift`: the delegate and the hinge.
 
 Turning. The app stays portrait in `project.yml`. The app delegate's
 `application(_:supportedInterfaceOrientationsFor:)` answers landscape only while
@@ -405,11 +418,9 @@ Duo lying on its side, and none is laid out for that. iOS 27 marks this method
 deprecated in favor of `UIWindowSceneDelegate`, but the app still supports iOS 26
 and Cloudbar's test shows it works on 27.3.
 
-Unverified: whether iOS turns the app when the answer changes while it runs, and
-whether Rotation Lock stops it. Try the first before building the rest. If iOS
-won't turn, the quote is drawn turned a quarter inside the portrait window. The
-Owner would then notice that a pressed book opens on its side until the phone is
-picked up.
+iOS does turn the app when the answer changes while it runs (27.3 simulator,
+2026-12-30). Unverified, since neither can be tried without the phone: whether
+Rotation Lock stops the turn, and which side gravity reads as.
 
 Pressing the quote calls `BooksNavigation.open` and shows the Books tab, as a
 widget press does. The book is upright on the standing phone. The quote returns

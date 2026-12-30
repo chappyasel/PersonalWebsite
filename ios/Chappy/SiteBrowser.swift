@@ -886,7 +886,7 @@ final class BrowserView: UIView {
         let pillSize = loadingPill.sizeThatFits(bounds.size)
         // In the sky, under the room's title and above the shelf.
         loadingPill.frame = CGRect(
-            x: HomeCard.span(in: bounds.width, safeArea: safeAreaInsets).midX - pillSize.width / 2,
+            x: HomeCard.roomFoot(in: bounds.size, safeArea: safeAreaInsets).x - pillSize.width / 2,
             y: safeAreaInsets.top + 44,
             width: pillSize.width, height: pillSize.height
         )
@@ -947,16 +947,15 @@ final class BrowserView: UIView {
     /// page, whose card rests on the tab bar's inset plus 8. One cover's
     /// number never counts from 2.00 twice.
     private func startNumber(over picture: UIImage) {
-        let inset = safeAreaInsets.bottom
         let keepingCount = numberInsets != nil
         numberInsets = safeAreaInsets
-        let cardTop = bounds.height - inset - 8 - HomeCard.sitePeek(height: bounds.height, bottomInset: inset)
+        let foot = HomeCard.roomFoot(in: bounds.size, safeArea: safeAreaInsets)
         coverPicture.addSubview(coverNumber)
         coverNumber.transform = .identity
         coverNumber.frame = coverPicture.bounds
         coverNumber.start(
             picture: picture,
-            foot: CGPoint(x: HomeCard.span(in: bounds.width, safeArea: safeAreaInsets).midX, y: cardTop - 8),
+            foot: CGPoint(x: foot.x, y: foot.y - 8),
             dark: traitCollection.userInterfaceStyle == .dark,
             keepingCount: keepingCount
         )

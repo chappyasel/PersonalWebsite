@@ -17,6 +17,12 @@ enum BooksLink {
         return parts.url!
     }
 
+    /// The book a page's address is for.
+    static func bookID(_ url: URL) -> String? {
+        guard case .book(let url)? = BooksLink(url) else { return nil }
+        return url.path.split(separator: "/").first.map(String.init)
+    }
+
     /// Nil for an address outside Books. A book on www (`/books/<id>`) is
     /// moved to the books host, where its saved copy is kept.
     init?(_ url: URL) {
@@ -43,6 +49,8 @@ struct BooksPage: Hashable {
     /// The native tab whose stack the page is on: its links push there.
     enum Stack: Hashable { case books, lifts, systems }
 
+    /// The same address can be on a stack twice.
+    let id = UUID()
     let url: URL
     var stack: Stack = .books
 }
@@ -54,7 +62,7 @@ struct BooksPage: Hashable {
 final class BooksNavigation {
     static let shared = BooksNavigation()
 
-    var path: [BooksPage] = []
+    var path: [BooksPage] = [] { didSet { OpenPages.keeper.settle() } }
     /// Bumped to scroll the shelf to its top (`ShelfView`).
     private(set) var scrollToTopRequests = 0
 
@@ -90,6 +98,13 @@ final class BooksNavigation {
     func push(_ url: URL) {
         if path.last?.url == url { return }
         path.append(BooksPage(url: url))
+    }
+
+    /// A press on the shelf. With a book already open beside it, on an open
+    /// iPhone Duo, the new one takes its place, so Back closes it.
+    func pick(_ url: URL) {
+        if path.last?.url == url { return }
+        path = [BooksPage(url: url)]
     }
 
     /// The tab's button tapped while it shows: back to the list, then to the top.

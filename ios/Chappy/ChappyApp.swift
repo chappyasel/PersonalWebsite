@@ -5,6 +5,8 @@ import UIKit
 
 @main
 struct ChappyApp: App {
+    @UIApplicationDelegateAdaptor(AppTurns.self) private var turns
+
     init() {
         #if OWNER
         OwnerToken.importDroppedFile()
@@ -408,6 +410,7 @@ struct RootView: View {
             navigation.open(url)
         }
         .onOpenURL { openIncoming($0) }
+        .watchesHinge()
     }
 
     /// A link the app was opened with: a universal link, a widget tap, or

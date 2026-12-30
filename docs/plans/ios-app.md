@@ -742,8 +742,29 @@ and open turned tall (`DuoScreensTests`; the layout facts are in
 `testBookStaysClear`, `testMeetStaysClear`, `testTitlesStayClear`,
 `testShelfButtonsStandInTheColumn`, `testNoCoverCrossesTheFold` and the two
 `testAFoldKeeps...` tests hold the layout. They need Xcode 27.3 and skip on any other phone.
-The rest of the Duo work, and what the Owner chose, is in
-`docs/plans/iphone-duo.md`.
+What the Owner chose, and why, is in `docs/plans/iphone-duo.md`.
+
+An open or standing Duo also has layouts of its own:
+
+- **A page beside its list** (`BesideStack`, on Books and Lifts). The list has
+  the whole screen until a row is pressed, then the page opens beside it, and
+  Back closes it. The edge between them drags, and each tab keeps a width for
+  each shape. A Duo opened like a book gets the fold as its edge. A fold moves
+  the page between the stack and the row without loading it again
+  (`PageKeeper`). Filter, sort and More leave the bar while a page is open.
+- **Home's card beside the room** open wide, as the website shows it, and under
+  the fold when the Duo stands half folded on a table (`HomeCard`). Held tall it
+  stays under the room.
+- **A book quote while the Duo stands like a tent** (`Tent`, `TentRule`,
+  `TentQuotes`), in a window over the app, with a new one every 4 minutes. The
+  list comes from the site. The app turns on its side only then (`AppTurns`).
+  App only: a website can't see the hinge.
+
+`testABookOpensBesideTheShelf`, `testALiftOpensBesideTheList`, the two
+`testDraggingTheEdge...` tests, `testAFoldKeepsThePage`, `DuoHomeTests` and
+`DuoTentTests` hold these. Not checked on a real Duo: whether Rotation Lock
+stops the tent's turn, which side gravity reads as, and what 30 minutes of
+quotes costs the battery.
 
 ## Known gaps
 
