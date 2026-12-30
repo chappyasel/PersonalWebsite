@@ -224,7 +224,7 @@ async function main() {
   jobs.push(download("/apple-icon/180", path.join(fileDir, "home-app-180.png")));
   jobs.push(download("/apple-icon/512", path.join(fileDir, "home-app-512.png")));
   jobs.push(
-    download("/images/about/profile.jpg", path.join(fileDir, "profile.jpg")),
+    download("/images/about/portrait.jpg", path.join(fileDir, "profile.jpg")),
   );
   const results = await Promise.allSettled(jobs);
   const failures = results.filter((result) => result.status === "rejected");

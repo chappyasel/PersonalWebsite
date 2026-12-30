@@ -5,7 +5,7 @@ export const HOMEPAGE_DESCRIPTION =
   "Chappy Asel is a serial entrepreneur, engineer, and investor focused on AI. Founder and CEO of Coordination Research. Founder and Chairman of The AI Collective. Previously at Apple.";
 
 const HOMEPAGE_URL = "https://www.chappyasel.com/";
-const PROFILE_IMAGE_URL = `${HOMEPAGE_URL}images/about/profile.jpg`;
+const PROFILE_IMAGE_URL = `${HOMEPAGE_URL}images/about/portrait.jpg`;
 
 // Google can choose a thumbnail from any image in the homepage's article
 // list. Identify the portrait explicitly as the page's preferred image.

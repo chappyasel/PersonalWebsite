@@ -735,7 +735,7 @@ layout. They need Xcode 27.3 and skip on any other phone.
 
 - The app icon is the Owner's own square crop of the Miami photo (`Profile 4.jpg`,
   2026-12-27), at 1024 with no alpha channel (App Store Connect rejects one) and
-  no metadata. The website's icons still use the stage photo.
+  no metadata. The website's icons use the same photo (`public/images/about/portrait.jpg`).
 - Owner-only builds: only `pnpm ios:phone` sets the `OWNER` Swift condition
   (`ios/Chappy/OwnerBuild.swift`). Every other build compiles out the Weight
   Log, its Log Weight and Save Weight intents and the owner token, and opens

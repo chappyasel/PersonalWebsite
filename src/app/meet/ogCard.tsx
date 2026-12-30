@@ -58,7 +58,7 @@ let portrait: Promise<string> | undefined;
 /** Chappy's photo as a data URL, the one /meet's title shows. */
 export function loadMeetOgPortrait() {
   portrait ??= readFile(
-    join(process.cwd(), "public/images/about/profile.jpg"),
+    join(process.cwd(), "public/images/about/portrait.jpg"),
   ).then(
     (data) => `data:image/jpeg;base64,${data.toString("base64")}`,
     (error: unknown) => {

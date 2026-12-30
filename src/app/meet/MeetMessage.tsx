@@ -1,5 +1,5 @@
 import Image from "next/image";
-import portrait from "public/images/about/profile.jpg";
+import portrait from "public/images/about/portrait.jpg";
 import type { CSSProperties, ReactNode } from "react";
 
 import { MeetThemeColor } from "./MeetThemeColor";

@@ -15,7 +15,7 @@ const cache = new Map<string, Promise<string>>();
 
 /**
  * A file under public/ as a data URI, read once per process. `publicPath`
- * is the URL path (`/images/about/profile.jpg`). Falls back to the
+ * is the URL path (`/images/about/portrait.jpg`). Falls back to the
  * production URL when the file is not in the deployed bundle, which satori
  * can fetch just as well.
  */

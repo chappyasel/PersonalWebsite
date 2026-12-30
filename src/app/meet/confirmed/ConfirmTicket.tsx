@@ -11,7 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
-import portrait from "public/images/about/profile.jpg";
+import portrait from "public/images/about/portrait.jpg";
 import { useId, useLayoutEffect, useRef } from "react";
 
 import { callLabel } from "~/lib/booking/page";

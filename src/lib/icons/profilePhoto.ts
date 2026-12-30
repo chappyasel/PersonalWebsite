@@ -3,10 +3,10 @@ import "server-only";
 import { loadPublicImage } from "./publicImage";
 
 /**
- * The About photo as a data URI. The same file the About card and the
- * framed portrait in the scene show, so every icon follows a photo swap
- * for free.
+ * The portrait as a data URI: the iOS app icon's square crop, also shown by
+ * the About card and the booking pages. The room's framed stage photo is
+ * `profile.jpg`, a different picture.
  */
 export function loadProfilePhoto(): Promise<string> {
-  return loadPublicImage("/images/about/profile.jpg");
+  return loadPublicImage("/images/about/portrait.jpg");
 }

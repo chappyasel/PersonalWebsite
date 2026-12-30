@@ -1,7 +1,7 @@
 import { HandWavingIcon } from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
 import Link from "next/link";
-import image from "public/images/about/profile.jpg";
+import image from "public/images/about/portrait.jpg";
 import React from "react";
 
 import { IntersectionMotion } from "~/components/ui/intersection-motion";
@@ -175,7 +175,7 @@ export default async function AboutMe() {
         >
           <Image
             src={image}
-            alt="Chappy Asel speaking onstage in a blue jacket"
+            alt="Chappy Asel smiling in round sunglasses, palm leaves behind"
             width={400}
             height={400}
             preload
