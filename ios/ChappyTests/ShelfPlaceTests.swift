@@ -47,4 +47,13 @@ struct ShelfPlaceTests {
         place.saw("beloved", of: ["beloved", "circe", "dune", "emma"], at: 835)
         #expect(place.widthChanged(from: 835) == "beloved")
     }
+
+    @Test func aScrollBeforeAFoldSettlesIsThePlace() {
+        let place = ShelfPlace()
+        place.saw("dune", of: ["dune"], at: 366)
+        _ = place.widthChanged(from: 366)
+        place.released()
+        place.saw("beloved", of: ["beloved", "circe"], at: 835)
+        #expect(place.widthChanged(from: 835) == "beloved")
+    }
 }
