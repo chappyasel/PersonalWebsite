@@ -34,8 +34,15 @@ const params = option("params", "&screenshot-fov=24&screenshot-dolly=6&screensho
 const settleMs = Number(option("settle-ms", 25000));
 // How much of the room's fog to keep, 0 to 1, near the shelf and at the horizon.
 // At this distance all of it turns the grass teal and washes out the shelf.
-const fog = Number(option("fog", 0.25));
-const farFog = Number(option("far-fog", 0.4));
+const share = (name, fallback) => {
+  const text = option(name, String(fallback));
+  const value = text?.trim() ? Number(text) : NaN;
+  if (value >= 0 && value <= 1) return value;
+  console.error(`--${name} needs a number from 0 to 1, not ${text}.`);
+  process.exit(2);
+};
+const fog = share("fog", 0.25);
+const farFog = share("far-fog", 0.4);
 
 /** Runs in the page before its scripts: thins the fog in the shaders on their way
  * to the GPU, and counts what it changed so a shader that has moved on fails the run. */
