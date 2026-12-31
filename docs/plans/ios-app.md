@@ -912,7 +912,9 @@ first.
   Upload them to an unsubmitted version through the App Asset Library API,
   since the live version's pictures can't change: frames are
   `APP_SCREENSHOTS_AND_PREVIEWS` images placed as `APP_SCREENSHOT` in
-  `IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE`, and the header is a
+  `IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE` (the Duo's go in
+  `IPHONE_DUO_PROFILE`, which takes 2853 × 2007 and 2034 × 1398 pictures
+  either way up, ten at most), and the header is a
   `CREATIVE_ASSETS` image placed as `PRODUCT_PAGE_HEADER_ASSET` in
   `DEFAULT_PROFILE`. A new version starts with copies of the last version's
   placements, so delete those from the draft first.
