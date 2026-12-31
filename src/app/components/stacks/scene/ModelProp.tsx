@@ -50,7 +50,7 @@ import {
   litByOwnRig,
   useInteractionClaimed,
 } from "./interaction";
-import { extractTriangles, findIslands } from "./islands";
+import { extractTriangles, findSourceIslands } from "./islands";
 import { LEAN_CLEARANCE_MARGIN, leanBudget } from "./leanClearance";
 import {
   filterTrianglesToHalfSpace,
@@ -415,7 +415,7 @@ export function articulateDeskLampHead(
   const mesh = meshes[0];
   if (meshes.length !== 1 || !mesh) return false;
   const source = mesh.geometry;
-  const islands = findIslands(source);
+  const islands = findSourceIslands(source);
   const head = islands.filter(
     (island) =>
       island.min.y > 0.27 &&

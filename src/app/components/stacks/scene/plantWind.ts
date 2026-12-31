@@ -86,20 +86,55 @@ function gapSquared(a: THREE.Box3, b: THREE.Box3) {
   return x * x + y * y + z * z;
 }
 
+type Positions = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+
+/** A squared distance the leaf and its stems are known to be within, found by
+ * stepping between their closest vertices. It lets the exact search below skip
+ * almost every triangle from the start. The margin covers rounding. */
+function attachmentBound(
+  position: Positions,
+  leaf: readonly number[],
+  stem: readonly number[],
+) {
+  if (stem.length === 0) return Infinity;
+  let best = Infinity;
+  let from = leaf[0]!;
+  let candidates = stem;
+  for (;;) {
+    const x = position.getX(from);
+    const y = position.getY(from);
+    const z = position.getZ(from);
+    let closest = from;
+    let distance = best;
+    for (const i of candidates) {
+      const d =
+        (position.getX(i) - x) ** 2 +
+        (position.getY(i) - y) ** 2 +
+        (position.getZ(i) - z) ** 2;
+      if (d < distance) {
+        distance = d;
+        closest = i;
+      }
+    }
+    if (distance >= best) return best * (1 + 1e-9) + 1e-18;
+    best = distance;
+    from = closest;
+    candidates = candidates === stem ? leaf : stem;
+  }
+}
+
 /** Measured model-root bounds, deliberately independent of exporter island order.
  * Fail closed when an asset no longer has the reviewed structure. */
 export function classifyPlant(geometry: THREE.BufferGeometry, kind: PlantKind) {
   const position = geometry.getAttribute("position");
-  const parts: Part[] = findIslands(geometry).map((island) => ({
-    island,
-    vertices: [
-      ...new Set(
-        island.triangles.flatMap((t) =>
-          [0, 1, 2].map((k) => geometry.index?.getX(t * 3 + k) ?? t * 3 + k),
-        ),
-      ),
-    ],
-  }));
+  const index = geometry.index;
+  const corner = (t: number, k: number) => index?.getX(t * 3 + k) ?? t * 3 + k;
+  const parts: Part[] = findIslands(geometry).map((island) => {
+    const vertices = new Set<number>();
+    for (const t of island.triangles)
+      for (let k = 0; k < 3; k++) vertices.add(corner(t, k));
+    return { island, vertices: [...vertices] };
+  });
   const profile = PROFILES[kind];
   const near = (a: number, b: number) => Math.abs(a - b) < 0.003;
   const pots = parts.filter(
@@ -142,13 +177,18 @@ export function classifyPlant(geometry: THREE.BufferGeometry, kind: PlantKind) {
   if (kind === "yucca-plant") fixed.push(...stems);
   const triangle = new THREE.Triangle();
   const box = new THREE.Box3();
-  const stemBox = new THREE.Box3();
   const p = new THREE.Vector3();
   const q = new THREE.Vector3();
+  const stemVertices = stems.flatMap((stem) => stem.vertices);
+  const stemReach = stems.map((stem) => ({
+    ...stem,
+    box: new THREE.Box3(stem.island.min, stem.island.max),
+  }));
   const leafMetadata: PlantLeaf[] = leaves.map(({ vertices, island }) => {
     let distance = Infinity;
     const attachment = new THREE.Vector3();
     const stemAttachment = new THREE.Vector3();
+    const within = attachmentBound(position, vertices, stemVertices);
     /** Compare points with a triangle, passing over any whose nearest corner of
      * the triangle's box is already too far. The refined plants have thousands
      * of pairs per leaf, and this runs on the main thread. */
@@ -158,17 +198,19 @@ export function classifyPlant(geometry: THREE.BufferGeometry, kind: PlantKind) {
       reach: THREE.Box3,
       onLeaf: boolean,
     ) => {
-      [triangle.a, triangle.b, triangle.c].forEach((v, k) =>
-        v.fromBufferAttribute(
-          position,
-          geometry.index?.getX(t * 3 + k) ?? t * 3 + k,
-        ),
-      );
-      box.setFromPoints([triangle.a, triangle.b, triangle.c]);
-      if (gapSquared(box, reach) >= distance) return;
+      triangle.a.fromBufferAttribute(position, corner(t, 0));
+      triangle.b.fromBufferAttribute(position, corner(t, 1));
+      triangle.c.fromBufferAttribute(position, corner(t, 2));
+      box.makeEmpty();
+      box.expandByPoint(triangle.a);
+      box.expandByPoint(triangle.b);
+      box.expandByPoint(triangle.c);
+      const gap = gapSquared(box, reach);
+      if (gap > within || gap >= distance) return;
       for (const i of points) {
         p.fromBufferAttribute(position, i);
-        if (box.clampPoint(p, q).distanceToSquared(p) >= distance) continue;
+        const near = box.clampPoint(p, q).distanceToSquared(p);
+        if (near > within || near >= distance) continue;
         triangle.closestPointToPoint(p, q);
         const d = p.distanceToSquared(q);
         if (d < distance) {
@@ -179,19 +221,24 @@ export function classifyPlant(geometry: THREE.BufferGeometry, kind: PlantKind) {
       }
     };
     const leafBox = new THREE.Box3(island.min, island.max);
-    for (const stem of stems)
-      for (const t of stem.island.triangles)
-        search(t, vertices, leafBox, false);
+    const nearBox = (points: readonly number[], reach: THREE.Box3) =>
+      points.filter(
+        (i) =>
+          reach.distanceToPoint(p.fromBufferAttribute(position, i)) ** 2 <=
+          within,
+      );
+    for (const { box: reach, island: stem } of stemReach) {
+      const points = nearBox(vertices, reach);
+      if (points.length > 0)
+        for (const t of stem.triangles) search(t, points, leafBox, false);
+    }
     // Monstera petioles meet the interior of a broad lamina triangle, not
     // necessarily one of its sparse vertices. Check the reverse projection too.
+    const stemPoints = stemReach
+      .map((stem) => ({ ...stem, points: nearBox(stem.vertices, leafBox) }))
+      .filter((stem) => stem.points.length > 0);
     for (const t of island.triangles)
-      for (const stem of stems)
-        search(
-          t,
-          stem.vertices,
-          stemBox.set(stem.island.min, stem.island.max),
-          true,
-        );
+      for (const stem of stemPoints) search(t, stem.points, stem.box, true);
     if (stems.length === 0) {
       // Rosette leaves and snake-plant blades emerge directly from the soil.
       // Anchor the lowest authored vertex and keep a size-relative root collar.
@@ -259,42 +306,37 @@ export function plantLeafWeight(p: THREE.Vector3, leaf: PlantLeaf) {
   return (along * along) / leaf.length;
 }
 
-export function createPlantWindBinding(
-  mesh: THREE.Mesh,
-  root: THREE.Object3D,
+/** A mesh's transform within its model, wherever the model stands. */
+function transformWithin(root: THREE.Object3D, mesh: THREE.Object3D) {
+  const transform = new THREE.Matrix4();
+  for (let node = mesh; node !== root; node = node.parent!)
+    transform.premultiply(node.matrix);
+  return transform;
+}
+
+/** Everything the wind needs to know about a plant at rest. Only the model file
+ * and the mesh's place in it decide this, so nothing here may be written to
+ * after it is measured. */
+function measurePlant(
+  source: THREE.BufferGeometry,
+  toRoot: THREE.Matrix4,
   kind: PlantKind,
 ) {
-  const source = mesh.geometry;
-  root.updateWorldMatrix(true, true);
-  const toRoot = root.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
-  const toLocal = new THREE.Matrix3().setFromMatrix4(toRoot.clone().invert());
-  const normalToRoot = new THREE.Matrix3().getNormalMatrix(toRoot);
-  const normalToLocal = new THREE.Matrix3().setFromMatrix4(toRoot).transpose();
   // GLBs use normalized Int16 accessors. Applying the root matrix to those
   // in place clips values outside [-1, 1]; dequantize before measuring.
   const analysis = new THREE.BufferGeometry();
   const sourcePosition = source.getAttribute("position");
-  const rootData = new Float32Array(sourcePosition.count * 3);
-  for (let i = 0; i < sourcePosition.count; i++) {
-    new THREE.Vector3()
-      .fromBufferAttribute(sourcePosition, i)
+  const count = sourcePosition.count;
+  const rootData = new Float32Array(count * 3);
+  const p = new THREE.Vector3();
+  for (let i = 0; i < count; i++)
+    p.fromBufferAttribute(sourcePosition, i)
       .applyMatrix4(toRoot)
       .toArray(rootData, i * 3);
-  }
-  analysis.setAttribute("position", new THREE.BufferAttribute(rootData, 3));
-  if (source.index) analysis.setIndex(source.index.clone());
-  let parts: ReturnType<typeof classifyPlant>;
-  try {
-    parts = classifyPlant(analysis, kind);
-  } catch (error) {
-    analysis.dispose();
-    throw error;
-  }
-  const rootPositions = analysis.getAttribute("position");
-  const geometry = source.clone();
-  geometry.userData = { ...source.userData };
-  // Only dynamic position/normal buffers are replaced. UVs, colors, indices,
-  // materials and the mesh transform retain their exact resting values.
+  const rootPositions = new THREE.BufferAttribute(rootData, 3);
+  analysis.setAttribute("position", rootPositions);
+  if (source.index) analysis.setIndex(source.index);
+  const parts = classifyPlant(analysis, kind);
   const copyAttribute = (name: string) => {
     const attribute = source.getAttribute(name);
     const data = new Float32Array(attribute.count * 3);
@@ -305,24 +347,12 @@ export function createPlantWindBinding(
   };
   const restPosition = copyAttribute("position");
   const restNormal = copyAttribute("normal");
-  const positions = new THREE.BufferAttribute(restPosition.slice(), 3).setUsage(
-    THREE.DynamicDrawUsage,
-  );
-  const normals = new THREE.BufferAttribute(restNormal.slice(), 3).setUsage(
-    THREE.DynamicDrawUsage,
-  );
-  geometry.setAttribute("position", positions);
-  geometry.setAttribute("normal", normals);
-  geometry.computeBoundingBox();
-  geometry.computeBoundingSphere();
-  const count = positions.count;
   const base = new Float32Array(count);
   const tip = new Float32Array(count);
   const baseGradient = new Float32Array(count * 3);
   const tipGradient = new Float32Array(count * 3);
   const leafIndex = new Int16Array(count).fill(-1);
   const potVertices = new Set(parts.fixed.flatMap((part) => part.vertices));
-  const p = new THREE.Vector3();
   const epsilon = 0.00001;
   for (let i = 0; i < count; i++) {
     if (potVertices.has(i)) continue;
@@ -351,7 +381,80 @@ export function createPlantWindBinding(
         tipGradient[i * 3 + c] = tipGradient[i * 3 + c]! * slope;
     }
   });
-  analysis.dispose();
+  return {
+    parts,
+    restPosition,
+    restNormal,
+    base,
+    tip,
+    baseGradient,
+    tipGradient,
+    leafIndex,
+  };
+}
+
+const measuredPlants = new WeakMap<
+  THREE.BufferGeometry,
+  Array<{
+    kind: PlantKind;
+    toRoot: THREE.Matrix4;
+    plant: ReturnType<typeof measurePlant>;
+  }>
+>();
+
+/** One measurement per model. A theme change rebuilds every prop, and the same
+ * plant stands on several shelves, but they all share the cached GLB. */
+function measuredPlant(
+  source: THREE.BufferGeometry,
+  toRoot: THREE.Matrix4,
+  kind: PlantKind,
+) {
+  const known = measuredPlants.get(source) ?? [];
+  const match = known.find(
+    (entry) => entry.kind === kind && entry.toRoot.equals(toRoot),
+  );
+  if (match) return match.plant;
+  const plant = measurePlant(source, toRoot, kind);
+  measuredPlants.set(source, [...known, { kind, toRoot, plant }]);
+  return plant;
+}
+
+export function createPlantWindBinding(
+  mesh: THREE.Mesh,
+  root: THREE.Object3D,
+  kind: PlantKind,
+) {
+  const source = mesh.geometry;
+  root.updateWorldMatrix(true, true);
+  const toRoot = transformWithin(root, mesh);
+  const toLocal = new THREE.Matrix3().setFromMatrix4(toRoot.clone().invert());
+  const normalToRoot = new THREE.Matrix3().getNormalMatrix(toRoot);
+  const normalToLocal = new THREE.Matrix3().setFromMatrix4(toRoot).transpose();
+  const {
+    parts,
+    restPosition,
+    restNormal,
+    base,
+    tip,
+    baseGradient,
+    tipGradient,
+    leafIndex,
+  } = measuredPlant(source, toRoot, kind);
+  const geometry = source.clone();
+  geometry.userData = { ...source.userData };
+  // Only dynamic position/normal buffers are replaced. UVs, colors, indices,
+  // materials and the mesh transform retain their exact resting values.
+  const positions = new THREE.BufferAttribute(restPosition.slice(), 3).setUsage(
+    THREE.DynamicDrawUsage,
+  );
+  const normals = new THREE.BufferAttribute(restNormal.slice(), 3).setUsage(
+    THREE.DynamicDrawUsage,
+  );
+  geometry.setAttribute("position", positions);
+  geometry.setAttribute("normal", normals);
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  const count = positions.count;
   // Picking retains the authored rest shape; wind never moves the carrier.
   // Existing foliage-base colliders continue to describe the fixed planter.
   // Preserve the original method identity for teardown; call it with its mesh.
