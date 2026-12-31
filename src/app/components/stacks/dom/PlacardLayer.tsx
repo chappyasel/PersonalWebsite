@@ -1061,6 +1061,7 @@ const MobileUnitPanel = memo(function MobileUnitPanel({
     scrollRef,
     (expanded || pinned) && active,
     pinned ? MOBILE_CARD_BLEED_PX : 0,
+    beside,
   );
 
   // One scroller serves seven placards and all three detents, so its

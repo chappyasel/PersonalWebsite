@@ -102,3 +102,30 @@ it("keeps the clipping edge transparent throughout the scroll transition", async
     });
   }
 });
+
+it("fades the bottom only while there is more to read", async () => {
+  const scroller = document.createElement("div");
+  Object.defineProperties(scroller, {
+    scrollHeight: { value: 1200 },
+    clientHeight: { value: 500 },
+  });
+  const ref = { current: scroller };
+  const { result } = renderHook(() =>
+    useMobileSheetScrollFade(ref, true, 0, true),
+  );
+  const scroll = (top: number) =>
+    act(() => {
+      scroller.scrollTop = top;
+      fireEvent.scroll(scroller);
+    });
+  scroll(100);
+  await waitFor(() =>
+    expect(result.current.mask.get()).toContain("calc(100% - 48px)"),
+  );
+  scroll(690);
+  await waitFor(() =>
+    expect(result.current.mask.get()).toContain("calc(100% - 10px)"),
+  );
+  scroll(700);
+  await waitFor(() => expect(result.current.mask.get()).not.toContain("100%"));
+});

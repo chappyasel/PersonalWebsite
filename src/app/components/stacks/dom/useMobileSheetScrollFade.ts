@@ -16,9 +16,13 @@ export function useMobileSheetScrollFade(
    * small pinned card scrolls under its title, where a 25% ghost of the
    * text read as overlap. */
   clearTopPx = 0,
+  /** Fade the bottom too while there is more to read: the panel beside the
+   * room ends inside the window, where a line would stop at a straight cut. */
+  fadeBottom = false,
 ) {
   const progress = useMotionValue(0);
-  const mask = useTransform(progress, (strength) => {
+  const below = useMotionValue(0);
+  const mask = useTransform([progress, below], ([strength = 0, rest = 0]: number[]) => {
     // The clipping edge must always be transparent. Animating its opacity
     // exposes a straight cut whenever content reaches it before the fade is
     // fully engaged. Grow the fade's depth instead: at rest it fits inside
@@ -40,19 +44,25 @@ export function useMobileSheetScrollFade(
         ([at, alpha]) =>
           `rgb(0 0 0 / ${alpha}) ${at * depth + clearTopPx * strength}px`,
       )
-      .join(", ")})`;
+      .join(", ")}${
+      rest > 0 ? `, rgb(0 0 0 / 1) calc(100% - ${rest}px), transparent 100%` : ""
+    })`;
   });
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !attached) {
       progress.set(0);
+      below.set(0);
       return;
     }
     const update = () => {
-      const distance = Math.min(
-        Math.max(0, el.scrollTop),
-        Math.max(0, el.scrollHeight - el.clientHeight),
+      const room = Math.max(0, el.scrollHeight - el.clientHeight);
+      const distance = Math.min(Math.max(0, el.scrollTop), room);
+      // `scrollTop` can stop a fraction short of the rounded heights.
+      const rest = room - distance;
+      below.set(
+        fadeBottom && rest > 1 ? Math.min(rest, MOBILE_SCROLL_FADE_PX) : 0,
       );
       const t = Math.min(1, distance / MOBILE_SCROLL_FADE_PX);
       progress.set(t * t * (3 - 2 * t));
@@ -74,7 +84,7 @@ export function useMobileSheetScrollFade(
       resize.disconnect();
       mutations.disconnect();
     };
-  }, [attached, progress, ref]);
+  }, [attached, below, fadeBottom, progress, ref]);
 
   return { progress, mask };
 }
