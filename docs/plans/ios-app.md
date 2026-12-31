@@ -894,6 +894,21 @@ first.
      Apple's product art by way of the Weightlifting App's light copy;
      `dark-bezel.py` darkens it.
 
+  The iPhone Duo has a second, wide set (2853 × 2007): Home on the whole open
+  phone, then Books, Weightlifting and Systems open over their shelves, and a
+  quote on a standing phone. It uses the same three steps:
+  1. `AppStoreDuoScreenshotsTests` on an iPhone Duo simulator (Xcode 27.3 and
+     iOS 27.3, which can fold it), once in light and once in dark. It keeps
+     the open screen at 2853 × 2007 and the standing one at 2034 × 1398.
+  2. The `duo-` shelves come out of `ios:app-store-art` with the others. In a
+     wide view a negative tilt lowers the camera and leaves the shelf where it
+     is, so make room with the dolly.
+  3. `--only duo` writes `duo-1.png` to `duo-5.png`.
+
+  Apple shows a "made for iPhone Duo" badge on a listing with Duo screenshots,
+  and requires them from April 2027 for apps built with the iOS 27.1 SDK or
+  later.
+
   Upload them to an unsubmitted version through the App Asset Library API,
   since the live version's pictures can't change: frames are
   `APP_SCREENSHOTS_AND_PREVIEWS` images placed as `APP_SCREENSHOT` in
