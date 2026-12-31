@@ -401,6 +401,32 @@ paired runs unless noted:
 All 1,705 meshes have the same positions, indices and placement, and normals
 that match to five decimals. Not measured: a browser, a phone, or the reveal time.
 
+## One measurement per plant (2026-12-31)
+
+Switching between day and night rebuilds every prop, and each plant then worked
+out its leaves, stems and bend weights again. None of that depends on the theme,
+or on which shelf the plant stands on. `createPlantWindBinding` now keeps one
+measurement per model file, and the desk lamp keeps its part list the same way
+(`findSourceIslands`).
+
+The first measurement is cheaper too. A quick walk between a leaf's and a stem's
+closest vertices gives a distance the exact search can't exceed, so it skips
+nearly every triangle. `findIslands` keys its grid by number instead of string.
+
+Main-thread CPU on Portable (M5 Max), Node 24 with a stub WebGL, paired runs:
+
+| Part                                                  | Before | After  |
+| ----------------------------------------------------- | ------ | ------ |
+| Switching day and night, longest block (3 runs)       | 114 ms | 39 ms  |
+| Mounting all seven shelves (5 runs)                   | 678 ms | 628 ms |
+| Mounting the arrival shelf and its neighbour (5 runs) | 487 ms | 458 ms |
+| Setting up all six plant models, first time (7 runs)  | 78 ms  | 49 ms  |
+| Setting up all six again (7 runs)                     | 62 ms  | 2 ms   |
+
+All 1,705 meshes are byte-identical after mounting, and so are the plants'
+positions and normals in a breeze. Not measured: a browser, a phone, or the
+shaders the new theme compiles.
+
 ## Not in scope
 
 - Bundle size. 2.2 MB of JS in 97 files matters for parse time, but the probe

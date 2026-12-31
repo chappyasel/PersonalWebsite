@@ -264,3 +264,77 @@ it("preserves the Talks foliage-base collider even if extraction runs during win
   ).toBeLessThan(1e-6);
   binding.dispose();
 });
+
+it("measures a model once, and keeps its copies independent", async () => {
+  const { root } = await load("pothos");
+  const place = (x: number) => {
+    const carrier = new THREE.Group();
+    carrier.position.set(x, 0.4, -x);
+    carrier.rotation.y = x;
+    const copy = root.clone(true);
+    carrier.add(copy);
+    let mesh!: THREE.Mesh;
+    copy.traverse((node) => {
+      if (node instanceof THREE.Mesh) mesh = node as THREE.Mesh;
+    });
+    return { mesh, binding: createPlantWindBinding(mesh, copy, "pothos") };
+  };
+  const a = place(0.3);
+  const b = place(2.7);
+  expect(b.binding.parts).toBe(a.binding.parts);
+  const rest = values(b.mesh.geometry.getAttribute("position"));
+  a.binding.update(3, -0.5, -0.4, 1);
+  expect(values(a.mesh.geometry.getAttribute("position"))).not.toEqual(rest);
+  expect(values(b.mesh.geometry.getAttribute("position"))).toEqual(rest);
+  a.binding.dispose();
+  b.binding.update(3, -0.5, -0.4, 1);
+  expect(values(b.mesh.geometry.getAttribute("position"))).not.toEqual(rest);
+  b.binding.update(3, 0, 0, 0);
+  expect(values(b.mesh.geometry.getAttribute("position"))).toEqual(rest);
+  b.binding.dispose();
+});
+
+it.each(["monstera", "pothos", "potted-plant"] as const)(
+  "attaches every %s leaf at its closest point to a stem",
+  async (kind) => {
+    const { root, mesh } = await load(kind);
+    const binding = createPlantWindBinding(mesh, root, kind);
+    const { parts } = binding;
+    const source = mesh.geometry;
+    const position = source.getAttribute("position");
+    const at = (i: number) =>
+      new THREE.Vector3()
+        .fromBufferAttribute(position, i)
+        .applyMatrix4(mesh.matrixWorld);
+    const facesOf = (vertices: number[]) => {
+      const own = new Set(vertices);
+      const faces: THREE.Triangle[] = [];
+      for (let i = 0; i < source.index!.count; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => source.index!.getX(i + k));
+        if (own.has(a!)) faces.push(new THREE.Triangle(at(a!), at(b!), at(c!)));
+      }
+      return faces;
+    };
+    const stemVertices = parts.stems.flatMap((stem) => stem.vertices);
+    const stemPoints = stemVertices.map(at);
+    const stemFaces = facesOf(stemVertices);
+    const q = new THREE.Vector3();
+    for (const leaf of parts.leaves) {
+      let closest = Infinity;
+      const measure = (faces: THREE.Triangle[], points: THREE.Vector3[]) => {
+        for (const face of faces)
+          for (const point of points) {
+            face.closestPointToPoint(point, q);
+            closest = Math.min(closest, point.distanceTo(q));
+          }
+      };
+      measure(stemFaces, leaf.vertices.map(at));
+      measure(facesOf(leaf.vertices), stemPoints);
+      expect(leaf.attachment.distanceTo(leaf.stemAttachment)).toBeCloseTo(
+        closest,
+        6,
+      );
+    }
+    binding.dispose();
+  },
+);

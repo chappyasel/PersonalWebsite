@@ -34,6 +34,58 @@ export type Island = {
 
 const WELD = 1e-4;
 
+/** One id per grid cell that holds a vertex. The three grid coordinates pack
+ * into a single number, which a Map finds far faster than a joined string. A
+ * model too large to pack exactly takes the string. */
+function weldedVertexIds(
+  pos: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
+) {
+  const grid = new Float64Array(pos.count * 3);
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < pos.count; i++)
+    for (let c = 0; c < 3; c++) {
+      const cell = Math.round(pos.getComponent(i, c) / WELD);
+      grid[i * 3 + c] = cell;
+      min[c] = Math.min(min[c]!, cell);
+      max[c] = Math.max(max[c]!, cell);
+    }
+  const height = max[1]! - min[1]! + 1;
+  const depth = max[2]! - min[2]! + 1;
+  const packs =
+    (max[0]! - min[0]! + 1) * height * depth < Number.MAX_SAFE_INTEGER;
+  const seen = new Map<number | string, number>();
+  const ids = new Uint32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    const x = grid[i * 3]!;
+    const y = grid[i * 3 + 1]!;
+    const z = grid[i * 3 + 2]!;
+    const key = packs
+      ? ((x - min[0]!) * height + (y - min[1]!)) * depth + (z - min[2]!)
+      : `${x},${y},${z}`;
+    let id = seen.get(key);
+    if (id === undefined) {
+      id = seen.size;
+      seen.set(key, id);
+    }
+    ids[i] = id;
+  }
+  return { ids, count: seen.size };
+}
+
+const sourceIslands = new WeakMap<THREE.BufferGeometry, Island[]>();
+
+/** `findIslands` for a geometry that belongs to the model cache. Its vertices
+ * never change, so every copy of the prop can share one answer. */
+export function findSourceIslands(source: THREE.BufferGeometry): Island[] {
+  let islands = sourceIslands.get(source);
+  if (!islands) {
+    islands = findIslands(source);
+    sourceIslands.set(source, islands);
+  }
+  return islands;
+}
+
 /** Split a geometry into connected components by welded position. */
 export function findIslands(geo: THREE.BufferGeometry): Island[] {
   const pos = geo.attributes.position;
@@ -41,26 +93,11 @@ export function findIslands(geo: THREE.BufferGeometry): Island[] {
   const index = geo.index;
   const triCount = (index ? index.count : pos.count) / 3;
 
-  const ids = new Map<string, number>();
-  const vertexId = (i: number) => {
-    const key = `${Math.round(pos.getX(i) / WELD)},${Math.round(pos.getY(i) / WELD)},${Math.round(pos.getZ(i) / WELD)}`;
-    let id = ids.get(key);
-    if (id === undefined) {
-      id = ids.size;
-      ids.set(key, id);
-    }
-    return id;
-  };
+  const { ids, count } = weldedVertexIds(pos);
+  const corner = (t: number, k: number) =>
+    index ? index.getX(t * 3 + k) : t * 3 + k;
 
-  const corners: number[][] = [];
-  for (let t = 0; t < triCount; t++) {
-    const a = index ? index.getX(t * 3) : t * 3;
-    const b = index ? index.getX(t * 3 + 1) : t * 3 + 1;
-    const c = index ? index.getX(t * 3 + 2) : t * 3 + 2;
-    corners.push([vertexId(a), vertexId(b), vertexId(c)]);
-  }
-
-  const parent = Array.from({ length: ids.size }, (_, i) => i);
+  const parent = Uint32Array.from({ length: count }, (_, i) => i);
   const find = (x: number): number => {
     while (parent[x] !== x) x = parent[x] = parent[parent[x]!]!;
     return x;
@@ -70,18 +107,19 @@ export function findIslands(geo: THREE.BufferGeometry): Island[] {
     const b = find(y);
     if (a !== b) parent[a] = b;
   };
-  for (const [a, b, c] of corners) {
-    union(a!, b!);
-    union(b!, c!);
+  for (let t = 0; t < triCount; t++) {
+    const b = ids[corner(t, 1)]!;
+    union(ids[corner(t, 0)]!, b);
+    union(b, ids[corner(t, 2)]!);
   }
 
   const groups = new Map<number, number[]>();
-  corners.forEach(([a], t) => {
-    const root = find(a!);
+  for (let t = 0; t < triCount; t++) {
+    const root = find(ids[corner(t, 0)]!);
     const list = groups.get(root);
     if (list) list.push(t);
     else groups.set(root, [t]);
-  });
+  }
 
   const islands: Island[] = [];
   for (const triangles of groups.values()) {
@@ -90,8 +128,7 @@ export function findIslands(geo: THREE.BufferGeometry): Island[] {
     const v = new THREE.Vector3();
     for (const t of triangles) {
       for (let k = 0; k < 3; k++) {
-        const i = index ? index.getX(t * 3 + k) : t * 3 + k;
-        v.fromBufferAttribute(pos, i);
+        v.fromBufferAttribute(pos, corner(t, k));
         min.min(v);
         max.max(v);
       }

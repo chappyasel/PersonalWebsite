@@ -4484,7 +4484,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/ModelProp.tsx",
-      "sha256": "24770b54f23df353e1872dcc6a3d04625ecb0dede0994b157da3156a1ba5893d",
+      "sha256": "407df2a1361262e90b7f77c5fc065aa56cbe59a4a9bbce8db34abb4a1856c44f",
       "archivedSha256": "2d9e1eab12a99e3652c522936ecde2a3492d531479d426d019d582eb76881ab1"
     },
     {
@@ -4789,7 +4789,7 @@
     },
     {
       "path": "src/app/components/stacks/scene/islands.ts",
-      "sha256": "cc39c1277d9040140a2e226200c1a26f0ba880e259bfe9b70190026089019f08",
+      "sha256": "abb6e9cb68cdea33b9925335cd254e01127fb7e0d315228120bcd4279ff38e56",
       "archivedSha256": "cc39c1277d9040140a2e226200c1a26f0ba880e259bfe9b70190026089019f08"
     },
     {
@@ -5233,7 +5233,7 @@
       "archivedSha256": "6da526cbab3f5197f94add248d244ed2ef52ba2b868d51b19bdc4a949ac53865"
     }
   ],
-  "sourceFingerprint": "afe48ba8e2e02f7d46bf9779315e50b4d56fee6bea36feaeb527e3148a116246",
+  "sourceFingerprint": "43cd851ac68a22eae4b6246d9cc9918478b25ee05e1c599e0f8d3d13c1698cf1",
   "reviewedSourceChanges": [
     {
       "reason": "Reviewed stable semantic names and identity-only wrappers; shelf geometry, materials and authored poses are unchanged.",
@@ -6660,6 +6660,23 @@
           "path": "src/app/components/stacks/scene/units/VineyardCutout.tsx",
           "previousSha256": "4a54bd9e339984db23fbc46b487a1756f6ebb9064636cf3b93e0e6dbb8d05b29",
           "sha256": "7a79b41ec165cec1161d531d5880a5700c6e209516c3912a9ac3bc3519a41605"
+        }
+      ]
+    },
+    {
+      "reason": "Plants and the desk lamp reuse one measurement of their cached model instead of repeating it; every mesh in the room is byte-identical",
+      "previousFingerprint": "afe48ba8e2e02f7d46bf9779315e50b4d56fee6bea36feaeb527e3148a116246",
+      "sourceFingerprint": "43cd851ac68a22eae4b6246d9cc9918478b25ee05e1c599e0f8d3d13c1698cf1",
+      "changes": [
+        {
+          "path": "src/app/components/stacks/scene/ModelProp.tsx",
+          "previousSha256": "24770b54f23df353e1872dcc6a3d04625ecb0dede0994b157da3156a1ba5893d",
+          "sha256": "407df2a1361262e90b7f77c5fc065aa56cbe59a4a9bbce8db34abb4a1856c44f"
+        },
+        {
+          "path": "src/app/components/stacks/scene/islands.ts",
+          "previousSha256": "cc39c1277d9040140a2e226200c1a26f0ba880e259bfe9b70190026089019f08",
+          "sha256": "abb6e9cb68cdea33b9925335cd254e01127fb7e0d315228120bcd4279ff38e56"
         }
       ]
     }
