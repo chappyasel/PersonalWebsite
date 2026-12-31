@@ -6,8 +6,10 @@ Duo's Safari. AGENTS.md "iOS app parity" and "Reviews and merging" apply. The
 layout facts already found are in `docs/facts.md`, and what landed before this
 plan is in `docs/plans/ios-app.md` "iPhone Duo".
 
-Status, 2026-12-30: slices 1 and 2 landed in #339, and 5 and 7 in #340. Slices 3,
-4, 6, 8 and 9 land together in one app PR.
+Status, 2026-12-31: every slice is merged and live. Slices 1 and 2 landed in #339,
+5 and 7 in #340, and 3, 4, 6, 8 and 9 in #343. #344 keeps a pressed quote up until
+its book is in place and fades the bottom of the website's card, and #345 hides the
+grip between a list and its page until it's dragged. "Left open" lists the rest.
 
 | Slice | What the Owner gets | Where | Needs |
 | --- | --- | --- | --- |
@@ -193,7 +195,7 @@ migration or import, or writes to an outside service. Every slice ends on a Veri
 page of the landed build. App slices run `phoneplan prepare` before the land and
 `pnpm ios:phone` after the merge.
 
-### 1. Repairs (being built)
+### 1. Repairs
 
 It carries out decision 1 and fixes what the audit found: two search buttons on
 the shelf, a cover on the fold open wide, no fade at the bottom of pages when the
@@ -486,6 +488,26 @@ The simulator can't show these, so they need a real Duo:
 - Rotation Lock.
 - Whether dragging the edge feels smooth beside a live page.
 - Whether the panel and the grip are easy to reach.
+
+## Left open
+
+Seen on the landed build and kept (2026-12-30). The Owner hasn't ruled on them:
+
+- A pressed book's side is blank until its page loads from the website, as on any
+  iPhone. Drawing the cover and title from the shelf first would fill it.
+- Half folded, the name at the top left of Home runs over the globe.
+- In Lifts, the text in the shortest All-Time Bests bar touches its bottom edge, on
+  every iPhone. A least height for the bar would fix it.
+- Lifts shows its Search exercises field while the tab bar's Search is in the side
+  column.
+- A link or widget opened while the phone stands stays under the quote until the
+  phone is picked up.
+
+Not settled: in 3 of 5 runs of Safari on the simulated Duo, opening the phone
+blanked the homepage or left "3D view unavailable" with its Retry 3D button. All
+three were on a Mac at load 240 to 560. The other two were clean, and so were six
+size changes during loading in Playwright's WebKit and Chromium. The cause wasn't
+read from the page, so try it on a real Duo before changing the room's boot.
 
 ## The Owner's rules, by slice
 
