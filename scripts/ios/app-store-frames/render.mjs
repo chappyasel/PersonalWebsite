@@ -61,6 +61,18 @@ const raw = (screen) => {
 };
 const art = (name) => join(args.art, `${name}.png`);
 
+/** A capture as a data URL, upright and at the bezel's screen size. The Duo's
+ * open screen comes out of XCTest on its side, marked with the turn, and a
+ * pixel short each way. */
+async function capture(screen, { screen: { width, height } }) {
+  const upright = await sharp(raw(screen)).rotate().toBuffer();
+  const png = await sharp(upright)
+    .resize(width, height, { fit: "fill" })
+    .png()
+    .toBuffer();
+  return `data:image/png;base64,${png.toString("base64")}`;
+}
+
 // Embedded, so a missing font fails here rather than rendering a fallback.
 const titleFont = `data:font/ttf;base64,${readFileSync(join(here, "../../../src/fonts/GeorgiaPro-SemiBold.ttf")).toString("base64")}`;
 const css = `
@@ -73,19 +85,19 @@ html, body { margin: 0; }
 /** Over a scrolled capture, whose page runs behind the clock: the status bar
  * from a capture of the same screen before it scrolled, solid down to `solid`
  * and faded out by `clear` so the page's card has no cut edge. */
-function statusBar(screen, scale) {
+async function statusBar(bezel, screen, scale) {
   const { from, solid, clear } = config.statusBars[screen] ?? {};
   if (!from) return "";
   const mask = `linear-gradient(#000 ${solid * scale}px,transparent ${clear * scale}px)`;
-  return `<img src="${dataURL(raw(from))}" style="position:absolute;left:0;top:0;width:100%;mask-image:${mask}">`;
+  return `<img src="${await capture(from, bezel)}" style="position:absolute;left:0;top:0;width:100%;mask-image:${mask}">`;
 }
 
 /** The capture in its bezel, its screen `width` wide with its corner at x, y. */
-function phone(bezel, { screen, left, top, width, turn = 0 }) {
+async function phone(bezel, { screen, left, top, width, turn = 0 }) {
   const scale = width / bezel.screen.width;
   const height = bezel.screen.height * scale;
   return `<div class="device" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px;transform:rotate(${turn}deg);filter:drop-shadow(0 ${40 * scale}px ${70 * scale}px rgb(0 0 0 / 0.45))">
-<div style="inset:0;overflow:hidden;mask-image:url('${dataURL(join(here, bezel.mask))}');mask-size:100% 100%"><img src="${dataURL(raw(screen))}" style="width:100%;display:block">${statusBar(screen, scale)}</div>
+<div style="inset:0;overflow:hidden;mask-image:url('${dataURL(join(here, bezel.mask))}');mask-size:100% 100%"><img src="${await capture(screen, bezel)}" style="width:100%;display:block">${await statusBar(bezel, screen, scale)}</div>
 <img src="${dataURL(join(here, bezel.src))}" style="left:${-bezel.screen.x * scale}px;top:${-bezel.screen.y * scale}px;transform-origin:0 0;transform:scale(${scale})"></div>`;
 }
 
@@ -183,13 +195,13 @@ const frameHTML = async (set, frame) =>
   page(
     set.canvas,
     `${await shelfRoom(set, frame)}
-${frame.screen ? framePhone(set, frame) : ""}${caption(frame.title, set.text, frame.icon)}`,
+${frame.screen ? await framePhone(set, frame) : ""}${caption(frame.title, set.text, frame.icon)}`,
   );
 
-const headerHTML = ({ canvas, art: name, artBox, phones, title, text }) =>
+const headerHTML = async ({ canvas, art: name, artBox, phones, title, text }) =>
   page(
     canvas,
-    `${room(dataURL(art(name)), artBox)}${phones.map((at) => phone(config.bezel, at)).join("")}${caption(title, text)}`,
+    `${room(dataURL(art(name)), artBox)}${(await Promise.all(phones.map((at) => phone(config.bezel, at)))).join("")}${caption(title, text)}`,
   );
 
 const jobs = [
@@ -220,8 +232,8 @@ const jobs = [
 if (!jobs.length) throw new Error(`no frame with id ${args.only}`);
 
 // A listing with a frame missing or wrong is a wrong listing: stop before
-// writing any. A capture must be a PNG at the bezel's screen size, read from
-// its IHDR chunk.
+// writing any. A capture must be a PNG at the bezel's screen size, give or
+// take the pixel `capture` makes up.
 function pngSize(path) {
   if (!existsSync(path)) throw new Error(`${path} is missing`);
   const png = readFileSync(path);
@@ -237,9 +249,13 @@ for (const job of jobs) {
   pngSize(art(job.art));
   const bars = job.screens.map((s) => config.statusBars[s]?.from);
   for (const screen of [...job.screens, ...bars.filter(Boolean)]) {
-    const size = pngSize(raw(screen));
+    pngSize(raw(screen));
+    const { info } = await sharp(raw(screen))
+      .rotate()
+      .toBuffer({ resolveWithObject: true });
+    const size = [info.width, info.height];
     const { width, height } = job.bezel.screen;
-    if (size[0] !== width || size[1] !== height)
+    if (Math.abs(size[0] - width) > 1 || Math.abs(size[1] - height) > 1)
       throw new Error(
         `${raw(screen)} is ${size.join("×")}, not ${width}×${height}`,
       );

@@ -809,8 +809,8 @@ In the repo:
   words, and Settings opens it (guideline 5.1.1 wants it inside the app).
   Change the page and the manifest together.
 - `ITSAppUsesNonExemptEncryption` is NO and the version comes from
-  `MARKETING_VERSION` (1.3 since 2026-12-29; 1.0 shipped as build 688,
-  1.1 as build 702, 1.2 as build 705);
+  `MARKETING_VERSION` (1.4 since 2026-12-31; 1.0 shipped as build 688,
+  1.1 as build 702, 1.2 as build 705, 1.3 on 2026-12-29);
   the build number is main's commit count, as on the phone.
 - `pnpm ios:app-store` archives origin/main without OWNER and exports
   `Chappy.ipa`; `--upload` sends it to App Store Connect. It signs with the
@@ -921,6 +921,9 @@ first.
   New: "Home now opens with a soft picture that fades into the 3D room.
   There's a new app icon too." A new version starts with the last one's
   What's New, so write it each time.
+- Version 1.4 is the first with the iPhone Duo layouts and the Duo frames. Its
+  What's New: "Chappy now fits iPhone Duo. Open it to read a book or a lift
+  beside its list, or stand it up for a quote from my books."
 
 Description:
 
@@ -940,6 +943,9 @@ Home is the 3D room from the site, and Musings has my writing.
 
 Widgets show the book I'm reading and my latest post, and Spotlight finds
 any book.
+
+On iPhone Duo, a book or a lift opens beside its list, and standing the phone
+up shows a quote from one of my books.
 
 No account, no ads, nothing to buy.
 ```
