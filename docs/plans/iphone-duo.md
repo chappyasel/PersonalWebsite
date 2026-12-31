@@ -139,7 +139,8 @@ person drag the split.
 - Folded like a book, the edge moves to the fold strip and neither side crosses
   it. The saved share comes back when the phone is flat. This is what keeps the
   text readable, so it doesn't count as a layout for that pose.
-- The edge is a hairline with a 24 pt drag area and a small grip. VoiceOver can
+- The edge is a hairline with a 24 pt drag area. A small grip shows only while
+  it drags (Owner, 2026-12-30). VoiceOver can
   adjust it.
 
 ### The riskiest unknown, and the experiment for it
