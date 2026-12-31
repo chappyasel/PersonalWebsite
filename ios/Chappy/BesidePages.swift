@@ -136,9 +136,12 @@ private struct BesideEdge: View {
             .fill(Color(uiColor: .separator))
             .frame(width: 1)
             .overlay {
+                // Seen only while it drags (Owner, 2026-12-30).
                 Capsule()
-                    .fill(Color(uiColor: start == nil ? .systemGray3 : .systemGray))
+                    .fill(Color(uiColor: .systemGray))
                     .frame(width: 5, height: 44)
+                    .opacity(start == nil ? 0 : 1)
+                    .animation(.easeOut(duration: 0.2), value: start == nil)
             }
             .frame(width: Self.reach)
             .frame(maxHeight: .infinity)
