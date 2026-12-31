@@ -160,26 +160,39 @@ final class AppStoreDuoScreenshotsTests: XCTestCase {
         keep("duo-home")
     }
 
-    /// The first book on the shelf, open beside it.
+    /// Drags the list beside a page up, slowly enough that it stops there.
+    @MainActor private func scrollList(_ app: XCUIApplication, by points: CGFloat) {
+        let list = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
+        list.press(forDuration: 0.05, thenDragTo: list.withOffset(CGVector(dx: 0, dy: -points)),
+                   withVelocity: .slow, thenHoldForDuration: 0.5)
+        Thread.sleep(forTimeInterval: 3)
+    }
+
+    /// A finished book, open beside the shelf. The first ones are still being
+    /// read, and their pages say the notes are partial.
     @MainActor func testBooks() {
         fold(180, held: .portrait)
         let app = launch(["-ChappyOpenURL", "https://books.chappyasel.com/"])
-        let books = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS ' by '"))
-        XCTAssertTrue(books.firstMatch.waitForExistence(timeout: 30), "the shelf didn't load")
+        let book = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Life 3.0'")).firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 30), "the shelf didn't load")
         Thread.sleep(forTimeInterval: 4)
-        books.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 20), "the book didn't open")
+        book.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "the book didn't open")
         Thread.sleep(forTimeInterval: 14)
         keep("duo-books")
+        scrollList(app, by: 150)
+        keep("duo-books-scrolled")
     }
 
     /// Back Squats beside the lifts, opened by its link.
     @MainActor func testLifts() {
         fold(180, held: .portrait)
         let app = launch(["-ChappyOpenURL", Self.site + "/weightlifting/back-squats"])
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 30), "the lift didn't open")
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "the lift didn't open")
         Thread.sleep(forTimeInterval: 16)
         keep("duo-lifts")
+        scrollList(app, by: 230)
+        keep("duo-lifts-scrolled")
     }
 
     @MainActor func testSystems() {
