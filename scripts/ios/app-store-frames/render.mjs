@@ -8,6 +8,7 @@
 //
 // Usage: node scripts/ios/app-store-frames/render.mjs --art <dir> --raw <dir> --out <dir>
 //   [--only <id>] (a frame's id, `duo` or `header`)
+// Without --only it writes the iPhone's six frames and the header.
 // <art> holds room-art.mjs's renders. <raw> holds `light/` and `dark/`, each
 // with `<screen>.png` or an xcresult attachment export whose manifest.json
 // names each file (AppStoreScreenshotsTests' names).
@@ -222,13 +223,16 @@ const jobs = [
   ),
   {
     id: "header",
+    set: "phone",
     canvas: config.header.canvas,
     art: config.header.art,
     bezel: config.bezel,
     screens: config.header.phones.map(({ screen }) => screen),
     html: () => headerHTML(config.header),
   },
-].filter(({ id, set }) => !args.only || [id, set].includes(args.only));
+].filter(({ id, set }) =>
+  args.only ? [id, set].includes(args.only) : set === "phone",
+);
 if (!jobs.length) throw new Error(`no frame with id ${args.only}`);
 
 // A listing with a frame missing or wrong is a wrong listing: stop before

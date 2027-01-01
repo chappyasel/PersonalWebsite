@@ -155,8 +155,11 @@ final class AppStoreDuoScreenshotsTests: XCTestCase {
     /// Home, once the 3D room has replaced its still.
     @MainActor func testHome() {
         fold(180, held: .portrait)
-        _ = launch([])
-        Thread.sleep(forTimeInterval: 45)
+        let app = launch([])
+        XCTAssertTrue(app.buttons["homeCardTitle"].waitForExistence(timeout: 60), "the card didn't open")
+        XCTAssertTrue(app.otherElements["coverNumber"].waitForNonExistence(timeout: 90), "the room is still loading")
+        Thread.sleep(forTimeInterval: 30)
+        XCTAssertFalse(app.staticTexts["3D view unavailable"].exists, "the room didn't draw")
         keep("duo-home")
     }
 
@@ -169,7 +172,7 @@ final class AppStoreDuoScreenshotsTests: XCTestCase {
         XCTAssertTrue(book.waitForExistence(timeout: 30), "the shelf didn't load")
         Thread.sleep(forTimeInterval: 4)
         book.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "the book didn't open")
+        XCTAssertTrue(app.webViews.staticTexts["Max Tegmark"].waitForExistence(timeout: 90), "the book didn't open")
         Thread.sleep(forTimeInterval: 14)
         keep("duo-books")
     }
@@ -178,14 +181,17 @@ final class AppStoreDuoScreenshotsTests: XCTestCase {
     @MainActor func testLifts() {
         fold(180, held: .portrait)
         let app = launch(["-ChappyOpenURL", Self.site + "/weightlifting/back-squats"])
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "the lift didn't open")
+        XCTAssertTrue(app.webViews.staticTexts["All-Time Bests"].waitForExistence(timeout: 90), "the lift didn't open")
         Thread.sleep(forTimeInterval: 16)
         keep("duo-lifts")
     }
 
     @MainActor func testSystems() {
         fold(180, held: .portrait)
-        _ = launch(["-ChappyOpenURL", Self.site + "/systems"])
+        let app = launch(["-ChappyOpenURL", Self.site + "/systems"])
+        let words = NSPredicate(format: "label CONTAINS 'closing the gap' OR value CONTAINS 'closing the gap'")
+        XCTAssertTrue(app.descendants(matching: .any).matching(words).firstMatch.waitForExistence(timeout: 60),
+                      "Systems didn't open")
         Thread.sleep(forTimeInterval: 12)
         keep("duo-systems")
     }

@@ -459,6 +459,8 @@ final class BookPageContainer: UIView {
 
     func takeWebView() {
         insertSubview(webView, at: 0)
+        // The page still has the other view's bar.
+        bar = nil
         setNeedsLayout()
     }
 
