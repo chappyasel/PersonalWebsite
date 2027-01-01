@@ -47,7 +47,7 @@ function Days({
     <TooltipGrid
       delayDuration={100}
       allowTapFirst={allowTapFirst}
-      content={(id) => (id === "3" ? null : { children: `Day ${id}` })}
+      tooltip={(id) => (id === "3" ? null : { children: `Day ${id}` })}
     >
       {days.map((day) => (
         <button key={day} data-tooltip-cell={day}>

@@ -57,7 +57,7 @@ export function YearHeatmap<D extends { date: string }>({
         allowTapFirst
         delayDuration={150}
         skipDelayDuration={100}
-        content={(date) => ({
+        tooltip={(date) => ({
           children: renderTooltip(date, grid.dayMap.get(date)),
         })}
         className="grid w-full grid-flow-col"

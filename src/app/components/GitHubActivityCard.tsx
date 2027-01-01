@@ -103,7 +103,7 @@ function ContributionCalendar({
     >
       <TooltipGrid
         delayDuration={100}
-        content={(date) => {
+        tooltip={(date) => {
           const day = byDate.get(date);
           return day
             ? {

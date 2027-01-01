@@ -10,7 +10,7 @@ import {
   TooltipTrigger,
 } from "./tooltip";
 
-/** Marks a cell of a `TooltipGrid`. The value is what `content` receives. */
+/** Marks a cell of a `TooltipGrid`. The value is what `tooltip` receives. */
 const CELL_ATTRIBUTE = "data-tooltip-cell";
 
 const TRIGGER_EVENTS = {
@@ -72,7 +72,7 @@ const CellTrigger = React.forwardRef<
   return null;
 });
 
-type Content = (id: string) => React.ComponentPropsWithoutRef<
+type CellContent = (id: string) => React.ComponentPropsWithoutRef<
   typeof TooltipContent
 > | null;
 
@@ -81,15 +81,15 @@ const CellTooltip = React.memo(function CellTooltip({
   cell,
   focused,
   allowTapFirst,
-  content,
+  tooltip,
 }: {
   id: string;
   cell: HTMLElement;
   focused: boolean;
   allowTapFirst?: boolean;
-  content: Content;
+  tooltip: CellContent;
 }) {
-  const props = content(id);
+  const props = tooltip(id);
   if (!props) return null;
   return (
     <Tooltip allowTapFirst={allowTapFirst}>
@@ -117,7 +117,7 @@ export function TooltipGrid({
   delayDuration,
   skipDelayDuration,
   allowTapFirst,
-  content,
+  tooltip,
   onPointerOver,
   onFocus,
   ...props
@@ -129,7 +129,7 @@ export function TooltipGrid({
     /** As on `Tooltip`. */
     allowTapFirst?: boolean;
     /** The `TooltipContent` props for a cell, or null for no tooltip. */
-    content: Content;
+    tooltip: CellContent;
   }) {
   const [reached, setReached] = React.useState<
     ReadonlyMap<string, { cell: HTMLElement; focused: boolean }>
@@ -171,7 +171,7 @@ export function TooltipGrid({
           cell={cell}
           focused={focused}
           allowTapFirst={allowTapFirst}
-          content={content}
+          tooltip={tooltip}
         />
       ))}
     </TooltipProvider>

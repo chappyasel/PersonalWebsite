@@ -158,7 +158,7 @@ function WorkoutHistoryCalendar({ data }: { data: ActivityMosaicData }) {
       <TooltipGrid
         allowTapFirst
         delayDuration={150}
-        content={(date) => {
+        tooltip={(date) => {
           const { workout, detail } = describe(date);
           return {
             side: "top",
