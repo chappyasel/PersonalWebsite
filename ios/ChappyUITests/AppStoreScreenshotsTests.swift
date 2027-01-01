@@ -207,9 +207,11 @@ final class AppStoreDuoScreenshotsTests: XCTestCase {
     /// given here because the app shuffles them.
     @MainActor func testQuote() throws {
         fold(0, held: .portrait)
-        let quote = ["bookId": "the-right-it", "title": "The Right It", "author": "Alberto Savoia",
-                     "coverUrl": "https://m.media-amazon.com/images/I/712TbrMYeDL.jpg",
-                     "text": "Make sure you are building the right it before you build it right."]
+        let quote = ["bookId": "the-art-of-doing-science-and-engineering",
+                     "title": "The Art of Doing Science and Engineering", "author": "Richard W. Hamming",
+                     "coverUrl": "https://m.media-amazon.com/images/I/41naLN7SswL.jpg",
+                     "text": "What you learn from others you can use to follow. "
+                         + "What you learn for yourself you can use to lead."]
         let list = String(decoding: try JSONSerialization.data(withJSONObject: [quote]), as: UTF8.self)
         let app = launch(["-ChappyTentQuotes", list])
         Thread.sleep(forTimeInterval: 4)
