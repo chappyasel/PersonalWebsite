@@ -152,6 +152,11 @@ final class AppStoreDuoScreenshotsTests: XCTestCase {
         add(shot)
     }
 
+    /// The page has the right side, and its list the left.
+    @MainActor private func assertBeside(_ app: XCUIApplication) {
+        XCTAssertGreaterThan(app.webViews.firstMatch.frame.minX, 200, "the page isn't beside its list")
+    }
+
     /// Home, once the 3D room has replaced its still.
     @MainActor func testHome() {
         fold(180, held: .portrait)
@@ -174,6 +179,7 @@ final class AppStoreDuoScreenshotsTests: XCTestCase {
         book.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
         XCTAssertTrue(app.webViews.staticTexts["Max Tegmark"].waitForExistence(timeout: 90), "the book didn't open")
         Thread.sleep(forTimeInterval: 14)
+        assertBeside(app)
         keep("duo-books")
     }
 
@@ -183,6 +189,7 @@ final class AppStoreDuoScreenshotsTests: XCTestCase {
         let app = launch(["-ChappyOpenURL", Self.site + "/weightlifting/back-squats"])
         XCTAssertTrue(app.webViews.staticTexts["All-Time Bests"].waitForExistence(timeout: 90), "the lift didn't open")
         Thread.sleep(forTimeInterval: 16)
+        assertBeside(app)
         keep("duo-lifts")
     }
 
