@@ -160,14 +160,6 @@ final class AppStoreDuoScreenshotsTests: XCTestCase {
         keep("duo-home")
     }
 
-    /// Drags the list beside a page up, slowly enough that it stops there.
-    @MainActor private func scrollList(_ app: XCUIApplication, by points: CGFloat) {
-        let list = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
-        list.press(forDuration: 0.05, thenDragTo: list.withOffset(CGVector(dx: 0, dy: -points)),
-                   withVelocity: .slow, thenHoldForDuration: 0.5)
-        Thread.sleep(forTimeInterval: 3)
-    }
-
     /// A finished book, open beside the shelf. The first ones are still being
     /// read, and their pages say the notes are partial.
     @MainActor func testBooks() {
@@ -180,8 +172,6 @@ final class AppStoreDuoScreenshotsTests: XCTestCase {
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "the book didn't open")
         Thread.sleep(forTimeInterval: 14)
         keep("duo-books")
-        scrollList(app, by: 150)
-        keep("duo-books-scrolled")
     }
 
     /// Back Squats beside the lifts, opened by its link.
@@ -191,8 +181,6 @@ final class AppStoreDuoScreenshotsTests: XCTestCase {
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "the lift didn't open")
         Thread.sleep(forTimeInterval: 16)
         keep("duo-lifts")
-        scrollList(app, by: 230)
-        keep("duo-lifts-scrolled")
     }
 
     @MainActor func testSystems() {

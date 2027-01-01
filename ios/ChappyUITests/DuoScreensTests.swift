@@ -114,6 +114,23 @@ final class DuoScreensTests: XCTestCase {
         return (app, page)
     }
 
+    /// A link that starts the app on an open phone shows its page beside the
+    /// list. Its side stayed blank.
+    @MainActor func testLinkOpensBesideTheList() {
+        for (name, url) in [("lift", site + "/weightlifting/back-squats"), ("book", books + "/the-right-it")] {
+            let app = XCUIApplication()
+            app.terminate()
+            fold(to: Pose.all[1])
+            app.launchArguments = ["-ChappyOpenURL", url]
+            app.launch()
+            let page = app.webViews.firstMatch
+            XCTAssertTrue(page.staticTexts.firstMatch.waitForExistence(timeout: 60), "\(name): its side is blank")
+            if page.exists { XCTAssertGreaterThan(page.frame.minX, 200, "\(name): not beside the list") }
+            Thread.sleep(forTimeInterval: 4)
+            keep("link-\(name)")
+        }
+    }
+
     /// A book's page ran under the column's buttons, and its header stopped
     /// partway down with the notes showing above it.
     @MainActor func testBookStaysClear() {
