@@ -3,10 +3,12 @@
 // The first frame is the room alone. A frame's title is its section's icon and
 // plain name, or nothing: the owner found the selling lines cringe
 // (2026-12-27). Each shelf is centered between the title and the phone from its
-// edges in config.json, so nothing behind it moves it.
+// edges in config.json, so nothing behind it moves it. The iPhone Duo has its
+// own wide set of frames, `duo` in config.json.
 //
 // Usage: node scripts/ios/app-store-frames/render.mjs --art <dir> --raw <dir> --out <dir>
-//   [--only <id>] (a frame's id, or `header`)
+//   [--only <id>] (a frame's id, `duo` or `header`)
+// Without --only it writes the iPhone's six frames and the header.
 // <art> holds room-art.mjs's renders. <raw> holds `light/` and `dark/`, each
 // with `<screen>.png` or an xcresult attachment export whose manifest.json
 // names each file (AppStoreScreenshotsTests' names).
@@ -30,7 +32,6 @@ if (!args.art || !args.raw || !args.out)
   throw new Error("--art, --raw and --out are required");
 
 const config = JSON.parse(readFileSync(join(here, "config.json"), "utf8"));
-const { bezel, layout, text } = config;
 const dataURL = (path) =>
   `data:image/png;base64,${readFileSync(path).toString("base64")}`;
 
@@ -61,6 +62,18 @@ const raw = (screen) => {
 };
 const art = (name) => join(args.art, `${name}.png`);
 
+/** A capture as a data URL, upright and at the bezel's screen size. The Duo's
+ * open screen comes out of XCTest on its side, marked with the turn, and a
+ * pixel short each way. */
+async function capture(screen, { screen: { width, height } }) {
+  const upright = await sharp(raw(screen)).rotate().toBuffer();
+  const png = await sharp(upright)
+    .resize(width, height, { fit: "fill" })
+    .png()
+    .toBuffer();
+  return `data:image/png;base64,${png.toString("base64")}`;
+}
+
 // Embedded, so a missing font fails here rather than rendering a fallback.
 const titleFont = `data:font/ttf;base64,${readFileSync(join(here, "../../../src/fonts/GeorgiaPro-SemiBold.ttf")).toString("base64")}`;
 const css = `
@@ -73,30 +86,29 @@ html, body { margin: 0; }
 /** Over a scrolled capture, whose page runs behind the clock: the status bar
  * from a capture of the same screen before it scrolled, solid down to `solid`
  * and faded out by `clear` so the page's card has no cut edge. */
-function statusBar(screen, scale) {
+async function statusBar(bezel, screen, scale) {
   const { from, solid, clear } = config.statusBars[screen] ?? {};
   if (!from) return "";
   const mask = `linear-gradient(#000 ${solid * scale}px,transparent ${clear * scale}px)`;
-  return `<img src="${dataURL(raw(from))}" style="position:absolute;left:0;top:0;width:100%;mask-image:${mask}">`;
+  return `<img src="${await capture(from, bezel)}" style="position:absolute;left:0;top:0;width:100%;mask-image:${mask}">`;
 }
 
 /** The capture in its bezel, its screen `width` wide with its corner at x, y. */
-function phone({ screen, left, top, width, turn = 0 }) {
+async function phone(bezel, { screen, left, top, width, turn = 0 }) {
   const scale = width / bezel.screen.width;
   const height = bezel.screen.height * scale;
   return `<div class="device" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px;transform:rotate(${turn}deg);filter:drop-shadow(0 ${40 * scale}px ${70 * scale}px rgb(0 0 0 / 0.45))">
-<div style="inset:0;overflow:hidden;mask-image:url('${dataURL(join(here, bezel.mask))}');mask-size:100% 100%"><img src="${dataURL(raw(screen))}" style="width:100%;display:block">${statusBar(screen, scale)}</div>
+<div style="inset:0;overflow:hidden;mask-image:url('${dataURL(join(here, bezel.mask))}');mask-size:100% 100%"><img src="${await capture(screen, bezel)}" style="width:100%;display:block">${await statusBar(bezel, screen, scale)}</div>
 <img src="${dataURL(join(here, bezel.src))}" style="left:${-bezel.screen.x * scale}px;top:${-bezel.screen.y * scale}px;transform-origin:0 0;transform:scale(${scale})"></div>`;
 }
 
 const page = ([width, height], body) =>
   `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body><div class="canvas" style="width:${width}px;height:${height}px">${body}</div></body></html>`;
 
-function room(source, { left, top, width }) {
+function room(source, { left, top, width, height }) {
   const picture = `<img src="${source}" style="left:${left}px;top:${top}px;width:${width}px">`;
   if (top <= 0) return picture;
   // The render starts below the frame's top edge, so its sky is mirrored above.
-  const height = (width * bezel.screen.height) / bezel.screen.width;
   return `<img src="${source}" style="left:${left}px;top:${top - height + 1}px;width:${width}px;transform:scaleY(-1)">${picture}`;
 }
 
@@ -104,13 +116,10 @@ function room(source, { left, top, width }) {
 function glyph(name, { size }) {
   if (!name) return "";
   const asset = `ph.${name}.bold`;
-  const svg = readFileSync(
-    join(
-      here,
-      `../../../ios/Chappy/Assets.xcassets/Phosphor/${asset}.imageset/${asset}.svg`,
-    ),
-    "utf8",
-  );
+  // One the app doesn't have is in icons/.
+  const own = join(here, `icons/${asset}.svg`);
+  const inApp = `../../../ios/Chappy/Assets.xcassets/Phosphor/${asset}.imageset/${asset}.svg`;
+  const svg = readFileSync(existsSync(own) ? own : join(here, inApp), "utf8");
   return svg
     .replace(/ (width|height)="[^"]*"/g, "")
     .replace(/fill="[^"]*"/, 'fill="#fff"')
@@ -126,32 +135,38 @@ const caption = (title, place, icon) =>
     : "";
 
 /** Where the render goes so its shelf is `layout.shelfWidth` wide and sits
- * midway between the title, or the frame's top edge, and the phone. */
-function shelfBox({ art: name, screen, title }) {
+ * midway between the title, or the frame's top edge, and the phone. A phone
+ * shown whole covers its shelf, which stays at `layout.shelfMiddle`. */
+function shelfBox({ canvas, layout, text }, { art: name, screen, title }) {
   const { shelf, viewport } = config.art[name];
   const scale = layout.shelfWidth / (shelf.right - shelf.left);
   const above = title ? text.baseline : 0;
-  const below = screen ? layout.phoneTop : config.canvas[1];
+  const below = screen ? layout.phoneTop : canvas[1];
   const middle = (shelf.top + shelf.bottom) / 2;
+  const at = layout.shelfMiddle ?? (above + below) / 2;
   return {
     left: Math.round(
-      config.canvas[0] / 2 - ((shelf.left + shelf.right) / 2) * scale,
+      canvas[0] / 2 - ((shelf.left + shelf.right) / 2) * scale,
     ),
-    top: Math.round((above + below) / 2 - middle * scale),
+    top: Math.round(at - middle * scale),
     // The render is three pixels to a point (room-art.mjs).
     width: Math.round(viewport[0] * 3 * scale),
+    height: Math.round(viewport[1] * 3 * scale),
   };
 }
 
 /** The render with the sky behind the title smoothed, where a star or a
  * butterfly beside a letter reads as a comma or a period. */
-async function clearTitle(name, box) {
+async function clearTitle({ canvas, text }, name, box) {
   const { width } = await sharp(art(name)).metadata();
   const scale = width / box.width;
+  // A wide frame's scenery beside the title stays sharp.
+  const across = text.width ?? canvas[0];
+  const edge = (canvas[0] - across) / 2 - box.left;
   const region = {
-    left: Math.max(0, Math.round(-box.left * scale)),
+    left: Math.max(0, Math.round(edge * scale)),
     top: Math.round((text.top - text.size * 0.4 - box.top) * scale),
-    width: Math.round(config.canvas[0] * scale) - 1,
+    width: Math.round(across * scale) - 1,
     height: Math.round(text.size * 1.9 * scale),
   };
   // A median drops specks smaller than its window and keeps the gradient.
@@ -163,49 +178,66 @@ async function clearTitle(name, box) {
   return `data:image/png;base64,${cleared.toString("base64")}`;
 }
 
-async function shelfRoom(frame) {
-  const box = shelfBox(frame);
+async function shelfRoom(set, frame) {
+  const box = shelfBox(set, frame);
   const clear = frame.title && box.top < 0;
   return room(
-    clear ? await clearTitle(frame.art, box) : dataURL(art(frame.art)),
+    clear ? await clearTitle(set, frame.art, box) : dataURL(art(frame.art)),
     box,
   );
 }
 
-const frameHTML = async (frame) =>
+function framePhone({ canvas, bezel, layout }, { screen }) {
+  const { screenWidth: width, screenTop: top } = layout;
+  return phone(bezel, { screen, left: (canvas[0] - width) / 2, top, width });
+}
+
+const frameHTML = async (set, frame) =>
   page(
-    config.canvas,
-    `${await shelfRoom(frame)}
-${frame.screen ? phone({ screen: frame.screen, left: (config.canvas[0] - layout.screenWidth) / 2, top: layout.screenTop, width: layout.screenWidth }) : ""}${caption(frame.title, text, frame.icon)}`,
+    set.canvas,
+    `${await shelfRoom(set, frame)}
+${frame.screen ? await framePhone(set, frame) : ""}${caption(frame.title, set.text, frame.icon)}`,
   );
 
-const headerHTML = ({ canvas, art: name, artBox, phones, title, text }) =>
+const headerHTML = async ({ canvas, art: name, artBox, phones, title, text }) =>
   page(
     canvas,
-    `${room(dataURL(art(name)), artBox)}${phones.map(phone).join("")}${caption(title, text)}`,
+    `${room(dataURL(art(name)), artBox)}${(await Promise.all(phones.map((at) => phone(config.bezel, at)))).join("")}${caption(title, text)}`,
   );
 
 const jobs = [
-  ...config.frames.map((frame) => ({
-    id: frame.id,
-    canvas: config.canvas,
-    art: frame.art,
-    screens: frame.screen ? [frame.screen] : [],
-    html: () => frameHTML(frame),
-  })),
+  ...[config, config.duo].flatMap((set) =>
+    set.frames.map((frame) => {
+      // A Duo frame may show another of its screens, laid out its own way.
+      const own = { ...set, ...set.poses?.[frame.pose] };
+      return {
+        id: frame.id,
+        set: set === config.duo ? "duo" : "phone",
+        canvas: own.canvas,
+        art: frame.art,
+        bezel: own.bezel,
+        screens: frame.screen ? [frame.screen] : [],
+        html: () => frameHTML(own, frame),
+      };
+    }),
+  ),
   {
     id: "header",
+    set: "phone",
     canvas: config.header.canvas,
     art: config.header.art,
+    bezel: config.bezel,
     screens: config.header.phones.map(({ screen }) => screen),
     html: () => headerHTML(config.header),
   },
-].filter(({ id }) => !args.only || id === args.only);
+].filter(({ id, set }) =>
+  args.only ? [id, set].includes(args.only) : set === "phone",
+);
 if (!jobs.length) throw new Error(`no frame with id ${args.only}`);
 
 // A listing with a frame missing or wrong is a wrong listing: stop before
-// writing any. A capture must be a PNG at the bezel's screen size, read from
-// its IHDR chunk.
+// writing any. A capture must be a PNG at the bezel's screen size, give or
+// take the pixel `capture` makes up.
 function pngSize(path) {
   if (!existsSync(path)) throw new Error(`${path} is missing`);
   const png = readFileSync(path);
@@ -221,9 +253,13 @@ for (const job of jobs) {
   pngSize(art(job.art));
   const bars = job.screens.map((s) => config.statusBars[s]?.from);
   for (const screen of [...job.screens, ...bars.filter(Boolean)]) {
-    const size = pngSize(raw(screen));
-    const { width, height } = bezel.screen;
-    if (size[0] !== width || size[1] !== height)
+    pngSize(raw(screen));
+    const { info } = await sharp(raw(screen))
+      .rotate()
+      .toBuffer({ resolveWithObject: true });
+    const size = [info.width, info.height];
+    const { width, height } = job.bezel.screen;
+    if (Math.abs(size[0] - width) > 1 || Math.abs(size[1] - height) > 1)
       throw new Error(
         `${raw(screen)} is ${size.join("×")}, not ${width}×${height}`,
       );

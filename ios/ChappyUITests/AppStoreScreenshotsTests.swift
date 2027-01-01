@@ -111,3 +111,113 @@ final class AppStoreScreenshotsTests: XCTestCase {
         }
     }
 }
+
+// Xcode before 27.3 has no `XCUIHinge` (Swift 6.4.4 is Xcode 27.3).
+#if compiler(>=6.4.4)
+
+/// The listing's iPhone Duo screenshots: open wide (2853 × 2007), and closed
+/// and standing on its side (2034 × 1398). Needs an iPhone Duo simulator and
+/// the same switch.
+final class AppStoreDuoScreenshotsTests: XCTestCase {
+    private static let site = "https://www.chappyasel.com"
+
+    override func setUp() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["CHAPPY_SCREENSHOTS"] == "1",
+                          "set CHAPPY_SCREENSHOTS=1 for the listing's screenshots")
+        let hinge = await XCUIDevice.shared.hinge
+        try XCTSkipIf(hinge == nil, "only an iPhone Duo has two displays")
+        continueAfterFailure = false
+    }
+
+    @MainActor private func fold(_ degrees: CGFloat, held: UIDeviceOrientation) {
+        XCUIDevice.shared.hinge?.angle = degrees * .pi / 180
+        // Turned too soon, a half open phone isn't a tent yet.
+        Thread.sleep(forTimeInterval: 2)
+        XCUIDevice.shared.orientation = held
+        Thread.sleep(forTimeInterval: 4)
+    }
+
+    @MainActor private func launch(_ arguments: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments = arguments
+        app.launch()
+        return app
+    }
+
+    @MainActor private func keep(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// The page has the right side, and its list the left.
+    @MainActor private func assertBeside(_ app: XCUIApplication) {
+        XCTAssertGreaterThan(app.webViews.firstMatch.frame.minX, 200, "the page isn't beside its list")
+    }
+
+    /// Home, once the 3D room has replaced its still.
+    @MainActor func testHome() {
+        fold(180, held: .portrait)
+        let app = launch([])
+        XCTAssertTrue(app.buttons["homeCardTitle"].waitForExistence(timeout: 60), "the card didn't open")
+        XCTAssertTrue(app.otherElements["coverNumber"].waitForNonExistence(timeout: 90), "the room is still loading")
+        Thread.sleep(forTimeInterval: 30)
+        XCTAssertFalse(app.staticTexts["3D view unavailable"].exists, "the room didn't draw")
+        keep("duo-home")
+    }
+
+    /// A finished book, open beside the shelf. The first ones are still being
+    /// read, and their pages say the notes are partial.
+    @MainActor func testBooks() {
+        fold(180, held: .portrait)
+        let app = launch(["-ChappyOpenURL", "https://books.chappyasel.com/"])
+        let book = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Life 3.0'")).firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 30), "the shelf didn't load")
+        Thread.sleep(forTimeInterval: 4)
+        book.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        XCTAssertTrue(app.webViews.staticTexts["Max Tegmark"].waitForExistence(timeout: 90), "the book didn't open")
+        Thread.sleep(forTimeInterval: 14)
+        assertBeside(app)
+        keep("duo-books")
+    }
+
+    /// Back Squats beside the lifts, opened by its link.
+    @MainActor func testLifts() {
+        fold(180, held: .portrait)
+        let app = launch(["-ChappyOpenURL", Self.site + "/weightlifting/back-squats"])
+        XCTAssertTrue(app.webViews.staticTexts["All-Time Bests"].waitForExistence(timeout: 90), "the lift didn't open")
+        Thread.sleep(forTimeInterval: 16)
+        assertBeside(app)
+        keep("duo-lifts")
+    }
+
+    @MainActor func testSystems() {
+        fold(180, held: .portrait)
+        let app = launch(["-ChappyOpenURL", Self.site + "/systems"])
+        let words = NSPredicate(format: "label CONTAINS 'closing the gap' OR value CONTAINS 'closing the gap'")
+        XCTAssertTrue(app.descendants(matching: .any).matching(words).firstMatch.waitForExistence(timeout: 60),
+                      "Systems didn't open")
+        Thread.sleep(forTimeInterval: 12)
+        keep("duo-systems")
+    }
+
+    /// A quote on a standing phone. It's one the site serves (`books.getQuotes`),
+    /// given here because the app shuffles them.
+    @MainActor func testQuote() throws {
+        fold(0, held: .portrait)
+        let quote = ["bookId": "the-right-it", "title": "The Right It", "author": "Alberto Savoia",
+                     "coverUrl": "https://m.media-amazon.com/images/I/712TbrMYeDL.jpg",
+                     "text": "Make sure you are building the right it before you build it right."]
+        let list = String(decoding: try JSONSerialization.data(withJSONObject: [quote]), as: UTF8.self)
+        let app = launch(["-ChappyTentQuotes", list])
+        Thread.sleep(forTimeInterval: 4)
+        fold(60, held: .landscapeLeft)
+        XCTAssertTrue(app.buttons["tentQuote"].waitForExistence(timeout: 30), "no quote")
+        Thread.sleep(forTimeInterval: 4)
+        keep("duo-quote")
+    }
+}
+
+#endif

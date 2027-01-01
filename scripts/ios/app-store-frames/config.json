@@ -102,12 +102,123 @@
       "viewport": [440, 1350],
       "shelf": { "left": 87, "right": 1211, "top": 1466, "bottom": 2198 }
     },
+    "duo-about": {
+      "path": "/?screenshot=1&screenshot-portrait=1&screenshot-dolly=4.2&screenshot-fov=57",
+      "theme": "light",
+      "viewport": [1240, 985],
+      "wide": true,
+      "shelf": { "left": 1495, "right": 2240, "top": 1263, "bottom": 1715 }
+    },
+    "duo-books": {
+      "path": "/?screenshot=1&screenshot-unit=1&screenshot-dolly=4.2&screenshot-fov=57#books",
+      "theme": "light",
+      "viewport": [1240, 985],
+      "wide": true,
+      "shelf": { "left": 1480, "right": 2223, "top": 1309, "bottom": 1718 }
+    },
+    "duo-weightlifting": {
+      "path": "/?screenshot=1&screenshot-unit=2&screenshot-dolly=4.2&screenshot-fov=57#weightlifting",
+      "theme": "light",
+      "viewport": [1240, 985],
+      "wide": true,
+      "shelf": { "left": 1495, "right": 2240, "top": 1234, "bottom": 1712 }
+    },
+    "duo-systems": {
+      "path": "/?screenshot=1&screenshot-unit=3&screenshot-dolly=4.2&screenshot-fov=57#systems",
+      "theme": "dark",
+      "viewport": [1240, 985],
+      "wide": true,
+      "shelf": { "left": 1480, "right": 2223, "top": 1300, "bottom": 1715 }
+    },
+    "duo-musings": {
+      "path": "/?screenshot=1&screenshot-unit=5&screenshot-dolly=4.2&screenshot-fov=57#musings",
+      "theme": "dark",
+      "viewport": [1240, 985],
+      "wide": true,
+      "shelf": { "left": 1480, "right": 2223, "top": 1247, "bottom": 1712 }
+    },
     "header": {
       "path": "/?screenshot=1&screenshot-portrait=1&screenshot-fov=30&screenshot-dolly=5.5&screenshot-grass-patches=0",
       "theme": "light",
       "viewport": [1748, 1180],
       "wide": true
     }
+  },
+  "duo": {
+    "canvas": [2853, 2007],
+    "bezel": {
+      "src": "frames/duo-inner-dark.png",
+      "mask": "frames/duo-inner-mask.png",
+      "screen": { "x": 120, "y": 120, "width": 2853, "height": 2007 }
+    },
+    "layout": {
+      "shelfWidth": 760,
+      "screenWidth": 1900,
+      "screenTop": 910,
+      "phoneTop": 870
+    },
+    "text": { "top": 96, "size": 124, "baseline": 206, "width": 1100 },
+    "poses": {
+      "whole": {
+        "layout": {
+          "shelfWidth": 760,
+          "shelfMiddle": 1080,
+          "screenWidth": 2060,
+          "screenTop": 390
+        }
+      },
+      "standing": {
+        "bezel": {
+          "src": "frames/duo-standing-dark.png",
+          "mask": "frames/duo-standing-mask.png",
+          "screen": { "x": 80, "y": 88, "width": 2034, "height": 1398 }
+        },
+        "layout": {
+          "shelfWidth": 760,
+          "screenWidth": 1420,
+          "screenTop": 910,
+          "phoneTop": 870
+        }
+      }
+    },
+    "frames": [
+      {
+        "id": "duo-1",
+        "art": "duo-about",
+        "screen": "light/duo-home",
+        "pose": "whole",
+        "title": "Chappy Asel"
+      },
+      {
+        "id": "duo-2",
+        "art": "duo-books",
+        "screen": "light/duo-books",
+        "title": "Books",
+        "icon": "Books"
+      },
+      {
+        "id": "duo-3",
+        "art": "duo-weightlifting",
+        "screen": "light/duo-lifts",
+        "title": "Weightlifting",
+        "icon": "Barbell"
+      },
+      {
+        "id": "duo-4",
+        "art": "duo-systems",
+        "screen": "dark/duo-systems",
+        "title": "Systems",
+        "icon": "Gear"
+      },
+      {
+        "id": "duo-5",
+        "art": "duo-musings",
+        "screen": "dark/duo-quote",
+        "pose": "standing",
+        "title": "Quotes",
+        "icon": "Quotes"
+      }
+    ]
   },
   "header": {
     "canvas": [5244, 2950],

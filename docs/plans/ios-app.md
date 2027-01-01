@@ -809,8 +809,8 @@ In the repo:
   words, and Settings opens it (guideline 5.1.1 wants it inside the app).
   Change the page and the manifest together.
 - `ITSAppUsesNonExemptEncryption` is NO and the version comes from
-  `MARKETING_VERSION` (1.3 since 2026-12-29; 1.0 shipped as build 688,
-  1.1 as build 702, 1.2 as build 705);
+  `MARKETING_VERSION` (1.4 since 2026-12-31; 1.0 shipped as build 688,
+  1.1 as build 702, 1.2 as build 705, 1.3 on 2026-12-29);
   the build number is main's commit count, as on the phone.
 - `pnpm ios:app-store` archives origin/main without OWNER and exports
   `Chappy.ipa`; `--upload` sends it to App Store Connect. It signs with the
@@ -894,10 +894,27 @@ first.
      Apple's product art by way of the Weightlifting App's light copy;
      `dark-bezel.py` darkens it.
 
+  The iPhone Duo has a second, wide set (2853 × 2007): Home on the whole open
+  phone, then Books, Weightlifting and Systems open over their shelves, and a
+  quote on a standing phone. It uses the same three steps:
+  1. `AppStoreDuoScreenshotsTests` on an iPhone Duo simulator (Xcode 27.3 and
+     iOS 27.3, which can fold it), once in light and once in dark. It keeps
+     the open screen at 2853 × 2007 and the standing one at 2034 × 1398.
+  2. The `duo-` shelves come out of `ios:app-store-art` with the others. In a
+     wide view a negative tilt lowers the camera and leaves the shelf where it
+     is, so make room with the dolly.
+  3. `--only duo` writes `duo-1.png` to `duo-5.png`.
+
+  Apple shows a "made for iPhone Duo" badge on a listing with Duo screenshots,
+  and requires them from April 2027 for apps built with the iOS 27.1 SDK or
+  later.
+
   Upload them to an unsubmitted version through the App Asset Library API,
   since the live version's pictures can't change: frames are
   `APP_SCREENSHOTS_AND_PREVIEWS` images placed as `APP_SCREENSHOT` in
-  `IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE`, and the header is a
+  `IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE` (the Duo's go in
+  `IPHONE_DUO_PROFILE`, which takes 2853 × 2007 and 2034 × 1398 pictures
+  either way up, ten at most), and the header is a
   `CREATIVE_ASSETS` image placed as `PRODUCT_PAGE_HEADER_ASSET` in
   `DEFAULT_PROFILE`. A new version starts with copies of the last version's
   placements, so delete those from the draft first.
@@ -906,6 +923,9 @@ first.
   New: "Home now opens with a soft picture that fades into the 3D room.
   There's a new app icon too." A new version starts with the last one's
   What's New, so write it each time.
+- Version 1.4 is the first with the iPhone Duo layouts and the Duo frames. Its
+  What's New: "Chappy now fits iPhone Duo. Open it to read a book or a lift
+  beside its list, or stand it up for a quote from my books."
 
 Description:
 
@@ -925,6 +945,9 @@ Home is the 3D room from the site, and Musings has my writing.
 
 Widgets show the book I'm reading and my latest post, and Spotlight finds
 any book.
+
+On iPhone Duo, a book or a lift opens beside its list, and standing the phone
+up shows a quote from one of my books.
 
 No account, no ads, nothing to buy.
 ```

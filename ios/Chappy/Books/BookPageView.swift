@@ -457,6 +457,13 @@ final class BookPageContainer: UIView {
         DeviceTilt.shared.refresh()
     }
 
+    func takeWebView() {
+        insertSubview(webView, at: 0)
+        // The page still has the other view's bar.
+        bar = nil
+        setNeedsLayout()
+    }
+
     override func safeAreaInsetsDidChange() {
         super.safeAreaInsetsDidChange()
         setNeedsLayout()
@@ -518,6 +525,7 @@ private struct BookWebView: UIViewRepresentable {
         let browser = context.coordinator
         let container = BookPageContainer(webView: browser.webView, banded: browser.isBook)
         container.barChanged = { [weak browser] in browser?.barChanged($0) }
+        browser.containers.add(container)
         return container
     }
 
@@ -527,7 +535,14 @@ private struct BookWebView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ container: BookPageContainer, coordinator: BookPageBrowser) {
-        if container.webView.superview === container { container.webView.removeFromSuperview() }
+        coordinator.containers.remove(container)
+        if container.webView.superview === container {
+            container.webView.removeFromSuperview()
+            // Opened by a link at launch on an open Duo, a page is made beside
+            // its list, then pushed, and the pushed view goes at once. The one
+            // beside the list isn't in a window yet.
+            coordinator.containers.allObjects.first?.takeWebView()
+        }
         OpenPages.keeper.released(coordinator)
     }
 }
@@ -539,6 +554,8 @@ private struct BookWebView: UIViewRepresentable {
 final class BookPageBrowser: NSObject, KeptPage, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     let webView: WKWebView
     var isHeld: Bool { webView.superview != nil }
+    /// The views made for this page. One at a time holds the web view.
+    let containers = NSHashTable<BookPageContainer>.weakObjects()
     let state = BookPageState()
     private let url: URL
     /// The native stack this page is on, where a page with no tab pushes.
