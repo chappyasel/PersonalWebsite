@@ -810,7 +810,7 @@ In the repo:
   Change the page and the manifest together.
 - `ITSAppUsesNonExemptEncryption` is NO and the version comes from
   `MARKETING_VERSION` (1.4 since 2026-12-31; 1.0 shipped as build 688,
-  1.1 as build 702, 1.2 as build 705, 1.3 on 2026-12-29);
+  1.1 as build 702, 1.2 as build 705, 1.3 as build 790, 1.4 as build 809);
   the build number is main's commit count, as on the phone.
 - `pnpm ios:app-store` archives origin/main without OWNER and exports
   `Chappy.ipa`; `--upload` sends it to App Store Connect. It signs with the
@@ -917,15 +917,19 @@ first.
   either way up, ten at most), and the header is a
   `CREATIVE_ASSETS` image placed as `PRODUCT_PAGE_HEADER_ASSET` in
   `DEFAULT_PROFILE`. A new version starts with copies of the last version's
-  placements, so delete those from the draft first.
+  placements, so delete the ones you're replacing from the draft first.
+  1.4 kept the phone's six and the header, and only added the Duo's five.
 - Version 1.3 (Owner, 2026-12-29, "submit") carries the new frames, the
   header and the new icon, and goes live by itself once approved. Its What's
   New: "Home now opens with a soft picture that fades into the 3D room.
   There's a new app icon too." A new version starts with the last one's
   What's New, so write it each time.
-- Version 1.4 is the first with the iPhone Duo layouts and the Duo frames. Its
-  What's New: "Chappy now fits iPhone Duo. Open it to read a book or a lift
-  beside its list, or stand it up for a quote from my books."
+- Version 1.4 (Owner, 2027-01-01, "ok") is the first with the iPhone Duo
+  layouts and the Duo frames, and goes live by itself once approved. The quote
+  frame shows Hamming's "The Art of Doing Science and Engineering" (Owner,
+  2027-01-01: "choose a better quote"). Its What's New: "Chappy now fits
+  iPhone Duo. Open it to read a book or a lift beside its list, or stand it
+  up for a quote from my books."
 
 Description:
 
