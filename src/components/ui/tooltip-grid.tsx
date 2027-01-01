@@ -70,7 +70,10 @@ const CellTrigger = React.forwardRef<
     // A cell's own description wins, as it does on a Radix trigger.
     if (!describedBy || cell.hasAttribute("aria-describedby")) return;
     cell.setAttribute("aria-describedby", describedBy);
-    return () => cell.removeAttribute("aria-describedby");
+    return () => {
+      if (cell.getAttribute("aria-describedby") === describedBy)
+        cell.removeAttribute("aria-describedby");
+    };
   }, [cell, describedBy]);
   return null;
 });
@@ -112,6 +115,9 @@ const CellTooltip = React.memo(function CellTooltip({
  * Here a cell is a plain element marked with `data-tooltip-cell`, and gets its
  * tooltip the first time the pointer or keyboard focus reaches it. From then
  * on it is the same Radix tooltip, with the same delays and keyboard support.
+ *
+ * Render the cells from the grid's parent. The grid can't see a cell that
+ * changes its id on its own.
  */
 export function TooltipGrid({
   delayDuration,
@@ -136,21 +142,25 @@ export function TooltipGrid({
     ReadonlyMap<string, { cell: HTMLElement; focused: boolean }>
   >(() => new Map());
 
-  // A tooltip goes when its cell does, or when the cell becomes another one.
+  // A tooltip goes when its cell or its content does, or when the cell becomes
+  // another one.
   React.useLayoutEffect(() => {
     const kept = [...reached].filter(
       ([id, { cell }]) =>
-        cell.isConnected && cell.getAttribute(CELL_ATTRIBUTE) === id,
+        cell.isConnected &&
+        cell.getAttribute(CELL_ATTRIBUTE) === id &&
+        tooltip(id),
     );
     if (kept.length < reached.size) setReached(new Map(kept));
-  }, [children, reached]);
+  }, [children, reached, tooltip]);
 
   const reach = (target: EventTarget, focused: boolean) => {
     const cell = (target as Element).closest<HTMLElement>(
       `[${CELL_ATTRIBUTE}]`,
     );
     const id = cell?.getAttribute(CELL_ATTRIBUTE);
-    if (!cell || !id || reached.get(id)?.cell === cell) return;
+    if (!cell || !id || reached.get(id)?.cell === cell || !tooltip(id))
+      return;
     // Now, not after the event: the pointermove or pointerdown that follows is
     // the one the tooltip listens for.
     flushSync(() =>

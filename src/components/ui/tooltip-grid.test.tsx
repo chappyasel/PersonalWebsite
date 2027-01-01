@@ -181,3 +181,37 @@ it("keeps a cell's own description", () => {
   act(() => day("1").blur());
   expect(day("1").getAttribute("aria-describedby")).toBe("own");
 });
+
+it("doesn't open late for a cell that had no content when it was focused", () => {
+  const grid = (text: string | null) => (
+    <TooltipGrid tooltip={() => (text ? { children: text } : null)}>
+      <button data-tooltip-cell="1">1</button>
+    </TooltipGrid>
+  );
+  const { rerender } = render(grid(null));
+  act(() => day("1").focus());
+  act(() => day("1").blur());
+  rerender(grid("Loaded"));
+  expect(shown()).toEqual([]);
+  act(() => day("1").focus());
+  expect(shown()).toEqual(["Loaded"]);
+  act(() => day("1").blur());
+  rerender(grid(null));
+  rerender(grid("Loaded"));
+  expect(shown()).toEqual([]);
+});
+
+it("keeps a description the cell gains while its tooltip is open", () => {
+  const grid = (describedBy?: string) => (
+    <TooltipGrid tooltip={() => ({ children: "Tooltip" })}>
+      <button data-tooltip-cell="1" aria-describedby={describedBy}>
+        1
+      </button>
+    </TooltipGrid>
+  );
+  const { rerender } = render(grid());
+  act(() => day("1").focus());
+  rerender(grid("own"));
+  act(() => day("1").blur());
+  expect(day("1").getAttribute("aria-describedby")).toBe("own");
+});
