@@ -16,12 +16,7 @@ import {
 import { type GitHubContributionDay } from "~/lib/github/types";
 import { cn } from "~/lib/util";
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "~/components/ui/tooltip";
+import { TooltipGrid } from "~/components/ui/tooltip-grid";
 
 import {
   PlacardNestedLinkCard,
@@ -58,12 +53,14 @@ const LEVEL_CLASS = [
   "bg-foreground",
 ] as const;
 
+const DATE_LABEL = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+});
+
 /** "Sep 1" at local noon so no zone shifts the day. */
 function dateLabel(key: string) {
-  return new Date(`${key}T12:00:00`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
+  return DATE_LABEL.format(new Date(`${key}T12:00:00`));
 }
 
 function dayCaption(day: GitHubContributionDay) {
@@ -98,58 +95,62 @@ function ContributionCalendar({
     .filter((day): day is GitHubContributionDay => day !== null);
   const total = shown.reduce((sum, day) => sum + day.count, 0);
   const active = shown.filter((day) => day.count > 0).length;
+  const byDate = new Map(shown.map((day) => [day.date, day]));
   return (
     <div
       role="group"
       aria-label={`${count(total)} contributions on ${count(active)} days in the last ${weeks.length} weeks`}
     >
-      <TooltipProvider delayDuration={100}>
-        <div
-          className="grid gap-px"
-          style={{
-            gridTemplateColumns: columns,
-            gridTemplateRows: "repeat(7, minmax(0, 1fr))",
-            gridAutoFlow: "column",
-          }}
-        >
-          {weeks.flatMap((week, column) =>
-            week.map((day, row) =>
-              day ? (
-                <Tooltip key={day.date}>
-                  <TooltipTrigger asChild>
-                    <a
-                      href={contributionDayUrl(login, day.date)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      tabIndex={-1}
-                      aria-label={`${dateLabel(day.date)}: ${dayCaption(day)}`}
-                      className={cn(
-                        "block aspect-square w-full rounded-[1px]",
-                        LEVEL_CLASS[day.level],
-                        day.count > 0 &&
-                          "transition-transform duration-150 hover:scale-150",
-                      )}
-                    />
-                  </TooltipTrigger>
-                  <TooltipContent side="top" sideOffset={6}>
-                    <div className="flex flex-col gap-0.5">
-                      <p className="font-semibold leading-none">
-                        {dateLabel(day.date)}
-                      </p>
-                      <p className="opacity-75">{dayCaption(day)}</p>
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <div
-                  key={`${column}:${row}`}
-                  className="aspect-square w-full"
-                />
-              ),
+      <TooltipGrid
+        delayDuration={100}
+        tooltip={(date) => {
+          const day = byDate.get(date);
+          return day
+            ? {
+                side: "top",
+                sideOffset: 6,
+                children: (
+                  <div className="flex flex-col gap-0.5">
+                    <p className="font-semibold leading-none">
+                      {dateLabel(day.date)}
+                    </p>
+                    <p className="opacity-75">{dayCaption(day)}</p>
+                  </div>
+                ),
+              }
+            : null;
+        }}
+        className="grid gap-px"
+        style={{
+          gridTemplateColumns: columns,
+          gridTemplateRows: "repeat(7, minmax(0, 1fr))",
+          gridAutoFlow: "column",
+        }}
+      >
+        {weeks.flatMap((week, column) =>
+          week.map((day, row) =>
+            day ? (
+              <a
+                key={day.date}
+                data-tooltip-cell={day.date}
+                href={contributionDayUrl(login, day.date)}
+                target="_blank"
+                rel="noopener noreferrer"
+                tabIndex={-1}
+                aria-label={`${dateLabel(day.date)}: ${dayCaption(day)}`}
+                className={cn(
+                  "block aspect-square w-full rounded-[1px]",
+                  LEVEL_CLASS[day.level],
+                  day.count > 0 &&
+                    "transition-transform duration-150 hover:scale-150",
+                )}
+              />
+            ) : (
+              <div key={`${column}:${row}`} className="aspect-square w-full" />
             ),
-          )}
-        </div>
-      </TooltipProvider>
+          ),
+        )}
+      </TooltipGrid>
       <div
         className="mt-1.5 hidden h-3 text-[10px] leading-none text-muted-foreground sm:grid"
         style={{ gridTemplateColumns: columns }}
