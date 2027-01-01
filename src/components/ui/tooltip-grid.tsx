@@ -62,13 +62,16 @@ const CellTrigger = React.forwardRef<
     if (focused) latest.current.onFocus?.(new FocusEvent("focus"));
   }, [cell, focused]);
   React.useLayoutEffect(() => {
-    if (state) cell.setAttribute("data-state", state);
-    if (describedBy) cell.setAttribute("aria-describedby", describedBy);
-    return () => {
-      cell.removeAttribute("data-state");
-      cell.removeAttribute("aria-describedby");
-    };
-  }, [cell, describedBy, state]);
+    if (!state) return;
+    cell.setAttribute("data-state", state);
+    return () => cell.removeAttribute("data-state");
+  }, [cell, state]);
+  React.useLayoutEffect(() => {
+    // A cell's own description wins, as it does on a Radix trigger.
+    if (!describedBy || cell.hasAttribute("aria-describedby")) return;
+    cell.setAttribute("aria-describedby", describedBy);
+    return () => cell.removeAttribute("aria-describedby");
+  }, [cell, describedBy]);
   return null;
 });
 
@@ -109,9 +112,6 @@ const CellTooltip = React.memo(function CellTooltip({
  * Here a cell is a plain element marked with `data-tooltip-cell`, and gets its
  * tooltip the first time the pointer or keyboard focus reaches it. From then
  * on it is the same Radix tooltip, with the same delays and keyboard support.
- *
- * A cell's element must keep its id. When other data reuses the elements (a
- * different year), give the grid a `key`.
  */
 export function TooltipGrid({
   delayDuration,
@@ -120,6 +120,7 @@ export function TooltipGrid({
   tooltip,
   onPointerOver,
   onFocus,
+  children,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> &
   Pick<
@@ -134,6 +135,15 @@ export function TooltipGrid({
   const [reached, setReached] = React.useState<
     ReadonlyMap<string, { cell: HTMLElement; focused: boolean }>
   >(() => new Map());
+
+  // A tooltip goes when its cell does, or when the cell becomes another one.
+  React.useLayoutEffect(() => {
+    const kept = [...reached].filter(
+      ([id, { cell }]) =>
+        cell.isConnected && cell.getAttribute(CELL_ATTRIBUTE) === id,
+    );
+    if (kept.length < reached.size) setReached(new Map(kept));
+  }, [children, reached]);
 
   const reach = (target: EventTarget, focused: boolean) => {
     const cell = (target as Element).closest<HTMLElement>(
@@ -163,7 +173,9 @@ export function TooltipGrid({
           onFocus?.(event);
           reach(event.target, true);
         }}
-      />
+      >
+        {children}
+      </div>
       {Array.from(reached, ([id, { cell, focused }]) => (
         <CellTooltip
           key={id}

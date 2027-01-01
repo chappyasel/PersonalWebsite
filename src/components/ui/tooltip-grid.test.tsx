@@ -135,13 +135,49 @@ it("opens from a tap only where the grid allows it", () => {
   expect(shown()).toEqual(["Day 1"]);
 });
 
-it("follows a cell to the element that replaces it", () => {
+it("closes the tooltip of a cell that leaves, and starts its replacement closed", () => {
   const { rerender } = render(<Days />);
-  act(() => day("1").focus());
-  act(() => day("1").blur());
-  rerender(<Days days={["2"]} />);
-  rerender(<Days />);
+  act(() => day("2").focus());
   hover(day("1"));
   wait(100);
   expect(shown()).toEqual(["Day 1"]);
+  rerender(<Days days={["2"]} />);
+  expect(shown()).toEqual([]);
+  rerender(<Days />);
+  pointer("pointerOver", day("1"));
+  expect(shown()).toEqual([]);
+  pointer("pointerMove", day("1"));
+  wait(100);
+  expect(shown()).toEqual(["Day 1"]);
+});
+
+it("forgets a cell whose element is reused for another", () => {
+  const grid = (id: string) => (
+    <TooltipGrid delayDuration={100} tooltip={(id) => ({ children: id })}>
+      <button data-tooltip-cell={id}>cell</button>
+    </TooltipGrid>
+  );
+  const { rerender } = render(grid("2025"));
+  act(() => day("cell").focus());
+  expect(shown()).toEqual(["2025"]);
+  rerender(grid("2026"));
+  expect(shown()).toEqual([]);
+  hover(day("cell"));
+  wait(300);
+  expect(shown()).toEqual(["2026"]);
+});
+
+it("keeps a cell's own description", () => {
+  render(
+    <TooltipGrid tooltip={() => ({ children: "Tooltip" })}>
+      <button data-tooltip-cell="1" aria-describedby="own">
+        1
+      </button>
+    </TooltipGrid>,
+  );
+  act(() => day("1").focus());
+  expect(shown()).toEqual(["Tooltip"]);
+  expect(day("1").getAttribute("aria-describedby")).toBe("own");
+  act(() => day("1").blur());
+  expect(day("1").getAttribute("aria-describedby")).toBe("own");
 });
