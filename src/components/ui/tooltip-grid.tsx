@@ -1,0 +1,179 @@
+"use client";
+
+import * as React from "react";
+import { flushSync } from "react-dom";
+
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "./tooltip";
+
+/** Marks a cell of a `TooltipGrid`. The value is what `content` receives. */
+const CELL_ATTRIBUTE = "data-tooltip-cell";
+
+const TRIGGER_EVENTS = {
+  onPointerMove: "pointermove",
+  onPointerLeave: "pointerleave",
+  onPointerDown: "pointerdown",
+  onPointerUp: "pointerup",
+  onFocus: "focus",
+  onBlur: "blur",
+  onClick: "click",
+} as const;
+
+type TriggerProps = {
+  [Handler in keyof typeof TRIGGER_EVENTS]?: (event: Event) => void;
+} & { "aria-describedby"?: string; "data-state"?: string };
+
+/**
+ * Stands in for the trigger element, which the grid already rendered: hands
+ * that element to Radix's ref and puts Radix's handlers and attributes on it.
+ */
+const CellTrigger = React.forwardRef<
+  HTMLElement,
+  TriggerProps & { cell: HTMLElement; focused: boolean }
+>(function CellTrigger({ cell, focused, ...props }, ref) {
+  const { "aria-describedby": describedBy, "data-state": state } = props;
+  const latest = React.useRef<TriggerProps>(props);
+  React.useImperativeHandle(ref, () => cell, [cell]);
+  React.useLayoutEffect(() => {
+    latest.current = props;
+  });
+  React.useLayoutEffect(() => {
+    const listeners = Object.entries(TRIGGER_EVENTS).map(
+      ([handler, type]) =>
+        [
+          type,
+          (event: Event) =>
+            latest.current[handler as keyof typeof TRIGGER_EVENTS]?.(event),
+        ] as const,
+    );
+    for (const [type, listener] of listeners)
+      cell.addEventListener(type, listener);
+    return () => {
+      for (const [type, listener] of listeners)
+        cell.removeEventListener(type, listener);
+    };
+  }, [cell]);
+  // The focus that created this trigger was over before it could listen.
+  React.useLayoutEffect(() => {
+    if (focused) latest.current.onFocus?.(new FocusEvent("focus"));
+  }, [cell, focused]);
+  React.useLayoutEffect(() => {
+    if (state) cell.setAttribute("data-state", state);
+    if (describedBy) cell.setAttribute("aria-describedby", describedBy);
+    return () => {
+      cell.removeAttribute("data-state");
+      cell.removeAttribute("aria-describedby");
+    };
+  }, [cell, describedBy, state]);
+  return null;
+});
+
+type Content = (id: string) => React.ComponentPropsWithoutRef<
+  typeof TooltipContent
+> | null;
+
+const CellTooltip = React.memo(function CellTooltip({
+  id,
+  cell,
+  focused,
+  allowTapFirst,
+  content,
+}: {
+  id: string;
+  cell: HTMLElement;
+  focused: boolean;
+  allowTapFirst?: boolean;
+  content: Content;
+}) {
+  const props = content(id);
+  if (!props) return null;
+  return (
+    <Tooltip allowTapFirst={allowTapFirst}>
+      <TooltipTrigger asChild>
+        <CellTrigger cell={cell} focused={focused} />
+      </TooltipTrigger>
+      <TooltipContent {...props} />
+    </Tooltip>
+  );
+});
+
+/**
+ * A grid whose cells each have a tooltip, for calendars with a cell per day.
+ *
+ * A `Tooltip` around every cell costs more to mount than the calendar itself:
+ * 365 of them were most of the time a homepage card took to appear.
+ * Here a cell is a plain element marked with `data-tooltip-cell`, and gets its
+ * tooltip the first time the pointer or keyboard focus reaches it. From then
+ * on it is the same Radix tooltip, with the same delays and keyboard support.
+ *
+ * A cell's element must keep its id. When other data reuses the elements (a
+ * different year), give the grid a `key`.
+ */
+export function TooltipGrid({
+  delayDuration,
+  skipDelayDuration,
+  allowTapFirst,
+  content,
+  onPointerOver,
+  onFocus,
+  ...props
+}: React.ComponentPropsWithoutRef<"div"> &
+  Pick<
+    React.ComponentPropsWithoutRef<typeof TooltipProvider>,
+    "delayDuration" | "skipDelayDuration"
+  > & {
+    /** As on `Tooltip`. */
+    allowTapFirst?: boolean;
+    /** The `TooltipContent` props for a cell, or null for no tooltip. */
+    content: Content;
+  }) {
+  const [reached, setReached] = React.useState<
+    ReadonlyMap<string, { cell: HTMLElement; focused: boolean }>
+  >(() => new Map());
+
+  const reach = (target: EventTarget, focused: boolean) => {
+    const cell = (target as Element).closest<HTMLElement>(
+      `[${CELL_ATTRIBUTE}]`,
+    );
+    const id = cell?.getAttribute(CELL_ATTRIBUTE);
+    if (!cell || !id || reached.get(id)?.cell === cell) return;
+    // Now, not after the event: the pointermove or pointerdown that follows is
+    // the one the tooltip listens for.
+    flushSync(() =>
+      setReached((current) => new Map(current).set(id, { cell, focused })),
+    );
+  };
+
+  return (
+    <TooltipProvider
+      delayDuration={delayDuration}
+      skipDelayDuration={skipDelayDuration}
+    >
+      <div
+        {...props}
+        onPointerOver={(event) => {
+          onPointerOver?.(event);
+          reach(event.target, false);
+        }}
+        onFocus={(event) => {
+          onFocus?.(event);
+          reach(event.target, true);
+        }}
+      />
+      {Array.from(reached, ([id, { cell, focused }]) => (
+        <CellTooltip
+          key={id}
+          id={id}
+          cell={cell}
+          focused={focused}
+          allowTapFirst={allowTapFirst}
+          content={content}
+        />
+      ))}
+    </TooltipProvider>
+  );
+}

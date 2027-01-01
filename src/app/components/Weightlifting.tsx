@@ -22,12 +22,7 @@ import type {
 import SheetLink from "~/components/modal-sheet/SheetLink";
 import { Button } from "~/components/ui/button";
 import { IntersectionMotion } from "~/components/ui/intersection-motion";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "~/components/ui/tooltip";
+import { TooltipGrid } from "~/components/ui/tooltip-grid";
 
 import styles from "./Weightlifting.module.css";
 import {
@@ -64,6 +59,70 @@ function categoryBackground(categories: Record<string, number>) {
   return `linear-gradient(to right, ${stops.join(", ")})`;
 }
 
+const LONG_DATE = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const SHORT_DATE = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+type WorkoutDay = ActivityMosaicData["days"][number];
+
+function WorkoutDayTooltip({
+  date,
+  workout,
+  detail,
+}: {
+  date: string;
+  /** Only for a day that had a workout. */
+  workout: WorkoutDay | undefined;
+  detail: string;
+}) {
+  return (
+    <>
+      <p className="font-semibold text-inherit">
+        {SHORT_DATE.format(new Date(`${date}T00:00:00Z`))}
+      </p>
+      {workout ? (
+        <>
+          <p className="text-inherit opacity-80">
+            {workout.workoutCount}{" "}
+            {workout.workoutCount === 1 ? "workout" : "workouts"}
+            {" · "}
+            {formatVolume(workout.volume)} lbs lifted
+          </p>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5 text-inherit">
+            {Object.entries(workout.categories)
+              .filter(([, count]) => count > 0)
+              .sort((a, b) => b[1] - a[1])
+              .map(([category, count]) => (
+                <span
+                  key={category}
+                  className="inline-flex items-center gap-1"
+                >
+                  <span
+                    aria-hidden
+                    className="size-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: categoryColor(category) }}
+                  />
+                  {category} ×{count}
+                </span>
+              ))}
+          </div>
+        </>
+      ) : (
+        <p className="text-inherit opacity-80">{detail}</p>
+      )}
+    </>
+  );
+}
+
 function WorkoutHistoryCalendar({ data }: { data: ActivityMosaicData }) {
   const months = useMemo(
     () =>
@@ -81,140 +140,104 @@ function WorkoutHistoryCalendar({ data }: { data: ActivityMosaicData }) {
       </p>
     );
   }
+  const endDate = data.endDate;
+  const describe = (date: string) => {
+    const entry = dayMap.get(date);
+    const future = date > endDate;
+    const workout =
+      !future && (entry?.workoutCount ?? 0) > 0 ? entry : undefined;
+    const detail = future
+      ? "Upcoming"
+      : workout
+        ? `${workout.workoutCount} workout${workout.workoutCount === 1 ? "" : "s"} · ${formatVolume(workout.volume)} lbs · ${categoryLabel(workout.categories)}`
+        : "Rest";
+    return { future, workout, detail };
+  };
   return (
     <div>
-      <TooltipProvider delayDuration={150}>
-        <div className={styles.months}>
-          {months.map((month) => (
-            <div
-              key={month.key}
-              className={styles.month}
-              role="group"
-              aria-label={month.fullLabel}
-            >
-              <h4 className="text-center text-[11px] font-bold leading-none text-foreground/80">
-                {month.label}
-              </h4>
-              <div className={styles.days}>
-                {month.days.map((day) => {
-                  const workout = dayMap.get(day.key);
-                  const future = day.key > data.endDate!;
-                  const active = !future && (workout?.workoutCount ?? 0) > 0;
-                  const detail = future
-                    ? "Upcoming"
-                    : active && workout
-                      ? `${workout.workoutCount} workout${workout.workoutCount === 1 ? "" : "s"} · ${formatVolume(workout.volume)} lbs · ${categoryLabel(workout.categories)}`
-                      : "Rest";
-                  const label = new Date(
-                    `${day.key}T00:00:00Z`,
-                  ).toLocaleDateString("en-US", {
-                    month: "long",
-                    day: "numeric",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  });
-                  return (
-                    <Tooltip key={day.key} allowTapFirst>
-                      <TooltipTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          data-date={day.key}
-                          aria-label={`${label}: ${detail}`}
-                          tabIndex={active ? 0 : -1}
-                          className={`relative grid size-full grid-cols-1 grid-rows-[7px_4.8px] gap-px rounded-full p-0 font-serif text-[7px] tabular-nums leading-none hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/45 ${future ? "text-muted-foreground/40" : "text-foreground"} ${active ? "transition-transform duration-200 hover:scale-125 motion-reduce:transform-none" : ""}`}
-                          style={{ gridColumn: day.column, gridRow: day.row }}
-                        >
-                          <span aria-hidden className="opacity-60">
-                            {day.day}
-                          </span>
-                          <span
-                            aria-hidden
-                            className="h-[4.8px] w-full rounded-full"
-                            style={{
-                              background:
-                                active && workout
-                                  ? categoryBackground(workout.categories)
-                                  : "hsl(var(--foreground))",
-                              opacity: future
-                                ? 0
-                                : active && workout
-                                  ? 0.25 +
-                                    0.75 *
-                                      (data.maxVolume > 0
-                                        ? Math.max(
-                                            0.24,
-                                            Math.min(
-                                              1,
-                                              workout.volume / data.maxVolume,
-                                            ),
-                                          )
-                                        : 1)
-                                  : 0.08,
-                            }}
-                          />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent
-                        side="top"
-                        sideOffset={8}
-                        className="max-w-56 space-y-1 rounded-xl px-2.5 py-2 font-sans text-[11px] leading-snug"
-                      >
-                        <p className="font-semibold text-inherit">
-                          {new Date(`${day.key}T00:00:00Z`).toLocaleDateString(
-                            "en-US",
-                            {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                              timeZone: "UTC",
-                            },
-                          )}
-                        </p>
-                        {active && workout ? (
-                          <>
-                            <p className="text-inherit opacity-80">
-                              {workout.workoutCount}{" "}
-                              {workout.workoutCount === 1
-                                ? "workout"
-                                : "workouts"}
-                              {" · "}
-                              {formatVolume(workout.volume)} lbs lifted
-                            </p>
-                            <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5 text-inherit">
-                              {Object.entries(workout.categories)
-                                .filter(([, count]) => count > 0)
-                                .sort((a, b) => b[1] - a[1])
-                                .map(([category, count]) => (
-                                  <span
-                                    key={category}
-                                    className="inline-flex items-center gap-1"
-                                  >
-                                    <span
-                                      aria-hidden
-                                      className="size-1.5 shrink-0 rounded-full"
-                                      style={{
-                                        backgroundColor:
-                                          categoryColor(category),
-                                      }}
-                                    />
-                                    {category} ×{count}
-                                  </span>
-                                ))}
-                            </div>
-                          </>
-                        ) : (
-                          <p className="text-inherit opacity-80">{detail}</p>
-                        )}
-                      </TooltipContent>
-                    </Tooltip>
-                  );
-                })}
-              </div>
+      <TooltipGrid
+        allowTapFirst
+        delayDuration={150}
+        content={(date) => {
+          const { workout, detail } = describe(date);
+          return {
+            side: "top",
+            sideOffset: 8,
+            className:
+              "max-w-56 space-y-1 rounded-xl px-2.5 py-2 font-sans text-[11px] leading-snug",
+            children: (
+              <WorkoutDayTooltip
+                date={date}
+                workout={workout}
+                detail={detail}
+              />
+            ),
+          };
+        }}
+        className={styles.months}
+      >
+        {months.map((month) => (
+          <div
+            key={month.key}
+            className={styles.month}
+            role="group"
+            aria-label={month.fullLabel}
+          >
+            <h4 className="text-center text-[11px] font-bold leading-none text-foreground/80">
+              {month.label}
+            </h4>
+            <div className={styles.days}>
+              {month.days.map((day) => {
+                const { future, workout, detail } = describe(day.key);
+                const label = LONG_DATE.format(
+                  new Date(`${day.key}T00:00:00Z`),
+                );
+                return (
+                  <Button
+                    key={day.key}
+                    type="button"
+                    variant="ghost"
+                    data-date={day.key}
+                    data-tooltip-cell={day.key}
+                    aria-label={`${label}: ${detail}`}
+                    tabIndex={workout ? 0 : -1}
+                    className={`relative grid size-full grid-cols-1 grid-rows-[7px_4.8px] gap-px rounded-full p-0 font-serif text-[7px] tabular-nums leading-none hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/45 ${future ? "text-muted-foreground/40" : "text-foreground"} ${workout ? "transition-transform duration-200 hover:scale-125 motion-reduce:transform-none" : ""}`}
+                    style={{ gridColumn: day.column, gridRow: day.row }}
+                  >
+                    <span aria-hidden className="opacity-60">
+                      {day.day}
+                    </span>
+                    <span
+                      aria-hidden
+                      className="h-[4.8px] w-full rounded-full"
+                      style={{
+                        background: workout
+                          ? categoryBackground(workout.categories)
+                          : "hsl(var(--foreground))",
+                        opacity: future
+                          ? 0
+                          : workout
+                            ? 0.25 +
+                              0.75 *
+                                (data.maxVolume > 0
+                                  ? Math.max(
+                                      0.24,
+                                      Math.min(
+                                        1,
+                                        workout.volume / data.maxVolume,
+                                      ),
+                                    )
+                                  : 1)
+                            : 0.08,
+                      }}
+                    />
+                  </Button>
+                );
+              })}
             </div>
-          ))}
-        </div>
-      </TooltipProvider>
+          </div>
+        ))}
+      </TooltipGrid>
     </div>
   );
 }

@@ -2,12 +2,7 @@
 
 import { useMemo } from "react";
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "~/components/ui/tooltip";
+import { TooltipGrid } from "~/components/ui/tooltip-grid";
 import { yearHeatmapGrid } from "~/components/ui/yearHeatmapGrid";
 
 const CELL_GAP_PX = 2;
@@ -36,6 +31,7 @@ export function YearHeatmap<D extends { date: string }>({
       cells: cells.map((date) =>
         date === null ? null : { date, entry: dayMap.get(date) },
       ),
+      dayMap,
       monthCols,
       weeks,
     };
@@ -56,38 +52,38 @@ export function YearHeatmap<D extends { date: string }>({
       </div>
       {/* Fluid cells: column tracks split the container width so the strip
           never overflows narrow popovers */}
-      <TooltipProvider delayDuration={150} skipDelayDuration={100}>
-        <div
-          className="grid w-full grid-flow-col"
-          style={{
-            gridTemplateRows: "repeat(7, auto)",
-            gridAutoColumns: "1fr",
-            gap: CELL_GAP_PX,
-          }}
-        >
-          {grid.cells.map((cell, i) =>
-            cell === null ? (
-              <div key={i} className="aspect-square w-full" />
-            ) : (
-              <Tooltip key={i} allowTapFirst>
-                <TooltipTrigger asChild>
-                  <div
-                    className="aspect-square w-full rounded-[1px]"
-                    style={{
-                      backgroundColor: cell.entry
-                        ? `hsl(var(--foreground) / ${getOpacity(cell.entry)})`
-                        : "hsl(var(--foreground) / 0.07)",
-                    }}
-                  />
-                </TooltipTrigger>
-                <TooltipContent>
-                  {renderTooltip(cell.date, cell.entry)}
-                </TooltipContent>
-              </Tooltip>
-            ),
-          )}
-        </div>
-      </TooltipProvider>
+      <TooltipGrid
+        key={year}
+        allowTapFirst
+        delayDuration={150}
+        skipDelayDuration={100}
+        content={(date) => ({
+          children: renderTooltip(date, grid.dayMap.get(date)),
+        })}
+        className="grid w-full grid-flow-col"
+        style={{
+          gridTemplateRows: "repeat(7, auto)",
+          gridAutoColumns: "1fr",
+          gap: CELL_GAP_PX,
+        }}
+      >
+        {grid.cells.map((cell, i) =>
+          cell === null ? (
+            <div key={i} className="aspect-square w-full" />
+          ) : (
+            <div
+              key={i}
+              data-tooltip-cell={cell.date}
+              className="aspect-square w-full rounded-[1px]"
+              style={{
+                backgroundColor: cell.entry
+                  ? `hsl(var(--foreground) / ${getOpacity(cell.entry)})`
+                  : "hsl(var(--foreground) / 0.07)",
+              }}
+            />
+          ),
+        )}
+      </TooltipGrid>
     </div>
   );
 }
